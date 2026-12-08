@@ -76,3 +76,10 @@ Do not label a value confirmed merely because OCR returned a high score. Validat
 6. Run targeted unit tests first; run full Android tests and APK build once the implementation is integrated, not on every small commit.
 
 This document is a living implementation plan. The first progression integration changes calculator inputs; other calculator families remain pending.
+
+## Audit of remaining Android calculator screens (2026-12-09)
+
+- **SvS preparation** is a standalone points estimator. Its quantity field is explicitly typed by the player for the selected scoring item; it does not read player-profile inventory, OCR captures, or progression stocks. The shared Manual/Automatic/Mixed policy therefore has no meaningful input to govern here yet. Keep the existing direct-entry workflow; revisit only if a future version links owned quantities to the canonical player profile.
+- **Troop training** has a pure catalog calculator, while the connected Progression Coach resource projection already reads mode-resolved profile stocks. No separate Android troop-training screen or equipment calculator screen exists in the current Kotlin UI tree, so there is no second live input path to wire at this stage.
+- **ResearchPlanner** remains a pure planning model with no connected Android screen and no player-inventory parameter. It should not be given a fabricated stock dependency merely to claim mode coverage.
+- The current Android Kotlin UI tree contains only Progression Coach and SvS Preparation as calculator screens. The shared mode selector remains intentionally scoped to the progression profile until the broader canonical player-profile/account-isolation design is resolved.
