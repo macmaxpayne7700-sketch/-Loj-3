@@ -44,6 +44,24 @@ class ResearchPlannerTest {
     }
 
     @Test
+    fun prerequisiteAlreadyAboveRequiredLevelIsSatisfied() {
+        val catalog = listOf(
+            row("logistics", 1),
+            row("logistics", 2),
+            row("military", 1, prerequisites = listOf(ResearchRequirement("logistics", 2)))
+        )
+        val result = ResearchPlanner.build(
+            catalog,
+            ResearchPlanRequest(
+                targets = mapOf("military" to 1),
+                currentLevels = mapOf("logistics" to 5),
+                labLevel = 30
+            )
+        )
+        assertEquals(listOf("military#1"), result.steps.map { it.data.key })
+    }
+
+    @Test
     fun timeUsesResearchSpeedReturnBonusAllianceHelpAndSpeedupsInOrder() {
         val catalog = listOf(row("logistics", 1, duration = 1_000L))
         val result = ResearchPlanner.build(
