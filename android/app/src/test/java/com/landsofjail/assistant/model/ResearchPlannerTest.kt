@@ -111,6 +111,40 @@ class ResearchPlannerTest {
         )
     }
 
+    @Test(expected = ArithmeticException::class)
+    fun resourceCostTotalsRejectLongOverflow() {
+        ResearchResources(food = Long.MAX_VALUE) + ResearchResources(food = 1L)
+    }
+
+    @Test(expected = ArithmeticException::class)
+    fun allianceHelpMultiplicationRejectsLongOverflow() {
+        ResearchPlanner.build(
+            listOf(row("logistics", 1, duration = Long.MAX_VALUE)),
+            ResearchPlanRequest(
+                targets = mapOf("logistics" to 1),
+                currentLevels = emptyMap(),
+                labLevel = 30,
+                allianceHelpCount = Int.MAX_VALUE,
+                secondsPerAllianceHelp = Long.MAX_VALUE
+            )
+        )
+    }
+
+    @Test(expected = ArithmeticException::class)
+    fun aggregateBaseDurationRejectsLongOverflow() {
+        ResearchPlanner.build(
+            listOf(
+                row("logistics", 1, duration = Long.MAX_VALUE),
+                row("logistics", 2, duration = 1L)
+            ),
+            ResearchPlanRequest(
+                targets = mapOf("logistics" to 2),
+                currentLevels = emptyMap(),
+                labLevel = 30
+            )
+        )
+    }
+
     private fun row(
         id: String,
         level: Int,
