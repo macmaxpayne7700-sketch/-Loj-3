@@ -59,6 +59,7 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
+import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.service.UsageStatsDetector
 import com.landsofjail.assistant.update.AppUpdateChecker
 import kotlinx.coroutines.CancellationException
@@ -8110,6 +8111,16 @@ private fun AllianceScreen(
     var allianceMessages by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMessage>>(emptyList()) }
     var allianceMemberNotifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMemberNotification>>(emptyList()) }
     var allianceNotificationsNotice by remember { mutableStateOf<String?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            FcmPushManager.syncToken(context)
+            allianceNotificationsNotice = "Notifications push activées sur cet appareil."
+        } else {
+            allianceNotificationsNotice = "Les annonces restent dans la boîte de réception, mais les notifications push sont désactivées."
+        }
+    }
     var allianceSendToAllDraft by remember { mutableStateOf(false) }
     var allianceMessageTitleDraft by remember { mutableStateOf("") }
     var allianceMessageCategory by remember { mutableStateOf("general") }
@@ -8142,6 +8153,12 @@ private fun AllianceScreen(
                 listOf(skill.nom, skill.niveau, skill.description.orEmpty()).filter { it.isNotBlank() }.joinToString(" ")
             }
             "${hero.nom}: ${skills.ifBlank { "compétences non renseignées" }}"
+        }
+    }
+
+    LaunchedEffect(cloudAuth.currentSession()?.user_id) {
+        if (cloudAuth.currentSession() != null) {
+            FcmPushManager.syncToken(context)
         }
     }
 
@@ -8439,16 +8456,23 @@ private fun AllianceScreen(
                                         allianceMessageCategory,
                                         allianceMessagePinnedDraft,
                                         allianceSendToAllDraft
-                                    ).onSuccess {
+                                    ).onSuccess { messageId ->
+                                            val wasBroadcast = allianceSendToAllDraft
                                             allianceMessageTitleDraft = ""
                                             allianceMessageDraft = ""
                                             allianceMessageCategory = "general"
                                             allianceMessagePinnedDraft = false
-                                            val wasBroadcast = allianceSendToAllDraft
                                             allianceSendToAllDraft = false
                                             cloudAuth.fetchAllianceMessages(linkedAllianceId).onSuccess { allianceMessages = it }
                                             cloudAuth.fetchAllianceMemberNotifications(linkedAllianceId).onSuccess { allianceMemberNotifications = it }
-                                            allianceMessagesNotice = if (wasBroadcast) "Annonce diffusée à tous les membres." else "Message conservé dans l'espace officier."
+                                            if (wasBroadcast) {
+                                                allianceMessagesNotice = "Annonce diffusée à tous les membres. Envoi des notifications push…"
+                                                cloudAuth.sendAlliancePush(messageId)
+                                                    .onSuccess { allianceMessagesNotice = "Annonce diffusée et notifications push envoyées." }
+                                                    .onFailure { allianceMessagesNotice = "Annonce diffusée et conservée dans la boîte de réception, mais l'envoi push a échoué." }
+                                            } else {
+                                                allianceMessagesNotice = "Message conservé dans l'espace officier."
+                                            }
                                             allianceMessagesError = false
                                         }
                                         .onFailure {
@@ -8617,6 +8641,31 @@ private fun AllianceScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        if (FcmPushManager.isConfigured(context)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !FcmPushManager.hasNotificationPermission(context)
+                                    ) {
+                                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        FcmPushManager.syncToken(context)
+                                        allianceNotificationsNotice = "Enregistrement de cet appareil pour les notifications push."
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Outlined.NotificationsActive, contentDescription = null)
+                                Spacer(Modifier.width(7.dp))
+                                Text(localizedUiText(language, "Activer les notifications push", "Enable push notifications", "Push-Benachrichtigungen aktivieren", "Anlık bildirimleri etkinleştir", "Включить push-уведомления", "启用推送通知", "Attiva le notifiche push"))
+                            }
+                        } else {
+                            Text(
+                                "Les notifications push seront disponibles après ajout de la configuration Firebase de l'application.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         OutlinedButton(
                             onClick = {
                                 val linkedAllianceId = accountPrefs.getString("cloud_alliance_id", "").orEmpty()
