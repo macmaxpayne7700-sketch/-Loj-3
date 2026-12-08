@@ -125,6 +125,25 @@ class ResearchPlannerTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun paddedResearchTechnologyIdIsRejected() {
+        row(" logistics ", 1)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun paddedResearchPrerequisiteIdIsRejected() {
+        ResearchRequirement(" logistics ", 1)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun paddedCurrentResearchIdIsRejectedAtRequestBoundary() {
+        ResearchPlanRequest(
+            targets = mapOf("logistics" to 1),
+            currentLevels = mapOf(" logistics " to 0),
+            labLevel = 30
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun blankResearchTargetIdIsRejectedAtRequestBoundary() {
         ResearchPlanRequest(targets = mapOf(" " to 1), currentLevels = emptyMap(), labLevel = 30)
     }
