@@ -57,6 +57,20 @@ internal fun resolveForegroundPackage(events: List<UsageEventSnapshot>): String?
  * Distinguishes an explicit foreground exit from an empty event window.
  * Empty windows may safely retain the last confirmed package; an exit must clear it.
  */
+internal fun resolveEffectiveForegroundPackage(
+    deviceAvailable: Boolean,
+    hasUsageStatsPermission: Boolean,
+    detectedPackage: String?,
+    lastKnownForegroundPackage: String?
+): String? {
+    if (!deviceAvailable || !hasUsageStatsPermission) return null
+    return if (detectedPackage == null) {
+        lastKnownForegroundPackage
+    } else {
+        detectedPackage.takeIf { it.isNotBlank() }
+    }
+}
+
 internal fun hasExplicitForegroundExit(events: List<UsageEventSnapshot>): Boolean {
     val orderedEvents = events.sortedBy { it.timestamp }
     val lastResumeIndex = orderedEvents.indexOfLast { it.kind == UsageEventKind.RESUMED }
