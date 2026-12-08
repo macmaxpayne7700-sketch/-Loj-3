@@ -584,4 +584,40 @@ class ProgressionPlayerProfileTest {
             .recordCalculatorObservation(observation)
         assertEquals(1, profile.calculatorObservations.size)
     }
+
+    @Test
+    fun automaticResourceCaptureIsNotPromotedToManualAndRespectsMode() {
+        val captured = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Bois", 1400L, uncertain = false, capturedAtEpochMillis = 500L)
+
+        assertNull(captured.copy(calculatorDataMode = CalculatorDataMode.MANUAL).confirmedStock("wood"))
+        assertEquals(1400L, captured.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC).confirmedStock("wood"))
+        assertEquals(1400L, captured.copy(calculatorDataMode = CalculatorDataMode.MIXED).confirmedStock("wood"))
+        assertEquals(false, captured.resourceStocks.any { it.confirmed })
+    }
+
+    @Test
+    fun uncertainResourceCaptureNeverFeedsAnyCalculatorMode() {
+        val captured = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Acier", 800L, uncertain = true, capturedAtEpochMillis = 600L)
+
+        CalculatorDataMode.values().forEach { mode ->
+            assertNull(captured.copy(calculatorDataMode = mode).confirmedStock("steel"))
+            assertTrue(captured.copy(calculatorDataMode = mode).calculatorResourceStocks().isEmpty())
+        }
+    }
+
+    @Test
+    fun calculatorResourceStockProjectionContainsOnlyModeEligibleValues() {
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Bois", 1400L, uncertain = false, capturedAtEpochMillis = 500L)
+            .recordResourceCapture("Acier", 800L, uncertain = true, capturedAtEpochMillis = 600L)
+
+        val active = profile.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC)
+            .calculatorResourceStocks()
+        assertEquals(1, active.size)
+        assertEquals("wood", active.single().resourceId)
+        assertEquals(1400L, active.single().quantity)
+        assertTrue(active.single().confirmed)
+    }
 }
