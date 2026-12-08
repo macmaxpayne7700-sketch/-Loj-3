@@ -7,3 +7,6 @@ coverage/
 .env*
 !.env.example
 .env
+
+# Firebase client configuration (project-specific, never commit)
+android/app/google-services.json
