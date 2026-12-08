@@ -895,11 +895,37 @@ data class PowerMetric(
     val raisonIncertitude: String? = null
 )
 
-/** Merge a new power observation without allowing a weaker OCR guess to replace a confirmed value. */
+/** Merge power readings and building levels without letting a level-only capture erase measured power. */
 fun preferPowerMetric(existing: PowerMetric?, incoming: PowerMetric?): PowerMetric? {
     if (incoming == null || incoming.puissanceTotaleTexte.isBlank()) return existing
-    if (existing != null && !existing.incertain && incoming.incertain) return existing
-    return incoming
+
+    fun PowerMetric.hasMeasuredPower(): Boolean =
+        puissanceTotaleNumerique != null &&
+            puissanceTotaleTexte.isNotBlank() &&
+            !puissanceTotaleTexte.equals("Non mesurée", ignoreCase = true)
+
+    fun mergeBuildingLevels(primary: PowerMetric, secondary: PowerMetric): PowerMetric =
+        primary.copy(
+            niveauPrisonOuQG = primary.niveauPrisonOuQG ?: secondary.niveauPrisonOuQG,
+            niveauLaboratoireForticlad =
+                primary.niveauLaboratoireForticlad ?: secondary.niveauLaboratoireForticlad
+        )
+
+    if (existing == null) return incoming
+    val existingMeasured = existing.hasMeasuredPower()
+    val incomingMeasured = incoming.hasMeasuredPower()
+
+    if (!incomingMeasured) {
+        // Keep the existing reading (including an uncertain overflow observation),
+        // but do not discard independently recognized building levels.
+        return mergeBuildingLevels(existing, incoming)
+    }
+    if (!existingMeasured) {
+        return mergeBuildingLevels(incoming, existing)
+    }
+
+    val preferred = if (!existing.incertain && incoming.incertain) existing else incoming
+    return mergeBuildingLevels(preferred, if (preferred === existing) incoming else existing)
 }
 
 /** Returns a building level only when the OCR observation is confirmed. */
