@@ -221,4 +221,31 @@ class ProgressionCoachTest {
         assertEquals(40L, wood.missing)
     }
 
+    @Test
+    fun japaneseAndKoreanResourceNamesAreCanonicalizedForCostsAndStocks() {
+        val steps = listOf(
+            ProgressionStep("jp-wood", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("木材", 100L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("kr-steel", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("강철", 50L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("jp-food", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("食料", 80L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("kr-gasoline", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("휘발유", 20L, CostConfidence.VERIFIED_IN_GAME)))
+        )
+        val stocks = listOf(
+            PlayerResourceStock("木材", 40L, true, 10L),
+            PlayerResourceStock("鋼材", 20L, true, 10L),
+            PlayerResourceStock("식량", 30L, true, 10L),
+            PlayerResourceStock("ガソリン", 5L, true, 10L)
+        )
+
+        val requirements = ProgressionCoach.calculate(steps, stocks).requirements.associateBy { it.resourceId }
+
+        assertEquals(60L, requirements.getValue("wood").missing)
+        assertEquals(30L, requirements.getValue("steel").missing)
+        assertEquals(50L, requirements.getValue("food").missing)
+        assertEquals(15L, requirements.getValue("gasoline").missing)
+    }
+
 }
