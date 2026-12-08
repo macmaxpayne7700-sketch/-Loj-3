@@ -1631,8 +1631,11 @@ fun ProgressionCoachScreen(
                 tr = "Bilinen kaynaklar", ru = "Известные ресурсы", zh = "已知资源", it = "Risorse note"),
                 style = MaterialTheme.typography.titleMedium)
             val confirmed = profile.calculatorResourceStocks()
-            val uncertain = profile.resourceStocks.filterNot { it.confirmed }
-            if (confirmed.isEmpty() && uncertain.isEmpty()) {
+            val excludedResourceIds = profile.resourceStocks.filterNot { it.confirmed }
+                .map { canonicalProgressionResourceId(it.resourceId) }
+                .distinct()
+                .filter { profile.confirmedStock(it) == null }
+            if (confirmed.isEmpty() && excludedResourceIds.isEmpty()) {
                 Text(text(fr = "Aucun stock confirmé. Les captures incertaines ne sont pas utilisées.",
                     en = "No confirmed stock. Uncertain captures are not used.",
                     de = "Kein bestätigter Bestand. Unsichere Erfassungen werden nicht verwendet.",
@@ -1656,14 +1659,14 @@ fun ProgressionCoachScreen(
                     }
                     Text("$resourceLabel: ${NumberFormat.getIntegerInstance().format(stock.quantity)}")
                 }
-                if (uncertain.isNotEmpty()) {
-                    Text(text(fr = "${uncertain.size} valeur(s) incertaine(s) ignorée(s).",
-                        en = "${uncertain.size} uncertain value(s) ignored.",
-                        de = "${uncertain.size} unsichere Werte ignoriert.",
-                        tr = "${uncertain.size} belirsiz değer yok sayıldı.",
-                        ru = "Не учтено неопределённых значений: ${uncertain.size}.",
-                        zh = "已忽略不确定数值：${uncertain.size} 项。",
-                        it = "Valori incerti ignorati: ${uncertain.size}."),
+                if (excludedResourceIds.isNotEmpty()) {
+                    Text(text(fr = "\${excludedResourceIds.size} capture(s) non validée(s) ou non utilisable(s) dans ce mode.",
+                        en = "\${excludedResourceIds.size} capture(s) are unvalidated or unavailable in this mode.",
+                        de = "\${excludedResourceIds.size} Erfassungen sind unbestätigt oder in diesem Modus nicht verfügbar.",
+                        tr = "\${excludedResourceIds.size} kayıt doğrulanmadı veya bu modda kullanılamıyor.",
+                        ru = "Не подтверждено или недоступно в этом режиме: \${excludedResourceIds.size}.",
+                        zh = "\${excludedResourceIds.size} 项识别未验证或在此模式下不可用。",
+                        it = "\${excludedResourceIds.size} acquisizioni non validate o non disponibili in questa modalità."),
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
