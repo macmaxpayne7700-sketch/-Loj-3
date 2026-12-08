@@ -541,7 +541,7 @@ private fun ProgressionCatalogGoalCard(
     val rows = current?.let { level ->
         catalog.filter { it.step.fromLevel >= level && it.step.toLevel <= target }
     }.orEmpty()
-    val stocks = profile.resourceStocks.map {
+    val stocks = profile.calculatorResourceStocks().map {
         it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
     }
     val plan = ProgressionCoach.calculate(rows.map { it.step }, stocks)
@@ -1456,7 +1456,7 @@ fun ProgressionCoachScreen(
                             val catalogRows = buildingCatalog
                                 .filter { it.step.toLevel > buildingCurrentLevel && it.step.toLevel <= supportedBuildingGoal.targetLevel }
                             val steps = catalogRows.map { it.step }
-                            val normalizedStocks = profile.resourceStocks.map {
+                            val normalizedStocks = profile.calculatorResourceStocks().map {
                                 it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
                             }
                             val plan = ProgressionCoach.calculate(steps, normalizedStocks)
