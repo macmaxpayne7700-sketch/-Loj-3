@@ -159,8 +159,9 @@ Deno.serve(async (request: Request) => {
           body: JSON.stringify({
             message: {
               token: registration.fcm_token,
-              notification: { title: notification.title, body: notification.body },
               data: {
+                title: notification.title,
+                body: notification.body,
                 category: notification.category,
                 message_id: messageId,
                 screen: "alliance_notifications",
