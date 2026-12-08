@@ -197,7 +197,7 @@ class GiftCodeRepositoryTest {
         val initial = GiftCodeSnapshot(entries = listOf(
             GiftCodeEntry("LOJ777", "COMMUNITY_LISTED", "Community source")
         ))
-        val used = GiftCodeRepository.markAsUsed(initial, "loj777", true)
+        val used = GiftCodeRepository.markAsUsed(initial, "LOJ777", true)
         val entry = used.entries.single()
         assertEquals("ALREADY_USED", entry.playerStatus)
         assertEquals("COMMUNITY_LISTED", entry.status)
@@ -205,6 +205,33 @@ class GiftCodeRepositoryTest {
         val reset = GiftCodeRepository.markAsUsed(used, "LOJ777", false)
         assertEquals("", reset.entries.single().playerStatus)
         assertEquals("COMMUNITY_LISTED", reset.entries.single().status)
+    }
+
+    @Test
+    fun markingGiftCodeUsedDoesNotChangeCaseVariant() {
+        val initial = GiftCodeSnapshot(entries = listOf(
+            GiftCodeEntry("loj777", "COMMUNITY_LISTED", "source"),
+            GiftCodeEntry("LOJ777", "UNVERIFIED", "another source")
+        ))
+
+        val updated = GiftCodeRepository.markAsUsed(initial, "loj777", true)
+
+        assertEquals("ALREADY_USED", updated.entries[0].playerStatus)
+        assertEquals("", updated.entries[1].playerStatus)
+        assertEquals("UNVERIFIED", updated.entries[1].status)
+    }
+
+    @Test
+    fun htmlCandidateExtractionPreservesCodesThatDifferOnlyByCase() {
+        val html = """
+            <h2>Active gift codes</h2>
+            <ul><li>loj777</li><li>LOJ777</li></ul>
+        """.trimIndent()
+
+        val codes = GiftCodeRepository.extractCandidatesFromHtml(html).map { it.first }
+
+        assertTrue(codes.contains("loj777"))
+        assertTrue(codes.contains("LOJ777"))
     }
 
     @Test
