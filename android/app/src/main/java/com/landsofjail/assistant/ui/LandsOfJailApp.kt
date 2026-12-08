@@ -4673,6 +4673,131 @@ private fun DashboardScreen(
     val allPermissionsGranted = hasUsagePermission && hasOverlayPermission
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Tableau de bord visuel : identité non supposée, chiffres issus du profil actif.
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF071B35)),
+                shape = RoundedCornerShape(22.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                localizedUiText(currentLang, "TABLEAU DE BORD", "PLAYER DASHBOARD", "SPIELER-DASHBOARD", "OYUNCU PANELİ", "ПАНЕЛЬ ИГРОКА", "玩家面板", "PANNELLO GIOCATORE"),
+                                color = Color(0xFF65C8FF),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                localizedUiText(currentLang, "Vue d’ensemble du profil", "Player overview", "Profilübersicht", "Profil özeti", "Обзор профиля", "玩家概览", "Panoramica profilo"),
+                                color = Color.White,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Icon(Icons.Outlined.MilitaryTech, contentDescription = null, tint = Color(0xFFFFC857), modifier = Modifier.size(34.dp))
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFF123C68),
+                            modifier = Modifier.size(58.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.Person, contentDescription = null, tint = Color(0xFFBDE7FF), modifier = Modifier.size(34.dp))
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                localizedUiText(currentLang, "Profil joueur actif", "Active player profile", "Aktives Spielerprofil", "Etkin oyuncu profili", "Активный профиль игрока", "当前玩家档案", "Profilo giocatore attivo"),
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                currentPower?.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let {
+                                    localizedUiText(currentLang, "QG / Prison niveau $it", "HQ / Prison level $it", "HQ / Gefängnis Stufe $it", "Karargâh / Cezaevi seviye $it", "Штаб / тюрьма уровень $it", "总部 / 监狱等级 $it", "QG / Prigione livello $it")
+                                } ?: localizedUiText(currentLang, "Identité et niveau à compléter", "Identity and level not recorded", "Identität und Stufe fehlen", "Kimlik ve seviye girilmedi", "Имя и уровень не указаны", "尚未记录名称和等级", "Identità e livello non registrati"),
+                                color = Color(0xFFB7C9DC),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFF0D2B4D),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    localizedUiText(currentLang, "PUISSANCE", "POWER", "KAMPFKRAFT", "GÜÇ", "МОЩЬ", "战力", "POTENZA"),
+                                    color = Color(0xFF8FCFFF),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    currentPower?.puissanceTotaleTexte?.takeIf { it.isNotBlank() } ?: "—",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                if (currentPower?.incertain == true) {
+                                    Text(
+                                        localizedUiText(currentLang, "Mesure à confirmer", "Measurement needs confirmation", "Messwert bestätigen", "Ölçüm doğrulanmalı", "Измерение нужно подтвердить", "数据待确认", "Misura da confermare"),
+                                        color = Color(0xFFFFC857),
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                            }
+                            Icon(Icons.Outlined.Bolt, contentDescription = null, tint = Color(0xFFFFC857), modifier = Modifier.size(38.dp))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            Triple(Icons.Outlined.Star, localizedUiText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), heroesCount.toString()),
+                            Triple(Icons.Outlined.Inventory2, localizedUiText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), resourcesCount.toString()),
+                            Triple(Icons.Outlined.SmartToy, localizedUiText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), robots.size.toString())
+                        ).forEach { (icon, label, value) ->
+                            Surface(
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(13.dp),
+                                color = Color(0xFF102E50)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(icon, contentDescription = null, tint = Color(0xFF65C8FF), modifier = Modifier.size(20.dp))
+                                    Text(value, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                    Text(label, color = Color(0xFFB7C9DC), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Carte capture & autorisations (les autorisations disparaissent dès qu'elles sont accordées)
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
