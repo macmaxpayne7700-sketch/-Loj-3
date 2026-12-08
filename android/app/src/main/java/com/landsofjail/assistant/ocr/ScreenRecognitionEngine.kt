@@ -41,7 +41,7 @@ object ScreenRecognitionEngine {
         "trove" to listOf("warden's trove", "wardens trove", "collection piece", "collection pieces", "tomes", "treasure collection", "trésor du directeur", "schatzkammer", "hazine", "сокровищница", "典籍", "收藏品"),
         "alliance" to listOf("alliance technology", "alliance territory", "alliance shop", "alliance level", "alliance banner", "alliance chest", "guild", "allianz", "gilde", "ittifak", "альянс", "технология альянса", "联盟科技", "联盟领地", "联盟商店"),
         "items" to listOf("item details", "item source", "item inventory", "inventory", "chest contents", "drop rate", "objets", "inventaire", "gegenstand", "inventar", "eşya", "envanter", "предмет", "инвентарь", "物品", "背包", "道具", "掉落率"),
-        "profil" to listOf("power", "puissance", "eliminations", "éliminations", "profile", "profil", "macht", "güç", "мощь", "профиль", "战力", "档案")
+        "profil" to listOf("power", "puissance", "potenza", "eliminations", "éliminations", "profile", "profil", "macht", "güç", "мощь", "профиль", "战力", "戦力", "전투력", "档案")
     )
 
     fun analyze(rawText: String): ScreenRecognitionResult {
