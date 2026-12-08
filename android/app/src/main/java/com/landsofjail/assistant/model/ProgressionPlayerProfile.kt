@@ -53,7 +53,8 @@ data class ProgressionPlayerProfile(
     val forticladCurrentLevel: Int = 0,
     val forticladTargetLevel: Int = 1,
     val forticladCompletedStages: Int = 0,
-    val calculatorDataMode: CalculatorDataMode = CalculatorDataMode.MIXED
+    val calculatorDataMode: CalculatorDataMode = CalculatorDataMode.MIXED,
+    val calculatorObservations: List<CalculatorFieldObservation> = emptyList()
 ) {
     init {
         require(profileId.isNotBlank())
@@ -65,25 +66,38 @@ data class ProgressionPlayerProfile(
         get() = objectives.firstOrNull { it.isPrimary } ?: objectives.firstOrNull()
 
     fun confirmedLevel(itemId: String): Int? {
+        val key = "progression:level:${canonicalProgressionBuildingId(itemId)}"
+        val tracked = calculatorObservations.filter { it.fieldKey == key }
+        if (tracked.isNotEmpty()) {
+            return CalculatorDataResolver.resolve(key, calculatorObservations, calculatorDataMode)
+                .value?.toIntOrNull()
+        }
         val confirmed = levels.filter { it.itemId == itemId && it.confirmed }
         if (confirmed.isEmpty()) return null
         val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
         val latest = confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
-        val distinctLevels = latest.map { it.level }.distinct()
-        return distinctLevels.singleOrNull()
+        return latest.map { it.level }.distinct().singleOrNull()
     }
 
     fun confirmedStock(resourceId: String): Long? {
         val canonicalId = canonicalProgressionResourceId(resourceId)
+        val key = "progression:stock:$canonicalId"
+        val tracked = calculatorObservations.filter { it.fieldKey == key }
+        if (tracked.isNotEmpty()) {
+            return CalculatorDataResolver.resolve(key, calculatorObservations, calculatorDataMode)
+                .value?.toLongOrNull()
+        }
         val confirmed = resourceStocks.filter {
             canonicalProgressionResourceId(it.resourceId) == canonicalId && it.confirmed
         }
         if (confirmed.isEmpty()) return null
         val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
         val latest = confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
-        val distinctQuantities = latest.map { it.quantity }.distinct()
-        return distinctQuantities.singleOrNull()
+        return latest.map { it.quantity }.distinct().singleOrNull()
     }
+
+    fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
+        copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
 }
 
 /**
@@ -288,6 +302,41 @@ fun removeProgressionObjective(
     return remaining.map { it.copy(isPrimary = it.id == primaryId) }
 }
 
+
+/** Convert legacy confirmed/hint records once, preserving their original values and timestamps. */
+private fun migrateLegacyCalculatorObservations(
+    profile: ProgressionPlayerProfile
+): ProgressionPlayerProfile {
+    if (profile.calculatorObservations.isNotEmpty()) return profile
+    val legacy = buildList {
+        profile.levels.forEach { record ->
+            val key = "progression:level:${canonicalProgressionBuildingId(record.itemId)}"
+            add(CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.level.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            ))
+        }
+        profile.resourceStocks.forEach { record ->
+            val key = "progression:stock:${canonicalProgressionResourceId(record.resourceId)}"
+            add(CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.quantity.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            ))
+        }
+    }
+    return profile.copy(calculatorObservations = legacy)
+}
+
 object ProgressionProfileCodec {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -317,6 +366,7 @@ object ProgressionProfileCodec {
             }
             json.decodeFromJsonElement<ProgressionPlayerProfile>(migrated)
                 .takeIf { it.profileId == profileId }
+                ?.let(::migrateLegacyCalculatorObservations)
         }.getOrNull()
     }
 
