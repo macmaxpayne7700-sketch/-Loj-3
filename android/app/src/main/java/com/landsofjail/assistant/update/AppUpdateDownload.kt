@@ -66,7 +66,10 @@ object AppUpdateDownload {
             return false
         }
         if (status != DownloadManager.STATUS_SUCCESSFUL) return false
-        val apkUri = manager.getUriForDownloadedFile(downloadId) ?: return false
+        val apkUri = manager.getUriForDownloadedFile(downloadId) ?: run {
+            clearPendingDownload(context)
+            return false
+        }
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkUri, MIME_APK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
