@@ -48,7 +48,6 @@ class SupabaseAuthRepository(context: Context) {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
     private val json = Json { ignoreUnknownKeys = true }
-    private val refreshMutex = Mutex()
 
     @Serializable
     data class Session(
@@ -263,7 +262,7 @@ class SupabaseAuthRepository(context: Context) {
     }
 
     suspend fun refreshSession(): Result<Session> = withContext(Dispatchers.IO) {
-        refreshMutex.withLock {
+        sessionRefreshMutex.withLock {
             runCatching {
                 val current = readSession() ?: error("Aucune session enregistrée.")
                 val payload = """{"refresh_token":${Json.encodeToString(current.refresh_token)}}"""
@@ -309,7 +308,10 @@ class SupabaseAuthRepository(context: Context) {
                     )
                     // Do not overwrite a session changed by sign-out or a new sign-in
                     // while the network request was in flight.
-                    if (readSession()?.refresh_token != current.refresh_token) {
+                    val latest = readSession()
+                    if (latest?.refresh_token != current.refresh_token ||
+                        latest.access_token != current.access_token
+                    ) {
                         error("La session a changé pendant son actualisation. Réessaie.")
                     }
                     saveSession(updated)
@@ -1322,6 +1324,7 @@ class SupabaseAuthRepository(context: Context) {
     }
 
     companion object {
+        private val sessionRefreshMutex = Mutex()
         private const val BASE_URL = "https://cegtwxvidiiqgyfqzdix.supabase.co"
         private const val PUBLISHABLE_KEY = "sb_publishable_bf7lfL-PK1g5Ct9eWfwrxQ_av8OC4hH"
         private const val KEY_ALIAS = "loj_supabase_auth_aes_key_v1"
