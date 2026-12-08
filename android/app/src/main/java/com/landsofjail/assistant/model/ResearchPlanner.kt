@@ -30,7 +30,9 @@ data class ResearchResources(
 
 data class ResearchRequirement(val technologyId: String, val level: Int) {
     init {
-        require(technologyId.isNotBlank())
+        require(technologyId.isNotBlank() && technologyId == technologyId.trim()) {
+            "Research prerequisite ID must be non-blank and trimmed"
+        }
         require(level >= 1)
     }
 }
@@ -45,7 +47,9 @@ data class ResearchLevelData(
     val prerequisites: List<ResearchRequirement> = emptyList()
 ) {
     init {
-        require(technologyId.isNotBlank())
+        require(technologyId.isNotBlank() && technologyId == technologyId.trim()) {
+            "Research technology ID must be non-blank and trimmed"
+        }
         require(level >= 1 && labLevel >= 1)
         require(baseDurationSeconds >= 0L && power >= 0L)
     }
@@ -82,8 +86,12 @@ data class ResearchPlanRequest(
 ) {
     init {
         require(targets.isNotEmpty())
-        require(targets.keys.all { it.isNotBlank() }) { "Research target IDs must not be blank" }
-        require(currentLevels.keys.all { it.isNotBlank() }) { "Current research IDs must not be blank" }
+        require(targets.keys.all { it.isNotBlank() && it == it.trim() }) {
+            "Research target IDs must be non-blank and trimmed"
+        }
+        require(currentLevels.keys.all { it.isNotBlank() && it == it.trim() }) {
+            "Current research IDs must be non-blank and trimmed"
+        }
         require(targets.values.all { it >= 0 })
         require(currentLevels.values.all { it >= 0 })
         require(labLevel >= 1)
