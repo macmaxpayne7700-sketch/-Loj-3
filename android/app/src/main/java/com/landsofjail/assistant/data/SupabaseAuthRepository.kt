@@ -6,6 +6,8 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
@@ -46,6 +48,7 @@ class SupabaseAuthRepository(context: Context) {
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
     private val json = Json { ignoreUnknownKeys = true }
+    private val refreshMutex = Mutex()
 
     @Serializable
     data class Session(
@@ -260,47 +263,58 @@ class SupabaseAuthRepository(context: Context) {
     }
 
     suspend fun refreshSession(): Result<Session> = withContext(Dispatchers.IO) {
-        runCatching {
-            val current = readSession() ?: error("Aucune session enregistrée.")
-            val payload = """{"refresh_token":${Json.encodeToString(current.refresh_token)}}"""
-            val request = Request.Builder()
-                .url("$BASE_URL/auth/v1/token?grant_type=refresh_token")
-                .header("apikey", PUBLISHABLE_KEY)
-                .header("Content-Type", "application/json")
-                .post(payload.toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-                if (!response.isSuccessful) {
-                    if (response.code == 400 || response.code == 401) clearSession()
-                    error(
-                        parsed?.get("msg")?.jsonPrimitive?.contentOrNull
-                            ?: parsed?.get("message")?.jsonPrimitive?.contentOrNull
-                            ?: "Impossible d'actualiser la session (HTTP ${response.code})."
+        refreshMutex.withLock {
+            runCatching {
+                val current = readSession() ?: error("Aucune session enregistrée.")
+                val payload = """{"refresh_token":${Json.encodeToString(current.refresh_token)}}"""
+                val request = Request.Builder()
+                    .url("$BASE_URL/auth/v1/token?grant_type=refresh_token")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Content-Type", "application/json")
+                    .post(payload.toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    if (!response.isSuccessful) {
+                        if (response.code == 400 || response.code == 401) {
+                            clearSessionIfCurrent(current)
+                        }
+                        error(
+                            parsed?.get("msg")?.jsonPrimitive?.contentOrNull
+                                ?: parsed?.get("message")?.jsonPrimitive?.contentOrNull
+                                ?: "Impossible d'actualiser la session (HTTP ${response.code})."
+                        )
+                    }
+                    val obj = parsed ?: error("Réponse de renouvellement illisible.")
+                    val access = obj["access_token"]?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() }
+                        ?: run {
+                            clearSessionIfCurrent(current)
+                            error("Jeton d'accès absent ou vide de la réponse.")
+                        }
+                    val refresh = obj["refresh_token"]?.jsonPrimitive?.contentOrNull
+                        ?.takeIf { it.isNotBlank() }
+                        ?: run {
+                            clearSessionIfCurrent(current)
+                            error("Jeton de renouvellement absent ou vide de la réponse.")
+                        }
+                    val updated = Session(
+                        access_token = access,
+                        refresh_token = refresh,
+                        token_type = obj["token_type"]?.jsonPrimitive?.contentOrNull ?: "bearer",
+                        expires_in = obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L,
+                        email = obj["user"]?.jsonObject?.get("email")?.jsonPrimitive?.contentOrNull ?: current.email,
+                        user_id = obj["user"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull ?: current.user_id
                     )
+                    // Do not overwrite a session changed by sign-out or a new sign-in
+                    // while the network request was in flight.
+                    if (readSession()?.refresh_token != current.refresh_token) {
+                        error("La session a changé pendant son actualisation. Réessaie.")
+                    }
+                    saveSession(updated)
+                    updated
                 }
-                val obj = parsed ?: error("Réponse de renouvellement illisible.")
-                val access = obj["access_token"]?.jsonPrimitive?.contentOrNull
-                    ?.takeIf { it.isNotBlank() }
-                    ?: run {
-                        clearSession()
-                        error("Jeton d'accès absent ou vide de la réponse.")
-                    }
-                val refresh = obj["refresh_token"]?.jsonPrimitive?.contentOrNull
-                    ?.takeIf { it.isNotBlank() }
-                    ?: run {
-                        clearSession()
-                        error("Jeton de renouvellement absent ou vide de la réponse.")
-                    }
-                Session(
-                    access_token = access,
-                    refresh_token = refresh,
-                    token_type = obj["token_type"]?.jsonPrimitive?.contentOrNull ?: "bearer",
-                    expires_in = obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L,
-                    email = obj["user"]?.jsonObject?.get("email")?.jsonPrimitive?.contentOrNull ?: current.email,
-                    user_id = obj["user"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull ?: current.user_id
-                ).also(::saveSession)
             }
         }
     }
@@ -1266,6 +1280,15 @@ class SupabaseAuthRepository(context: Context) {
 
     private fun clearSession() {
         prefs.edit().clear().apply()
+    }
+
+    private fun clearSessionIfCurrent(expected: Session) {
+        val stored = readSession() ?: return
+        if (stored.refresh_token == expected.refresh_token &&
+            stored.access_token == expected.access_token
+        ) {
+            clearSession()
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {
