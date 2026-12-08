@@ -13,8 +13,6 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-//}
-
 android {
     namespace = "com.landsofjail.assistant"
     compileSdk = 35
