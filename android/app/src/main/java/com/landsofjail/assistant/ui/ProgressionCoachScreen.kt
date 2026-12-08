@@ -1032,25 +1032,31 @@ fun ProgressionCoachScreen(
                             tr = "Hesaplayıcı veri modu", ru = "Режим данных калькуляторов", zh = "计算器数据模式", it = "Modalità dati calcolatori"),
                         style = MaterialTheme.typography.titleMedium
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
                         FilterChip(
                             selected = profile.calculatorDataMode == CalculatorDataMode.MANUAL,
                             onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.MANUAL, updatedAtEpochMillis = System.currentTimeMillis()) },
                             label = { Text(text(fr = "Manuel", en = "Manual", de = "Manuell", tr = "Manuel", ru = "Ручной", zh = "手动", it = "Manual")) },
                             modifier = Modifier.testTag("calculator-mode-manual")
                         )
+                        }
+                        item {
                         FilterChip(
                             selected = profile.calculatorDataMode == CalculatorDataMode.AUTOMATIC,
                             onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC, updatedAtEpochMillis = System.currentTimeMillis()) },
                             label = { Text(text(fr = "Automatique", en = "Automatic", de = "Automatisch", tr = "Otomatik", ru = "Автоматический", zh = "自动", it = "Automatico")) },
                             modifier = Modifier.testTag("calculator-mode-automatic")
                         )
+                        }
+                        item {
                         FilterChip(
                             selected = profile.calculatorDataMode == CalculatorDataMode.MIXED,
                             onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.MIXED, updatedAtEpochMillis = System.currentTimeMillis()) },
                             label = { Text(text(fr = "Mixte", en = "Mixed", de = "Gemischt", tr = "Karma", ru = "Смешанный", zh = "混合", it = "Misto")) },
                             modifier = Modifier.testTag("calculator-mode-mixed")
                         )
+                        }
                     }
                     Text(
                         text = when (profile.calculatorDataMode) {
