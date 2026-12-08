@@ -483,4 +483,58 @@ class ProgressionPlayerProfileTest {
         assertEquals(8, profile.confirmedBuildingLevel("gate"))
         assertNull(profile.latestBuildingObservation("gate"))
     }
+
+    @Test
+    fun schemaOneProfilesMigrateToMixedModeWithoutLosingExistingValues() {
+        val legacy = """{"schemaVersion":1,"profileId":"legacy-player","levels":[{"itemId":"warden_office","level":12,"confirmed":true,"updatedAtEpochMillis":100}],"resourceStocks":[{"resourceId":"wood","quantity":750,"confirmed":true,"updatedAtEpochMillis":110}],"updatedAtEpochMillis":120}"""
+
+        val migrated = ProgressionProfileCodec.decodeOrNull(legacy, "legacy-player")
+
+        assertNotNull(migrated)
+        assertEquals(2, migrated?.schemaVersion)
+        assertEquals(CalculatorDataMode.MIXED, migrated?.calculatorDataMode)
+        assertEquals(12, migrated?.confirmedBuildingLevel("warden_office"))
+        assertEquals(750L, migrated?.confirmedStock("wood"))
+    }
+
+    @Test
+    fun schemaTwoPersistsSelectedModeAndRejectsUnsupportedFutureSchema() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "player",
+            calculatorDataMode = CalculatorDataMode.MANUAL
+        )
+        val restored = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(profile), "player"
+        )
+
+        assertEquals(CalculatorDataMode.MANUAL, restored?.calculatorDataMode)
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            """{"schemaVersion":99,"profileId":"player"}""", "player"
+        ))
+    }
+
+    @Test
+    fun calculatorModeIsIsolatedPerProgressionProfile() {
+        val manual = ProgressionPlayerProfile(
+            profileId = "player-a",
+            calculatorDataMode = CalculatorDataMode.MANUAL
+        )
+        val automatic = ProgressionPlayerProfile(
+            profileId = "player-b",
+            calculatorDataMode = CalculatorDataMode.AUTOMATIC
+        )
+
+        val restoredManual = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(manual), "player-a"
+        )
+        val restoredAutomatic = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(automatic), "player-b"
+        )
+
+        assertEquals(CalculatorDataMode.MANUAL, restoredManual?.calculatorDataMode)
+        assertEquals(CalculatorDataMode.AUTOMATIC, restoredAutomatic?.calculatorDataMode)
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(manual), "player-b"
+        ))
+    }
 }
