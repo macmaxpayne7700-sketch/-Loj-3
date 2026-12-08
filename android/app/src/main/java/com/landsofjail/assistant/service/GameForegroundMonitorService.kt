@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 import java.io.FileOutputStream
 import kotlin.math.abs
 
@@ -804,8 +805,12 @@ class GameForegroundMonitorService : Service() {
     private fun saveCaptureToInternalFile(jpegBytes: ByteArray): String {
         val dir = File(filesDir, "captures")
         val timestamp = System.currentTimeMillis()
-        val outFile = File(dir, "capture_$timestamp.jpg")
-        val tempFile = File(dir, "capture_$timestamp.jpg.tmp")
+        // The timestamp alone is not a unique key: two capture requests can
+        // arrive in the same millisecond. A UUID prevents a new frame from
+        // replacing the durable file of a capture that is still being analyzed.
+        val fileStem = "capture_${timestamp}_${UUID.randomUUID()}"
+        val outFile = File(dir, "$fileStem.jpg")
+        val tempFile = File(dir, "$fileStem.jpg.tmp")
         return try {
             if (!dir.exists() && !dir.mkdirs()) return ""
             // Supprimer les fichiers temporaires abandonnés depuis plus de 24 h
