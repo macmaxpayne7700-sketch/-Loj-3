@@ -142,7 +142,7 @@ object GiftCodeRepository {
         val now = Instant.now().toString()
         val errors = mutableListOf<String>()
         val found = linkedMapOf<String, GiftCodeEntry>()
-        previous.entries.forEach { found[it.code.lowercase(Locale.ROOT)] = it }
+        previous.entries.forEach { found[it.code] = it }
 
         val sources = listOf(
             "LOJ XLab" to XLAB_URL,
@@ -171,7 +171,7 @@ object GiftCodeRepository {
             }
             val checkedDate = extractSourceCheckedDate(html)
             for ((code, nearby) in extractCandidatesFromHtml(html)) {
-                val key = code.lowercase(Locale.ROOT)
+                val key = code
                 val existing = found[key]
                 val looksExpired = nearby.contains("ended codes") || nearby.contains("expired") ||
                     nearby.contains("expiry date has passed") || nearby.contains("published expiry date has passed") ||
@@ -242,7 +242,7 @@ object GiftCodeRepository {
     /** Records a player's local redemption result without changing source validity. */
     internal fun markAsUsed(snapshot: GiftCodeSnapshot, code: String, used: Boolean): GiftCodeSnapshot =
         snapshot.copy(entries = snapshot.entries.map { entry ->
-            if (entry.code.equals(code, ignoreCase = true)) {
+            if (entry.code == code) {
                 entry.copy(playerStatus = if (used) "ALREADY_USED" else "")
             } else entry
         })
@@ -332,7 +332,7 @@ object GiftCodeRepository {
                 val start = (match.range.first - 220).coerceAtLeast(0)
                 val end = (match.range.last + 420).coerceAtMost(html.length)
                 val context = stripTags(html.substring(start, end)).lowercase(Locale.ROOT)
-                candidates[code.lowercase(Locale.ROOT)] = code to context
+                candidates[code] = code to context
             }
         }
 
@@ -352,7 +352,7 @@ object GiftCodeRepository {
                 // The fallback requires a digit or the game's LOJ prefix to avoid
                 // treating ordinary uppercase words as redeemable codes.
                 if (normalized in excluded || !(code.any(Char::isDigit) || normalized.startsWith("LOJ"))) return@tokenLoop
-                val key = code.lowercase(Locale.ROOT)
+                val key = code
                 if (!candidates.containsKey(key)) candidates[key] = code to context
             }
         }
