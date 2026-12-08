@@ -134,6 +134,8 @@ object ResearchPlanner {
             require(targetLevel >= currentLevel) {
                 "Required level is below current level for $technologyId"
             }
+            // Avoid Int overflow when a valid current/target level is Int.MAX_VALUE.
+            if (targetLevel == currentLevel) return
             for (level in (currentLevel + 1)..targetLevel) {
                 val key = "$technologyId#$level"
                 if (key in included) continue
