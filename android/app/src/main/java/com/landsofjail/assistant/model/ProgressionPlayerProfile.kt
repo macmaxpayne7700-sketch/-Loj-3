@@ -107,6 +107,33 @@ data class ProgressionPlayerProfile(
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
         copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
+
+    /** Stocks exposed to calculators after applying this profile's selected data mode. */
+    fun calculatorResourceStocks(): List<PlayerResourceStock> {
+        val ids = (resourceStocks.map { canonicalProgressionResourceId(it.resourceId) } +
+            calculatorObservations.mapNotNull { observation ->
+                observation.fieldKey.takeIf { it.startsWith("progression:stock:") }
+                    ?.removePrefix("progression:stock:")
+            }).distinct().sorted()
+        return ids.mapNotNull { resourceId ->
+            val quantity = confirmedStock(resourceId) ?: return@mapNotNull null
+            val key = "progression:stock:$resourceId"
+            val timestamp = (calculatorObservations.filter { it.fieldKey == key } +
+                resourceStocks.filter { canonicalProgressionResourceId(it.resourceId) == resourceId }
+                    .map { record ->
+                        CalculatorFieldObservation(
+                            key, record.quantity.toString(),
+                            if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                            else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                            record.updatedAtEpochMillis,
+                            if (record.confirmed) 1f else null,
+                            record.confirmed
+                        )
+                    }).filter { it.value == quantity.toString() }
+                .maxOfOrNull { it.updatedAtEpochMillis } ?: updatedAtEpochMillis
+            PlayerResourceStock(resourceId, quantity, true, timestamp)
+        }
+    }
 }
 
 /**
