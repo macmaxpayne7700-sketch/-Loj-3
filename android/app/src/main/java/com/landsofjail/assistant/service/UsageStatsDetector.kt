@@ -54,8 +54,8 @@ internal fun resolveForegroundPackage(events: List<UsageEventSnapshot>): String?
 }
 
 /**
- * Distinguishes an explicit foreground exit from an empty event window.
- * Empty windows may safely retain the last confirmed package; an exit must clear it.
+ * Uses a cached foreground package only while the device is interactive
+ * and Usage Access is still granted. Revoking the permission must clear stale state.
  */
 internal fun resolveEffectiveForegroundPackage(
     deviceAvailable: Boolean,
