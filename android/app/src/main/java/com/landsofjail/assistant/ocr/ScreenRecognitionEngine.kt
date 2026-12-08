@@ -53,7 +53,7 @@ object ScreenRecognitionEngine {
             val matchedLabels = labels.filter { label ->
                 val normalizedLabel = normalize(label)
                 val numericPowerLabel = category == "profil" &&
-                    label in listOf("power", "puissance", "macht", "güç", "мощь", "战力") &&
+                    label in listOf("power", "puissance", "potenza", "macht", "güç", "мощь", "战力", "戦力", "전투력") &&
                     Regex("""(?:^|\s)\Q$normalizedLabel\E\s*[:：-]?\s*[0-9]""")
                         .containsMatchIn(normalized)
                 val isMatch = normalizedLabel.isNotEmpty() && (numericPowerLabel || when {
@@ -76,9 +76,9 @@ object ScreenRecognitionEngine {
                 // Quelques mots isolés sont trop génériques pour identifier un écran :
                 // ils ne deviennent des indices que si un autre libellé propre à la
                 // même catégorie est également présent.
-                val profilePowerHasValue = label in listOf("power", "puissance", "macht", "güç", "мощь", "战力") &&
+                val profilePowerHasValue = label in listOf("power", "puissance", "potenza", "macht", "güç", "мощь", "战力", "戦力", "전투력") &&
                     numericPowerLabel
-                val profilePowerHasContext = label !in listOf("power", "puissance", "macht", "güç", "мощь", "战力") ||
+                val profilePowerHasContext = label !in listOf("power", "puissance", "potenza", "macht", "güç", "мощь", "战力", "戦力", "전투력") ||
                     profilePowerHasValue || listOf("profile", "profil", "eliminations", "éliminations", "профиль", "档案")
                         .any { paddedText.contains(" " + normalize(it) + " ") }
                 val genericLabelContext = when (category to label) {
