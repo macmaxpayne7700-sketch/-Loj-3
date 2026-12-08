@@ -1116,7 +1116,8 @@ fun ProgressionCoachScreen(
                             profile.resourceStocks, updated.forticladCores, updated.advancedCores, now
                         ),
                         updatedAtEpochMillis = now
-                    )
+                    ).recordManualResourceValue("forticlad cores", updated.forticladCores, now)
+                        .recordManualResourceValue("advanced forticlad cores", updated.advancedCores, now)
                 }
             )
         }
