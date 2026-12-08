@@ -263,7 +263,7 @@ jobs:
             keepRunIds.add(context.runId);
             let deleted = 0;
             let cleanupWarnings = 0;
-            for (const run of data.workflow_runs) {
+            for (const run of workflowRuns) {
               if (keepRunIds.has(run.id) || run.status !== 'completed') continue;
               let artifacts;
               try {
