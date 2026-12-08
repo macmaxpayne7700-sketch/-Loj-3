@@ -125,6 +125,16 @@ class ResearchPlannerTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun blankResearchTargetIdIsRejectedAtRequestBoundary() {
+        ResearchPlanRequest(targets = mapOf(" " to 1), currentLevels = emptyMap(), labLevel = 30)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun blankCurrentResearchIdIsRejectedAtRequestBoundary() {
+        ResearchPlanRequest(targets = mapOf("logistics" to 1), currentLevels = mapOf("" to 0), labLevel = 30)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun missingResearchRowsAreRejectedInsteadOfEstimated() {
         ResearchPlanner.build(
             emptyList(),
