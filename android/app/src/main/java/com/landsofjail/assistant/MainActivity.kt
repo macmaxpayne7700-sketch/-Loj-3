@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private var pendingSharedUri by mutableStateOf<Uri?>(null)
+    private var openAllianceNotifications by mutableStateOf(false)
     private var updateReceiverRegistered = false
 
     private val updateDownloadReceiver = object : BroadcastReceiver() {
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 sharedScreenshotUri = pendingSharedUri,
                 onConsumeSharedUri = { pendingSharedUri = null },
                 capturedScreenPayload = capturedScreen,
+                openAllianceNotifications = openAllianceNotifications,
                 onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture(applicationContext) }
             )
         }
@@ -116,6 +118,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShareIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("open_alliance_notifications", false) == true) {
+            openAllianceNotifications = true
+        }
         if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
             val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
