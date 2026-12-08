@@ -1,6 +1,5 @@
 package com.landsofjail.assistant.model
 
-import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
@@ -180,7 +179,7 @@ object ResearchPlanner {
             remaining -= researchUsed
             val universalUsed = spendSpeedups(remaining, universalInventory)
             remaining -= universalUsed
-            val diamonds = ceil(remaining * (4.0 / 9.0)).toLong()
+            val diamonds = diamondCostFor(remaining)
 
             totalBase = Math.addExact(totalBase, base)
             totalRequired = Math.addExact(totalRequired, afterHelp)
@@ -210,6 +209,19 @@ object ResearchPlanner {
             totalDiamonds = totalDiamonds,
             missingLabLevels = missingLab
         )
+    }
+
+    /**
+     * The game charges ceil(4 diamonds per 9 remaining seconds).
+     * Integer quotient/remainder arithmetic avoids Double precision loss near Long.MAX_VALUE.
+     */
+    private fun diamondCostFor(remainingSeconds: Long): Long {
+        require(remainingSeconds >= 0L)
+        val quotient = remainingSeconds / 9L
+        val remainder = remainingSeconds % 9L
+        val whole = Math.multiplyExact(quotient, 4L)
+        val fractional = (remainder * 4L + 8L) / 9L
+        return Math.addExact(whole, fractional)
     }
 
     private fun spendSpeedups(
