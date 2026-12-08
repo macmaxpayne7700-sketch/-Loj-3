@@ -100,6 +100,23 @@ class UsageStatsDetectorTest {
     }
 
     @Test
+    fun targetFilterMatchingIsIndependentOfDeviceLocale() {
+        val originalLocale = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale("tr", "TR"))
+            assertEquals(
+                true,
+                UsageStatsDetector.isLandsOfJailPackage(
+                    "org.example.landsofjail",
+                    "LANDSOFJAIL"
+                )
+            )
+        } finally {
+            java.util.Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
     fun returnsNullWhenNoForegroundEventExists() {
         assertNull(
             resolveForegroundPackage(
