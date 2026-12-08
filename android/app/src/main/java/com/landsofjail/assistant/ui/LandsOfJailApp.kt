@@ -3077,19 +3077,20 @@ fun LandsOfJailAssistantApp(
         value.lowercase().trim().replace(Regex("\\s+"), " ")
 
     fun mergeHeroRecords(existing: List<HeroRecord>, incoming: List<HeroRecord>): List<HeroRecord> {
-        val merged = existing.associateBy { normalizedKey(it.nom) }.toMutableMap()
+        val merged = existing.toMutableList()
         incoming.forEach { fresh ->
             val key = normalizedKey(fresh.nom)
             if (key.isBlank()) return@forEach
-            val previous = merged[key]
+            val existingIndex = merged.indexOfFirst { normalizedKey(it.nom) == key }
+            val previous = merged.getOrNull(existingIndex)
             if (previous == null) {
                 val initialUncertainFields = if (fresh.incertain && fresh.champsIncertains.isEmpty()) {
                     listOf("niveau", "rarete", "etoiles", "rolehero", "puissancehero")
                 } else fresh.champsIncertains
-                merged[key] = fresh.copy(
+                merged.add(fresh.copy(
                     champsIncertains = initialUncertainFields,
                     incertain = fresh.incertain || initialUncertainFields.isNotEmpty()
-                )
+                ))
             } else {
                 val freshUncertainFields = if (fresh.incertain && fresh.champsIncertains.isEmpty()) {
                     setOf("niveau", "rarete", "etoiles", "rolehero", "puissancehero")
@@ -3102,7 +3103,7 @@ fun LandsOfJailAssistantApp(
                 }
                 val unresolvedFields = unresolvedHeroFields(previous, fresh)
                 val skills = mergeHeroSkills(previous.competences, fresh.competences)
-                merged[key] = previous.copy(
+                merged[existingIndex] = previous.copy(
                     niveau = if (freshFieldReliable("niveau")) fresh.niveau ?: previous.niveau else previous.niveau ?: fresh.niveau,
                     niveauTexte = if (freshFieldReliable("niveau")) {
                         fresh.niveauTexte.takeIf {
@@ -3132,7 +3133,7 @@ fun LandsOfJailAssistantApp(
                 )
             }
         }
-        return merged.values.toList()
+        return merged
     }
 
 
