@@ -291,11 +291,15 @@ object ProgressionProfileCodec {
 
     fun encode(profile: ProgressionPlayerProfile): String = json.encodeToString(profile)
 
-    fun decodeOrDefault(encoded: String?, profileId: String): ProgressionPlayerProfile {
-        if (encoded.isNullOrBlank()) return ProgressionPlayerProfile(profileId = profileId)
+    /** Returns null for corrupt or foreign-profile data so migrations can preserve and retry it. */
+    fun decodeOrNull(encoded: String?, profileId: String): ProgressionPlayerProfile? {
+        if (encoded.isNullOrBlank()) return null
         return runCatching {
             json.decodeFromString<ProgressionPlayerProfile>(encoded)
-                .takeIf { it.profileId == profileId } ?: ProgressionPlayerProfile(profileId = profileId)
-        }.getOrElse { ProgressionPlayerProfile(profileId = profileId) }
+                .takeIf { it.profileId == profileId }
+        }.getOrNull()
     }
+
+    fun decodeOrDefault(encoded: String?, profileId: String): ProgressionPlayerProfile =
+        decodeOrNull(encoded, profileId) ?: ProgressionPlayerProfile(profileId = profileId)
 }
