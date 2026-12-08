@@ -11,9 +11,6 @@ create table if not exists public.alliance_push_tokens (
   constraint alliance_push_tokens_user_device_key unique (user_id, device_id)
 );
 
-create index if not exists alliance_push_tokens_user_idx
-  on public.alliance_push_tokens (user_id);
-
 alter table public.alliance_push_tokens enable row level security;
 
 revoke all on public.alliance_push_tokens from anon, authenticated;
