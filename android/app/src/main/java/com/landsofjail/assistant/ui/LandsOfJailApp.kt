@@ -5268,6 +5268,32 @@ private fun DashboardScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (heroes.isNotEmpty()) {
+                        val completedHeroProfiles = (heroes.size - heroesToComplete).coerceIn(0, heroes.size)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                localizedUiText(currentLang, "Profils héros complétés", "Completed hero profiles", "Vollständige Heldenprofile", "Tamamlanan kahraman profilleri", "Заполненные профили героев", "已完善英雄档案", "Profili eroi completati"),
+                                color = Color(0xFFB8D7F0),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                "$completedHeroProfiles / ${heroes.size}",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { completedHeroProfiles.toFloat() / heroes.size.toFloat() },
+                            modifier = Modifier.fillMaxWidth(),
+                            color = Color(0xFF35D49A),
+                            trackColor = Color(0xFF24415E)
+                        )
+                    }
                     if (currentWardenLevel == null) {
                         Text(
                             localizedUiText(currentLang, "• Niveau du QG / prison à mesurer", "• Measure HQ / Warden Office level", "• HQ-/Gefängnisstufe erfassen", "• Karargâh / Müdürlük seviyesini ölç", "• Определить уровень штаба / тюрьмы", "• 先识别总部 / 典狱长办公室等级", "• Rileva il livello del QG / Ufficio del Direttore"),
