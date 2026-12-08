@@ -212,7 +212,7 @@ class ScreenRecognitionEngineTest {
 
     @Test
     fun recognizesLocalizedNumericPowerLabels() {
-        listOf("Puissance 12M", "Macht 12M", "Güç 12M", "мощь 12M", "战力 12M").forEach { sample ->
+        listOf("Puissance 12M", "Potenza 12M", "Macht 12M", "Güç 12M", "мощь 12M", "战力 12M", "戦力 12M", "전투력 12M").forEach { sample ->
             val result = ScreenRecognitionEngine.analyze(sample)
             assertEquals("Libellé de puissance non reconnu : $sample", "profil", result.category)
             assertTrue(result.needsVisualConfirmation)
