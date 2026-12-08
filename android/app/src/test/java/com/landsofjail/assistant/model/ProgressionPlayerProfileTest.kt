@@ -69,6 +69,23 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun strictCodecDistinguishesCorruptAndForeignLegacyDataFromValidEmptyProfile() {
+        assertNull(ProgressionProfileCodec.decodeOrNull("{broken", "main"))
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "other")),
+            "main"
+        ))
+        assertEquals(
+            ProgressionPlayerProfile(profileId = "main"),
+            ProgressionProfileCodec.decodeOrNull(
+                ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "main")),
+                "main"
+            )
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull("", "main"))
+    }
+
+    @Test
     fun objectivesCanBeAddedWithoutOverwritingOtherGoals() {
         val initial = ProgressionPlayerProfile(
             profileId = "main",
