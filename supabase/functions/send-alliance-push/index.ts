@@ -92,7 +92,7 @@ Deno.serve(async (request: Request) => {
       global: { headers: { Authorization: authorization } },
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: userData, error: userError } = await userClient.auth.getUser();
+    const { data: userData, error: userError } = await userClient.auth.getUser(authorization.slice(7));
     if (userError || !userData.user) return jsonResponse(401, { error: "Invalid session" });
     const userId = userData.user.id;
 
