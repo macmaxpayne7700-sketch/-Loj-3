@@ -5228,12 +5228,33 @@ private fun DashboardScreen(
         }
 
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(
-                        localizedUiText(currentLang, "Objectifs à atteindre", "Goals to reach", "Zu erreichende Ziele", "Ulaşılacak hedefler", "Цели для достижения", "待完成目标", "Obiettivi da raggiungere"),
-                        fontWeight = FontWeight.Bold
-                    )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0D2947)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Surface(shape = RoundedCornerShape(11.dp), color = Color(0xFF24476A), modifier = Modifier.size(38.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Outlined.EmojiEvents, contentDescription = null, tint = Color(0xFFFFC857), modifier = Modifier.size(23.dp))
+                            }
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                localizedUiText(currentLang, "OBJECTIFS EN COURS", "ACTIVE GOALS", "LAUFENDE ZIELE", "AKTİF HEDEFLER", "ТЕКУЩИЕ ЦЕЛИ", "当前目标", "OBIETTIVI ATTIVI"),
+                                color = Color(0xFF75CEFF),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                localizedUiText(currentLang, "Objectifs à atteindre", "Goals to reach", "Zu erreichende Ziele", "Ulaşılacak hedefler", "Цели для достижения", "待完成目标", "Obiettivi da raggiungere"),
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        Icon(Icons.Outlined.Star, contentDescription = null, tint = Color(0xFFFFC857))
+                    }
                     Text(
                         localizedUiText(
                             currentLang,
