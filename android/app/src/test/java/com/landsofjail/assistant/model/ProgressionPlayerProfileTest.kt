@@ -537,4 +537,51 @@ class ProgressionPlayerProfileTest {
             ProgressionProfileCodec.encode(manual), "player-b"
         ))
     }
+
+    @Test
+    fun legacyConfirmedAndUnconfirmedValuesBecomeManualAndSuggestionObservations() {
+        val legacy = """{"schemaVersion":1,"profileId":"legacy","levels":[{"itemId":"warehouse","level":11,"confirmed":true,"updatedAtEpochMillis":100},{"itemId":"gate","level":8,"confirmed":false,"updatedAtEpochMillis":110}],"resourceStocks":[{"resourceId":"wood","quantity":900,"confirmed":true,"updatedAtEpochMillis":120},{"resourceId":"steel","quantity":300,"confirmed":false,"updatedAtEpochMillis":130}]}"""
+        val migrated = ProgressionProfileCodec.decodeOrNull(legacy, "legacy")!!
+
+        assertEquals(11, migrated.confirmedLevel("warehouse"))
+        assertNull(migrated.confirmedLevel("gate"))
+        assertEquals(900L, migrated.confirmedStock("wood"))
+        assertNull(migrated.confirmedStock("steel"))
+        assertEquals(4, migrated.calculatorObservations.size)
+        assertEquals(
+            CalculatorValueSource.MANUAL_CONFIRMATION,
+            migrated.calculatorObservations.first { it.fieldKey == "progression:level:warehouse" }.source
+        )
+        assertEquals(
+            CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+            migrated.calculatorObservations.first { it.fieldKey == "progression:stock:steel" }.source
+        )
+    }
+
+    @Test
+    fun progressionConfirmedInputsRespectTheSelectedModeForNewObservations() {
+        val initial = ProgressionPlayerProfile(profileId = "p")
+        val key = "progression:stock:wood"
+        val withCapture = initial.recordCalculatorObservation(
+            CalculatorFieldObservation(
+                key, "1200", CalculatorValueSource.AUTOMATIC_VALIDATED, 200L, 0.99f, false
+            )
+        )
+        assertEquals(1200L, withCapture.confirmedStock("wood"))
+
+        val manualOnly = withCapture.copy(calculatorDataMode = CalculatorDataMode.MANUAL)
+        assertNull(manualOnly.confirmedStock("wood"))
+        assertEquals(1200L, withCapture.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC).confirmedStock("wood"))
+    }
+
+    @Test
+    fun addingRepeatedObservationDoesNotDuplicateHistory() {
+        val observation = CalculatorFieldObservation(
+            "progression:level:gate", "9", CalculatorValueSource.AUTOMATIC_VALIDATED, 500L, 0.9f, false
+        )
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordCalculatorObservation(observation)
+            .recordCalculatorObservation(observation)
+        assertEquals(1, profile.calculatorObservations.size)
+    }
 }
