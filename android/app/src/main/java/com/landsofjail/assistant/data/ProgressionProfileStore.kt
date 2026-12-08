@@ -60,10 +60,13 @@ class ProgressionProfileStore(context: Context, profileId: String) {
                 "forticlad_inventory_$safeProfileId",
                 Context.MODE_PRIVATE
             )
-            val decoded = ProgressionProfileCodec.decodeOrDefault(
-                legacyProfilePrefs.getString("profile", null),
-                safeProfileId
-            )
+            val legacyProfileJson = legacyProfilePrefs.getString("profile", null)
+            val decodedLegacy = ProgressionProfileCodec.decodeOrNull(legacyProfileJson, safeProfileId)
+            // Do not mark migration complete when a non-empty legacy profile is
+            // corrupt or belongs to another profile. Leave the original data
+            // untouched so a later recovery/fix can retry the migration.
+            if (!legacyProfileJson.isNullOrBlank() && decodedLegacy == null) return@edit
+            val decoded = decodedLegacy ?: ProgressionPlayerProfile(profileId = safeProfileId)
             val hasForticlad = decoded.confirmedStock("forticlad cores") != null
             val hasAdvanced = decoded.confirmedStock("advanced forticlad cores") != null
             val hasLegacyInventory = legacyInventoryPrefs.contains("forticlad_cores") ||
