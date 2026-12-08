@@ -71,3 +71,10 @@ Direction choisie à partir des propositions A, B, D et E : bleu futuriste domin
 - Relier pseudo, serveur et alliance seulement quand l'identité du profil est fiable et isolée.
 - Concevoir le suivi facultatif des packs et dépenses par profil, sans recommandation d'achat.
 - Valider les icônes, les traductions, les petits écrans et le rendu sur appareil; aucune compilation ni test automatisé n'a encore été lancé pour cette tranche.
+
+
+### Deuxième tranche Android — carte « Prochaine étape »
+
+Ajout d'une carte de recommandation en tête du tableau de bord, calculée uniquement depuis les données connues du profil actif. Priorité déterministe : mesurer le QG/prison si le niveau n'est pas confirmé; sinon préparer le prochain niveau si une entrée existe dans la table; sinon compléter les profils héros, renseigner l'inventaire, compléter le profil robot, puis consulter événements/conseils. Les libellés expliquent l'action sans inventer de ressources, de temps ni de gain de puissance. Les recommandations ne déclenchent aucune dépense.
+
+La compilation et les tests restent à faire lors d'une validation groupée, pour limiter les exécutions Actions.
