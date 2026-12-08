@@ -5119,6 +5119,114 @@ private fun DashboardScreen(
         val currentWardenLevel = currentPower?.confirmedWardenLevel()
         val nextWardenRequirement = currentWardenLevel?.let { current -> WARDEN_LEVELS_TABLE.firstOrNull { requirement -> requirement.level == current + 1 } }
 
+        val nextAction = when {
+            currentWardenLevel == null -> localizedUiText(
+                currentLang, "Mesurer le QG / la prison", "Measure HQ / Prison", "HQ / Gefängnis erfassen",
+                "Karargâh / Cezaevini ölç", "Определить уровень штаба / тюрьмы", "识别总部 / 监狱等级", "Rileva QG / Prigione"
+            ) to localizedUiText(
+                currentLang, "Importe une capture du bâtiment principal pour débloquer un objectif de niveau fiable.",
+                "Import a screenshot of the main building to unlock a reliable level goal.",
+                "Importiere einen Screenshot des Hauptgebäudes für ein verlässliches Stufenziel.",
+                "Güvenilir seviye hedefi için ana binanın ekran görüntüsünü içe aktar.",
+                "Импортируйте снимок главного здания, чтобы определить достоверную цель уровня.",
+                "导入主建筑截图，以获得可靠的等级目标。",
+                "Importa uno screenshot dell'edificio principale per definire un obiettivo affidabile."
+            )
+            nextWardenRequirement != null -> localizedUiText(
+                currentLang, "Préparer le niveau ${nextWardenRequirement.level}", "Prepare level ${nextWardenRequirement.level}",
+                "Stufe ${nextWardenRequirement.level} vorbereiten", " ${nextWardenRequirement.level}. seviyeye hazırlan",
+                "Подготовить уровень ${nextWardenRequirement.level}", "准备等级 ${nextWardenRequirement.level}",
+                "Preparare il livello ${nextWardenRequirement.level}"
+            ) to localizedUiText(
+                currentLang, "Vérifie les prérequis et les stocks confirmés avant de lancer l'amélioration.",
+                "Check prerequisites and confirmed stock before starting the upgrade.",
+                "Prüfe Voraussetzungen und bestätigte Bestände vor dem Ausbau.",
+                "Yükseltmeden önce ön koşulları ve doğrulanmış stokları kontrol et.",
+                "Перед улучшением проверьте требования и подтверждённые запасы.",
+                "升级前检查前置条件和已确认库存。",
+                "Controlla i requisiti e le scorte confermate prima del miglioramento."
+            )
+            heroesToComplete.isNotEmpty() -> localizedUiText(
+                currentLang, "Compléter les profils héros", "Complete hero profiles", "Heldenprofile vervollständigen",
+                "Kahraman profillerini tamamla", "Заполнить профили героев", "补全英雄档案", "Completa i profili eroi"
+            ) to localizedUiText(
+                currentLang, "${heroesToComplete.size} profil(s) ont encore des informations manquantes.",
+                "${heroesToComplete.size} profile(s) still have missing information.",
+                "${heroesToComplete.size} Profil(e) enthalten noch fehlende Angaben.",
+                "${heroesToComplete.size} profilde eksik bilgi var.",
+                "В ${heroesToComplete.size} профилях не хватает данных.",
+                "还有 ${heroesToComplete.size} 个档案缺少信息。",
+                "${heroesToComplete.size} profili hanno ancora dati mancanti."
+            )
+            resources.isEmpty() -> localizedUiText(
+                currentLang, "Renseigner les ressources", "Record resource stocks", "Ressourcenbestände erfassen",
+                "Kaynak stoklarını kaydet", "Заполнить запасы ресурсов", "记录资源库存", "Registra le scorte"
+            ) to localizedUiText(
+                currentLang, "Ajoute une capture de l'inventaire pour comparer tes stocks aux coûts.",
+                "Add an inventory screenshot to compare stock with upgrade costs.",
+                "Füge einen Inventar-Screenshot hinzu, um Bestände mit Ausbaukosten zu vergleichen.",
+                "Stokları yükseltme maliyetleriyle karşılaştırmak için envanter ekranı ekle.",
+                "Добавьте снимок запасов для сравнения с затратами на улучшения.",
+                "添加库存截图，以便比较资源与升级消耗。",
+                "Aggiungi uno screenshot dell'inventario per confrontare le scorte con i costi."
+            )
+            robots.isEmpty() -> localizedUiText(
+                currentLang, "Compléter le profil robot", "Complete robot profile", "Roboterprofil vervollständigen",
+                "Robot profilini tamamla", "Заполнить профиль робота", "补全机器人档案", "Completa il profilo robot"
+            ) to localizedUiText(
+                currentLang, "Importe les écrans du robot, de ses bonus et de ses compétences.",
+                "Import the robot screens showing bonuses and skills.",
+                "Importiere die Roboteransichten mit Boni und Fähigkeiten.",
+                "Bonusları ve becerileri gösteren robot ekranlarını içe aktar.",
+                "Импортируйте экраны робота с бонусами и навыками.",
+                "导入机器人加成和技能页面。",
+                "Importa le schermate del robot con bonus e abilità."
+            )
+            else -> localizedUiText(
+                currentLang, "Affiner les objectifs tactiques", "Refine tactical goals", "Taktische Ziele verfeinern",
+                "Taktik hedefleri netleştir", "Уточнить тактические цели", "细化战术目标", "Affina gli obiettivi tattici"
+            ) to localizedUiText(
+                currentLang, "Consulte les événements et les conseils pour choisir la prochaine priorité.",
+                "Review Events and Advice to choose the next priority.",
+                "Prüfe Ereignisse und Tipps, um die nächste Priorität zu wählen.",
+                "Sonraki önceliği seçmek için Etkinlikler ve Tavsiyeler'e bak.",
+                "Изучите события и советы, чтобы выбрать следующий приоритет.",
+                "查看活动和建议，选择下一项优先任务。",
+                "Consulta Eventi e Consigli per scegliere la prossima priorità."
+            )
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A2744)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(15.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = Color(0xFF16466B), modifier = Modifier.size(48.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.RocketLaunch, contentDescription = null, tint = Color(0xFFFFC857), modifier = Modifier.size(29.dp))
+                        }
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            localizedUiText(currentLang, "PROCHAINE ÉTAPE", "NEXT STEP", "NÄCHSTER SCHRITT", "SONRAKİ ADIM", "СЛЕДУЮЩИЙ ШАГ", "下一步", "PROSSIMO PASSO"),
+                            color = Color(0xFF75CEFF),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(nextAction.first, color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(nextAction.second, color = Color(0xFFB8CDE0), style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, tint = Color(0xFFFFC857))
+                }
+            }
+        }
+
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
