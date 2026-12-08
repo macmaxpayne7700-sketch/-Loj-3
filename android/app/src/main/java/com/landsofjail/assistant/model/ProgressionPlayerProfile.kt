@@ -108,6 +108,24 @@ data class ProgressionPlayerProfile(
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
         copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
 
+    fun recordResourceCapture(
+        resourceId: String,
+        quantity: Long,
+        uncertain: Boolean,
+        capturedAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        val canonicalId = canonicalProgressionResourceId(resourceId)
+        return recordCalculatorObservation(CalculatorFieldObservation(
+            fieldKey = "progression:stock:$canonicalId",
+            value = quantity.coerceAtLeast(0L).toString(),
+            source = if (uncertain) CalculatorValueSource.AUTOMATIC_UNCERTAIN
+                else CalculatorValueSource.AUTOMATIC_VALIDATED,
+            updatedAtEpochMillis = capturedAtEpochMillis,
+            confidence = if (uncertain) null else 0.95f,
+            manualOverride = false
+        ))
+    }
+
     /** Stocks exposed to calculators after applying this profile's selected data mode. */
     fun calculatorResourceStocks(): List<PlayerResourceStock> {
         val ids = (resourceStocks.map { canonicalProgressionResourceId(it.resourceId) } +
