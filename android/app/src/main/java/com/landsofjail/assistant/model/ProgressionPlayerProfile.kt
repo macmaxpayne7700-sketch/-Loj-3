@@ -108,6 +108,22 @@ data class ProgressionPlayerProfile(
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
         copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
 
+    fun recordManualResourceValue(
+        resourceId: String,
+        quantity: Long,
+        enteredAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        val canonicalId = canonicalProgressionResourceId(resourceId)
+        return recordCalculatorObservation(CalculatorFieldObservation(
+            fieldKey = "progression:stock:$canonicalId",
+            value = quantity.coerceAtLeast(0L).toString(),
+            source = CalculatorValueSource.MANUAL_ENTRY,
+            updatedAtEpochMillis = enteredAtEpochMillis,
+            confidence = 1f,
+            manualOverride = true
+        ))
+    }
+
     fun recordResourceCapture(
         resourceId: String,
         quantity: Long,
