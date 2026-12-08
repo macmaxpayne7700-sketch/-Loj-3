@@ -82,6 +82,8 @@ data class ResearchPlanRequest(
 ) {
     init {
         require(targets.isNotEmpty())
+        require(targets.keys.all { it.isNotBlank() }) { "Research target IDs must not be blank" }
+        require(currentLevels.keys.all { it.isNotBlank() }) { "Current research IDs must not be blank" }
         require(targets.values.all { it >= 0 })
         require(currentLevels.values.all { it >= 0 })
         require(labLevel >= 1)
