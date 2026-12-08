@@ -899,9 +899,13 @@ class GameForegroundMonitorService : Service() {
                     } else {
                         120_000L
                     }
-                    var fgPkg = withContext(Dispatchers.IO) {
-                        UsageStatsDetector.getRecentForegroundPackage(applicationContext, eventWindow)
-                    }
+                    val hasUsageAccess = UsageStatsDetector.hasUsageStatsPermission(applicationContext)
+                    if (!deviceAvailable || !hasUsageAccess) lastKnownForegroundPkg = null
+                    var fgPkg = if (deviceAvailable && hasUsageAccess) {
+                        withContext(Dispatchers.IO) {
+                            UsageStatsDetector.getRecentForegroundPackage(applicationContext, eventWindow)
+                        }
+                    } else null
 
                     // A 120-second window can become empty while the same game remains open.
                     // In that case the cached package is useful, but it can also become stale
@@ -909,7 +913,7 @@ class GameForegroundMonitorService : Service() {
                     // Reconcile against a wider event history periodically so a resumed
                     // launcher/other app replaces the cached game package.
                     val now = System.currentTimeMillis()
-                    if (deviceAvailable && fgPkg == null && lastKnownForegroundPkg != null &&
+                    if (deviceAvailable && hasUsageAccess && fgPkg == null && lastKnownForegroundPkg != null &&
                         now - lastWideForegroundRefreshAtMillis >= 10_000L
                     ) {
                         lastWideForegroundRefreshAtMillis = now
@@ -921,15 +925,18 @@ class GameForegroundMonitorService : Service() {
                         }
                     }
 
-                    if (deviceAvailable && fgPkg != null) {
+                    if (deviceAvailable && hasUsageAccess && fgPkg != null) {
                         // null means no event in the current window; blank means an explicit
                         // pause/stop/lock event. A wider reconciliation also detects another
                         // app resuming when the short window has gone empty.
                         lastKnownForegroundPkg = fgPkg.takeIf { it.isNotBlank() }
                     }
-                    val effectivePkg = if (deviceAvailable) {
-                        if (fgPkg == null) lastKnownForegroundPkg else fgPkg.takeIf { it.isNotBlank() }
-                    } else null
+                    val effectivePkg = resolveEffectiveForegroundPackage(
+                        deviceAvailable = deviceAvailable,
+                        hasUsageStatsPermission = hasUsageAccess,
+                        detectedPackage = fgPkg,
+                        lastKnownForegroundPackage = lastKnownForegroundPkg
+                    )
                     val isSelfForeground = effectivePkg == applicationContext.packageName
                     val assistantVisible = MainActivity.isAppInForeground.value
                     val isGameNow = UsageStatsDetector.isLandsOfJailPackage(effectivePkg, targetFilter)
