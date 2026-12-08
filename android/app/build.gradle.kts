@@ -8,6 +8,13 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Firebase configuration is optional on the working branch until the project file is supplied.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
+//}
+
 android {
     namespace = "com.landsofjail.assistant"
     compileSdk = 35
@@ -72,6 +79,8 @@ android {
 }
 
 dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation(platform("androidx.compose:compose-bom:2025.02.00"))
