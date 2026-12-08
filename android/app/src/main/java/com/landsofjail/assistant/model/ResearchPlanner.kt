@@ -1,5 +1,8 @@
 package com.landsofjail.assistant.model
 
+import java.math.BigDecimal
+import java.math.RoundingMode
+
 import kotlin.math.floor
 
 /**
@@ -181,9 +184,11 @@ object ResearchPlanner {
 
         val steps = ordered.map { row ->
             val base = row.baseDurationSeconds
-            val speedAdjusted = floor(base / (1.0 + request.researchSpeedBonus) /
-                if (request.returningPlayerTechnologyBonus) 1.15 else 1.0).toLong()
-                .coerceAtLeast(0L)
+            val speedAdjusted = adjustedDurationSeconds(
+                base,
+                request.researchSpeedBonus,
+                request.returningPlayerTechnologyBonus
+            )
             val help = minOf(
                 speedAdjusted,
                 Math.multiplyExact(request.allianceHelpCount.toLong(), request.secondsPerAllianceHelp)
@@ -224,6 +229,26 @@ object ResearchPlanner {
             totalDiamonds = totalDiamonds,
             missingLabLevels = missingLab
         )
+    }
+
+    /**
+     * Apply the decimal speed bonuses without converting large Long durations to Double.
+     * Double division can lose hundreds of seconds near Long.MAX_VALUE.
+     */
+    private fun adjustedDurationSeconds(
+        baseSeconds: Long,
+        researchSpeedBonus: Double,
+        returningPlayerTechnologyBonus: Boolean
+    ): Long {
+        require(baseSeconds >= 0L)
+        val multiplier = BigDecimal.ONE.add(BigDecimal.valueOf(researchSpeedBonus))
+            .let { baseMultiplier ->
+                if (returningPlayerTechnologyBonus) baseMultiplier.multiply(BigDecimal("1.15"))
+                else baseMultiplier
+            }
+        return BigDecimal.valueOf(baseSeconds)
+            .divide(multiplier, 0, RoundingMode.FLOOR)
+            .longValueExact()
     }
 
     /**
