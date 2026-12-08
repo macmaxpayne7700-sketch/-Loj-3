@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.CalculatorDataMode
 
 import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
@@ -333,7 +334,7 @@ private fun TroopTrainingCalculatorCard(
                             },
                             durationSeconds = plan.totalDurationSeconds
                         )),
-                        profile.resourceStocks.map {
+                        profile.calculatorResourceStocks().map {
                             it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
                         }
                     )
@@ -987,15 +988,21 @@ fun ProgressionCoachScreen(
     LaunchedEffect(profileId, resources, profileLoaded) {
         if (!profileLoaded) return@LaunchedEffect
         val now = System.currentTimeMillis()
+        var updatedProfile = profile
         val observedStocks = resources.mapNotNull { resource ->
             val quantity = resource.quantiteNumerique?.takeIf { it.isFinite() && it >= 0 }?.toLong()
-            if (quantity == null) null else PlayerResourceStock(
-                canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
-            )
+            if (quantity == null) null else {
+                updatedProfile = updatedProfile.recordResourceCapture(
+                    resource.nom, quantity, resource.incertain, now
+                )
+                // Keep captures as suggestions in the legacy list; provenance
+                // and mode-aware activation live in calculatorObservations.
+                PlayerResourceStock(canonicalProgressionResourceId(resource.nom), quantity, false, now)
+            }
         }
         val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-        if (mergedStocks != profile.resourceStocks) {
-            profile = profile.copy(resourceStocks = mergedStocks, updatedAtEpochMillis = now)
+        if (mergedStocks != profile.resourceStocks || updatedProfile != profile) {
+            profile = updatedProfile.copy(resourceStocks = mergedStocks, updatedAtEpochMillis = now)
         }
     }
 
@@ -1016,6 +1023,63 @@ fun ProgressionCoachScreen(
                     it = "Profilo locale: obiettivi e valori confermati restano su questo dispositivo."),
                 style = MaterialTheme.typography.bodySmall
             )
+        }
+        item {
+            Card(Modifier.fillMaxWidth().testTag("calculator-data-mode-card")) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text(fr = "Mode des calculateurs", en = "Calculator data mode", de = "Datenmodus der Rechner",
+                            tr = "Hesaplayıcı veri modu", ru = "Режим данных калькуляторов", zh = "计算器数据模式", it = "Modalità dati calcolatori"),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = profile.calculatorDataMode == CalculatorDataMode.MANUAL,
+                            onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.MANUAL, updatedAtEpochMillis = System.currentTimeMillis()) },
+                            label = { Text(text(fr = "Manuel", en = "Manual", de = "Manuell", tr = "Manuel", ru = "Ручной", zh = "手动", it = "Manual")) },
+                            modifier = Modifier.testTag("calculator-mode-manual")
+                        )
+                        FilterChip(
+                            selected = profile.calculatorDataMode == CalculatorDataMode.AUTOMATIC,
+                            onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC, updatedAtEpochMillis = System.currentTimeMillis()) },
+                            label = { Text(text(fr = "Automatique", en = "Automatic", de = "Automatisch", tr = "Otomatik", ru = "Автоматический", zh = "自动", it = "Automatico")) },
+                            modifier = Modifier.testTag("calculator-mode-automatic")
+                        )
+                        FilterChip(
+                            selected = profile.calculatorDataMode == CalculatorDataMode.MIXED,
+                            onClick = { profile = profile.copy(calculatorDataMode = CalculatorDataMode.MIXED, updatedAtEpochMillis = System.currentTimeMillis()) },
+                            label = { Text(text(fr = "Mixte", en = "Mixed", de = "Gemischt", tr = "Karma", ru = "Смешанный", zh = "混合", it = "Misto")) },
+                            modifier = Modifier.testTag("calculator-mode-mixed")
+                        )
+                    }
+                    Text(
+                        text = when (profile.calculatorDataMode) {
+                            CalculatorDataMode.MANUAL -> text(fr = "Seules les valeurs saisies ou confirmées manuellement alimentent les calculateurs. Les captures restent conservées comme suggestions.",
+                                en = "Only manually entered or confirmed values feed calculators. Captures remain saved as suggestions.",
+                                de = "Nur manuell eingegebene oder bestätigte Werte fließen ein. Erfassungen bleiben Vorschläge.",
+                                tr = "Hesaplayıcılara yalnızca manuel girilen veya onaylanan değerler aktarılır. Ekran okumaları öneri olarak saklanır.",
+                                ru = "В расчёты попадают только введённые или подтверждённые вручную значения. Распознавания сохраняются как подсказки.",
+                                zh = "只有手动输入或确认的数值会参与计算；截图识别结果保留为建议。",
+                                it = "Nei calcoli entrano solo valori inseriti o confermati manualmente. Le acquisizioni restano suggerimenti.")
+                            CalculatorDataMode.AUTOMATIC -> text(fr = "Les captures validées alimentent les calculateurs. Les valeurs incertaines restent exclues.",
+                                en = "Validated captures feed calculators. Uncertain values remain excluded.",
+                                de = "Bestätigte Erfassungen fließen ein. Unsichere Werte bleiben ausgeschlossen.",
+                                tr = "Doğrulanmış ekran okumaları hesaplamalara girer. Belirsiz değerler hariç tutulur.",
+                                ru = "Проверенные распознавания участвуют в расчётах. Неуверенные значения исключаются.",
+                                zh = "已验证的截图识别结果参与计算；不确定的数值不会使用。",
+                                it = "Le acquisizioni validate alimentano i calcoli. I valori incerti sono esclusi.")
+                            CalculatorDataMode.MIXED -> text(fr = "Les captures validées complètent les champs inconnus. Les corrections manuelles restent prioritaires jusqu'à leur réinitialisation.",
+                                en = "Validated captures fill unknown fields. Manual corrections stay authoritative until reset.",
+                                de = "Bestätigte Erfassungen füllen unbekannte Felder. Manuelle Korrekturen bleiben bis zum Zurücksetzen vorrangig.",
+                                tr = "Doğrulanmış okumalar bilinmeyen alanları doldurur. Manuel düzeltmeler sıfırlanana kadar önceliklidir.",
+                                ru = "Проверенные распознавания заполняют неизвестные поля. Ручные исправления главнее до сброса.",
+                                zh = "已验证的识别结果补充未知字段；手动修正会保持优先，直到重置。",
+                                it = "Le acquisizioni validate completano i campi sconosciuti. Le correzioni manuali restano prioritarie fino al ripristino.")
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         }
         item {
             val forticladInventory = ForticladInventory(
@@ -1180,14 +1244,18 @@ fun ProgressionCoachScreen(
                                 // confirmed record and ignores later uncertain observations.
                                 val levels = profile.levels +
                                     ProgressionLevelRecord(targetId.trim(), current, true, now)
+                                var updatedProfile = profile
                                 val observedStocks = resources.mapNotNull { resource ->
                                     val quantity = resource.quantiteNumerique?.takeIf { it.isFinite() && it >= 0 }?.toLong()
-                                    if (quantity == null) null else PlayerResourceStock(
-                                        canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
-                                    )
+                                    if (quantity == null) null else {
+                                        updatedProfile = updatedProfile.recordResourceCapture(
+                                            resource.nom, quantity, resource.incertain, now
+                                        )
+                                        PlayerResourceStock(canonicalProgressionResourceId(resource.nom), quantity, false, now)
+                                    }
                                 }
                                 val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-                                profile = profile.copy(objectives = objectives, levels = levels,
+                                profile = updatedProfile.copy(objectives = objectives, levels = levels,
                                     resourceStocks = stocks, updatedAtEpochMillis = now)
                                 statusMessage = text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
                                     tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
@@ -1555,7 +1623,7 @@ fun ProgressionCoachScreen(
             Text(text(fr = "Ressources connues", en = "Known resources", de = "Bekannte Ressourcen",
                 tr = "Bilinen kaynaklar", ru = "Известные ресурсы", zh = "已知资源", it = "Risorse note"),
                 style = MaterialTheme.typography.titleMedium)
-            val confirmed = profile.resourceStocks.filter { it.confirmed }
+            val confirmed = profile.calculatorResourceStocks()
             val uncertain = profile.resourceStocks.filterNot { it.confirmed }
             if (confirmed.isEmpty() && uncertain.isEmpty()) {
                 Text(text(fr = "Aucun stock confirmé. Les captures incertaines ne sont pas utilisées.",
