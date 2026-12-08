@@ -52,7 +52,7 @@ The resolver must be deterministic for equal timestamps and must not rely on loc
 
 ## UI and safety behavior
 
-Expose the mode in a common calculator settings area and show the active mode on each calculator. For each value, show whether it is manual, confirmed, or automatically captured, plus its last update time where useful. In Mixed mode, provide an explicit per-field reset action to allow automatic updates again. Confirmations must be reversible without deleting the observation history.
+Initial progression integration exposes the three modes in the Progression Coach, persisted with that player's progression profile. The selector is horizontally scrollable and explains the behavior of each mode. The shared setting still needs to move to the canonical player-profile store before it can govern calculators outside progression; do not create a second independent setting. For each value, show whether it is manual, confirmed, or automatically captured, plus its last update time where useful. In Mixed mode, provide an explicit per-field reset action to allow automatic updates again. Confirmations must be reversible without deleting the observation history.
 
 Do not label a value confirmed merely because OCR returned a high score. Validation must be field-specific (range, expected format, context, and conflict checks).
 
@@ -69,10 +69,10 @@ Do not label a value confirmed merely because OCR returned a high score. Validat
 ## Implementation order
 
 1. Add model, schema migration, and pure resolver with focused unit tests.
-2. Integrate progression/buildings and validate profile isolation.
+2. Integrate progression/buildings and validate profile isolation. (Core model, migration, resolver, and progression stock/level reads are now implemented; targeted tests are written but not executed.)
 3. Integrate research and Forticlad.
-4. Integrate troop training, equipment, and remaining calculators.
-5. Add shared UI and per-field provenance/reset affordances.
+4. Integrate troop training, equipment, and remaining calculators. (Troop-training and building-cost calculations inside Progression Coach now consume mode-resolved stocks.)
+5. Extend the mode selector/provenance/reset affordances to the canonical player-profile settings and remaining calculators. (A selector currently exists in the Progression Coach and is stored per progression profile.)
 6. Run targeted unit tests first; run full Android tests and APK build once the implementation is integrated, not on every small commit.
 
-No calculator behavior is changed by this planning document alone.
+This document is a living implementation plan. The first progression integration changes calculator inputs; other calculator families remain pending.
