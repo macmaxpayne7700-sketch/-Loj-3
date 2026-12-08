@@ -67,33 +67,42 @@ data class ProgressionPlayerProfile(
 
     fun confirmedLevel(itemId: String): Int? {
         val key = "progression:level:${canonicalProgressionBuildingId(itemId)}"
-        val tracked = calculatorObservations.filter { it.fieldKey == key }
-        if (tracked.isNotEmpty()) {
-            return CalculatorDataResolver.resolve(key, calculatorObservations, calculatorDataMode)
-                .value?.toIntOrNull()
-        }
-        val confirmed = levels.filter { it.itemId == itemId && it.confirmed }
-        if (confirmed.isEmpty()) return null
-        val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
-        val latest = confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
-        return latest.map { it.level }.distinct().singleOrNull()
+        val legacy = levels.filter { canonicalProgressionBuildingId(it.itemId) == canonicalProgressionBuildingId(itemId) }
+            .map { record ->
+                CalculatorFieldObservation(
+                    fieldKey = key,
+                    value = record.level.toString(),
+                    source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                        else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = record.updatedAtEpochMillis,
+                    confidence = if (record.confirmed) 1f else null,
+                    manualOverride = record.confirmed
+                )
+            }
+        return CalculatorDataResolver.resolve(
+            key, calculatorObservations + legacy, calculatorDataMode
+        ).value?.toIntOrNull()
     }
 
     fun confirmedStock(resourceId: String): Long? {
         val canonicalId = canonicalProgressionResourceId(resourceId)
         val key = "progression:stock:$canonicalId"
-        val tracked = calculatorObservations.filter { it.fieldKey == key }
-        if (tracked.isNotEmpty()) {
-            return CalculatorDataResolver.resolve(key, calculatorObservations, calculatorDataMode)
-                .value?.toLongOrNull()
+        val legacy = resourceStocks.filter {
+            canonicalProgressionResourceId(it.resourceId) == canonicalId
+        }.map { record ->
+            CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.quantity.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            )
         }
-        val confirmed = resourceStocks.filter {
-            canonicalProgressionResourceId(it.resourceId) == canonicalId && it.confirmed
-        }
-        if (confirmed.isEmpty()) return null
-        val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
-        val latest = confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
-        return latest.map { it.quantity }.distinct().singleOrNull()
+        return CalculatorDataResolver.resolve(
+            key, calculatorObservations + legacy, calculatorDataMode
+        ).value?.toLongOrNull()
     }
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
