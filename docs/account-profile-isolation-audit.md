@@ -1,0 +1,48 @@
+# Local game-profile isolation audit and migration plan
+
+Audit date: 2026-12-09  
+Working branch: `audit/ameliorations-android`
+
+## Scope and evidence
+
+This audit follows the local game-profile lifecycle across app startup, profile switching, cloud sync, sign-out, and profile deletion. It is intentionally a design/audit change only: the current implementation has no safe account-switch migration boundary, so an isolated key rename would risk losing offline data or associating the wrong profile with a cloud account.
+
+### Confirmed findings
+
+1. **The local profile collection is device-global, not Supabase-user-scoped.** `LandsOfJailApp.kt` reads and writes `local_game_profiles_v1`, `active_game_profile_v1`, and `local_game_profiles_backup_v1` from the single SharedPreferences file `lands_of_jail_account_v1`. Legacy player data (alliance workspace, analyses, heroes, resources, robots, event records, power) is in the same preference namespace.
+2. **The auth session is stored separately.** `SupabaseAuthRepository` persists the current encrypted session in `loj_secure_auth_v1`. The local profile namespace does not include or verify that session's `user_id`.
+3. **Sign-out clears only auth preferences.** `signOut()` attempts best-effort FCM token cleanup and then clears `loj_secure_auth_v1`; it does not switch, lock, clear, or re-key the local game-profile data. This is compatible with offline use, but leaves the previous account's profile set active on the device.
+4. **Cloud fetch/write is correctly filtered by the current authenticated user.** `fetchGameAccountProfiles()` filters by `user_id=active.user_id`; `syncGameAccountProfile()` writes that same authenticated user ID. The server-side account scoping does not protect the device-global local merge that happens before/after those calls.
+5. **The sync merge can cross account boundaries.** The UI merges the complete device-global `localProfiles` list with the current account's remote profiles by `profile_id`, then uploads every local item missing from or newer than that account's cloud list. If another Supabase account signs in on the same device, the previous account's local profiles can therefore be uploaded to the newly signed-in account. Matching profile IDs can also cause one account's cloud state to replace a different account's local state.
+6. **The local backup has no recovery path in the inspected code.** Before sync, the app writes `local_game_profiles_backup_v1`; no corresponding read/restore path was found in the app source. A backup being written is not yet a tested recovery mechanism.
+7. **Profile deletion is local-only and has no cloud tombstone.** The UI removes the local profile but explicitly leaves remote backups. A later fetch can reintroduce the remote profile. This is consistent with the current UI message, but not with a permanent delete expectation.
+8. **Profile-scoped auxiliary preferences are separate files.** Routine timers and development tracker values use `offline_routine_<profileId>` and `development_tracker_<profileId>`. The deletion flow does not clean these stores; deleting then recreating/restoring a profile with the same ID can expose stale auxiliary state.
+9. **Concurrent profile edits and sync are not serialized as one transaction.** UI state can change while a cloud sync is in flight; the merge can then replace the local list or restore an older snapshot. The pre-sync backup helps preserve a copy but is not automatically recoverable.
+
+## Risk assessment
+
+- **High:** local data from account A can be uploaded to account B after account switching.
+- **High:** account B's cloud state can be merged into the shared local profile list and then displayed while another profile is active.
+- **Medium:** a profile deleted locally can reappear from cloud on a later sync.
+- **Medium:** a profile ID reused after deletion can inherit stale routine/development preferences.
+- **Medium:** an in-flight sync can overwrite newer local edits.
+- **Unproven:** server-side RLS may prevent cross-user reads/writes, and the repository methods explicitly filter user IDs; this audit does not claim a Supabase RLS bypass. The cross-account risk is in the client-side local collection and upload selection.
+
+## Safe implementation plan
+
+Do not solve this by simply adding the current user ID to a SharedPreferences key. Existing installations have unowned legacy data and the app currently loads state before establishing an account-bound profile namespace. A key change without a staged migration could make valid offline profiles appear lost.
+
+1. **Introduce an explicit local owner state.** Store a durable owner marker for each local profile set: guest/unclaimed or a validated Supabase UUID. Never infer ownership from profile name, email, alliance ID, or profile ID.
+2. **Separate guest and account namespaces.** Keep pre-existing local data in a recoverable legacy/guest namespace. Use a user-scoped namespace for authenticated profile sets and their auxiliary routine/development data. Do not copy legacy data into an account automatically.
+3. **Require explicit adoption for legacy data.** When a signed-in user encounters unclaimed profiles, offer a deliberate import/adopt action. Before adoption, show the profile names/count and preserve a verified backup. Bind only the selected profiles to the current UUID. Never silently adopt all local profiles on login.
+4. **Gate every sync by owner.** Capture the authenticated UUID at sync start; verify it is unchanged before merging and before each upload. Upload only profiles whose owner marker equals that UUID. If session changes or owner is missing/mismatched, abort without modifying local or remote data.
+5. **Make sign-out/account switch a state transition.** Stop or invalidate in-flight sync, detach the visible account-scoped state, return to guest/unclaimed mode, and never delete account data merely because the user signs out.
+6. **Make backups recoverable and attributable.** Store backup schema, owner UUID, profile IDs, creation time, and checksum/version. Add a validated restore flow that refuses a different owner unless the user explicitly exports/imports the data.
+7. **Add deletion tombstones and clear semantics.** Distinguish “remove from this device” from “delete cloud copy.” For cloud deletion, use a server-side owner-scoped tombstone/soft-delete and reconcile it during sync so a remote row cannot silently resurrect. Keep hard deletion separate and explicit.
+8. **Clean auxiliary stores only after successful local deletion.** Remove routine/development keys for the exact profile ID, while retaining a recoverable backup until the user confirms the deletion is complete.
+9. **Serialize edits and sync.** Use a per-owner/profile mutex or revision-based compare-and-swap. Never apply a fetched cloud snapshot over local edits newer than the sync's captured revision.
+10. **Add tests before enabling migration.** Cover A→sign-out→B, B→sign-out→A, guest→A explicit adoption, missing/invalid owner, interrupted migration, backup restore, profile delete/tombstone/no resurrection, same profile ID across two users, auxiliary-store cleanup, and local edit during sync.
+
+## Implementation decision
+
+No production behavior was changed in this audit. The current flow needs a coordinated migration and UI state transition, not a local patch. Keep the existing data untouched until the owner-aware migration, recoverable backup, and account-switch tests are implemented together.
