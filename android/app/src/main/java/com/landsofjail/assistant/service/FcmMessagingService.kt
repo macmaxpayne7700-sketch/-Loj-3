@@ -55,8 +55,13 @@ object FcmPushManager {
     fun registerToken(context: Context, token: String) {
         if (token.isBlank() || !hasNotificationPermission(context)) return
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val deviceId = preferences.getString(DEVICE_ID, null) ?: UUID.randomUUID().toString().also {
-            check(preferences.edit().putString(DEVICE_ID, it).commit())
+        val deviceId = preferences.getString(DEVICE_ID, null) ?: runCatching {
+            UUID.randomUUID().toString().also {
+                check(preferences.edit().putString(DEVICE_ID, it).commit())
+            }
+        }.getOrElse { error ->
+            Log.w("FcmPush", "Unable to persist this installation ID", error)
+            return
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             SupabaseAuthRepository(context.applicationContext)
