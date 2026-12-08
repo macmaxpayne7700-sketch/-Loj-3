@@ -2626,7 +2626,8 @@ fun LandsOfJailAssistantApp(
     sharedScreenshotUri: Uri?,
     onConsumeSharedUri: () -> Unit,
     capturedScreenPayload: CapturedScreenPayload?,
-    onConsumeCapturedScreen: () -> Unit
+    onConsumeCapturedScreen: () -> Unit,
+    openAllianceNotifications: Boolean = false
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -2658,7 +2659,10 @@ fun LandsOfJailAssistantApp(
             .apply()
     }
     var languageMenuExpanded by remember { mutableStateOf(false) }
-    var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
+    var currentTab by remember { mutableStateOf(if (openAllianceNotifications) AssistantTab.ALLIANCE else AssistantTab.TABLEAU) }
+    LaunchedEffect(openAllianceNotifications) {
+        if (openAllianceNotifications) currentTab = AssistantTab.ALLIANCE
+    }
     val giftCodeJson = remember { Json { ignoreUnknownKeys = true } }
     val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", Context.MODE_PRIVATE) }
     var giftCodeSnapshot by remember {
