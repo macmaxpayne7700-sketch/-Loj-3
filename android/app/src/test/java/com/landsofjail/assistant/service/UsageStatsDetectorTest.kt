@@ -117,6 +117,41 @@ class UsageStatsDetectorTest {
     }
 
     @Test
+    fun doesNotReuseCachedGameWhenUsageAccessWasRevoked() {
+        assertEquals(
+            null,
+            resolveEffectiveForegroundPackage(
+                deviceAvailable = true,
+                hasUsageStatsPermission = false,
+                detectedPackage = null,
+                lastKnownForegroundPackage = "com.justgame.jails"
+            )
+        )
+    }
+
+    @Test
+    fun retainsLastKnownPackageOnlyWhenPermissionAndDeviceAreAvailable() {
+        assertEquals(
+            "com.justgame.jails",
+            resolveEffectiveForegroundPackage(
+                deviceAvailable = true,
+                hasUsageStatsPermission = true,
+                detectedPackage = null,
+                lastKnownForegroundPackage = "com.justgame.jails"
+            )
+        )
+        assertEquals(
+            null,
+            resolveEffectiveForegroundPackage(
+                deviceAvailable = false,
+                hasUsageStatsPermission = true,
+                detectedPackage = null,
+                lastKnownForegroundPackage = "com.justgame.jails"
+            )
+        )
+    }
+
+    @Test
     fun returnsNullWhenNoForegroundEventExists() {
         assertNull(
             resolveForegroundPackage(
