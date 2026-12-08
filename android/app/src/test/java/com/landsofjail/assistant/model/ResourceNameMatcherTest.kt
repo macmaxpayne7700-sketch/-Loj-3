@@ -24,6 +24,10 @@ class ResourceNameMatcherTest {
             "食物" to "food", "木材" to "wood", "钢材" to "steel", "汽油" to "gasoline",
             // Italian
             "Cibo" to "food", "Legno" to "wood", "Acciaio" to "steel", "Benzina" to "gasoline",
+            // Japanese
+            "食料" to "food", "木材" to "wood", "鋼材" to "steel", "ガソリン" to "gasoline",
+            // Korean
+            "식량" to "food", "목재" to "wood", "강철" to "steel", "휘발유" to "gasoline",
             // Composite labels shown by the app
             "Nourriture (Food)" to "food", "Acier (Steel)" to "steel"
         )
