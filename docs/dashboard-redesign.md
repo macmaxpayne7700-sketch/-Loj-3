@@ -85,3 +85,8 @@ La compilation et les tests restent à faire lors d'une validation groupée, pou
 La section des objectifs a été différenciée visuellement : fond bleu profond, en-tête cyan, icône de trophée dorée et hiérarchie compacte. Le contenu métier existant est conservé : objectifs calculés à partir des données du profil, avertissements sur les valeurs incertaines, prérequis et stocks confirmés. Aucune jauge de progression n'a été ajoutée tant qu'une paire actuelle/cible fiable n'est pas disponible; cela évite de donner une fausse impression d'avancement.
 
 Commit : `9d650e6`. Aucun test ni build lancé dans ce lot.
+
+
+### Quatrième tranche Android — jauge réelle de complétion des héros
+
+Ajout d'une jauge dans la carte « Objectifs en cours » uniquement lorsqu'au moins un héros est suivi. Le numérateur reprend les profils qui possèdent les champs requis par le contrôle existant (niveau, étoiles, puissance et compétences); le dénominateur est le nombre de héros du profil actif. Aucun pourcentage n'est affiché quand la liste est vide. Commit Android : `2188d5a`. Pas de test/build exécuté.
