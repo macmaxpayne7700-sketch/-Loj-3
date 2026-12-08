@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /**
  * Persistent, local-first player progression profile.
@@ -39,7 +42,7 @@ data class ProgressionLevelRecord(
 
 @Serializable
 data class ProgressionPlayerProfile(
-    val schemaVersion: Int = 1,
+    val schemaVersion: Int = 2,
     val profileId: String,
     val objectives: List<ProgressionObjective> = emptyList(),
     val levels: List<ProgressionLevelRecord> = emptyList(),
@@ -48,11 +51,12 @@ data class ProgressionPlayerProfile(
     val forticladBuildingId: String = "wardens_office",
     val forticladCurrentLevel: Int = 0,
     val forticladTargetLevel: Int = 1,
-    val forticladCompletedStages: Int = 0
+    val forticladCompletedStages: Int = 0,
+    val calculatorDataMode: CalculatorDataMode = CalculatorDataMode.MIXED
 ) {
     init {
         require(profileId.isNotBlank())
-        require(schemaVersion == 1)
+        require(schemaVersion == 2)
         require(objectives.map { it.id }.distinct().size == objectives.size)
     }
 
@@ -295,7 +299,22 @@ object ProgressionProfileCodec {
     fun decodeOrNull(encoded: String?, profileId: String): ProgressionPlayerProfile? {
         if (encoded.isNullOrBlank()) return null
         return runCatching {
-            json.decodeFromString<ProgressionPlayerProfile>(encoded)
+            val parsed = json.parseToJsonElement(encoded)
+            val objectValue = parsed as? JsonObject ?: return@runCatching null
+            val storedVersion = objectValue["schemaVersion"]?.let {
+                (it as? JsonPrimitive)?.intOrNull
+            } ?: 1
+            // Schema 1 had no mode/provenance metadata. Preserve all records
+            // and adopt MIXED, the least disruptive policy for existing users.
+            val migrated = when (storedVersion) {
+                1 -> JsonObject(objectValue.toMutableMap().apply {
+                    put("schemaVersion", JsonPrimitive(2))
+                    put("calculatorDataMode", JsonPrimitive(CalculatorDataMode.MIXED.name))
+                })
+                2 -> objectValue
+                else -> return@runCatching null
+            }
+            json.decodeFromJsonElement<ProgressionPlayerProfile>(migrated)
                 .takeIf { it.profileId == profileId }
         }.getOrNull()
     }
