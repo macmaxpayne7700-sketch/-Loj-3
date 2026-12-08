@@ -219,6 +219,16 @@ class ScreenRecognitionEngineTest {
         }
     }
 
+
+    @Test
+    fun recognizesItalianJapaneseAndKoreanNumericPowerLabels() {
+        listOf("Potenza 12M", "戦力 12M", "전투력 12M").forEach { sample ->
+            val result = ScreenRecognitionEngine.analyze(sample)
+            assertEquals("Le libellé de puissance doit être reconnu : $sample", "profil", result.category)
+            assertTrue(result.needsVisualConfirmation)
+        }
+    }
+
     @Test
     fun playerProfilePowerRemainsClassifiedAsProfileWithoutArmorContext() {
         val result = ScreenRecognitionEngine.analyze("Player Profile\nPower 12M\nEliminations 350")
