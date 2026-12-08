@@ -53,4 +53,53 @@ class GameModelsConfirmedValuesTest {
         assertNull(negative.confirmedQuantity())
         assertNull(infinite.confirmedQuantity())
     }
+    @Test
+    fun levelOnlyCaptureDoesNotReplacePreviouslyMeasuredPower() {
+        val measured = PowerMetric("509 256 511", 509_256_511L)
+        val levelOnly = PowerMetric("Non mesurée", niveauPrisonOuQG = "Niv. 18",
+            niveauLaboratoireForticlad = "Niv. 6")
+
+        val merged = preferPowerMetric(measured, levelOnly)
+
+        assertEquals("509 256 511", merged?.puissanceTotaleTexte)
+        assertEquals(509_256_511L, merged?.puissanceTotaleNumerique)
+        assertEquals("Niv. 18", merged?.niveauPrisonOuQG)
+        assertEquals("Niv. 6", merged?.niveauLaboratoireForticlad)
+    }
+
+    @Test
+    fun measuredPowerReplacesLevelOnlyPlaceholderAndKeepsExistingBuildingLevels() {
+        val levelOnly = PowerMetric("Non mesurée", niveauPrisonOuQG = "Niv. 18")
+        val measured = PowerMetric("8.6M", 8_600_000L)
+
+        val merged = preferPowerMetric(levelOnly, measured)
+
+        assertEquals(8_600_000L, merged?.puissanceTotaleNumerique)
+        assertEquals("Niv. 18", merged?.niveauPrisonOuQG)
+    }
+
+    @Test
+    fun weakerPowerObservationDoesNotEraseConfirmedPowerButCanFillMissingLevels() {
+        val confirmed = PowerMetric("509 256 511", 509_256_511L)
+        val weaker = PowerMetric("24.5M", 24_500_000L,
+            niveauPrisonOuQG = "Niv. 17", incertain = true)
+
+        val merged = preferPowerMetric(confirmed, weaker)
+
+        assertEquals(509_256_511L, merged?.puissanceTotaleNumerique)
+        assertEquals("Niv. 17", merged?.niveauPrisonOuQG)
+    }
+
+    @Test
+    fun incomingPowerWithoutNumericMeasurementCannotReplaceConfirmedReading() {
+        val confirmed = PowerMetric("509 256 511", 509_256_511L)
+        val invalid = PowerMetric("valeur illisible", niveauLaboratoireForticlad = "Niv. 6",
+            incertain = true)
+
+        val merged = preferPowerMetric(confirmed, invalid)
+
+        assertEquals(509_256_511L, merged?.puissanceTotaleNumerique)
+        assertEquals("Niv. 6", merged?.niveauLaboratoireForticlad)
+    }
+
 }
