@@ -705,6 +705,54 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
+    /** Register this installation's FCM token under the currently authenticated user. */
+    suspend fun registerFcmToken(token: String, deviceId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(token.length in 20..4096) { "Jeton FCM invalide." }
+            require(isUuid(deviceId)) { "Identifiant d'installation invalide." }
+            val active = refreshSession().getOrThrow()
+            require(isUuid(active.user_id)) { "Compte Supabase invalide." }
+            val payload = buildJsonObject {
+                put("user_id", active.user_id)
+                put("device_id", deviceId)
+                put("fcm_token", token)
+                put("updated_at", Instant.now().toString())
+            }
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/v1/alliance_push_tokens?on_conflict=user_id,device_id")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .header("Content-Type", "application/json")
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+            }
+        }
+    }
+
+    /** Dispatch a durable, already-authorized broadcast through the secured Edge Function. */
+    suspend fun sendAlliancePush(messageId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(isUuid(messageId)) { "Identifiant d'annonce invalide." }
+            val active = refreshSession().getOrThrow()
+            val payload = buildJsonObject { put("message_id", messageId) }
+            val request = Request.Builder()
+                .url("$BASE_URL/functions/v1/send-alliance-push")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .header("Content-Type", "application/json")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+            }
+        }
+    }
+
     suspend fun postAllianceAnnouncement(
         allianceId: String,
         title: String,
@@ -712,7 +760,7 @@ class SupabaseAuthRepository(context: Context) {
         category: String,
         pinned: Boolean,
         sendToAll: Boolean = false
-    ): Result<Unit> = runCatching {
+    ): Result<String> = runCatching {
         val normalizedAllianceId = allianceId.trim()
         require(isUuid(normalizedAllianceId)) { "Identifiant d'alliance invalide." }
         val normalizedTitle = title.trim()
@@ -735,7 +783,6 @@ class SupabaseAuthRepository(context: Context) {
             put("p_is_pinned", pinned)
             put("p_send_to_all", sendToAll)
         }).getOrThrow()
-        Unit
     }
 
     suspend fun setAllianceMessagePinned(messageId: String, pinned: Boolean): Result<Unit> = runCatching {
@@ -1202,6 +1249,7 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val session = readSession()
+            if (session != null) runCatching { unregisterFcmTokenForSession(session) }
             try {
                 if (session != null) {
                     val request = Request.Builder()
@@ -1235,6 +1283,24 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
             Unit
+        }
+    }
+
+    private fun unregisterFcmTokenForSession(session: Session) {
+        val deviceId = appContext.getSharedPreferences("loj_fcm_installation", Context.MODE_PRIVATE)
+            .getString("device_id", null)
+            ?.takeIf { isUuid(it) } ?: return
+        if (!isUuid(session.user_id)) return
+        val request = Request.Builder()
+            .url("$BASE_URL/rest/v1/alliance_push_tokens?user_id=eq.${session.user_id}&device_id=eq.$deviceId")
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${session.access_token}")
+            .delete()
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful && response.code != 401) {
+                android.util.Log.w("SupabaseAuth", "FCM token cleanup returned HTTP ${response.code}.")
+            }
         }
     }
 
