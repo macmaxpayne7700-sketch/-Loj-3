@@ -621,4 +621,32 @@ class ProgressionPlayerProfileTest {
         assertEquals(1400L, active.single().quantity)
         assertTrue(active.single().confirmed)
     }
+
+    @Test
+    fun forticladManualInventoryOverrideSurvivesLaterAutomaticCaptureInMixedMode() {
+        val manual = ProgressionPlayerProfile(profileId = "p")
+            .recordManualResourceValue("forticlad cores", 75L, 100L)
+        val laterCapture = manual.recordResourceCapture(
+            "forticlad cores", 120L, uncertain = false, capturedAtEpochMillis = 200L
+        )
+        val mixed = laterCapture.copy(calculatorDataMode = CalculatorDataMode.MIXED)
+
+        assertEquals(75L, mixed.confirmedStock("forticlad cores"))
+        assertEquals(120L, laterCapture.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC)
+            .confirmedStock("forticlad cores"))
+        assertEquals(2, mixed.calculatorObservations.count {
+            it.fieldKey == "progression:stock:forticlad_cores"
+        })
+    }
+
+    @Test
+    fun manualForticladInventoryIsEligibleInManualAndAutomaticModes() {
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordManualResourceValue("advanced forticlad cores", 18L, 100L)
+
+        CalculatorDataMode.values().forEach { mode ->
+            assertEquals(18L, profile.copy(calculatorDataMode = mode)
+                .confirmedStock("advanced forticlad cores"))
+        }
+    }
 }
