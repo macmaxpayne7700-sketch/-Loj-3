@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.provider.Settings
+import java.util.Locale
 
 internal enum class UsageEventKind {
     RESUMED,
@@ -147,8 +148,8 @@ object UsageStatsDetector {
 
     fun isLandsOfJailPackage(packageName: String?, targetFilter: String): Boolean {
         if (packageName.isNullOrBlank()) return false
-        val normalizedPkg = packageName.lowercase()
-        val normalizedFilter = targetFilter.trim().lowercase()
+        val normalizedPkg = packageName.lowercase(Locale.ROOT)
+        val normalizedFilter = targetFilter.trim().lowercase(Locale.ROOT)
         val knownKeywords = listOf(
             "com.justgame.jails",
             "justgame.jails",
