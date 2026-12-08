@@ -129,8 +129,11 @@ object ResearchPlanner {
         val included = mutableSetOf<String>()
         val current = request.currentLevels
 
-        fun includeThrough(technologyId: String, targetLevel: Int) {
+        fun includeThrough(technologyId: String, targetLevel: Int, isPrerequisite: Boolean = false) {
             val currentLevel = current[technologyId] ?: 0
+            // A prerequisite already above its required level is satisfied; root targets
+            // below the current level remain invalid user input.
+            if (isPrerequisite && targetLevel <= currentLevel) return
             require(targetLevel >= currentLevel) {
                 "Required level is below current level for $technologyId"
             }
@@ -142,7 +145,7 @@ object ResearchPlanner {
                 require(key !in visiting) { "Research prerequisite cycle at $key" }
                 val row = requireNotNull(rows[key]) { "Missing verified research row: $key" }
                 visiting += key
-                row.prerequisites.forEach { includeThrough(it.technologyId, it.level) }
+                row.prerequisites.forEach { includeThrough(it.technologyId, it.level, isPrerequisite = true) }
                 visiting -= key
                 included += key
                 ordered += row
