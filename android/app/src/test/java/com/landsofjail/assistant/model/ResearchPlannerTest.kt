@@ -226,6 +226,35 @@ class ResearchPlannerTest {
     }
 
     @Test
+    fun researchSpeedBonusKeepsExactLongDurationPrecision() {
+        val result = ResearchPlanner.build(
+            listOf(row("a", 1, duration = Long.MAX_VALUE)),
+            ResearchPlanRequest(
+                targets = mapOf("a" to 1),
+                currentLevels = emptyMap(),
+                labLevel = 30,
+                researchSpeedBonus = 0.25
+            )
+        )
+        assertEquals(7_378_697_629_483_820_645L, result.steps.single().requiredSeconds)
+    }
+
+    @Test
+    fun combinedResearchAndReturningBonusesKeepExactLongDurationPrecision() {
+        val result = ResearchPlanner.build(
+            listOf(row("a", 1, duration = Long.MAX_VALUE)),
+            ResearchPlanRequest(
+                targets = mapOf("a" to 1),
+                currentLevels = emptyMap(),
+                labLevel = 30,
+                researchSpeedBonus = 0.25,
+                returningPlayerTechnologyBonus = true
+            )
+        )
+        assertEquals(6_416_258_808_246_800_561L, result.steps.single().requiredSeconds)
+    }
+
+    @Test
     fun diamondCostDoesNotLosePrecisionAtLongMaximum() {
         val result = ResearchPlanner.build(
             listOf(row("a", 1, duration = Long.MAX_VALUE)),
