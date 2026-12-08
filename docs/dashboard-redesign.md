@@ -1,0 +1,54 @@
+# Refonte du tableau de bord joueur
+
+Date : 2026-12-09
+Branche de travail : `audit/ameliorations-android`
+
+## Intention
+
+Faire du premier écran une fiche de joueur moderne, visuelle et immédiatement lisible, inspirée de la fiche de profil fournie en référence. Le tableau de bord doit présenter des cartes, des jauges et des raccourcis utiles, pas une succession de paragraphes.
+
+Le tableau de bord reste un résumé : les écrans Héros, Robots, Ressources, Conseils, Alliance et Historique conservent leurs fonctions détaillées.
+
+## Composition cible
+
+1. **Bannière joueur** : avatar ou visuel de profil si disponible, pseudo, serveur, alliance, rang et niveau principal. Chaque donnée absente est affichée comme non renseignée, jamais devinée.
+2. **Puissance** : valeur principale bien visible, niveau QG/prison et date de dernière mesure. Une valeur OCR incertaine doit porter un indicateur clair et ne pas être présentée comme confirmée.
+3. **Indicateurs rapides** : progression des héros, robots, ressources et bâtiments, avec compteurs et accès directs aux écrans correspondants.
+4. **Objectif prioritaire** : une carte principale avec objectif suivant, progression uniquement si le niveau actuel et la cible sont connus, prérequis, stocks confirmés et manquants. Si les coûts ou niveaux ne sont pas documentés, afficher « à confirmer » plutôt qu'une barre fictive.
+5. **Prochaine action recommandée** : une action concrète issue des données du profil (ex. compléter un champ héros, capturer le QG, renseigner l'inventaire, préparer une amélioration). Un seul appel à l'action prioritaire, avec accès au bon écran.
+6. **Activité récente** : dernière capture, dernière mesure de puissance et événements récents réellement enregistrés.
+7. **Dépenses facultatives** : suivi personnel des packs achetés, désactivable et non intrusif. Saisie manuelle du nom du pack, du prix, de la devise et de la date; affichage du total sur une période et du cumul. Ne jamais présenter les achats comme nécessaires à la progression, ni recommander de dépenser.
+
+## État des données constaté
+
+- L'écran Android `DashboardScreen` reçoit déjà puissance, analyses, héros, ressources et robots.
+- Le niveau QG/prison, la puissance et le niveau Forticlad peuvent être présents dans `PowerMetric`.
+- Les objectifs bâtiment et les manques de profil sont calculés dans le tableau de bord, mais rendus en texte; les niveaux et stocks incertains sont explicitement distingués.
+- Les profils de progression stockent des objectifs et un mode de données; l'écran Progression Coach les expose. Il faudra éviter de maintenir un second objectif contradictoire dans le tableau de bord.
+- Les informations alliance/serveur existent dans l'espace Alliance, mais leur affichage sur le tableau de bord nécessite de relier proprement le profil actif à son identité joueur.
+- Aucun registre dédié des achats de packs n'a été identifié dans les données Android examinées. Cette partie nécessite un modèle local par profil, un écran de saisie/édition et une option de confidentialité/masquage.
+
+## Règles de conception
+
+- Mobile d'abord : cartes compactes, grille adaptative, hiérarchie visuelle forte, espaces et icônes cohérents.
+- Palette sombre déjà utilisée par l'application, avec une couleur d'accent limitée et des couleurs de statut réservées aux états réels.
+- Éviter les longs paragraphes sur l'accueil; afficher le détail dans les écrans spécialisés.
+- Les jauges ne sont permises que si une valeur actuelle et une cible fiables existent.
+- Ne pas confondre puissance globale du compte et puissance d'un héros/robot.
+- Les achats sont strictement facultatifs, privés par défaut, et n'influencent jamais les conseils de progression.
+- Toutes les chaînes nouvelles doivent respecter la localisation existante; les tests de localisation seront ajoutés avant validation.
+
+## Plan d'implémentation
+
+1. Extraire un modèle de présentation du tableau de bord à partir des données déjà disponibles; identifier clairement les valeurs inconnues et incertaines.
+2. Recomposer l'accueil Android en cartes visuelles : bannière joueur, puissance, indicateurs, objectif prioritaire, prochaine action et activité récente.
+3. Relier les données de profil joueur/serveur/alliance sans mélanger les profils locaux ni les comptes connectés. Cette étape dépend de la correction d'isolation des profils déjà documentée dans `account-profile-isolation-audit.md`.
+4. Ajouter un suivi facultatif des achats de packs, local et lié au profil, avec saisie manuelle, total dépensé, suppression/export et possibilité de masquer la section.
+5. Ajouter tests du modèle, tests UI/localisation et vérifier les petits écrans; lancer les compilations/tests seulement après un lot cohérent afin de préserver le quota Actions.
+
+## Hors périmètre
+
+- Aucun achat dans le jeu, paiement ou connexion à une boutique.
+- Aucune détection automatique des dépenses depuis Google Play ou le jeu.
+- Aucune recommandation d'achat ou classement des joueurs selon leur dépense.
+- Aucun chiffre, rang, pseudo, alliance ou progression inventé pour remplir une carte.
