@@ -20,12 +20,12 @@ data class ResearchResources(
     }
 
     operator fun plus(other: ResearchResources) = ResearchResources(
-        food + other.food,
-        wood + other.wood,
-        steel + other.steel,
-        gasoline + other.gasoline,
-        goldCard + other.goldCard,
-        hyperalloy + other.hyperalloy
+        Math.addExact(food, other.food),
+        Math.addExact(wood, other.wood),
+        Math.addExact(steel, other.steel),
+        Math.addExact(gasoline, other.gasoline),
+        Math.addExact(goldCard, other.goldCard),
+        Math.addExact(hyperalloy, other.hyperalloy)
     )
 }
 
@@ -172,7 +172,7 @@ object ResearchPlanner {
                 .coerceAtLeast(0L)
             val help = minOf(
                 speedAdjusted,
-                request.allianceHelpCount.toLong() * request.secondsPerAllianceHelp
+                Math.multiplyExact(request.allianceHelpCount.toLong(), request.secondsPerAllianceHelp)
             )
             var remaining = speedAdjusted - help
             val afterHelp = remaining
@@ -182,12 +182,12 @@ object ResearchPlanner {
             remaining -= universalUsed
             val diamonds = ceil(remaining * (4.0 / 9.0)).toLong()
 
-            totalBase += base
-            totalRequired += afterHelp
-            totalHelp += help
-            totalResearchUsed += researchUsed
-            totalUniversalUsed += universalUsed
-            totalDiamonds += diamonds
+            totalBase = Math.addExact(totalBase, base)
+            totalRequired = Math.addExact(totalRequired, afterHelp)
+            totalHelp = Math.addExact(totalHelp, help)
+            totalResearchUsed = Math.addExact(totalResearchUsed, researchUsed)
+            totalUniversalUsed = Math.addExact(totalUniversalUsed, universalUsed)
+            totalDiamonds = Math.addExact(totalDiamonds, diamonds)
 
             PlannedResearchStep(
                 data = row,
