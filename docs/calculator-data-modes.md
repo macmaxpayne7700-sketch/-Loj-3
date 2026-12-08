@@ -52,7 +52,7 @@ The resolver must be deterministic for equal timestamps and must not rely on loc
 
 ## UI and safety behavior
 
-Initial progression integration exposes the three modes in the Progression Coach, persisted with that player's progression profile. The selector is horizontally scrollable and explains the behavior of each mode. The shared setting still needs to move to the canonical player-profile store before it can govern calculators outside progression; do not create a second independent setting. For each value, show whether it is manual, confirmed, or automatically captured, plus its last update time where useful. In Mixed mode, provide an explicit per-field reset action to allow automatic updates again. Confirmations must be reversible without deleting the observation history.
+Initial progression integration exposes the three modes in the Progression Coach, persisted with that player's progression profile. The selector is horizontally scrollable and explains the behavior of each mode. Forticlad stock edits are stored as manual-entry observations with override priority in Mixed mode; capture values that are excluded by the current mode are described as unavailable/unvalidated rather than incorrectly all being called uncertain. The shared setting still needs to move to the canonical player-profile store before it can govern calculators outside progression; do not create a second independent setting. For each value, show whether it is manual, confirmed, or automatically captured, plus its last update time where useful. In Mixed mode, provide an explicit per-field reset action to allow automatic updates again. Confirmations must be reversible without deleting the observation history.
 
 Do not label a value confirmed merely because OCR returned a high score. Validation must be field-specific (range, expected format, context, and conflict checks).
 
@@ -70,8 +70,8 @@ Do not label a value confirmed merely because OCR returned a high score. Validat
 
 1. Add model, schema migration, and pure resolver with focused unit tests.
 2. Integrate progression/buildings and validate profile isolation. (Core model, migration, resolver, and progression stock/level reads are now implemented; targeted tests are written but not executed.)
-3. Integrate research and Forticlad.
-4. Integrate troop training, equipment, and remaining calculators. (Troop-training and building-cost calculations inside Progression Coach now consume mode-resolved stocks.)
+3. Integrate research and Forticlad. (Forticlad inventory inputs now create append-only manual observations; Mixed mode preserves a manual override over later automatic captures. The ResearchPlanner remains a pure model with no connected calculator screen or player-stock input in the current app, so there is not yet a safe UI integration point.)
+4. Integrate troop training, equipment, and remaining calculators. (The progression coach's troop-training resource projection already uses the mode-filtered stock view; standalone calculators still need review.) (Troop-training and building-cost calculations inside Progression Coach now consume mode-resolved stocks.)
 5. Extend the mode selector/provenance/reset affordances to the canonical player-profile settings and remaining calculators. (A selector currently exists in the Progression Coach and is stored per progression profile.)
 6. Run targeted unit tests first; run full Android tests and APK build once the implementation is integrated, not on every small commit.
 
