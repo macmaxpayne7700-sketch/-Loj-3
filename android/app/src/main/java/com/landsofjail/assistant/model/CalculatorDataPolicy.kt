@@ -136,3 +136,26 @@ object CalculatorDataResolver {
         CalculatorValueSource.AUTOMATIC_UNCERTAIN -> 1
     }
 }
+
+
+/** Append observations without overwriting prior provenance/history. */
+object CalculatorObservationHistory {
+    fun upsert(
+        existing: List<CalculatorFieldObservation>,
+        incoming: CalculatorFieldObservation
+    ): List<CalculatorFieldObservation> {
+        if (existing.any {
+                it.fieldKey == incoming.fieldKey &&
+                    it.value == incoming.value &&
+                    it.source == incoming.source &&
+                    it.updatedAtEpochMillis == incoming.updatedAtEpochMillis &&
+                    it.manualOverride == incoming.manualOverride
+            }) return existing
+        return (existing + incoming).sortedWith(
+            compareBy<CalculatorFieldObservation> { it.fieldKey }
+                .thenBy { it.updatedAtEpochMillis }
+                .thenBy { it.source.name }
+                .thenBy { it.value }
+        )
+    }
+}
