@@ -91,6 +91,21 @@ class ResearchPlannerTest {
         assertEquals(mapOf("economy#1" to 10, "economy#2" to 12), result.missingLabLevels)
     }
 
+    @Test
+    fun targetAlreadyAtIntMaximumDoesNotOverflowTheNextLevelRange() {
+        val result = ResearchPlanner.build(
+            emptyList(),
+            ResearchPlanRequest(
+                targets = mapOf("logistics" to Int.MAX_VALUE),
+                currentLevels = mapOf("logistics" to Int.MAX_VALUE),
+                labLevel = 30
+            )
+        )
+        assertTrue(result.steps.isEmpty())
+        assertEquals(ResearchResources(), result.totalCost)
+        assertEquals(0L, result.totalBaseSeconds)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun missingResearchRowsAreRejectedInsteadOfEstimated() {
         ResearchPlanner.build(
