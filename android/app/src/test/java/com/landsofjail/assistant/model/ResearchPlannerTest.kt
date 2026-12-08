@@ -145,6 +145,37 @@ class ResearchPlannerTest {
         )
     }
 
+    @Test
+    fun diamondCostUsesExactIntegerRoundingForSmallDurations() {
+        val catalog = listOf(
+            row("a", 1, duration = 9L),
+            row("b", 1, duration = 10L)
+        )
+        val result = ResearchPlanner.build(
+            catalog,
+            ResearchPlanRequest(
+                targets = mapOf("a" to 1, "b" to 1),
+                currentLevels = emptyMap(),
+                labLevel = 30
+            )
+        )
+        assertEquals(listOf(4L, 5L), result.steps.map { it.diamondCost })
+        assertEquals(9L, result.totalDiamonds)
+    }
+
+    @Test
+    fun diamondCostDoesNotLosePrecisionAtLongMaximum() {
+        val result = ResearchPlanner.build(
+            listOf(row("a", 1, duration = Long.MAX_VALUE)),
+            ResearchPlanRequest(
+                targets = mapOf("a" to 1),
+                currentLevels = emptyMap(),
+                labLevel = 30
+            )
+        )
+        assertEquals(4_099_276_460_824_344_804L, result.steps.single().diamondCost)
+    }
+
     private fun row(
         id: String,
         level: Int,
