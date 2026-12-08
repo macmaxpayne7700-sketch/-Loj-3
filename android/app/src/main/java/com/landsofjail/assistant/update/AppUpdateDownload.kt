@@ -49,23 +49,37 @@ object AppUpdateDownload {
     fun installDownloadedApk(context: Context, downloadId: Long): Boolean {
         if (downloadId <= 0L || pendingDownloadId(context) != downloadId) return false
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId)) ?: return false
-        val successful = cursor.use {
-            it.moveToFirst() &&
-                it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) ==
-                DownloadManager.STATUS_SUCCESSFUL
+        val cursor = manager.query(DownloadManager.Query().setFilterById(downloadId))
+        if (cursor == null) {
+            clearPendingDownload(context)
+            return false
         }
-        if (!successful) return false
+        val status = cursor.use {
+            if (it.moveToFirst()) {
+                it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            } else {
+                null
+            }
+        }
+        if (status == null || status == DownloadManager.STATUS_FAILED) {
+            clearPendingDownload(context)
+            return false
+        }
+        if (status != DownloadManager.STATUS_SUCCESSFUL) return false
         val apkUri = manager.getUriForDownloadedFile(downloadId) ?: return false
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkUri, MIME_APK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(installIntent)
+        clearPendingDownload(context)
+        return true
+    }
+
+    private fun clearPendingDownload(context: Context) {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .remove(PENDING_DOWNLOAD_ID)
             .apply()
-        return true
     }
 }
