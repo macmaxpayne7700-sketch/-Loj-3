@@ -635,7 +635,7 @@ class ProgressionPlayerProfileTest {
         assertEquals(120L, laterCapture.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC)
             .confirmedStock("forticlad cores"))
         assertEquals(2, mixed.calculatorObservations.count {
-            it.fieldKey == "progression:stock:forticlad_cores"
+            it.fieldKey == "progression:stock:forticlad cores"
         })
     }
 
