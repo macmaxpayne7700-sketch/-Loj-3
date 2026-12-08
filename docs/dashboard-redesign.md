@@ -78,3 +78,10 @@ Direction choisie à partir des propositions A, B, D et E : bleu futuriste domin
 Ajout d'une carte de recommandation en tête du tableau de bord, calculée uniquement depuis les données connues du profil actif. Priorité déterministe : mesurer le QG/prison si le niveau n'est pas confirmé; sinon préparer le prochain niveau si une entrée existe dans la table; sinon compléter les profils héros, renseigner l'inventaire, compléter le profil robot, puis consulter événements/conseils. Les libellés expliquent l'action sans inventer de ressources, de temps ni de gain de puissance. Les recommandations ne déclenchent aucune dépense.
 
 La compilation et les tests restent à faire lors d'une validation groupée, pour limiter les exécutions Actions.
+
+
+### Troisième tranche Android — carte « Objectifs en cours »
+
+La section des objectifs a été différenciée visuellement : fond bleu profond, en-tête cyan, icône de trophée dorée et hiérarchie compacte. Le contenu métier existant est conservé : objectifs calculés à partir des données du profil, avertissements sur les valeurs incertaines, prérequis et stocks confirmés. Aucune jauge de progression n'a été ajoutée tant qu'une paire actuelle/cible fiable n'est pas disponible; cela évite de donner une fausse impression d'avancement.
+
+Commit : `9d650e6`. Aucun test ni build lancé dans ce lot.
