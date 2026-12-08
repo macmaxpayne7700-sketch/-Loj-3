@@ -52,3 +52,22 @@ Le tableau de bord reste un résumé : les écrans Héros, Robots, Ressources, C
 - Aucune détection automatique des dépenses depuis Google Play ou le jeu.
 - Aucune recommandation d'achat ou classement des joueurs selon leur dépense.
 - Aucun chiffre, rang, pseudo, alliance ou progression inventé pour remplir une carte.
+
+
+## Direction visuelle approuvée — 2026-12-09
+
+Direction choisie à partir des propositions A, B, D et E : bleu futuriste dominant, accents dorés pour les objectifs et statuts premium, arrière-plan inspiré de l'univers stratégique du jeu et touches néon cyan/violet. La maquette de référence est une inspiration de composition, pas une source de données.
+
+### Première tranche Android livrée
+
+- Ajout en tête de `DashboardScreen` d'une carte d'accueil sombre bleu profond, avec hiérarchie visuelle, icône de profil, puissance mise en évidence et trois indicateurs Héros / Ressources / Robots.
+- Les valeurs proviennent exclusivement du profil actif déjà transmis à l'écran. Les données absentes restent affichées comme non renseignées; une puissance incertaine porte un avertissement.
+- Le bloc de capture, les objectifs existants et les fonctions d'administration restent en place sous cette nouvelle synthèse.
+
+### Reste à réaliser
+
+- Recomposer les objectifs et la prochaine action sous forme de cartes compactes avec progression fiable uniquement.
+- Ajouter les accès visuels Héros / Troupes / Équipements / Recherche selon les écrans réellement présents.
+- Relier pseudo, serveur et alliance seulement quand l'identité du profil est fiable et isolée.
+- Concevoir le suivi facultatif des packs et dépenses par profil, sans recommandation d'achat.
+- Valider les icônes, les traductions, les petits écrans et le rendu sur appareil; aucune compilation ni test automatisé n'a encore été lancé pour cette tranche.
