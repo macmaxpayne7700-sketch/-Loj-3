@@ -3476,19 +3476,42 @@ fun LandsOfJailAssistantApp(
                             .putString("current_power", accountJson.encodeToString(currentPower))
                             .commit()
                     }.getOrDefault(false)
-                    if (analysisDurable) {
-                        deleteQueuedImage(nextItem.uri)
-                        analysisQueue = analysisQueue.map {
-                            if (it.id == nextItem.id) {
-                                it.copy(status = "done", progress = 100, summary = committedAnalysis.resumeCapture)
-                            } else it
+                    val completedQueue = analysisQueue.map {
+                        if (it.id == nextItem.id) {
+                            it.copy(status = "done", progress = 100, summary = committedAnalysis.resumeCapture)
+                        } else it
+                    }
+                    // Commit the updated queue snapshot before deleting the source image.
+                    // If this write fails, the image and stable ID remain available for replay.
+                    val queueSnapshotDurable = if (analysisDurable) runCatching {
+                        withContext(Dispatchers.IO) {
+                            val pending = org.json.JSONArray()
+                            val queueDir = File(context.filesDir, "queued_captures").canonicalFile
+                            completedQueue.filter { it.status != "done" }.forEach { item ->
+                                val file = runCatching { File(item.uri.path.orEmpty()).canonicalFile }.getOrNull()
+                                if (file != null && file.parentFile == queueDir) {
+                                    pending.put(org.json.JSONObject()
+                                        .put("id", item.id)
+                                        .put("path", file.absolutePath)
+                                        .put("label", item.label))
+                                }
+                            }
+                            captureQueuePrefs.edit().putString("pending", pending.toString()).commit()
                         }
+                    }.getOrDefault(false) else false
+                    if (analysisDurable && queueSnapshotDurable) {
+                        deleteQueuedImage(nextItem.uri)
+                        analysisQueue = completedQueue
                     } else {
-                        // Keep the image and stable queue ID so the analysis can be
-                        // retried safely after a storage failure or process restart.
+                        // Keep the image and stable queue ID if either durable write fails.
+                        val failureSummary = if (!analysisDurable) {
+                            "Résultat non sauvegardé : capture conservée pour réessayer."
+                        } else {
+                            "File non sauvegardée : capture conservée pour réessayer."
+                        }
                         analysisQueue = analysisQueue.map {
                             if (it.id == nextItem.id) {
-                                it.copy(status = "error", progress = 0, summary = "Résultat non sauvegardé : capture conservée pour réessayer.")
+                                it.copy(status = "error", progress = 0, summary = failureSummary)
                             } else it
                         }
                     }
