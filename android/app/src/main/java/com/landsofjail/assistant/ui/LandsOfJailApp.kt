@@ -3146,7 +3146,13 @@ fun LandsOfJailAssistantApp(
         mergeRobotProfileRecords(existing, incoming)
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
-        analyses = (listOf(result) + analyses).take(50)
+        // Queue IDs are stable across process restarts. Replaying a task after a
+        // crash must update the existing history entry, never create a duplicate.
+        analyses = if (analyses.any { it.id == result.id }) {
+            analyses.map { existing -> if (existing.id == result.id) result else existing }.take(50)
+        } else {
+            (listOf(result) + analyses).take(50)
+        }
         result.puissance?.let {
             currentPower = preferPowerMetric(currentPower, it)
         }
@@ -3402,11 +3408,15 @@ fun LandsOfJailAssistantApp(
                     Result.failure(error)
                 }
                 result.onSuccess { analysis ->
-                    mergeNewAnalysis(analysis)
+                    // The queue item's UUID becomes the history UUID. If Android
+                    // kills the process after saving the result but before the
+                    // queue file is removed, replay is idempotent on next launch.
+                    val committedAnalysis = analysis.copy(id = nextItem.id)
+                    mergeNewAnalysis(committedAnalysis)
                     deleteQueuedImage(nextItem.uri)
                     analysisQueue = analysisQueue.map {
                         if (it.id == nextItem.id) {
-                            it.copy(status = "done", progress = 100, summary = analysis.resumeCapture)
+                            it.copy(status = "done", progress = 100, summary = committedAnalysis.resumeCapture)
                         } else it
                     }
                 }.onFailure { err ->
