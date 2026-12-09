@@ -328,3 +328,6 @@ Commits : `3c33ea3`, `d455223`. Aucun test/build/Actions exécuté.
 - Si une sélection contient des images impossibles à copier, les captures copiées avec succès peuvent être ajoutées, et le nombre d'échecs partiels est signalé à l'utilisateur. Si aucune copie ne réussit, un message d'erreur est affiché.
 
 Commit : `b91d07e`. Aucun test/build/Actions exécuté.
+
+
+Complément de présentation : l'avertissement de copie partielle est transmis via le snackbar après ajout des captures valides, afin qu'il ne soit pas effacé immédiatement par le démarrage du worker.
