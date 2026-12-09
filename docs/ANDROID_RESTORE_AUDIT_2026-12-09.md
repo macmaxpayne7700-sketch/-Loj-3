@@ -180,3 +180,14 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - À l'import ZIP, les images doivent maintenant avoir un nom `images/<SHA-256>.jpg` et leur empreinte réelle doit correspondre au nom du fichier, en plus du contrôle de checksum du manifeste.
 - Contrôles effectués par lecture du code GitHub après écriture : imports Kotlin, appels au verrou commun, paramètres des instantanés et bloc de validation d'image. Cela reste une revue statique ; aucune compilation Gradle, aucun test automatisé et aucun import sur téléphone/tablette n'ont été exécutés.
 - Aucun workflow GitHub Actions n'a été lancé et aucun APK n'a été recompilé.
+
+
+## Mise à jour — protection contre les écritures cloud concurrentes (9 décembre 2026)
+
+- La sauvegarde cloud ne fait plus un upsert qui pourrait remplacer une ligne modifiée après sa lecture.
+- Si aucune ligne n'existe, l'insertion utilise `resolution=ignore-duplicates` avec retour de la représentation : une première sauvegarde concurrente gagne, l'autre reçoit un résultat vide et doit recharger la copie distante.
+- Si une ligne existe déjà et que l'utilisateur confirme le remplacement, l'application effectue un PATCH conditionnel filtré par `profile_id` et la valeur exacte de `updated_at` lue juste avant. Si un autre appareil a modifié la ligne entre-temps, aucune ligne ne correspond et l'application signale le conflit au lieu d'écraser la version concurrente.
+- Le contrôle repose sur le `updated_at` existant ; aucune migration SQL ni modification de schéma Supabase n'a été exécutée.
+- La lecture interne conserve désormais aussi les métadonnées `updated_at` et `profile_name` avec le JSON de sauvegarde. La méthode publique de restauration continue de retourner le JSON seul pour ne pas casser les appelants existants.
+- La confirmation utilisateur reste requise pour remplacer une sauvegarde existante. Cette protection contre les courses réseau ne compare pas encore automatiquement la fraîcheur du profil local à celle du cloud avant l'affichage du dialogue.
+- Revue statique du code après modification uniquement. Aucun appel de sauvegarde Supabase réel, compilation Kotlin, test automatisé, APK ou workflow Actions n'a été exécuté.
