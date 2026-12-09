@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.security.MessageDigest
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -148,6 +149,47 @@ class AccountBackupArchiveTest {
         assertEquals(0L, routinePrefs.getLong("end_tr", -1L))
         assertEquals(1.25f, routinePrefs.getFloat("test_float_value", -1f), 0.0001f)
         assertEquals(setOf("alpha", "beta"), routinePrefs.getStringSet("test_string_set", emptySet()))
+        archive.delete()
+    }
+
+    @Test
+    fun archiveReferencingMissingCaptureIsRejectedWithoutReplacingLocalProfile() {
+        accountPrefs.edit()
+            .putString("heroes", "keep-existing-profile")
+            .putString("analyses", "[]")
+            .commit()
+        val accountPayload = """{"analyses":{"type":"string","value":"[{\"id\":\"missing\",\"imageUriString\":\"lojbackup://images/${"a".repeat(64)}.jpg\"}]},"heroes":{"type":"string","value":"replacement-profile"}}"""
+            .toByteArray(Charsets.UTF_8)
+        val routinePayload = """{"minutes_g1":{"type":"int","value":15}}"""
+            .toByteArray(Charsets.UTF_8)
+        fun digest(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it) }
+        val checksums = JSONObject()
+            .put("account-preferences.json", digest(accountPayload))
+            .put("routine-preferences.json", digest(routinePayload))
+        val manifest = JSONObject()
+            .put("format", "landsofjail-account-backup")
+            .put("version", 1)
+            .put("created_at", "2026-12-10T00:00:00Z")
+            .put("checksums_sha256", checksums)
+            .put("image_count", 0)
+        val archive = File(context.cacheDir, "missing-capture.zip")
+        ZipOutputStream(archive.outputStream()).use { output ->
+            listOf(
+                "account-preferences.json" to accountPayload,
+                "routine-preferences.json" to routinePayload,
+                "manifest.json" to manifest.toString().toByteArray(Charsets.UTF_8)
+            ).forEach { (name, bytes) ->
+                output.putNextEntry(ZipEntry(name))
+                output.write(bytes)
+                output.closeEntry()
+            }
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            AccountBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+        assertEquals("keep-existing-profile", accountPrefs.getString("heroes", null))
         archive.delete()
     }
 
