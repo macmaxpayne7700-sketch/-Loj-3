@@ -445,13 +445,14 @@ class SupabaseAuthRepository(context: Context) {
             val active = refreshSession().getOrThrow()
             require(active.user_id.isNotBlank()) { "Identifiant du compte absent. Reconnecte-toi." }
 
-            // Preserve a pre-versioned cloud state before replacing it with the new format.
-            // This keeps older FortiClad / power-history fields available for later migration.
-            val previousStateRaw = fetchGameAccountState(profileId).getOrThrow()
-            require(previousStateRaw == null || allowOverwrite) {
-                "Une sauvegarde cloud existe déjà. Vérifie d'abord qu'elle n'est pas plus récente, puis confirme explicitement son remplacement."
+            // Read the current row once. Existing rows are updated with an optimistic
+            // concurrency check on updated_at; a concurrent device change makes the
+            // conditional PATCH affect zero rows instead of silently overwriting it.
+            val previous = fetchGameAccountRecord(profileId).getOrThrow()
+            require(previous == null || allowOverwrite) {
+                "Une sauvegarde cloud existe déjà. Vérifie-la avant de confirmer son remplacement."
             }
-            val previousState = previousStateRaw?.let { raw ->
+            val previousState = previous?.state?.let { raw ->
                 runCatching { json.parseToJsonElement(raw) }.getOrElse {
                     kotlinx.serialization.json.JsonPrimitive(raw)
                 }
@@ -469,24 +470,53 @@ class SupabaseAuthRepository(context: Context) {
                     }
                 }
             }
+            val now = Instant.now().toString()
             val payload = buildJsonObject {
-                put("user_id", active.user_id)
-                put("profile_id", profileId)
+                if (previous == null) {
+                    put("user_id", active.user_id)
+                    put("profile_id", profileId)
+                }
                 put("profile_name", profileName.trim())
                 put("state", stateToSave)
-                put("updated_at", Instant.now().toString())
+                put("updated_at", now)
             }
-            val request = Request.Builder()
-                .url("$BASE_URL/rest/v1/game_account_profiles?on_conflict=user_id,profile_id")
-                .header("apikey", PUBLISHABLE_KEY)
-                .header("Authorization", "Bearer ${active.access_token}")
-                .header("Content-Type", "application/json")
-                .header("Prefer", "resolution=merge-duplicates,return=minimal")
-                .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .build()
+            val endpoint = "$BASE_URL/rest/v1/game_account_profiles"
+            val request = if (previous == null) {
+                Request.Builder()
+                    .url("$endpoint?on_conflict=user_id,profile_id")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Authorization", "Bearer ${active.access_token}")
+                    .header("Content-Type", "application/json")
+                    // Never turn a simultaneous first-save into an upsert overwrite.
+                    .header("Prefer", "resolution=ignore-duplicates,return=representation")
+                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            } else {
+                val filter = if (previous.updatedAt == null) {
+                    "updated_at=is.null"
+                } else {
+                    "updated_at=eq.${java.net.URLEncoder.encode(previous.updatedAt, "UTF-8")}"
+                }
+                Request.Builder()
+                    .url("$endpoint?profile_id=eq.$profileId&$filter")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Authorization", "Bearer ${active.access_token}")
+                    .header("Content-Type", "application/json")
+                    .header("Prefer", "return=representation")
+                    .patch(payload.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+            }
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
+                val changedRows = runCatching { json.parseToJsonElement(body).jsonArray }.getOrNull()
+                require(changedRows?.isNotEmpty() == true) {
+                    if (previous == null) {
+                        "Une sauvegarde cloud vient d'être créée sur un autre appareil. Recharge-la avant de réessayer."
+                    } else {
+                        "La sauvegarde cloud a changé depuis sa lecture. Recharge la version distante avant de réessayer."
+                    }
+                }
             }
         }
     }
@@ -495,11 +525,16 @@ class SupabaseAuthRepository(context: Context) {
      * Reads only the signed-in user's selected game profile. The table's RLS policy
      * is the access boundary; no service-role credential is used by the app.
      */
-    suspend fun fetchGameAccountState(
-        profileId: String = "profile-main"
-    ): Result<String?> = withContext(Dispatchers.IO) {
+    private data class CloudGameAccountRecord(
+        val state: String,
+        val updatedAt: String?,
+        val profileName: String?
+    )
+
+    private suspend fun fetchGameAccountRecord(
+        profileId: String
+    ): Result<CloudGameAccountRecord?> = withContext(Dispatchers.IO) {
         runCatching {
-            require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
             val active = refreshSession().getOrThrow()
             val request = Request.Builder()
                 .url("$BASE_URL/rest/v1/game_account_profiles?select=state,updated_at,profile_name&profile_id=eq.$profileId&limit=1")
@@ -510,11 +545,22 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
-                val rows = json.parseToJsonElement(body).jsonArray
-                rows.firstOrNull()?.jsonObject?.get("state")?.toString()
+                val row = json.parseToJsonElement(body).jsonArray.firstOrNull()?.jsonObject
+                    ?: return@use null
+                val state = row["state"]?.toString()
+                    ?: error("Le contenu de la sauvegarde cloud est absent.")
+                CloudGameAccountRecord(
+                    state = state,
+                    updatedAt = row["updated_at"]?.jsonPrimitive?.contentOrNull,
+                    profileName = row["profile_name"]?.jsonPrimitive?.contentOrNull
+                )
             }
         }
     }
+
+    suspend fun fetchGameAccountState(
+        profileId: String = "profile-main"
+    ): Result<String?> = fetchGameAccountRecord(profileId).map { it?.state }
 
     fun currentSession(): Session? = readSession()
 
