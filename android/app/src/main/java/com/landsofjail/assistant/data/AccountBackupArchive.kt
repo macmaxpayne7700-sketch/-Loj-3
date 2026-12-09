@@ -25,6 +25,8 @@ object AccountBackupArchive {
     private const val VERSION = 1
     private const val ACCOUNT_PREFS = "lands_of_jail_account_v1"
     private const val ROUTINE_PREFS = "offline_routine"
+    private const val RECOVERY_PREFS = "account_backup_recovery_v1"
+    private const val RECOVERY_KEY = "interrupted_import"
     private const val IMAGE_DIR = "images/"
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
     private const val MAX_ENTRY_BYTES = 32L * 1024L * 1024L
@@ -88,7 +90,7 @@ object AccountBackupArchive {
         val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
         preserveLocalImageUris(account, accountPrefs)
         preserveLocalImageUris(routines, routinePrefs)
-        replacePreferencesAtomically(accountPrefs, account, routinePrefs, routines)
+        replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
         return Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
@@ -248,7 +250,7 @@ object AccountBackupArchive {
 
             val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
             val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-            replacePreferencesAtomically(accountPrefs, accountValues, routinePrefs, routineValues)
+            replacePreferencesAtomically(app, accountPrefs, accountValues, routinePrefs, routineValues)
             return Report(
                 restoredKeys = accountValues.length() + routineValues.length(),
                 restoredImages = newlyCreatedFiles.size,
@@ -476,14 +478,48 @@ object AccountBackupArchive {
         return editor.commit()
     }
 
+    /**
+     * Runs synchronously before account state is loaded by the UI. A journal left by a
+     * process death means the two preference files may be from different generations;
+     * restore both pre-import snapshots before the app reads either one.
+     */
+    fun recoverInterruptedImport(context: Context) {
+        val app = context.applicationContext
+        val journalPrefs = app.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
+        val raw = journalPrefs.getString(RECOVERY_KEY, null) ?: return
+        val journal = JSONObject(raw)
+        val oldAccount = journal.optJSONObject("account")
+            ?: error("Journal de récupération incomplet : profil absent.")
+        val oldRoutines = journal.optJSONObject("routines")
+            ?: error("Journal de récupération incomplet : routines absentes.")
+        val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+        val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+        check(restorePreferences(accountPrefs, oldAccount)) {
+            "Récupération interrompue : impossible de restaurer le profil. Conserve les données de l'application."
+        }
+        check(restorePreferences(routinePrefs, oldRoutines)) {
+            "Récupération interrompue : impossible de restaurer les routines. Conserve les données de l'application."
+        }
+        check(journalPrefs.edit().remove(RECOVERY_KEY).commit()) {
+            "Les données ont été restaurées, mais le journal de récupération n'a pas pu être clôturé."
+        }
+    }
+
     private fun replacePreferencesAtomically(
+        context: Context,
         accountPrefs: SharedPreferences,
         accountValues: JSONObject,
         routinePrefs: SharedPreferences,
         routineValues: JSONObject
     ) {
-        val oldAccount = snapshotPreferences(accountPrefs)
-        val oldRoutines = snapshotPreferences(routinePrefs)
+        val journalPrefs = context.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
+        val journal = JSONObject()
+            .put("account", encodeRawPreferences(snapshotPreferences(accountPrefs)))
+            .put("routines", encodeRawPreferences(snapshotPreferences(routinePrefs)))
+            .put("created_at", Instant.now().toString())
+        check(journalPrefs.edit().putString(RECOVERY_KEY, journal.toString()).commit()) {
+            "Impossible de préparer la protection contre une interruption. Aucune donnée n'a été remplacée."
+        }
         try {
             check(replacePreferences(accountPrefs, accountValues)) {
                 "Impossible d'enregistrer les préférences du profil."
@@ -491,16 +527,19 @@ object AccountBackupArchive {
             check(replacePreferences(routinePrefs, routineValues)) {
                 "Impossible d'enregistrer les préférences des routines."
             }
+            check(journalPrefs.edit().remove(RECOVERY_KEY).commit()) {
+                "Import enregistré, mais le journal de sécurité n'a pas pu être clôturé. Relance l'application pour vérifier la récupération."
+            }
         } catch (failure: Throwable) {
-            val accountRestored = runCatching {
-                restorePreferences(accountPrefs, oldAccount)
-            }.getOrDefault(false)
-            val routinesRestored = runCatching {
-                restorePreferences(routinePrefs, oldRoutines)
-            }.getOrDefault(false)
-            if (!accountRestored || !routinesRestored) {
+            val oldAccount = journal.optJSONObject("account")!!
+            val oldRoutines = journal.optJSONObject("routines")!!
+            val accountRestored = runCatching { restorePreferences(accountPrefs, oldAccount) }.getOrDefault(false)
+            val routinesRestored = runCatching { restorePreferences(routinePrefs, oldRoutines) }.getOrDefault(false)
+            if (accountRestored && routinesRestored) {
+                journalPrefs.edit().remove(RECOVERY_KEY).commit()
+            } else {
                 throw IllegalStateException(
-                    "Échec de restauration et retour arrière incomplet. Ne désinstalle pas l'application et conserve cette sauvegarde.",
+                    "Échec du retour arrière. Le journal de récupération est conservé : relance l'application et conserve cette sauvegarde.",
                     failure
                 )
             }
@@ -511,16 +550,40 @@ object AccountBackupArchive {
     private fun snapshotPreferences(prefs: SharedPreferences): Map<String, Any?> =
         prefs.all.mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
 
-    private fun restorePreferences(prefs: SharedPreferences, snapshot: Map<String, Any?>): Boolean {
-        val editor = prefs.edit().clear()
+    private fun encodeRawPreferences(snapshot: Map<String, Any?>): JSONObject {
+        val result = JSONObject()
         snapshot.forEach { (key, value) ->
-            when (value) {
-                is String -> editor.putString(key, value)
-                is Int -> editor.putInt(key, value)
-                is Long -> editor.putLong(key, value)
-                is Boolean -> editor.putBoolean(key, value)
-                is Float -> editor.putFloat(key, value)
-                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toMutableSet())
+            val wrapper = when (value) {
+                is String -> JSONObject().put("type", "string").put("value", value)
+                is Int -> JSONObject().put("type", "int").put("value", value)
+                is Long -> JSONObject().put("type", "long").put("value", value)
+                is Boolean -> JSONObject().put("type", "boolean").put("value", value)
+                is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
+                is Set<*> -> JSONObject().put("type", "string_set").put("value",
+                    JSONArray().also { array -> value.filterIsInstance<String>().forEach(array::put) })
+                else -> error("Type de préférence non pris en charge dans le journal.")
+            }
+            result.put(key, wrapper)
+        }
+        return result
+    }
+
+    private fun restorePreferences(prefs: SharedPreferences, snapshot: JSONObject): Boolean {
+        val editor = prefs.edit().clear()
+        snapshot.keys().forEach { key ->
+            val wrapper = snapshot.optJSONObject(key) ?: error("Journal de récupération invalide.")
+            val value = wrapper.opt("value")
+            when (wrapper.optString("type")) {
+                "string" -> editor.putString(key, value as? String ?: "")
+                "int" -> editor.putInt(key, (value as Number).toInt())
+                "long" -> editor.putLong(key, (value as Number).toLong())
+                "boolean" -> editor.putBoolean(key, value as Boolean)
+                "float" -> editor.putFloat(key, (value as Number).toFloat())
+                "string_set" -> {
+                    val array = value as? JSONArray ?: JSONArray()
+                    editor.putStringSet(key, (0 until array.length()).map { array.getString(it) }.toMutableSet())
+                }
+                else -> error("Type de préférence du journal non pris en charge.")
             }
         }
         return editor.commit()
