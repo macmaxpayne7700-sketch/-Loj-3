@@ -122,3 +122,12 @@ Ajout de `LocalProfileOwnership.kt` et de ses tests unitaires :
 - Les noms, e-mails, identifiants de profil et alliances ne participent jamais à l'identification du propriétaire.
 
 Cette étape est volontairement pure : aucune préférence existante n'est écrite, aucun profil n'est migré, et la politique n'est pas encore branchée au flux réseau. Le branchement et les contrôles de session/revision relèvent du lot B.
+
+
+## Lot B — verrou de synchronisation (première tranche)
+
+Le bouton de synchronisation vérifie désormais l'état du marqueur `local_game_profiles_owner_v1` avant tout accès cloud. L'envoi est refusé si les profils sont invités, historiques non attribués, invalides, ou si l'UUID du propriétaire ne correspond pas à la session authentifiée.
+
+Pendant une synchronisation autorisée, l'application capture l'UUID de session au départ et le recontrôle avant/après la lecture distante, avant chaque envoi et avant l'application de la fusion locale. Un changement de compte interrompt l'opération au lieu de continuer avec une identité différente.
+
+**Limite volontaire de cette tranche :** aucun parcours ne crée encore ce marqueur de compte. Les installations existantes sans marqueur sont donc bloquées en synchronisation, sans perte ni modification de leurs données locales. L'adoption explicite et la création du marqueur validé appartiennent au lot C ; il faudra les terminer avant de réactiver la synchronisation pour ces profils. Cette protection est fail-closed et privilégie la confidentialité à la disponibilité temporaire du cloud.
