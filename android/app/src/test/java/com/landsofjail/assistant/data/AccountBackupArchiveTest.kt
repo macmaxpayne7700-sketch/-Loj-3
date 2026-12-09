@@ -194,6 +194,25 @@ class AccountBackupArchiveTest {
     }
 
     @Test
+    fun exportRejectsAnInaccessibleReferencedCapture() {
+        accountPrefs.edit()
+            .putString("heroes", "keep-existing-profile")
+            .putString(
+                "analyses",
+                """[{"id":"unavailable","imageUriString":"content://missing.backup.provider/capture/1"}]"""
+            )
+            .commit()
+        val destination = File(context.cacheDir, "incomplete-capture-backup.zip")
+
+        assertThrows(Exception::class.java) {
+            AccountBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+        assertEquals(false, destination.exists() && destination.length() > 0L)
+        assertEquals("keep-existing-profile", accountPrefs.getString("heroes", null))
+        destination.delete()
+    }
+
+    @Test
     fun invalidZipIsRejectedWithoutChangingExistingPreferences() {
         accountPrefs.edit()
             .putString("heroes", """[{"nom":"Profil local"}]""")
