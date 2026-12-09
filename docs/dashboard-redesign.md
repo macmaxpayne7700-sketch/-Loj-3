@@ -90,3 +90,10 @@ Commit : `9d650e6`. Aucun test ni build lancé dans ce lot.
 ### Quatrième tranche Android — jauge réelle de complétion des héros
 
 Ajout d'une jauge dans la carte « Objectifs en cours » uniquement lorsqu'au moins un héros est suivi. Le numérateur reprend les profils qui possèdent les champs requis par le contrôle existant (niveau, étoiles, puissance et compétences); le dénominateur est le nombre de héros du profil actif. Aucun pourcentage n'est affiché quand la liste est vide. Commit Android : `2188d5a`. Pas de test/build exécuté.
+
+
+### Cinquième tranche Android — raccourcis réellement reliés
+
+Ajout d'une grille « Accès rapides » sur le tableau de bord, avec navigation directe vers les écrans déjà présents dans l'application : Héros, Robots, Ressources et Améliorations. Les destinations utilisent l'état de navigation existant (`currentTab`); aucun bouton décoratif ou écran fictif n'a été ajouté. Troupes, Équipements et Recherche restent exclus car aucun écran autonome correspondant n'a été confirmé dans la navigation actuelle.
+
+Commits Android : `5266da0` et `48f53ca` (qualification explicite du type de bordure). Aucun test/build exécuté.
