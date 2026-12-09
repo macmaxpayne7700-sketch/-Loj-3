@@ -217,3 +217,19 @@ L'inventaire des accès SharedPreferences dans l'écran Ressources précise le p
 Conséquence pour la migration : créer un inventaire explicite des stores à transférer par profil, distinguer les stores globaux fonctionnels des données de joueur, inclure routines et suivi de développement dans le backup vérifié, et ne marquer la migration comme terminée qu'après relecture de chaque destination. Le drapeau de migration historique ne peut pas servir de preuve d'isolation par compte.
 
 Aucun store auxiliaire n'a été déplacé, supprimé ou renommé dans cette vérification.
+
+## Lot E — contrôleur pur de transition et invalidation des syncs (2026-12-09)
+
+Ajout d'un premier composant Kotlin indépendant de Compose et des préférences :
+
+- `WorkspaceTransitionState` gère le propriétaire courant, une génération monotone, l'état de transition et la cible en attente.
+- `begin(target)` masque immédiatement le propriétaire précédent et produit un jeton de transition.
+- `complete(token)` n'accepte que le jeton de la dernière transition ; une réponse asynchrone ancienne ne peut donc pas réactiver un compte précédent.
+- `fail(token)` garde l'espace verrouillé et ne révèle pas les données précédentes.
+- Les leases de sync sont émises uniquement pour un compte avec UUID valide ; invité, héritage non attribué et propriétaire invalide ne peuvent pas obtenir de lease.
+- `accepts(lease)` permet au point d'appel réseau de rejeter une réponse si la génération ou le propriétaire a changé depuis le départ de l'opération.
+- Les UUID de compte sont normalisés/validés avant activation.
+
+Tests unitaires ajoutés (non exécutés) : bascule A→B, déconnexion vers invité, rejet d'une complétion obsolète, échec verrouillé, invalidation d'une sync précédente, validation du propriétaire et de la génération, absence de lease cloud invité et rejet d'UUID malformé / de données héritées non attribuées.
+
+**Limite importante :** ce contrôleur est ajouté mais n'est pas encore branché au composable racine ni aux écritures SharedPreferences. Il ne prétend donc pas isoler déjà les données à l'exécution. La prochaine tranche doit l'intégrer à un seul point racine, puis migrer les stores en transaction non destructive. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
