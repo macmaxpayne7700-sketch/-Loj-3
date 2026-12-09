@@ -31,7 +31,9 @@ object LocalProfileBackup {
         createdAtIso: String,
         json: Json
     ): LocalProfileBackupEnvelope {
-        require(targetUserId.isNotBlank()) { "A backup must have a target account." }
+        val canonicalTargetUserId = LocalProfileOwnershipPolicy.accountMarker(targetUserId)
+            ?.removePrefix("account:")
+            ?: throw IllegalArgumentException("A backup must have a valid account UUID.")
         require(profiles.isNotEmpty()) { "A backup must contain at least one profile." }
         require(profiles.all { it.id.isNotBlank() }) { "Every backed-up profile must have an ID." }
         require(profiles.map { it.id }.distinct().size == profiles.size) {
@@ -40,7 +42,7 @@ object LocalProfileBackup {
         val payload = json.encodeToString(profiles)
         return LocalProfileBackupEnvelope(
             createdAtIso = createdAtIso,
-            targetUserId = targetUserId,
+            targetUserId = canonicalTargetUserId,
             profileIds = profiles.map { it.id },
             payloadJson = payload,
             payloadSha256 = sha256(payload)
@@ -56,7 +58,13 @@ object LocalProfileBackup {
         require(envelope.schemaVersion == LocalProfileBackupEnvelope.CURRENT_SCHEMA_VERSION) {
             "Unsupported local backup version."
         }
-        require(expectedUserId.isNotBlank() && envelope.targetUserId == expectedUserId) {
+        val canonicalExpectedUserId = LocalProfileOwnershipPolicy.accountMarker(expectedUserId)
+            ?.removePrefix("account:")
+            ?: throw IllegalArgumentException("The expected account UUID is invalid.")
+        val canonicalBackupUserId = LocalProfileOwnershipPolicy.accountMarker(envelope.targetUserId)
+            ?.removePrefix("account:")
+            ?: throw IllegalArgumentException("The backup account UUID is invalid.")
+        require(canonicalBackupUserId == canonicalExpectedUserId) {
             "The local backup belongs to a different account."
         }
         require(envelope.payloadSha256 == sha256(envelope.payloadJson)) {
