@@ -4308,6 +4308,8 @@ fun LandsOfJailAssistantApp(
                     val total = analysisQueue.size
                     val done = analysisQueue.count { it.status == "done" }
                     val waiting = analysisQueue.count { it.status == "waiting" }
+                    val failed = analysisQueue.count { it.status == "error" }
+                    val missing = analysisQueue.count { it.status == "missing" }
                     val pct = if (total > 0) (analysisQueue.sumOf { if (it.status == "done") 100 else it.progress } / total).coerceIn(0, 100) else 0
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E)),
@@ -4320,8 +4322,14 @@ fun LandsOfJailAssistantApp(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    if (isQueueRunning) "File : $done/$total ($waiting en attente)"
-                                    else "File terminée : $done/$total",
+                                    when {
+                                        isQueueRunning -> "File : $done/$total ($waiting en attente)"
+                                        hasCorruptQueueSnapshot -> "File à récupérer"
+                                        hasQueueSnapshotSaveError -> "Sauvegarde de la file à vérifier"
+                                        failed > 0 -> "File en pause : $failed erreur(s)"
+                                        missing > 0 -> "File à vérifier : $missing capture(s) manquante(s)"
+                                        else -> "File terminée : $done/$total"
+                                    },
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (pct == 100) Color(0xFF34D399) else Color(0xFFF59E0B)
                                 )
