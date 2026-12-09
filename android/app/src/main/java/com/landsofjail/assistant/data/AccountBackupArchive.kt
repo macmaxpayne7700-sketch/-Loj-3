@@ -387,7 +387,13 @@ object AccountBackupArchive {
         }
         val digest = sha256(bytes)
         val entry = "$IMAGE_DIR$digest.jpg"
-        images.putIfAbsent(digest, ImagePayload(entry, bytes))
+        if (!images.containsKey(digest)) {
+            val currentTotal = images.values.sumOf { it.bytes.size.toLong() }
+            require(currentTotal + bytes.size <= MAX_ARCHIVE_BYTES) {
+                "Les images dépassent la taille maximale de la sauvegarde (160 Mio)."
+            }
+            images[digest] = ImagePayload(entry, bytes)
+        }
         return "lojbackup://$entry"
     }
 
