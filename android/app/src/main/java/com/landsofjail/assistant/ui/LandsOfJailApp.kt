@@ -3033,7 +3033,8 @@ fun LandsOfJailAssistantApp(
             val queueDir = File(context.filesDir, "queued_captures").canonicalFile
             buildList {
                 for (index in 0 until saved.length()) {
-                    val item = saved.optJSONObject(index) ?: continue
+                    val item = saved.optJSONObject(index)
+                        ?: throw IllegalArgumentException("Entrée de capture invalide à l’index $index")
                     val rawPath = item.optString("path")
                     val candidate = runCatching { File(rawPath).canonicalFile }.getOrNull()
                     // Never restore an arbitrary path from preferences as a deletable capture.
