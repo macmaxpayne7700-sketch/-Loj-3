@@ -3023,20 +3023,24 @@ fun LandsOfJailAssistantApp(
     var analysisQueue by remember(captureQueuePrefs) {
         mutableStateOf(runCatching {
             val saved = org.json.JSONArray(captureQueuePrefs.getString("pending", "[]") ?: "[]")
+            val queueDir = File(context.filesDir, "queued_captures").canonicalFile
             buildList {
                 for (index in 0 until saved.length()) {
                     val item = saved.optJSONObject(index) ?: continue
-                    val file = File(item.optString("path"))
-                    if (file.isFile && file.length() > 0L) {
-                        add(AndroidQueuedUri(
-                            id = item.optString("id").ifBlank { UUID.randomUUID().toString() },
-                            uri = Uri.fromFile(file),
-                            label = item.optString("label").ifBlank { "Capture restaurée" },
-                            progress = 0,
-                            status = "waiting",
-                            summary = null
-                        ))
-                    }
+                    val rawPath = item.optString("path")
+                    val candidate = runCatching { File(rawPath).canonicalFile }.getOrNull()
+                    // Never restore an arbitrary path from preferences as a deletable capture.
+                    val isOwnedQueueFile = candidate?.parentFile == queueDir
+                    val file = if (isOwnedQueueFile) candidate!! else File(queueDir, "missing-capture-$index")
+                    val available = isOwnedQueueFile && file.isFile && file.length() > 0L
+                    add(AndroidQueuedUri(
+                        id = item.optString("id").ifBlank { UUID.randomUUID().toString() },
+                        uri = Uri.fromFile(file),
+                        label = item.optString("label").ifBlank { "Capture restaurée" },
+                        progress = 0,
+                        status = if (available) "waiting" else "missing",
+                        summary = if (available) null else "Fichier de capture introuvable ou invalide après restauration."
+                    ))
                 }
             }
         }.getOrDefault(emptyList()))
@@ -3061,8 +3065,11 @@ fun LandsOfJailAssistantApp(
     LaunchedEffect(analysisQueue.map { "${it.id}|${it.status}|${it.uri}" }) {
         val pending = org.json.JSONArray()
         analysisQueue.filter { it.status != "done" }.forEach { item ->
-            val file = File(item.uri.path.orEmpty())
-            if (file.isFile) {
+            val file = runCatching { File(item.uri.path.orEmpty()).canonicalFile }.getOrNull()
+            val queueDir = File(context.filesDir, "queued_captures").canonicalFile
+            if (file != null && file.parentFile == queueDir) {
+                // Keep missing-file records too, so restart does not silently erase
+                // the user's notice that a queued capture could not be restored.
                 pending.put(org.json.JSONObject()
                     .put("id", item.id)
                     .put("path", file.absolutePath)
@@ -4260,6 +4267,20 @@ fun LandsOfJailAssistantApp(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             val failed = analysisQueue.count { it.status == "error" }
+                            val missing = analysisQueue.count { it.status == "missing" }
+                            if (missing > 0) {
+                                Text(
+                                    localizedAppText("$missing référence(s) de capture sans fichier — elles ne seront pas relancées."),
+                                    color = Color(0xFFFCA5A5)
+                                )
+                                if (!isQueueRunning) {
+                                    TextButton(onClick = {
+                                        analysisQueue = analysisQueue.filter { it.status != "missing" }
+                                    }) {
+                                        Text(localizedAppText("Effacer les références cassées"))
+                                    }
+                                }
+                            }
                             if (!isQueueRunning && failed > 0) {
                                 Text(
                                     localizedAppText("$failed capture(s) en erreur — fichiers conservés pour réessayer."),
