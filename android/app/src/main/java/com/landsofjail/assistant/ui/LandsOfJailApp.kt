@@ -3443,11 +3443,31 @@ fun LandsOfJailAssistantApp(
                     // queue file is removed, replay is idempotent on next launch.
                     val committedAnalysis = analysis.copy(id = nextItem.id)
                     mergeNewAnalysis(committedAnalysis)
-                    deleteQueuedImage(nextItem.uri)
-                    analysisQueue = analysisQueue.map {
-                        if (it.id == nextItem.id) {
-                            it.copy(status = "done", progress = 100, summary = committedAnalysis.resumeCapture)
-                        } else it
+                    // The capture file is the recovery source until the analysis
+                    // and its derived player data have been synchronously persisted.
+                    val analysisDurable = runCatching {
+                        accountPrefs.edit()
+                            .putString("analyses", accountJson.encodeToString(analyses.take(50)))
+                            .putString("heroes", accountJson.encodeToString(heroes))
+                            .putString("resources", accountJson.encodeToString(resources))
+                            .putString("current_power", accountJson.encodeToString(currentPower))
+                            .commit()
+                    }.getOrDefault(false)
+                    if (analysisDurable) {
+                        deleteQueuedImage(nextItem.uri)
+                        analysisQueue = analysisQueue.map {
+                            if (it.id == nextItem.id) {
+                                it.copy(status = "done", progress = 100, summary = committedAnalysis.resumeCapture)
+                            } else it
+                        }
+                    } else {
+                        // Keep the image and stable queue ID so the analysis can be
+                        // retried safely after a storage failure or process restart.
+                        analysisQueue = analysisQueue.map {
+                            if (it.id == nextItem.id) {
+                                it.copy(status = "error", progress = 0, summary = "Résultat non sauvegardé : capture conservée pour réessayer.")
+                            } else it
+                        }
                     }
                 }.onFailure { err ->
                     analysisQueue = analysisQueue.map {
