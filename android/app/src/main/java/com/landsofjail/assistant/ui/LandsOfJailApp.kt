@@ -3486,13 +3486,23 @@ fun LandsOfJailAssistantApp(
                     val heroesSnapshot = accountJson.encodeToString(heroes)
                     val resourcesSnapshot = accountJson.encodeToString(resources)
                     val powerSnapshot = accountJson.encodeToString(currentPower)
-                    val analysisDurable = runCatching {
+                    // Persist the complete active profile too: OCR can update robots,
+                    // which are stored inside LocalGameProfileSnapshot rather than the
+                    // four legacy standalone preference keys below.
+                    val profileSnapshotReady = accountDataLoaded && activeProfileId.isNotBlank()
+                    if (profileSnapshotReady) saveActiveProfile()
+                    val profilesSnapshot = if (profileSnapshotReady) {
+                        accountJson.encodeToString(localProfiles)
+                    } else null
+                    val analysisDurable = profileSnapshotReady && runCatching {
                         withContext(Dispatchers.IO) {
                             accountPrefs.edit()
                                 .putString("analyses", analysesSnapshot)
                                 .putString("heroes", heroesSnapshot)
                                 .putString("resources", resourcesSnapshot)
                                 .putString("current_power", powerSnapshot)
+                                .putString("local_game_profiles_v1", profilesSnapshot)
+                                .putString("active_game_profile_v1", activeProfileId)
                                 .commit()
                         }
                     }.getOrDefault(false)
