@@ -345,3 +345,10 @@ Commit : `1718ab0`. Aucun test/build/Actions exécuté.
 Le bandeau ne présente plus systématiquement une file arrêtée comme « terminée ». Il distingue maintenant la récupération d'un snapshot corrompu, un échec d'enregistrement, les tâches en erreur, les références manquantes et la fin normale. Le pourcentage reste un indicateur de progression, tandis que le texte explicite le blocage éventuel.
 
 Commits : `c08d5ae`, `430a288`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — conservation des archives de file corrompue
+
+La récupération d'un snapshot illisible n'écrase plus l'archive précédente. Chaque nouvelle sauvegarde utilise la première clé libre parmi `pending_corrupt_backup`, puis `pending_corrupt_backup_1`, etc. La file active n'est réinitialisée qu'après réussite du commit de l'archive choisie.
+
+Commit : `992a98e`. Aucun test/build/Actions exécuté.
