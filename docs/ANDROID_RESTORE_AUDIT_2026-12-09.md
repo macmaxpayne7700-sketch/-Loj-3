@@ -196,7 +196,7 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 ## Préparation des tests Android — 10 décembre 2026
 
 - Ajout de JUnit 4.13.2 et Robolectric 4.14.1 au module Android, avec les ressources Android disponibles pour les tests unitaires locaux.
-- Ajout de `AccountBackupArchiveTest.kt` avec six scénarios :
+- Ajout de `AccountBackupArchiveTest.kt` avec sept scénarios :
   1. export ZIP puis import, vérification des données joueur et routines, et conservation d'un secret déjà présent sur l'appareil cible ;
   2. transfert des images des analyses historiques et en attente, avec déduplication et vérification des URI recréées sur l'appareil cible ;
   3. conservation des routines personnalisées, notamment durée, activation, échéance et temps restant en pause, ainsi que des types de préférences Android float et string-set ;
@@ -213,3 +213,5 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 
 - Validation supplémentaire des références d'images à l'import ZIP : seules les URI internes `lojbackup://images/...` sont désormais acceptées. Une URI externe ou un ancien `file://` provenant d'un autre appareil fait refuser l'archive au lieu de laisser une capture invalide dans le profil.
 - Message d'export amélioré : si une ou plusieurs captures sont inaccessibles, l'application affiche explicitement que le transfert des captures est incomplet. Une sauvegarde sans image manquante est annoncée comme complète.
+
+- Import ZIP durci : toute référence `lojbackup://images/...` doit correspondre à un fichier réellement présent et vérifié dans l'archive. Une capture référencée mais absente entraîne maintenant le refus complet de l'import avant remplacement des préférences. Un test dédié vérifie que le profil local reste intact.
