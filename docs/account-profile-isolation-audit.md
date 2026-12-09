@@ -289,3 +289,12 @@ Commit code : `b9b6be9`. Aucun test Gradle, build APK ou workflow Actions n'a é
 - Les références manquantes sont conservées dans le snapshot jusqu'à ce que l'utilisateur les efface explicitement ; les tâches réellement présentes restent relançables.
 
 Commit complémentaire : `2bd905c`. Limite restante : un JSON de file entièrement illisible passe encore par le fallback vide ; ce cas doit être traité séparément pour garantir la conservation du snapshot corrompu. Aucun test/build/Actions exécuté.
+
+
+### Lot H — snapshot JSON illisible (complément)
+
+- Un snapshot `pending` qui ne peut pas être décodé n'est plus remplacé automatiquement par une file vide : l'écriture automatique est suspendue et l'écran affiche un avertissement.
+- La réinitialisation proposée archive d'abord le contenu brut dans `pending_corrupt_backup` avec validation synchrone ; le snapshot actif n'est remplacé par `[]` qu'après réussite de cette sauvegarde.
+- Si l'archivage ou la réinitialisation échoue, l'ancien contenu reste conservé et un message d'erreur est affiché.
+
+Commits complémentaires : `c6af32d`, `683c33a`. Cette sauvegarde est locale aux préférences de l'application ; elle n'est pas une exportation externe. Aucun test/build/Actions exécuté.
