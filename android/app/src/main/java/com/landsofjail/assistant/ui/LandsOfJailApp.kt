@@ -3377,15 +3377,25 @@ fun LandsOfJailAssistantApp(
                 val durableSnapshot = org.json.JSONArray()
                 durableQueue.forEach { item ->
                     val file = File(item.uri.path.orEmpty())
-                    if (file.isFile) {
-                        durableSnapshot.put(org.json.JSONObject()
-                            .put("id", item.id)
-                            .put("path", file.absolutePath)
-                            .put("label", item.label))
+                    check(file.isFile && file.length() > 0L) {
+                        "Une image de la file n'est plus disponible."
                     }
+                    durableSnapshot.put(org.json.JSONObject()
+                        .put("id", item.id)
+                        .put("path", file.absolutePath)
+                        .put("label", item.label))
                 }
-                withContext(Dispatchers.IO) {
-                    captureQueuePrefs.edit().putString("pending", durableSnapshot.toString()).commit()
+                val queueSaved = withContext(Dispatchers.IO) {
+                    captureQueuePrefs.edit()
+                        .putString("pending", durableSnapshot.toString())
+                        .commit()
+                }
+                if (!queueSaved || durableSnapshot.length() != durableQueue.size) {
+                    // Never expose files to the worker until their complete queue
+                    // snapshot has been durably committed. Keep the prior queue intact.
+                    added.forEach { File(it.uri.path.orEmpty()).delete() }
+                    errorMessage = "Impossible d'enregistrer durablement la file. Les nouvelles captures n'ont pas été ajoutées."
+                    return@launch
                 }
                 analysisQueue = analysisQueue + added
                 if (!isQueueRunning) {
