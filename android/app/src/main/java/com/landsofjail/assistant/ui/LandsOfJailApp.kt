@@ -5142,7 +5142,7 @@ private fun DashboardScreen(
                                 modifier = Modifier.weight(1f).clickable { onNavigateToTab(destination) },
                                 color = Color(0xFF102E4D),
                                 shape = RoundedCornerShape(13.dp),
-                                border = BorderStroke(1.dp, Color(0xFF24618B))
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF24618B))
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
