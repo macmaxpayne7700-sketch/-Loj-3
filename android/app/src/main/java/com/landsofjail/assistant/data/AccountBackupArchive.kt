@@ -83,6 +83,8 @@ object AccountBackupArchive {
 
         val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
         val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+        preserveLocalImageUris(account, accountPrefs)
+        preserveLocalImageUris(routines, routinePrefs)
         val oldAccount = snapshotPreferences(accountPrefs)
         val oldRoutines = snapshotPreferences(routinePrefs)
         if (!replacePreferences(accountPrefs, account) || !replacePreferences(routinePrefs, routines)) {
@@ -261,6 +263,38 @@ object AccountBackupArchive {
             if (encoded != null) result.put(key, encoded)
         }
         return result
+    }
+
+    /**
+     * A cloud snapshot intentionally omits image bytes. Keep image references already
+     * present on this device for matching analysis IDs instead of blanking them.
+     */
+    private fun preserveLocalImageUris(cloudValues: JSONObject, localPrefs: SharedPreferences) {
+        imageKeys.forEach { key ->
+            val wrapper = cloudValues.optJSONObject(key) ?: return@forEach
+            if (wrapper.optString("type") != "string") return@forEach
+            val localRaw = localPrefs.getString(key, null) ?: return@forEach
+            val localImages = runCatching {
+                val localArray = JSONArray(localRaw)
+                buildMap<String, String> {
+                    for (index in 0 until localArray.length()) {
+                        val item = localArray.optJSONObject(index) ?: continue
+                        val id = item.optString("id")
+                        val uri = item.optString("imageUriString")
+                        if (id.isNotBlank() && uri.isNotBlank()) put(id, uri)
+                    }
+                }
+            }.getOrNull() ?: return@forEach
+            val cloudArray = runCatching { JSONArray(wrapper.optString("value")) }.getOrNull()
+                ?: return@forEach
+            for (index in 0 until cloudArray.length()) {
+                val item = cloudArray.optJSONObject(index) ?: continue
+                if (item.optString("imageUriString").isNotBlank()) continue
+                val localUri = localImages[item.optString("id")] ?: continue
+                item.put("imageUriString", localUri)
+            }
+            wrapper.put("value", cloudArray.toString())
+        }
     }
 
     private fun stripAnalysisImageUris(raw: String): String = runCatching {
