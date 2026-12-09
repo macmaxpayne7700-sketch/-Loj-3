@@ -64,6 +64,11 @@ jobs:
             echo "::warning::Secrets de signature stables incomplets ou absents. L'APK debug sera généré uniquement pour test et ne doit pas être considéré comme une mise à jour installable par-dessus la version précédente."
           fi
 
+      - name: Exécuter les tests unitaires Android
+        if: steps.signing.outputs.available == 'true'
+        working-directory: android
+        run: gradle testReleaseUnitTest --no-daemon --stacktrace
+
       - name: Compiler APK release signé (mise à jour)
         if: steps.signing.outputs.available == 'true'
         working-directory: android
