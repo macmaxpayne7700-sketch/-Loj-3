@@ -396,7 +396,8 @@ object AccountBackupArchive {
         val uri = Uri.parse(uriText)
         // Do not swallow the size-limit exception: an oversized image must abort
         // the export rather than silently produce an incomplete archive.
-        val input = context.contentResolver.openInputStream(uri) ?: return null
+        val input = context.contentResolver.openInputStream(uri)
+            ?: error("Une capture enregistrée est inaccessible. La sauvegarde est annulée pour éviter un transfert incomplet.")
         val bytes = input.use {
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
