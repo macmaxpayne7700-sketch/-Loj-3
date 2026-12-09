@@ -294,6 +294,7 @@ fun LandsOfJailAssistantApp(
     var currentLang by remember { mutableStateOf(AppLanguage.FR) }
     var backupMenuExpanded by remember { mutableStateOf(false) }
     var pendingBackupImportUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingCloudRestoreConfirmation by remember { mutableStateOf(false) }
     var backupRefreshVersion by remember { mutableIntStateOf(0) }
     var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
     var playerRole by remember { mutableStateOf(PlayerRole.POLYVALENT_F2P) }
@@ -360,6 +361,40 @@ fun LandsOfJailAssistantApp(
     }
     var vipLevel by remember {
         mutableStateOf(accountPrefs.getString("vip_level", "").orEmpty())
+    }
+
+    fun refreshAccountUiFromPreferences() {
+        allianceWorkspace = runCatching {
+            accountJson.decodeFromString<AllianceWorkspace>(
+                accountPrefs.getString("alliance_workspace", "{}") ?: "{}"
+            )
+        }.getOrDefault(AllianceWorkspace())
+        analyses = runCatching {
+            accountJson.decodeFromString<List<ScreenshotAnalysis>>(
+                accountPrefs.getString("analyses", "[]") ?: "[]"
+            )
+        }.getOrDefault(emptyList())
+        heroes = runCatching {
+            accountJson.decodeFromString<List<HeroRecord>>(
+                accountPrefs.getString("heroes", "[]") ?: "[]"
+            )
+        }.getOrDefault(emptyList())
+        resources = runCatching {
+            accountJson.decodeFromString<List<ResourceRecord>>(
+                accountPrefs.getString("resources", "[]") ?: "[]"
+            )
+        }.getOrDefault(emptyList())
+        currentPower = runCatching {
+            accountJson.decodeFromString<PowerMetric?>(
+                accountPrefs.getString("current_power", "null") ?: "null"
+            )
+        }.getOrNull()
+        progressionGoal = accountPrefs.getString("progression_goal", "Bâtiments")
+            ?.takeIf { it in setOf("Bâtiments", "Héros", "Robot") } ?: "Bâtiments"
+        buildingProgress = accountPrefs.getString("building_progress", "").orEmpty()
+        robotProgress = accountPrefs.getString("robot_progress", "").orEmpty()
+        vipLevel = accountPrefs.getString("vip_level", "").orEmpty()
+        backupRefreshVersion++
     }
 
     LaunchedEffect(allianceWorkspace) {
@@ -856,6 +891,31 @@ fun LandsOfJailAssistantApp(
                                         backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                                     }
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Sauvegarder sur le cloud") },
+                                    onClick = {
+                                        backupMenuExpanded = false
+                                        scope.launch {
+                                            runCatching {
+                                                val state = withContext(Dispatchers.IO) {
+                                                    AccountBackupArchive.exportCloudSnapshot(context)
+                                                }
+                                                authRepository.syncGameAccountState(state).getOrThrow()
+                                            }.onSuccess {
+                                                snackbarHostState.showSnackbar("Sauvegarde cloud mise à jour.")
+                                            }.onFailure { error ->
+                                                snackbarHostState.showSnackbar("Échec de la sauvegarde cloud : ${error.message ?: "erreur inconnue"}")
+                                            }
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Restaurer depuis le cloud") },
+                                    onClick = {
+                                        backupMenuExpanded = false
+                                        pendingCloudRestoreConfirmation = true
+                                    }
+                                )
                             }
                         }
                         TextButton(
@@ -1085,6 +1145,40 @@ fun LandsOfJailAssistantApp(
                     AssistantTab.HISTORIQUE -> HistoryScreen(analyses, onClearHistory = { analyses = emptyList() })
                 }
 
+                if (pendingCloudRestoreConfirmation) {
+                    AlertDialog(
+                        onDismissRequest = { pendingCloudRestoreConfirmation = false },
+                        title = { Text("Restaurer la sauvegarde cloud ?") },
+                        text = {
+                            Text("Cette opération remplace les données locales du profil et les routines par la dernière sauvegarde cloud. Les images ne sont pas stockées dans cette copie cloud. Confirme uniquement si tu souhaites remplacer les données de cet appareil.")
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingCloudRestoreConfirmation = false
+                                scope.launch {
+                                    runCatching {
+                                        val state = authRepository.fetchGameAccountState().getOrThrow()
+                                            ?: error("Aucune sauvegarde cloud trouvée pour ce compte.")
+                                        withContext(Dispatchers.IO) {
+                                            AccountBackupArchive.importCloudSnapshot(context, state)
+                                        }
+                                    }.onSuccess { report ->
+                                        refreshAccountUiFromPreferences()
+                                        snackbarHostState.showSnackbar(
+                                            "Restauration cloud terminée : ${report.restoredKeys} données. Les images restent locales."
+                                        )
+                                    }.onFailure { error ->
+                                        snackbarHostState.showSnackbar("Restauration cloud refusée : ${error.message ?: "erreur inconnue"}")
+                                    }
+                                }
+                            }) { Text("Restaurer") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingCloudRestoreConfirmation = false }) { Text("Annuler") }
+                        }
+                    )
+                }
+
                 pendingBackupImportUri?.let { importUri ->
                     AlertDialog(
                         onDismissRequest = { pendingBackupImportUri = null },
@@ -1101,37 +1195,7 @@ fun LandsOfJailAssistantApp(
                                             AccountBackupArchive.importFromUri(context, importUri)
                                         }
                                     }.onSuccess { report ->
-                                        allianceWorkspace = runCatching {
-                                            accountJson.decodeFromString<AllianceWorkspace>(
-                                                accountPrefs.getString("alliance_workspace", "{}") ?: "{}"
-                                            )
-                                        }.getOrDefault(AllianceWorkspace())
-                                        analyses = runCatching {
-                                            accountJson.decodeFromString<List<ScreenshotAnalysis>>(
-                                                accountPrefs.getString("analyses", "[]") ?: "[]"
-                                            )
-                                        }.getOrDefault(emptyList())
-                                        heroes = runCatching {
-                                            accountJson.decodeFromString<List<HeroRecord>>(
-                                                accountPrefs.getString("heroes", "[]") ?: "[]"
-                                            )
-                                        }.getOrDefault(emptyList())
-                                        resources = runCatching {
-                                            accountJson.decodeFromString<List<ResourceRecord>>(
-                                                accountPrefs.getString("resources", "[]") ?: "[]"
-                                            )
-                                        }.getOrDefault(emptyList())
-                                        currentPower = runCatching {
-                                            accountJson.decodeFromString<PowerMetric?>(
-                                                accountPrefs.getString("current_power", "null") ?: "null"
-                                            )
-                                        }.getOrNull()
-                                        progressionGoal = accountPrefs.getString("progression_goal", "Bâtiments")
-                                            ?.takeIf { it in setOf("Bâtiments", "Héros", "Robot") } ?: "Bâtiments"
-                                        buildingProgress = accountPrefs.getString("building_progress", "").orEmpty()
-                                        robotProgress = accountPrefs.getString("robot_progress", "").orEmpty()
-                                        vipLevel = accountPrefs.getString("vip_level", "").orEmpty()
-                                        backupRefreshVersion++
+                                        refreshAccountUiFromPreferences()
                                         snackbarHostState.showSnackbar(
                                             "Import terminé : ${report.restoredKeys} données, ${report.restoredImages} image(s), ${report.missingImages} image(s) sans fichier."
                                         )
