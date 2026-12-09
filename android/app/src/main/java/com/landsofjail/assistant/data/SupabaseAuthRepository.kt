@@ -446,16 +446,21 @@ class SupabaseAuthRepository(context: Context) {
 
             // Preserve a pre-versioned cloud state before replacing it with the new format.
             // This keeps older FortiClad / power-history fields available for later migration.
-            val previousState = fetchGameAccountState(profileId).getOrNull()
-                ?.let { raw -> runCatching { json.parseToJsonElement(raw) }.getOrNull() }
+            val previousStateRaw = fetchGameAccountState(profileId).getOrThrow()
+            val previousState = previousStateRaw?.let { raw ->
+                runCatching { json.parseToJsonElement(raw) }.getOrElse {
+                    kotlinx.serialization.json.JsonPrimitive(raw)
+                }
+            }
+            val previousStateObject = previousState as? kotlinx.serialization.json.JsonObject
             val stateToSave = buildJsonObject {
                 state.jsonObject.forEach { (key, value) -> put(key, value) }
                 if (previousState != null &&
-                    previousState.jsonObject["format"]?.jsonPrimitive?.contentOrNull != "landsofjail-account-backup"
+                    previousStateObject?.get("format")?.jsonPrimitive?.contentOrNull != "landsofjail-account-backup"
                 ) {
                     put("legacy_cloud_state", previousState)
                 } else {
-                    previousState?.jsonObject?.get("legacy_cloud_state")?.let {
+                    previousStateObject?.get("legacy_cloud_state")?.let {
                         put("legacy_cloud_state", it)
                     }
                 }
