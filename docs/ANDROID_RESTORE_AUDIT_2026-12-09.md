@@ -176,6 +176,7 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Le worker vérifie le résultat de `commit()` lors de l'ajout des analyses en attente et demande une nouvelle tentative WorkManager si l'enregistrement échoue.
 - La consommation des analyses en attente enregistre dans un seul `commit()` l'historique, les héros, les ressources, la puissance, le niveau VIP et la suppression de la file. En cas d'échec, la file reste disponible pour une nouvelle tentative.
 - La fusion évite de réinsérer une analyse dont l'identifiant est déjà présent, notamment après une tentative d'enregistrement interrompue.
+- Les imports ZIP et cloud maintiennent le même verrou pendant toute la lecture/validation et le remplacement des préférences. Une analyse qui termine pendant l'import attend la fin de l'opération puis ajoute son résultat au profil importé, au lieu d'être effacée par le remplacement.
 - À l'import ZIP, les images doivent maintenant avoir un nom `images/<SHA-256>.jpg` et leur empreinte réelle doit correspondre au nom du fichier, en plus du contrôle de checksum du manifeste.
 - Contrôles effectués par lecture du code GitHub après écriture : imports Kotlin, appels au verrou commun, paramètres des instantanés et bloc de validation d'image. Cela reste une revue statique ; aucune compilation Gradle, aucun test automatisé et aucun import sur téléphone/tablette n'ont été exécutés.
 - Aucun workflow GitHub Actions n'a été lancé et aucun APK n'a été recompilé.
