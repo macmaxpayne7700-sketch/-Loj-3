@@ -448,7 +448,7 @@ class SupabaseAuthRepository(context: Context) {
             // Read the current row once. Existing rows are updated with an optimistic
             // concurrency check on updated_at; a concurrent device change makes the
             // conditional PATCH affect zero rows instead of silently overwriting it.
-            val previous = fetchGameAccountRecord(profileId).getOrThrow()
+            val previous = fetchGameAccountRecord(profileId, active).getOrThrow()
             require(previous == null || allowOverwrite) {
                 "Une sauvegarde cloud existe déjà. Vérifie-la avant de confirmer son remplacement."
             }
@@ -532,14 +532,15 @@ class SupabaseAuthRepository(context: Context) {
     )
 
     private suspend fun fetchGameAccountRecord(
-        profileId: String
+        profileId: String,
+        active: Session? = null
     ): Result<CloudGameAccountRecord?> = withContext(Dispatchers.IO) {
         runCatching {
-            val active = refreshSession().getOrThrow()
+            val session = active ?: refreshSession().getOrThrow()
             val request = Request.Builder()
                 .url("$BASE_URL/rest/v1/game_account_profiles?select=state,updated_at,profile_name&profile_id=eq.$profileId&limit=1")
                 .header("apikey", PUBLISHABLE_KEY)
-                .header("Authorization", "Bearer ${active.access_token}")
+                .header("Authorization", "Bearer ${session.access_token}")
                 .get()
                 .build()
             client.newCall(request).execute().use { response ->
