@@ -4372,8 +4372,6 @@ fun LandsOfJailAssistantApp(
                                     Text(localizedAppText("Archiver le suivi illisible et réinitialiser la file"))
                                 }
                             }
-                            val failed = analysisQueue.count { it.status == "error" }
-                            val missing = analysisQueue.count { it.status == "missing" }
                             if (missing > 0) {
                                 Text(
                                     localizedAppText("$missing référence(s) de capture sans fichier — elles ne seront pas relancées."),
