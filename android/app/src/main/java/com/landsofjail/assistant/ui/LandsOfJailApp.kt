@@ -407,12 +407,14 @@ fun LandsOfJailAssistantApp(
     }
 
     LaunchedEffect(allianceWorkspace) {
+        if (interruptedImportRecoveryError != null) return@LaunchedEffect
         accountPrefs.edit()
             .putString("alliance_workspace", accountJson.encodeToString(allianceWorkspace))
             .apply()
     }
 
     LaunchedEffect(analyses, heroes, resources, currentPower) {
+        if (interruptedImportRecoveryError != null) return@LaunchedEffect
         accountPrefs.edit()
             .putString("analyses", accountJson.encodeToString(analyses.take(50)))
             .putString("heroes", accountJson.encodeToString(heroes))
@@ -421,6 +423,7 @@ fun LandsOfJailAssistantApp(
             .apply()
     }
     LaunchedEffect(progressionGoal, buildingProgress, robotProgress, vipLevel) {
+        if (interruptedImportRecoveryError != null) return@LaunchedEffect
         accountPrefs.edit()
             .putString("progression_goal", progressionGoal)
             .putString("building_progress", buildingProgress)
