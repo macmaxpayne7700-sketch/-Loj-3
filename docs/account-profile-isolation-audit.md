@@ -364,3 +364,18 @@ L'audit du chemin d'import a révélé qu'une annulation de l'activité pendant 
 - La cohérence du nombre d'entrées JSON est vérifiée avant l'écriture du snapshot, et non après.
 
 Commits : `747d6ef`, `2f32a50`. Aucun test Gradle, build APK ou workflow Actions n'a été lancé. Le correctif reste à valider par tests et sur appareil.
+
+
+## Lot H — audit complémentaire de concurrence des instantanés (2026-12-09)
+
+Relecture croisée des trois chemins d'écriture de `capture_queue_v1/pending` dans `ui/LandsOfJailApp.kt` :
+
+- l'effet Compose de persistance automatique écrit l'instantané des tâches non terminées après les changements de statut de la file ;
+- l'ajout de captures écrit directement un instantané durable avant de publier les nouvelles tâches au worker ;
+- le worker écrit directement un instantané sans l'élément terminé avant de supprimer son fichier source.
+
+Ces chemins utilisent tous `SharedPreferences.commit()`, mais aucun verrou ou mécanisme de révision commun ne sérialise les écritures. L'effet Compose effectue aussi son commit dans une coroutine IO qui peut avoir été lancée avant qu'un chemin direct du worker n'écrive son propre instantané. Le code actuel conserve donc un risque de dernière écriture obsolète : une ancienne photographie de la file pourrait réintroduire au redémarrage une référence vers une capture déjà traitée/supprimée, ou faire réapparaître un élément déjà retiré.
+
+La conséquence attendue est surtout une référence manquante ou une réanalyse idempotente (l'ID d'analyse est stable), mais cela reste une incohérence de persistance à corriger. Il ne faut pas masquer ce cas en supprimant automatiquement les références restaurées : elles doivent rester visibles et récupérables comme les entrées manquantes déjà gérées.
+
+**Décision :** ne pas ajouter un simple mutex local autour d'un instantané déjà calculé ; cela sérialiserait les commits sans garantir que le contenu écrit est le plus récent. La correction doit centraliser la production et l'écriture des instantanés avec une révision monotone (ou un writer unique recevant l'état courant au moment du commit), puis tester les interleavings ajout ↔ fin d'analyse ↔ retrait ↔ restauration. Aucun comportement ni fichier utilisateur n'a été modifié pendant cet audit. Aucun test Gradle, build, APK ou workflow Actions n'a été lancé.
