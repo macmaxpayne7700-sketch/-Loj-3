@@ -233,3 +233,17 @@ Ajout d'un premier composant Kotlin indépendant de Compose et des préférences
 Tests unitaires ajoutés (non exécutés) : bascule A→B, déconnexion vers invité, rejet d'une complétion obsolète, échec verrouillé, invalidation d'une sync précédente, validation du propriétaire et de la génération, absence de lease cloud invité et rejet d'UUID malformé / de données héritées non attribuées.
 
 **Limite importante :** ce contrôleur est ajouté mais n'est pas encore branché au composable racine ni aux écritures SharedPreferences. Il ne prétend donc pas isoler déjà les données à l'exécution. La prochaine tranche doit l'intégrer à un seul point racine, puis migrer les stores en transaction non destructive. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
+
+## Lot F — convention de stockage cloisonné (2026-12-09)
+
+Ajout de `WorkspaceStorageNamespace`, une politique pure et déterministe de noms d'espaces de stockage :
+
+- Chaque propriétaire validé reçoit un fichier de préférences distinct : invité ou UUID Supabase canonique.
+- Les clés de données joueur autorisées sont explicitement limitées à alliance, analyses, héros, ressources, puissance, collection de profils et profil actif. Les clés inconnues sont rejetées.
+- Les préférences auxiliaires minuteries et suivi de développement ont des fichiers distincts par propriétaire, profil et type de store. L'identifiant de profil est encodé en hexadécimal UTF-8 pour éviter collisions de séparateurs et chemins.
+- Les données `UnclaimedLegacy`, les propriétaires invalides et les UUID malformés ne peuvent pas recevoir de namespace.
+- Les codes cadeaux et caches de veille ne sont pas inclus dans la liste des données joueur à migrer.
+
+Tests ajoutés (non exécutés) : séparation compte A/compte B/invité, stabilité après normalisation UUID, distinction des stores auxiliaires, encodage collision-safe des ID, rejet des propriétaires hérités/invalides, des clés inconnues et des ID invalides.
+
+**Limite :** cette étape définit la destination et les règles, mais ne copie aucune donnée et n'a pas encore remplacé les accès directs à `lands_of_jail_account_v1`. Il faut encore un migrateur transactionnel qui copie les types SharedPreferences, relit chaque valeur et ne valide la bascule qu'après vérification complète ; les anciennes clés doivent rester intactes jusqu'à confirmation. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
