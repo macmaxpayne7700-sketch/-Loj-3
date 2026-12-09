@@ -98,22 +98,6 @@ object AccountBackupArchive {
         )
     }
 
-    private fun countMissingImageReferences(values: JSONObject): Int {
-        var count = 0
-        for (key in imageKeys) {
-            val wrapper = values.optJSONObject(key) ?: continue
-            if (wrapper.optString("type") != "string") continue
-            runCatching {
-                val array = JSONArray(wrapper.optString("value"))
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    if (item.optString("imageUriString").isBlank()) count++
-                }
-            }
-        }
-        return count
-    }
-
     /**
      * Writes a ZIP archive to a document URI selected by the user (SAF CreateDocument).
      * Existing application data is only read and is never modified.
