@@ -215,3 +215,10 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Message d'export amélioré : si une ou plusieurs captures sont inaccessibles, l'application affiche explicitement que le transfert des captures est incomplet. Une sauvegarde sans image manquante est annoncée comme complète.
 
 - Import ZIP durci : toute référence `lojbackup://images/...` doit correspondre à un fichier réellement présent et vérifié dans l'archive. Une capture référencée mais absente entraîne maintenant le refus complet de l'import avant remplacement des préférences. Un test dédié vérifie que le profil local reste intact.
+
+## Mise à jour — refus des exports avec captures inaccessibles (10 décembre 2026)
+
+- L'export ZIP échoue désormais si une analyse référence une capture qui ne peut pas être ouverte. Il ne crée plus une sauvegarde apparemment réussie en effaçant silencieusement cette référence.
+- Le message d'erreur précise que l'export est annulé pour éviter un transfert incomplet. Les données de l'ancien téléphone ne sont pas modifiées.
+- Ajout d'un huitième test Robolectric : une URI de capture inaccessible doit faire échouer l'export et préserver le profil local.
+- Les tests restent écrits mais non exécutés. Aucune compilation Gradle, aucun workflow GitHub Actions et aucun APK n'ont été lancés.
