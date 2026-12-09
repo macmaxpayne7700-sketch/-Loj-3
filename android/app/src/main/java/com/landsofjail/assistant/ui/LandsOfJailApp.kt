@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
+import com.landsofjail.assistant.data.AccountBackupArchive
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.*
@@ -291,6 +292,9 @@ fun LandsOfJailAssistantApp(
     }
 
     var currentLang by remember { mutableStateOf(AppLanguage.FR) }
+    var backupMenuExpanded by remember { mutableStateOf(false) }
+    var pendingBackupImportUri by remember { mutableStateOf<Uri?>(null) }
+    var backupRefreshVersion by remember { mutableIntStateOf(0) }
     var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
     var playerRole by remember { mutableStateOf(PlayerRole.POLYVALENT_F2P) }
     var packageFilter by remember { mutableStateOf(UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD) }
@@ -726,6 +730,28 @@ fun LandsOfJailAssistantApp(
         if (uris.isNotEmpty()) enqueueUrisSequentially(uris)
     }
 
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { AccountBackupArchive.exportToUri(context, uri) }
+            }.onSuccess { report ->
+                snackbarHostState.showSnackbar(
+                    "Sauvegarde créée : ${report.restoredImages} image(s), ${report.missingImages} image(s) indisponible(s)."
+                )
+            }.onFailure { error ->
+                snackbarHostState.showSnackbar("Échec de l'export : ${error.message ?: "erreur inconnue"}")
+            }
+        }
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) pendingBackupImportUri = uri
+    }
+
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Color(0xFFF26B32),
@@ -807,6 +833,31 @@ fun LandsOfJailAssistantApp(
                             )
                         }
                         Spacer(Modifier.width(4.dp))
+                        Box {
+                            TextButton(
+                                onClick = { backupMenuExpanded = true },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp)
+                            ) { Text("Sauvegarde", color = Color(0xFFFF9A55), fontSize = 11.sp) }
+                            DropdownMenu(
+                                expanded = backupMenuExpanded,
+                                onDismissRequest = { backupMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Exporter mes données") },
+                                    onClick = {
+                                        backupMenuExpanded = false
+                                        backupExportLauncher.launch("LOJ-sauvegarde.zip")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Importer une sauvegarde") },
+                                    onClick = {
+                                        backupMenuExpanded = false
+                                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                                    }
+                                )
+                            }
+                        }
                         TextButton(
                             onClick = {
                                 scope.launch {
@@ -997,7 +1048,7 @@ fun LandsOfJailAssistantApp(
                             }
                         }
                     )
-                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources)
+                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, backupRefreshVersion)
                     AssistantTab.CONSEILS -> AdviceScreen(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
@@ -1032,6 +1083,68 @@ fun LandsOfJailAssistantApp(
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
                     AssistantTab.HISTORIQUE -> HistoryScreen(analyses, onClearHistory = { analyses = emptyList() })
+                }
+
+                pendingBackupImportUri?.let { importUri ->
+                    AlertDialog(
+                        onDismissRequest = { pendingBackupImportUri = null },
+                        title = { Text("Remplacer les données de cet appareil ?") },
+                        text = {
+                            Text("L'import remplace le profil local et les routines par ceux de l'archive. Les données actuelles seront conservées si la validation ou l'enregistrement échoue. Les identifiants de connexion ne sont jamais importés.")
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingBackupImportUri = null
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            AccountBackupArchive.importFromUri(context, importUri)
+                                        }
+                                    }.onSuccess { report ->
+                                        allianceWorkspace = runCatching {
+                                            accountJson.decodeFromString<AllianceWorkspace>(
+                                                accountPrefs.getString("alliance_workspace", "{}") ?: "{}"
+                                            )
+                                        }.getOrDefault(AllianceWorkspace())
+                                        analyses = runCatching {
+                                            accountJson.decodeFromString<List<ScreenshotAnalysis>>(
+                                                accountPrefs.getString("analyses", "[]") ?: "[]"
+                                            )
+                                        }.getOrDefault(emptyList())
+                                        heroes = runCatching {
+                                            accountJson.decodeFromString<List<HeroRecord>>(
+                                                accountPrefs.getString("heroes", "[]") ?: "[]"
+                                            )
+                                        }.getOrDefault(emptyList())
+                                        resources = runCatching {
+                                            accountJson.decodeFromString<List<ResourceRecord>>(
+                                                accountPrefs.getString("resources", "[]") ?: "[]"
+                                            )
+                                        }.getOrDefault(emptyList())
+                                        currentPower = runCatching {
+                                            accountJson.decodeFromString<PowerMetric?>(
+                                                accountPrefs.getString("current_power", "null") ?: "null"
+                                            )
+                                        }.getOrNull()
+                                        progressionGoal = accountPrefs.getString("progression_goal", "Bâtiments")
+                                            ?.takeIf { it in setOf("Bâtiments", "Héros", "Robot") } ?: "Bâtiments"
+                                        buildingProgress = accountPrefs.getString("building_progress", "").orEmpty()
+                                        robotProgress = accountPrefs.getString("robot_progress", "").orEmpty()
+                                        vipLevel = accountPrefs.getString("vip_level", "").orEmpty()
+                                        backupRefreshVersion++
+                                        snackbarHostState.showSnackbar(
+                                            "Import terminé : ${report.restoredKeys} données, ${report.restoredImages} image(s), ${report.missingImages} image(s) sans fichier."
+                                        )
+                                    }.onFailure { error ->
+                                        snackbarHostState.showSnackbar("Import refusé : ${error.message ?: "erreur inconnue"}")
+                                    }
+                                }
+                            }) { Text("Importer") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingBackupImportUri = null }) { Text("Annuler") }
+                        }
+                    )
                 }
             }
         }
@@ -1672,7 +1785,8 @@ private fun HeroEditDialog(
 private fun ResourcesScreen(
     currentLang: AppLanguage,
     power: PowerMetric?,
-    resources: List<ResourceRecord>
+    resources: List<ResourceRecord>,
+    backupRefreshVersion: Int
 ) {
     val context = LocalContext.current
     val routinePrefs = remember(context) { context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE) }
@@ -1727,7 +1841,7 @@ private fun ResourcesScreen(
     var tomeFrom by remember { mutableIntStateOf(0) }
     var tomeTo by remember { mutableIntStateOf(5) }
 
-    var routineItems by remember(routinePrefs) {
+    var routineItems by remember(routinePrefs, backupRefreshVersion) {
         mutableStateOf(
             listOf(
                 AndroidRoutineItem("g1", "Marche Récolte #1 (Vivres/Bois/Acier/Essence)", "Lancer avant de quitter le jeu", 120, true, null),
