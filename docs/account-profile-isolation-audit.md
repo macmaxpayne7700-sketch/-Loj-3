@@ -46,3 +46,20 @@ Do not solve this by simply adding the current user ID to a SharedPreferences ke
 ## Implementation decision
 
 No production behavior was changed in this audit. The current flow needs a coordinated migration and UI state transition, not a local patch. Keep the existing data untouched until the owner-aware migration, recoverable backup, and account-switch tests are implemented together.
+
+## Compléments de vérification — parcours connexion et limites de preuve
+
+Une seconde lecture du parcours d'authentification confirme deux points supplémentaires :
+
+10. **La connexion ne bascule pas l'espace local vers un propriétaire de compte.** Après succès de `signIn` ou `signUp`, l'écran met à jour son état de session, mais ne re-cloisonne pas les profils locaux ni les préférences joueur déjà chargées. Le flux d'inscription peut aussi enregistrer les informations joueur/serveur/alliance dans `lands_of_jail_account_v1` avant la réponse d'authentification. Cela confirme que ces données restent device-globales et que le simple changement de session n'est pas une frontière d'isolation.
+11. **La déconnexion ne remet pas l'écran principal en mode invité.** Le callback de déconnexion met `session = null` et affiche un message, mais ne déclenche pas de transition explicite du profil actif, de la liste locale ou des états joueur vers un espace invité séparé. Il faut donc traiter la déconnexion et la connexion suivante comme une transition atomique dans la future migration.
+12. **La preuve RLS des profils cloud reste incomplète dans ce dépôt.** L'arborescence des migrations versionnées ne contient pas de migration créant ou configurant explicitement la table `game_account_profiles`. Le code client filtre bien par `user_id`, mais cette inspection du dépôt ne permet pas de confirmer la politique RLS réellement déployée dans Supabase. Ne pas conclure à une faille serveur; demander/inspecter le schéma et les politiques du projet avant de modifier le sync.
+
+### Ordre de traitement confirmé
+
+- Priorité 1 : établir une frontière d'état entre invité et UUID authentifié, avec une transition unique connexion/déconnexion/changement de compte.
+- Priorité 2 : verrouiller le sync sur l'UUID et une révision locale capturés au démarrage; annuler toute fusion si la session ou la révision change.
+- Priorité 3 : fournir une adoption explicite des profils historiques et une restauration de sauvegarde testée avant toute migration destructive.
+- Priorité 4 : vérifier les politiques RLS réellement installées pour `game_account_profiles` et documenter leur migration source avant de conclure sur la sécurité serveur.
+
+Aucun changement de comportement ni de données n'a été appliqué pendant ce complément d'audit. Le suivi des achats du tableau de bord reste bloqué tant que le stockage n'est pas lié de façon sûre au propriétaire du profil.
