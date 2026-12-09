@@ -149,3 +149,12 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - La lecture cloud reste distincte de la synchronisation du roster d'alliance.
 - Limite importante : ce garde-fou évite un remplacement silencieux, mais ne compare pas encore automatiquement la date de dernière modification locale et celle de la ligne cloud. Il ne résout pas non plus une modification distante concurrente entre la lecture préalable et l'écriture. Une vraie résolution de conflit nécessite un jeton de version / contrôle conditionnel côté serveur et une date locale de dernière modification fiable.
 - Aucun test réseau Supabase, compilation ou test tablette n'a été exécuté pour ce changement.
+
+
+## Mise à jour — blocage des opérations pendant une récupération incomplète (9 décembre 2026)
+
+- Si le journal d'import interrompu ne peut pas être restauré au démarrage, l'application bloque maintenant les quatre opérations de sauvegarde/restauration : export ZIP, import ZIP, sauvegarde cloud et restauration cloud.
+- Les points d'entrée sont protégés à la fois au lancement du sélecteur de fichier et au moment de confirmer les dialogues. L'export ZIP vérifie aussi la condition dans son callback de résultat.
+- Les opérations normales sur le profil et les routines restent protégées par les gardes d'autosauvegarde déjà présentes. La file d'analyses en attente n'est pas consommée tant que la récupération est en erreur.
+- Le message demande de réparer d'abord la récupération ; aucune préférence n'est effacée ou réécrite par une opération de sauvegarde pendant cet état.
+- Infrastructure de tests : le module Android ne déclare pas de dépendance de test dédiée dans son build.gradle.kts, et les chemins standards src/test et src/androidTest n'existent pas dans la branche inspectée. Les vérifications de cette série restent donc des revues statiques, pas des tests exécutés.
