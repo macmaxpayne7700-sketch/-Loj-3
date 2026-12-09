@@ -158,3 +158,12 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Les opérations normales sur le profil et les routines restent protégées par les gardes d'autosauvegarde déjà présentes. La file d'analyses en attente n'est pas consommée tant que la récupération est en erreur.
 - Le message demande de réparer d'abord la récupération ; aucune préférence n'est effacée ou réécrite par une opération de sauvegarde pendant cet état.
 - Infrastructure de tests : le module Android ne déclare pas de dépendance de test dédiée dans son build.gradle.kts, et les chemins standards src/test et src/androidTest n'existent pas dans la branche inspectée. Les vérifications de cette série restent donc des revues statiques, pas des tests exécutés.
+
+
+## Mise à jour — conservation des clés locales exclues des archives (9 décembre 2026)
+
+- L'export ignore volontairement les clés dont le nom contient `token`, `password`, `secret`, `session` ou `auth`.
+- L'import remplaçait pourtant l'intégralité des deux fichiers SharedPreferences avec `clear()`. Cela aurait pu supprimer une clé locale de cette famille si elle était stockée dans l'un de ces deux fichiers.
+- Avant remplacement, l'import retire toute clé de cette famille fournie dans l'archive et recopie les valeurs existantes depuis l'appareil cible. Les identifiants locaux ne sont donc ni importés depuis l'archive, ni supprimés par le remplacement.
+- Cette conservation est appliquée au remplacement ZIP et cloud, car ils passent par la même transaction.
+- Revue statique uniquement ; aucune compilation ni exécution Android n'a été faite.
