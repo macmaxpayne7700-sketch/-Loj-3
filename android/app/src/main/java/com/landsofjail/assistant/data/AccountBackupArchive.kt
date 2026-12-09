@@ -42,6 +42,79 @@ object AccountBackupArchive {
     private data class ImagePayload(val entryName: String, val bytes: ByteArray)
 
     /**
+     * JSON snapshot for the private Supabase game_account_profiles.state column.
+     * Image bytes remain device-local; image references are blanked in this cloud copy.
+     */
+    fun exportCloudSnapshot(context: Context): String {
+        val app = context.applicationContext
+        val images = linkedMapOf<String, ImagePayload>()
+        val account = encodePreferences(
+            app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE),
+            app, images, {}, includeImages = false
+        )
+        val routines = encodePreferences(
+            app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE),
+            app, images, {}, includeImages = false
+        )
+        require(account.length() > 0) { "Aucune donnée de profil à synchroniser." }
+        return JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("created_at", Instant.now().toString())
+            .put("account_preferences", account)
+            .put("routine_preferences", routines)
+            .toString()
+    }
+
+    /**
+     * Restores a validated cloud snapshot. The caller must obtain explicit user consent
+     * before invoking this method because it replaces local account and routine data.
+     */
+    fun importCloudSnapshot(context: Context, rawState: String): Report {
+        val app = context.applicationContext
+        val state = JSONObject(rawState)
+        require(state.optString("format") == FORMAT) { "Format cloud non reconnu." }
+        require(state.optInt("version", -1) == VERSION) { "Version cloud non compatible." }
+        val account = state.optJSONObject("account_preferences")
+            ?: error("Profil cloud absent.")
+        val routines = state.optJSONObject("routine_preferences")
+            ?: error("Routines cloud absentes.")
+        require(account.length() > 0) { "Le profil cloud est vide." }
+
+        val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+        val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+        val oldAccount = snapshotPreferences(accountPrefs)
+        val oldRoutines = snapshotPreferences(routinePrefs)
+        if (!replacePreferences(accountPrefs, account) || !replacePreferences(routinePrefs, routines)) {
+            restorePreferences(accountPrefs, oldAccount)
+            restorePreferences(routinePrefs, oldRoutines)
+            error("Restauration cloud impossible. Les données locales ont été rétablies.")
+        }
+        return Report(
+            restoredKeys = account.length() + routines.length(),
+            restoredImages = 0,
+            missingImages = countMissingImageReferences(account) + countMissingImageReferences(routines),
+            createdAt = state.optString("created_at")
+        )
+    }
+
+    private fun countMissingImageReferences(values: JSONObject): Int {
+        var count = 0
+        for (key in imageKeys) {
+            val wrapper = values.optJSONObject(key) ?: continue
+            if (wrapper.optString("type") != "string") continue
+            runCatching {
+                val array = JSONArray(wrapper.optString("value"))
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    if (item.optString("imageUriString").isBlank()) count++
+                }
+            }
+        }
+        return count
+    }
+
+    /**
      * Writes a ZIP archive to a document URI selected by the user (SAF CreateDocument).
      * Existing application data is only read and is never modified.
      */
@@ -165,7 +238,8 @@ object AccountBackupArchive {
         prefs: SharedPreferences,
         context: Context,
         images: MutableMap<String, ImagePayload>,
-        onMissingImage: () -> Unit
+        onMissingImage: () -> Unit,
+        includeImages: Boolean = true
     ): JSONObject {
         val result = JSONObject()
         prefs.all.toSortedMap().forEach { (key, value) ->
@@ -173,7 +247,8 @@ object AccountBackupArchive {
             val encoded = when (value) {
                 is String -> {
                     val safeValue = if (key in imageKeys) {
-                        rewriteAnalysisJson(value, context, images, onMissingImage)
+                        if (includeImages) rewriteAnalysisJson(value, context, images, onMissingImage)
+                        else stripAnalysisImageUris(value)
                     } else value
                     JSONObject().put("type", "string").put("value", safeValue)
                 }
@@ -192,6 +267,14 @@ object AccountBackupArchive {
         }
         return result
     }
+
+    private fun stripAnalysisImageUris(raw: String): String = runCatching {
+        val array = JSONArray(raw)
+        for (index in 0 until array.length()) {
+            array.optJSONObject(index)?.put("imageUriString", "")
+        }
+        array.toString()
+    }.getOrElse { raw }
 
     private fun rewriteAnalysisJson(
         raw: String,
