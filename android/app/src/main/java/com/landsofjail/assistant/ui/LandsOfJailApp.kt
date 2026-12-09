@@ -4286,7 +4286,7 @@ fun LandsOfJailAssistantApp(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-                if (analysisQueue.isNotEmpty() || hasCorruptQueueSnapshot) {
+                if (analysisQueue.isNotEmpty() || hasCorruptQueueSnapshot || hasQueueSnapshotSaveError) {
                     val total = analysisQueue.size
                     val done = analysisQueue.count { it.status == "done" }
                     val waiting = analysisQueue.count { it.status == "waiting" }
