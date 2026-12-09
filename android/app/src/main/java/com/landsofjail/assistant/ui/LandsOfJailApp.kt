@@ -3398,6 +3398,7 @@ fun LandsOfJailAssistantApp(
                     )
                 }
             }
+            val failedCopies = uris.size - added.size
             if (added.isNotEmpty()) {
                 // Commit the new file references before exposing them to the worker.
                 // This closes the small process-death window between enqueue and the
@@ -3405,7 +3406,9 @@ fun LandsOfJailAssistantApp(
                 val durableQueue = analysisQueue.filter { it.status != "done" } + added
                 val durableSnapshot = org.json.JSONArray()
                 val queueFiles = durableQueue.map { item -> item to File(item.uri.path.orEmpty()) }
-                if (queueFiles.any { (_, file) -> !file.isFile || file.length() <= 0L }) {
+                if (queueFiles.any { (item, file) ->
+                        item.status != "missing" && (!file.isFile || file.length() <= 0L)
+                    }) {
                     added.forEach { File(it.uri.path.orEmpty()).delete() }
                     errorMessage = "Une image de la file n'est plus disponible. Les nouvelles captures n'ont pas été ajoutées."
                     return@launch
@@ -3429,6 +3432,9 @@ fun LandsOfJailAssistantApp(
                     return@launch
                 }
                 analysisQueue = analysisQueue + added
+                if (failedCopies > 0) {
+                    errorMessage = "$failedCopies capture(s) n'ont pas pu être copiées et ajoutées à la file."
+                }
                 if (!isQueueRunning) {
                     isQueueRunning = true
                     queueWorkerGeneration++
