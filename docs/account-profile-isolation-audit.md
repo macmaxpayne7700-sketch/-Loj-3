@@ -298,3 +298,10 @@ Commit complémentaire : `2bd905c`. Limite restante : un JSON de file entièreme
 - Si l'archivage ou la réinitialisation échoue, l'ancien contenu reste conservé et un message d'erreur est affiché.
 
 Commits complémentaires : `c6af32d`, `683c33a`. Cette sauvegarde est locale aux préférences de l'application ; elle n'est pas une exportation externe. Aucun test/build/Actions exécuté.
+
+
+### Lot H — ordre durable avant suppression du fichier source
+
+Après la sauvegarde de l'analyse et de ses données dérivées, le worker prépare maintenant le snapshot de file sans l'élément terminé et le valide par `commit()` sur le thread IO. Le fichier image n'est supprimé qu'après réussite des deux écritures durables (résultat + snapshot de file). Si l'une échoue, l'image et l'identifiant stable restent disponibles et l'entrée passe en erreur relançable. Cela évite de laisser un ancien snapshot pointer vers une image déjà supprimée lorsque la mise à jour de la file échoue.
+
+Commit : `b54c49f`. Aucun test/build/Actions exécuté.
