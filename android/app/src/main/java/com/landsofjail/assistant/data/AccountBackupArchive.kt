@@ -342,20 +342,24 @@ object AccountBackupArchive {
         }
     }
 
-    private fun stripAnalysisImageUris(raw: String): String = runCatching {
+    private fun stripAnalysisImageUris(raw: String): String {
+        // Never leak a device-private file:// path into the cloud snapshot if a
+        // locally stored analyses value is malformed. Abort instead of returning raw.
         val array = JSONArray(raw)
         for (index in 0 until array.length()) {
             array.optJSONObject(index)?.put("imageUriString", "")
         }
-        array.toString()
-    }.getOrElse { raw }
+        return array.toString()
+    }
 
     private fun rewriteAnalysisJson(
         raw: String,
         context: Context,
         images: MutableMap<String, ImagePayload>,
         onMissingImage: () -> Unit
-    ): String = runCatching {
+    ): String {
+        // Invalid local analysis JSON must fail the backup, not silently preserve stale
+        // image URIs that would point to the source device after import.
         val array = JSONArray(raw)
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
@@ -368,8 +372,8 @@ object AccountBackupArchive {
                 onMissingImage()
             }
         }
-        array.toString()
-    }.getOrElse { raw }
+        return array.toString()
+    }
 
     private fun archiveImage(
         uriText: String,
