@@ -411,24 +411,23 @@ object AccountBackupArchive {
             val wrapper = values.optJSONObject(key) ?: continue
             if (wrapper.optString("type") != "string" || key !in imageKeys) continue
             val raw = wrapper.optString("value")
-            val updated = runCatching {
-                val array = JSONArray(raw)
-                for (index in 0 until array.length()) {
-                    val item = array.optJSONObject(index) ?: continue
-                    val value = item.optString("imageUriString")
-                    if (value.startsWith("lojbackup://")) {
-                        val file = images[value]
-                        if (file != null && file.exists()) {
-                            item.put("imageUriString", Uri.fromFile(file).toString())
-                        } else {
-                            item.put("imageUriString", "")
-                            onMissing()
-                        }
+            // A corrupt analysis list invalidates the archive; never import unresolved
+            // lojbackup:// references into the live profile.
+            val array = JSONArray(raw)
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val value = item.optString("imageUriString")
+                if (value.startsWith("lojbackup://")) {
+                    val file = images[value]
+                    if (file != null && file.exists()) {
+                        item.put("imageUriString", Uri.fromFile(file).toString())
+                    } else {
+                        item.put("imageUriString", "")
+                        onMissing()
                     }
                 }
-                array.toString()
-            }.getOrDefault(raw)
-            wrapper.put("value", updated)
+            }
+            wrapper.put("value", array.toString())
         }
     }
 
