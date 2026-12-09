@@ -160,3 +160,26 @@ Ajout de `LocalProfileBackup.kt` et `LocalProfileBackupTest.kt`.
 **Limite restante :** le modèle permet de décoder et vérifier le payload, mais l'application n'a pas encore d'écran utilisateur de restauration ni de parcours de confirmation d'adoption. La synchronisation des profils legacy reste donc bloquée par le lot B. La sauvegarde v2 est une protection préalable à la synchronisation, pas encore une fonctionnalité de restauration exposée à l'utilisateur.
 
 Tests unitaires ajoutés (JUnit 4.13.2 présent dans le projet) pour round-trip, compte incorrect, payload altéré, IDs dupliqués et collection/compte vide. Ils n'ont pas été exécutés dans cette tranche ; aucune compilation, APK ou GitHub Actions n'a été lancé.
+
+
+## Lot D — audit des transitions connexion / déconnexion (2026-12-09)
+
+Relecture des deux points de déconnexion et du formulaire d'inscription :
+
+- Le bouton de déconnexion dans Réglages et celui de l'écran Compte appellent `auth.signOut()` puis ne mettent à jour que l'état local `session` de leur écran. Ils ne demandent pas au composant racine de détacher l'espace joueur actuellement affiché.
+- Les états joueur (alliance, héros, ressources, puissance, analyses et profils locaux) sont chargés au niveau racine depuis les préférences device-globales. Aucune transition observée ne les remplace explicitement par un espace invité lorsque l'UUID change.
+- Le formulaire d'inscription peut écrire `alliance_workspace` dans les préférences globales avant de terminer `signUp`. Si l'inscription échoue, ces informations restent dans l'espace global partagé.
+- Les préférences auxiliaires `offline_routine_<profileId>` et `development_tracker_<profileId>` sont également indexées par profil, pas par propriétaire de compte.
+- Le verrou du lot B empêche une synchronisation avec le mauvais UUID, mais ne suffit pas à empêcher l'affichage local d'un profil précédent après déconnexion/changement de compte.
+
+**Risque confirmé :** sur un appareil partagé, un deuxième compte peut voir les données locales du compte précédent dans l'interface, même si le téléversement cloud est bloqué. La déconnexion ne doit pas effacer ces données ; il faut les mettre en quarantaine dans un espace appartenant à l'ancien UUID, puis afficher un espace invité vide ou propre au nouveau compte.
+
+### Ordre d'implémentation requis pour le lot D
+
+1. Introduire un identifiant d'espace actif explicite (`guest` ou UUID authentifié) et un état de transition central au niveau racine ; les écrans de déconnexion doivent déclencher cette transition, pas seulement modifier leur état `session` local.
+2. Sauvegarder atomiquement l'espace courant avant changement, puis charger uniquement les données de l'espace correspondant au nouvel UUID. En cas d'échec de sauvegarde/chargement, rester en mode verrouillé plutôt que montrer les données du précédent compte.
+3. Migrer les préférences joueur et auxiliaires vers des clés namespacées par propriétaire, avec migration legacy non destructive et sauvegarde vérifiée.
+4. Ne jamais associer le workspace pré-authentification à un UUID automatiquement. Le conserver comme brouillon local invité jusqu'à une confirmation explicite.
+5. Ajouter des tests de transitions A→logout→B, A→logout→guest, B→A, échec de login/signup, restauration après redémarrage et session absente/malformée.
+
+**État de ce passage :** audit uniquement ; aucune préférence ni donnée utilisateur n'a été déplacée ou effacée. Ne pas corriger le logout par un simple `session = null` supplémentaire : cela masquerait l'UI d'auth sans isoler les données à la racine.
