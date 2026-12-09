@@ -422,6 +422,74 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
+    /**
+     * Stores a complete, versioned local account snapshot in the user's private
+     * game_account_profiles row. RLS enforces user_id = auth.uid().
+     */
+    suspend fun syncGameAccountState(
+        stateJson: String,
+        profileId: String = "default",
+        profileName: String = "Profil principal"
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
+            require(profileName.trim().length in 1..32) { "Nom de profil invalide." }
+            val state = json.parseToJsonElement(stateJson)
+            require(state.jsonObject["format"]?.jsonPrimitive?.contentOrNull == "landsofjail-account-backup") {
+                "Format de sauvegarde invalide."
+            }
+            require(state.jsonObject["version"]?.jsonPrimitive?.contentOrNull == "1") {
+                "Version de sauvegarde non compatible."
+            }
+            val active = refreshSession().getOrThrow()
+            require(active.user_id.isNotBlank()) { "Identifiant du compte absent. Reconnecte-toi." }
+            val payload = buildJsonObject {
+                put("user_id", active.user_id)
+                put("profile_id", profileId)
+                put("profile_name", profileName.trim())
+                put("state", state)
+                put("updated_at", Instant.now().toString())
+            }
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/v1/game_account_profiles?on_conflict=user_id,profile_id")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .header("Content-Type", "application/json")
+                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                .build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+            }
+        }
+    }
+
+    /**
+     * Reads only the signed-in user's selected game profile. The table's RLS policy
+     * is the access boundary; no service-role credential is used by the app.
+     */
+    suspend fun fetchGameAccountState(
+        profileId: String = "default"
+    ): Result<String?> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
+            val active = refreshSession().getOrThrow()
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/v1/game_account_profiles?select=state,updated_at,profile_name&profile_id=eq.$profileId&limit=1")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .get()
+                .build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                val rows = json.parseToJsonElement(body).jsonArray
+                rows.firstOrNull()?.jsonObject?.get("state")?.toString()
+            }
+        }
+    }
+
     fun currentSession(): Session? = readSession()
 
     /** Efface le jeton local pour imposer une nouvelle connexion au prochain démarrage. */
