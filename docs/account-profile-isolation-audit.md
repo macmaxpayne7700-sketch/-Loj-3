@@ -352,3 +352,15 @@ Commits : `c08d5ae`, `430a288`. Aucun test/build/Actions exécuté.
 La récupération d'un snapshot illisible n'écrase plus l'archive précédente. Chaque nouvelle sauvegarde utilise la première clé libre parmi `pending_corrupt_backup`, puis `pending_corrupt_backup_1`, etc. La file active n'est réinitialisée qu'après réussite du commit de l'archive choisie.
 
 Commit : `992a98e`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — nettoyage des copies interrompues à l'import (2026-12-09)
+
+L'audit du chemin d'import a révélé qu'une annulation de l'activité pendant la copie de plusieurs captures pouvait laisser sur disque les fichiers déjà copiés mais pas encore référencés dans le snapshot durable. Ces fichiers orphelins n'étaient pas visibles dans la file et pouvaient occuper inutilement le stockage privé.
+
+- Chaque copie réussie est désormais suivie immédiatement.
+- Si l'import est annulé ou si la validation/l'écriture du snapshot échoue avant son commit, les nouvelles copies seulement sont supprimées, y compris pendant une annulation de coroutine grâce à un nettoyage non annulable sur le dispatcher IO.
+- Dès que le snapshot complet est validé et commité, les fichiers sont conservés et exposés à la file ; un arrêt ultérieur ne déclenche donc pas leur suppression.
+- La cohérence du nombre d'entrées JSON est vérifiée avant l'écriture du snapshot, et non après.
+
+Commits : `747d6ef`, `2f32a50`. Aucun test Gradle, build APK ou workflow Actions n'a été lancé. Le correctif reste à valider par tests et sur appareil.
