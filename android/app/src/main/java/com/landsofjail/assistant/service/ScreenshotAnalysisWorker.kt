@@ -34,7 +34,6 @@ class ScreenshotAnalysisWorker(
         private const val PREFS = "lands_of_jail_account_v1"
         private const val KEY_PENDING = "pending_background_analyses"
         private const val CHANNEL_ID = "loj_analysis_finished"
-        private val lock = Any()
         private val json = Json { ignoreUnknownKeys = true }
     }
 
@@ -102,16 +101,17 @@ class ScreenshotAnalysisWorker(
         }
 
         if (results.isNotEmpty()) {
-            synchronized(lock) {
+            synchronized(AccountBackupArchive.pendingAnalysesLock) {
                 val prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 val previous = runCatching {
                     json.decodeFromString<List<ScreenshotAnalysis>>(
                         prefs.getString(KEY_PENDING, "[]") ?: "[]"
                     )
                 }.getOrDefault(emptyList())
-                prefs.edit()
+                val saved = prefs.edit()
                     .putString(KEY_PENDING, json.encodeToString((previous + results).takeLast(50)))
                     .commit()
+                if (!saved) return Result.retry()
             }
         }
 
