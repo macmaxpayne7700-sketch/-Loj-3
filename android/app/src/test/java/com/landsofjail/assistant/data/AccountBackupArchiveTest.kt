@@ -13,6 +13,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 class AccountBackupArchiveTest {
@@ -88,6 +91,43 @@ class AccountBackupArchiveTest {
         }
         assertEquals("""[{"nom":"Profil local"}]""", accountPrefs.getString("heroes", null))
         invalidArchive.delete()
+    }
+
+    @Test
+    fun modifiedZipPayloadIsRejectedByChecksumBeforeReplacingLocalData() {
+        accountPrefs.edit()
+            .putString("heroes", "source-profile")
+            .putString("analyses", "[]")
+            .commit()
+        val archive = File(context.cacheDir, "checksum-source.zip")
+        val corrupted = File(context.cacheDir, "checksum-corrupted.zip")
+        AccountBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        ZipInputStream(archive.inputStream()).use { input ->
+            ZipOutputStream(corrupted.outputStream()).use { output ->
+                while (true) {
+                    val entry = input.nextEntry ?: break
+                    val original = input.readBytes()
+                    val changed = if (entry.name == "account-preferences.json") {
+                        String(original, Charsets.UTF_8)
+                            .replace("source-profile", "tampered-profile")
+                            .toByteArray(Charsets.UTF_8)
+                    } else original
+                    output.putNextEntry(ZipEntry(entry.name))
+                    output.write(changed)
+                    output.closeEntry()
+                    input.closeEntry()
+                }
+            }
+        }
+
+        accountPrefs.edit().putString("heroes", "keep-local-profile").commit()
+        assertThrows(IllegalArgumentException::class.java) {
+            AccountBackupArchive.importFromUri(context, Uri.fromFile(corrupted))
+        }
+        assertEquals("keep-local-profile", accountPrefs.getString("heroes", null))
+        archive.delete()
+        corrupted.delete()
     }
 
     @Test
