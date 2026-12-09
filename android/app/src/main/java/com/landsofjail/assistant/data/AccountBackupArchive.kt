@@ -269,8 +269,8 @@ object AccountBackupArchive {
                 destination.writeBytes(bytes)
                 importedImages["lojbackup://$entryName"] = destination
             }
-            rewriteStoredImageUris(accountValues, importedImages) { missingImages++ }
-            rewriteStoredImageUris(routineValues, importedImages) { missingImages++ }
+            rewriteStoredImageUris(accountValues, importedImages)
+            rewriteStoredImageUris(routineValues, importedImages)
 
             val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
             val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
@@ -424,8 +424,7 @@ object AccountBackupArchive {
 
     private fun rewriteStoredImageUris(
         values: JSONObject,
-        images: Map<String, File>,
-        onMissing: () -> Unit
+        images: Map<String, File>
     ) {
         for (key in values.keys().asSequence().toList()) {
             val wrapper = values.optJSONObject(key) ?: continue
@@ -445,12 +444,10 @@ object AccountBackupArchive {
                         "Référence d'image externe ou non autorisée dans la sauvegarde."
                     }
                     val file = images[value]
-                    if (file != null && file.exists()) {
-                        item.put("imageUriString", Uri.fromFile(file).toString())
-                    } else {
-                        item.put("imageUriString", "")
-                        onMissing()
+                    require(file != null && file.exists()) {
+                        "Une capture référencée est absente de la sauvegarde. L'import est annulé pour éviter un transfert incomplet."
                     }
+                    item.put("imageUriString", Uri.fromFile(file).toString())
                 }
             }
             wrapper.put("value", array.toString())
