@@ -280,3 +280,12 @@ Revue complémentaire de la file OCR dans `LandsOfJailApp.kt` après la sauvegar
 - Le compteur/avertissement indique les erreurs persistantes au lieu de présenter la file comme entièrement terminée.
 
 Commit code : `b9b6be9`. Aucun test Gradle, build APK ou workflow Actions n'a été lancé. La file n'est pas encore considérée comme entièrement validée : il reste à vérifier le traitement des chemins manquants/corrompus à la restauration et les échecs de sauvegarde du snapshot de file.
+
+
+### Lot H — restauration défensive des entrées de file (complément)
+
+- À la reprise, une entrée dont le fichier a disparu ou est vide n'est plus silencieusement éliminée : elle devient une entrée `missing` visible, qui ne sera pas envoyée au worker OCR.
+- Les chemins restaurés sont acceptés uniquement si leur parent canonique est le dossier privé `queued_captures`. Une valeur de préférence ne peut donc pas faire traiter ou supprimer un fichier arbitraire hors de ce dossier.
+- Les références manquantes sont conservées dans le snapshot jusqu'à ce que l'utilisateur les efface explicitement ; les tâches réellement présentes restent relançables.
+
+Commit complémentaire : `2bd905c`. Limite restante : un JSON de file entièrement illisible passe encore par le fallback vide ; ce cas doit être traité séparément pour garantir la conservation du snapshot corrompu. Aucun test/build/Actions exécuté.
