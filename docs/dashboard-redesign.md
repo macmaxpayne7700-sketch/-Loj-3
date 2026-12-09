@@ -106,3 +106,10 @@ Ajout d'une carte « Activité récente » basée uniquement sur les analyses r�
 ### Rappel à conserver dans le chantier — visuel de référence
 
 La création d'une nouvelle maquette illustrée du tableau de bord reste à faire. La tentative du 9 décembre 2026 a été bloquée par le quota d'images du compte (réouverture annoncée après 00:37 le 10 décembre 2026). Ne pas considérer la maquette précédente comme une validation visuelle finale; reprendre une génération quand le quota le permettra, puis vérifier que le rendu correspond bien à l'interface Android réelle. Aucun visuel généré ne doit remplacer l'implémentation ou les tests sur appareil.
+
+
+### Septième tranche Android — événements réellement enregistrés
+
+La carte « Activité récente » affiche maintenant jusqu'à trois événements du profil actif, triés par date de mise à jour (ou date d'événement à défaut). Le nom, la date, le score et les notes ne sont montrés que s'ils sont présents dans les enregistrements existants. Aucun événement n'est créé automatiquement et aucune donnée d'un autre profil n'est ajoutée à l'écran.
+
+Commit Android : `7ca715d`. Aucun build/test exécuté.
