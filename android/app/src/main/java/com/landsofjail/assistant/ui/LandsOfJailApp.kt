@@ -3820,10 +3820,30 @@ fun LandsOfJailAssistantApp(
                                                         ?: profile.updatedAtIso
                                             )
                                         }
-                                        // Keep a recoverable local copy, including each profile's current routine timers.
-                                        accountPrefs.edit()
-                                            .putString("local_game_profiles_backup_v1", accountJson.encodeToString(localWithRoutine))
-                                            .commit()
+                                        // Persist and reread a versioned, account-bound backup before any cloud operation.
+                                        // Keep the legacy v1 key untouched for backward recovery.
+                                        val backupEnvelope = LocalProfileBackup.create(
+                                            profiles = localWithRoutine,
+                                            targetUserId = startingSession.user_id,
+                                            createdAtIso = Instant.now().toString(),
+                                            json = accountJson
+                                        )
+                                        val backupJson = accountJson.encodeToString(backupEnvelope)
+                                        check(
+                                            accountPrefs.edit()
+                                                .putString("local_game_profiles_backup_v2", backupJson)
+                                                .commit()
+                                        ) { "Impossible d'enregistrer la sauvegarde locale vérifiable." }
+                                        val persistedBackup = accountPrefs.getString("local_game_profiles_backup_v2", null)
+                                            ?: error("La sauvegarde locale n'a pas pu être relue.")
+                                        val verifiedBackup = LocalProfileBackup.verify(
+                                            accountJson.decodeFromString<LocalProfileBackupEnvelope>(persistedBackup),
+                                            startingSession.user_id,
+                                            accountJson
+                                        )
+                                        check(verifiedBackup == localWithRoutine) {
+                                            "La sauvegarde locale relue ne correspond pas aux profils à synchroniser."
+                                        }
                                         ensureSameAccount()
                                         val remote = profileAuth.fetchGameAccountProfiles().getOrThrow()
                                         ensureSameAccount()
