@@ -785,6 +785,10 @@ fun LandsOfJailAssistantApp(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri ->
         if (uri != null) scope.launch {
+            if (interruptedImportRecoveryError != null) {
+                snackbarHostState.showSnackbar("Sauvegarde bloquée : la récupération des données doit d'abord être réparée.")
+                return@launch
+            }
             runCatching {
                 withContext(Dispatchers.IO) { AccountBackupArchive.exportToUri(context, uri) }
             }.onSuccess { report ->
@@ -800,7 +804,13 @@ fun LandsOfJailAssistantApp(
     val backupImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) pendingBackupImportUri = uri
+        if (uri != null) {
+            if (interruptedImportRecoveryError != null) {
+                scope.launch { snackbarHostState.showSnackbar("Import bloqué : la récupération des données doit d'abord être réparée.") }
+            } else {
+                pendingBackupImportUri = uri
+            }
+        }
     }
 
     MaterialTheme(
@@ -897,28 +907,44 @@ fun LandsOfJailAssistantApp(
                                     text = { Text("Exporter mes données") },
                                     onClick = {
                                         backupMenuExpanded = false
-                                        backupExportLauncher.launch("LOJ-sauvegarde.zip")
+                                        if (interruptedImportRecoveryError != null) {
+                                            scope.launch { snackbarHostState.showSnackbar("Sauvegarde bloquée : récupération des données incomplète.") }
+                                        } else {
+                                            backupExportLauncher.launch("LOJ-sauvegarde.zip")
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Importer une sauvegarde") },
                                     onClick = {
                                         backupMenuExpanded = false
-                                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                                        if (interruptedImportRecoveryError != null) {
+                                            scope.launch { snackbarHostState.showSnackbar("Import bloqué : récupération des données incomplète.") }
+                                        } else {
+                                            backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Sauvegarder sur le cloud") },
                                     onClick = {
                                         backupMenuExpanded = false
-                                        pendingCloudBackupConfirmation = true
+                                        if (interruptedImportRecoveryError != null) {
+                                            scope.launch { snackbarHostState.showSnackbar("Sauvegarde cloud bloquée : récupération des données incomplète.") }
+                                        } else {
+                                            pendingCloudBackupConfirmation = true
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Restaurer depuis le cloud") },
                                     onClick = {
                                         backupMenuExpanded = false
-                                        pendingCloudRestoreConfirmation = true
+                                        if (interruptedImportRecoveryError != null) {
+                                            scope.launch { snackbarHostState.showSnackbar("Restauration cloud bloquée : récupération des données incomplète.") }
+                                        } else {
+                                            pendingCloudRestoreConfirmation = true
+                                        }
                                     }
                                 )
                             }
@@ -1161,6 +1187,10 @@ fun LandsOfJailAssistantApp(
                             TextButton(onClick = {
                                 pendingCloudBackupConfirmation = false
                                 scope.launch {
+                                    if (interruptedImportRecoveryError != null) {
+                                        snackbarHostState.showSnackbar("Sauvegarde cloud bloquée : récupération des données incomplète.")
+                                        return@launch
+                                    }
                                     runCatching {
                                         val state = withContext(Dispatchers.IO) {
                                             AccountBackupArchive.exportCloudSnapshot(context)
@@ -1191,6 +1221,10 @@ fun LandsOfJailAssistantApp(
                             TextButton(onClick = {
                                 pendingCloudRestoreConfirmation = false
                                 scope.launch {
+                                    if (interruptedImportRecoveryError != null) {
+                                        snackbarHostState.showSnackbar("Restauration cloud bloquée : récupération des données incomplète.")
+                                        return@launch
+                                    }
                                     runCatching {
                                         val state = authRepository.fetchGameAccountState().getOrThrow()
                                             ?: error("Aucune sauvegarde cloud trouvée pour ce compte.")
@@ -1225,6 +1259,10 @@ fun LandsOfJailAssistantApp(
                             TextButton(onClick = {
                                 pendingBackupImportUri = null
                                 scope.launch {
+                                    if (interruptedImportRecoveryError != null) {
+                                        snackbarHostState.showSnackbar("Import bloqué : récupération des données incomplète.")
+                                        return@launch
+                                    }
                                     runCatching {
                                         withContext(Dispatchers.IO) {
                                             AccountBackupArchive.importFromUri(context, importUri)
