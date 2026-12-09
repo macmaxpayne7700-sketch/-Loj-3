@@ -4251,11 +4251,11 @@ fun LandsOfJailAssistantApp(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-                if (analysisQueue.isNotEmpty()) {
+                if (analysisQueue.isNotEmpty() || hasCorruptQueueSnapshot) {
                     val total = analysisQueue.size
                     val done = analysisQueue.count { it.status == "done" }
                     val waiting = analysisQueue.count { it.status == "waiting" }
-                    val pct = (analysisQueue.sumOf { if (it.status == "done") 100 else it.progress } / total).coerceIn(0, 100)
+                    val pct = if (total > 0) (analysisQueue.sumOf { if (it.status == "done") 100 else it.progress } / total).coerceIn(0, 100) else 0
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E)),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
