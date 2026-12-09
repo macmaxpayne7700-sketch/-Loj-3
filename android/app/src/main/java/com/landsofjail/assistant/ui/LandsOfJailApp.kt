@@ -3425,12 +3425,16 @@ fun LandsOfJailAssistantApp(
                             .put("path", file.absolutePath)
                             .put("label", item.label))
                     }
+                    if (durableSnapshot.length() != durableQueue.size) {
+                        errorMessage = "Le suivi de la file est incomplet. Les nouvelles captures n'ont pas été ajoutées."
+                        return@launch
+                    }
                     val queueSaved = withContext(Dispatchers.IO) {
                         captureQueuePrefs.edit()
                             .putString("pending", durableSnapshot.toString())
                             .commit()
                     }
-                    if (!queueSaved || durableSnapshot.length() != durableQueue.size) {
+                    if (!queueSaved) {
                         // Never expose files to the worker until their complete queue
                         // snapshot has been durably committed. The finally block removes
                         // only the new copies; the previous queue remains untouched.
