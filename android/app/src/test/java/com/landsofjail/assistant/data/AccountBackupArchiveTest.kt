@@ -78,6 +78,48 @@ class AccountBackupArchiveTest {
     }
 
     @Test
+    fun zipRoundTripRestoresHistoricalAndPendingCaptureImages() {
+        val sourceImage = File(context.cacheDir, "source-capture.jpg")
+        val imageBytes = byteArrayOf(1, 2, 3, 4, 5, 6)
+        sourceImage.writeBytes(imageBytes)
+        val imageUri = Uri.fromFile(sourceImage).toString()
+        val analyses = """[{"id":"history-1","imageUriString":"$imageUri"}]"""
+        val pending = """[{"id":"pending-1","imageUriString":"$imageUri"}]"""
+        accountPrefs.edit()
+            .putString("heroes", "profile")
+            .putString("analyses", analyses)
+            .putString("pending_background_analyses", pending)
+            .commit()
+
+        val archive = File(context.cacheDir, "capture-backup.zip")
+        AccountBackupArchive.exportToUri(context, Uri.fromFile(archive))
+        accountPrefs.edit()
+            .putString("analyses", "[]")
+            .putString("pending_background_analyses", "[]")
+            .commit()
+
+        val report = AccountBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        val restoredHistoryUri = Uri.parse(
+            org.json.JSONArray(accountPrefs.getString("analyses", "[]"))
+                .getJSONObject(0).getString("imageUriString")
+        )
+        val restoredPendingUri = Uri.parse(
+            org.json.JSONArray(accountPrefs.getString("pending_background_analyses", "[]"))
+                .getJSONObject(0).getString("imageUriString")
+        )
+        val restoredFile = File(restoredHistoryUri.path!!)
+
+        assertEquals(1, report.restoredImages)
+        assertEquals(0, report.missingImages)
+        assertEquals(imageBytes.toList(), restoredFile.readBytes().toList())
+        assertEquals(restoredHistoryUri.toString(), restoredPendingUri.toString())
+
+        sourceImage.delete()
+        archive.delete()
+        restoredFile.delete()
+    }
+
+    @Test
     fun invalidZipIsRejectedWithoutChangingExistingPreferences() {
         accountPrefs.edit()
             .putString("heroes", """[{"nom":"Profil local"}]""")
