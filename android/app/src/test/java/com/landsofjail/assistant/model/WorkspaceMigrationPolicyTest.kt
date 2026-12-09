@@ -133,4 +133,38 @@ class WorkspaceMigrationPolicyTest {
         val number = mapOf("power" to WorkspacePreferenceValue.LongInteger(42L))
         assertNotEquals(WorkspaceMigrationPolicy.fingerprint(null, text), WorkspaceMigrationPolicy.fingerprint(null, number))
     }
+    @Test fun uppercaseAccountUuidIsCanonicalizedForDestination() {
+        val data = snapshot("account:11111111-1111-4111-8111-111111111111")
+        val uppercase = LocalProfileOwnership.Account(accountA.userId.uppercase())
+        val approval = authorization(data, uppercase)
+        val result = WorkspaceMigrationPolicy.plan(data, uppercase, approval) as WorkspaceMigrationDecision.Ready
+        assertEquals(accountA, result.plan.targetOwner)
+        assertTrue(result.plan.copies.all { it.targetKey.startsWith(accountA.userId + ":") })
+    }
+
+    @Test fun malformedTargetUuidReturnsBlockedInsteadOfThrowing() {
+        val data = snapshot()
+        val invalid = LocalProfileOwnership.Account("not-a-uuid")
+        val result = WorkspaceMigrationPolicy.plan(data, invalid, authorization(data, invalid))
+        assertEquals(WorkspaceMigrationDecision.Reason.INVALID_TARGET_OWNER, (result as WorkspaceMigrationDecision.Blocked).reason)
+    }
+
+    @Test fun cacheOnlySnapshotDoesNotProduceEmptyReadyPlan() {
+        val data = LegacyWorkspaceSnapshot(null, mapOf("gift_codes_cache" to WorkspacePreferenceValue.Text("cache")))
+        val result = WorkspaceMigrationPolicy.plan(data, accountA, authorization(data))
+        assertEquals(WorkspaceMigrationDecision.Reason.EMPTY_SNAPSHOT, (result as WorkspaceMigrationDecision.Blocked).reason)
+    }
+
+    @Test fun stringSetFingerprintDoesNotDependOnSetIterationOrder() {
+        val first = mapOf("set" to WorkspacePreferenceValue.TextSet(linkedSetOf("a", "b", "c")))
+        val second = mapOf("set" to WorkspacePreferenceValue.TextSet(linkedSetOf("c", "a", "b")))
+        assertEquals(WorkspaceMigrationPolicy.fingerprint(null, first), WorkspaceMigrationPolicy.fingerprint(null, second))
+    }
+
+    @Test fun delimiterCharactersCannotCreateFingerprintCollisions() {
+        val first = mapOf("x" to WorkspacePreferenceValue.Text("a\\nb=y"))
+        val second = mapOf("x" to WorkspacePreferenceValue.Text("a"), "b" to WorkspacePreferenceValue.Text("y"))
+        assertNotEquals(WorkspaceMigrationPolicy.fingerprint(null, first), WorkspaceMigrationPolicy.fingerprint(null, second))
+    }
+
 }
