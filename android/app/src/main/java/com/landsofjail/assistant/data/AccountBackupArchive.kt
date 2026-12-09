@@ -82,6 +82,7 @@ object AccountBackupArchive {
      */
     fun importCloudSnapshot(context: Context, rawState: String): Report {
         val app = context.applicationContext
+        return synchronized(pendingAnalysesLock) {
         val state = JSONObject(rawState)
         if (state.optString("format").isBlank()) {
             return importLegacyCloudSnapshot(app, state, rawState)
@@ -101,12 +102,13 @@ object AccountBackupArchive {
             preserveLocalImageUris(routines, routinePrefs)
             replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
         }
-        return Report(
+        Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
             missingImages = 0,
             createdAt = state.optString("created_at")
         )
+        }
     }
 
     /**
@@ -214,6 +216,7 @@ object AccountBackupArchive {
      */
     fun importFromUri(context: Context, source: Uri): Report {
         val app = context.applicationContext
+        return synchronized(pendingAnalysesLock) {
         val entries = readArchive(app, source)
         val manifestBytes = entries["manifest.json"]
             ?: error("Manifeste absent : cette archive n'est pas valide.")
@@ -282,6 +285,7 @@ object AccountBackupArchive {
         } catch (failure: Throwable) {
             newlyCreatedFiles.forEach { runCatching { it.delete() } }
             throw failure
+        }
         }
     }
 
