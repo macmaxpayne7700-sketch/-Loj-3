@@ -133,7 +133,10 @@ object AccountBackupArchive {
         payloads["account-preferences.json"] = accountJson.toString().toByteArray(Charsets.UTF_8)
         payloads["routine-preferences.json"] = routineJson.toString().toByteArray(Charsets.UTF_8)
         images.values.forEach { payloads[it.entryName] = it.bytes }
-        require(payloads.size <= MAX_IMAGES + 2) { "Trop de fichiers dans la sauvegarde." }
+        require(images.size <= MAX_IMAGES) { "Trop d'images dans la sauvegarde." }
+        require(payloads.values.sumOf { it.size.toLong() } <= MAX_ARCHIVE_BYTES) {
+            "La sauvegarde dépasse la taille maximale autorisée."
+        }
 
         val checksums = JSONObject()
         payloads.forEach { (name, bytes) -> checksums.put(name, sha256(bytes)) }
@@ -177,11 +180,18 @@ object AccountBackupArchive {
         val checksums = manifest.optJSONObject("checksums_sha256")
             ?: error("Contrôles d'intégrité absents.")
         require(checksums.length() >= 2) { "Sauvegarde incomplète." }
+        val checksumNames = checksums.keys().asSequence().toSet()
+        require(entries.keys == checksumNames + "manifest.json") {
+            "L'archive contient des fichiers inattendus ou non vérifiés."
+        }
         checksums.keys().forEach { name ->
             val bytes = entries[name] ?: error("Fichier manquant dans la sauvegarde : $name")
             require(sha256(bytes).equals(checksums.getString(name), ignoreCase = true)) {
                 "Fichier endommagé : $name"
             }
+        }
+        require(manifest.optInt("image_count", -1) == entries.keys.count { it.startsWith(IMAGE_DIR) }) {
+            "Le nombre d'images ne correspond pas au manifeste."
         }
 
         val accountBytes = entries["account-preferences.json"]
@@ -202,7 +212,8 @@ object AccountBackupArchive {
                 require(safeName.isNotBlank() && !safeName.contains('/') && !safeName.contains('\\')) {
                     "Chemin d'image non valide."
                 }
-                val destination = File(imageFolder, "restored-${UUID.randomUUID()}-${safeName.substringAfterLast('.', "jpg")}")
+                val extension = safeName.substringAfterLast('.', "jpg").take(8)
+                val destination = File(imageFolder, "restored-${UUID.randomUUID()}.$extension")
                 destination.writeBytes(bytes)
                 newlyCreatedFiles += destination
                 importedImages["lojbackup://$entryName"] = destination
