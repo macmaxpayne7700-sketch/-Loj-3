@@ -29,7 +29,7 @@ class LocalProfileBackupTest {
         val original = profiles()
         val envelope = LocalProfileBackup.create(
             profiles = original,
-            targetUserId = "account-user-uuid",
+            targetUserId = "11111111-1111-4111-8111-111111111111",
             createdAtIso = "2026-12-09T08:02:00Z",
             json = json
         )
@@ -37,24 +37,24 @@ class LocalProfileBackupTest {
         val persisted = json.encodeToString(envelope)
         val reread = json.decodeFromString<LocalProfileBackupEnvelope>(persisted)
 
-        assertEquals(original, LocalProfileBackup.verify(reread, "account-user-uuid", json))
+        assertEquals(original, LocalProfileBackup.verify(reread, "11111111-1111-4111-8111-111111111111", json))
         assertEquals(original.map { it.id }, reread.profileIds)
     }
 
     @Test
     fun rejectsBackupForAnotherAccount() {
-        val envelope = LocalProfileBackup.create(profiles(), "account-A", "2026-12-09T08:00:00Z", json)
+        val envelope = LocalProfileBackup.create(profiles(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
         assertThrows(IllegalArgumentException::class.java) {
-            LocalProfileBackup.verify(envelope, "account-B", json)
+            LocalProfileBackup.verify(envelope, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", json)
         }
     }
 
     @Test
     fun rejectsModifiedPayload() {
-        val envelope = LocalProfileBackup.create(profiles(), "account-A", "2026-12-09T08:00:00Z", json)
-        val tampered = envelope.copy(payloadJson = envelope.payloadJson + " ")
+        val envelope = LocalProfileBackup.create(profiles(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
+        val tampered = envelope.copy(payloadJson = envelope.payloadJson + "not-a-uuid")
         assertThrows(IllegalArgumentException::class.java) {
-            LocalProfileBackup.verify(tampered, "account-A", json)
+            LocalProfileBackup.verify(tampered, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", json)
         }
     }
 
@@ -62,14 +62,14 @@ class LocalProfileBackupTest {
     fun rejectsDuplicateProfileIdsBeforeCreatingBackup() {
         val duplicate = profiles().let { listOf(it.first(), it.first().copy(name = "Duplicate")) }
         assertThrows(IllegalArgumentException::class.java) {
-            LocalProfileBackup.create(duplicate, "account-A", "2026-12-09T08:00:00Z", json)
+            LocalProfileBackup.create(duplicate, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
         }
     }
 
     @Test
     fun rejectsEmptyOrUnownedBackup() {
         assertThrows(IllegalArgumentException::class.java) {
-            LocalProfileBackup.create(emptyList(), "account-A", "2026-12-09T08:00:00Z", json)
+            LocalProfileBackup.create(emptyList(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
         }
         assertThrows(IllegalArgumentException::class.java) {
             LocalProfileBackup.create(profiles(), " ", "2026-12-09T08:00:00Z", json)
