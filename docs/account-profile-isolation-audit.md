@@ -183,3 +183,23 @@ Relecture des deux points de déconnexion et du formulaire d'inscription :
 5. Ajouter des tests de transitions A→logout→B, A→logout→guest, B→A, échec de login/signup, restauration après redémarrage et session absente/malformée.
 
 **État de ce passage :** audit uniquement ; aucune préférence ni donnée utilisateur n'a été déplacée ou effacée. Ne pas corriger le logout par un simple `session = null` supplémentaire : cela masquerait l'UI d'auth sans isoler les données à la racine.
+
+## Lot D — vérification ciblée du chargement, de la persistance et du sync (2026-12-09)
+
+La relecture ciblée de `LandsOfJailApp.kt` confirme la séquence exacte :
+
+- À la composition de l'écran principal, l'application lit immédiatement `alliance_workspace`, `analyses`, `heroes`, `resources`, `current_power`, `local_game_profiles_v1` et `active_game_profile_v1` depuis `lands_of_jail_account_v1`. Ces états Compose sont initialisés avant toute transition explicite liée à l'UUID de session.
+- Le `LaunchedEffect(Unit)` qui restaure le profil actif et pose `accountDataLoaded = true` ne dépend pas de l'identité authentifiée. Les effets suivants réécrivent ensuite les profils et les données joueur dans les mêmes clés globales.
+- Le choix d'un autre profil, la création d'un profil et la restauration après sync modifient ces mêmes états globaux ; aucune clé de propriétaire n'est utilisée pour charger l'espace joueur affiché.
+- Le verrou de sync vérifie bien le marqueur global et revalide l'UUID de session pendant les appels réseau. En revanche, il ne capture pas de révision locale immuable : les données sont préparées depuis les états Compose, puis la fusion distante peut remplacer `localProfiles` après un délai réseau. Une édition locale intervenue entre-temps peut donc être perdue ou écrasée.
+- Les deux boutons de déconnexion (Réglages et Compte) appellent `auth.signOut()`, puis mettent uniquement à jour l'état `session` de leur écran. Ils ne demandent pas au composable racine de sauvegarder/détacher l'espace joueur ou de revenir à un espace invité.
+- Le formulaire d'inscription écrit `alliance_workspace` dans les préférences avant l'appel à `signUp`. Si l'inscription échoue, les valeurs saisies restent dans l'espace global partagé.
+- Les préférences auxiliaires `offline_routine_<profileId>` restent elles aussi non cloisonnées par UUID. Le tracker de développement doit être traité avec le même principe lors de l'inventaire des stores secondaires.
+
+### Décision de mise en œuvre après vérification
+
+Ne pas ajouter simplement un `activeWorkspaceId` Compose ni changer les noms de clés dans ce composable de grande taille : tant que les effets de persistance, les écrans de connexion, les captures, les préférences auxiliaires et la sync n'utilisent pas tous la même frontière de propriétaire, une bascule visuelle ne constituerait pas une isolation réelle.
+
+La tranche suivante doit d'abord extraire un contrôleur de transition testable (session précédente/nouvelle, propriétaire local, génération de sync), puis le brancher à un point racine unique. La migration des données doit rester séparée et non destructive : sauvegarder/vérifier, charger l'espace invité ou celui du UUID exact, puis seulement activer les écritures. Tant que ce branchement complet n'est pas prêt, les profils historiques non attribués restent en local et la sync reste bloquée.
+
+Aucun profil, marqueur, fichier de préférences, compte ou donnée cloud n'a été déplacé ou modifié pendant cet audit ciblé. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
