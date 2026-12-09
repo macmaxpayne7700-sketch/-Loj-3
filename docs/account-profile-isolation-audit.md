@@ -265,6 +265,6 @@ Les dix garde-fous couverts :
 9. **Destination sans écrasement** : toute clé cible déjà présente bloque l'ensemble du plan ; aucun mélange partiel.
 10. **Source conservée** : le plan impose `preserveLegacySource=true` ; suppression et bascule ne sont pas autorisées à ce stade.
 
-Tests ajoutés/complétés : 21 cas dans `WorkspaceMigrationPolicyTest` (non exécutés). Ils couvrent aussi invité, compte différent, marqueur invalide, snapshot vide/cache seul, UUID majuscule, collisions d'empreinte et types différents.
+Tests ajoutés/complétés : 22 cas dans `WorkspaceMigrationPolicyTest` (non exécutés). Ils couvrent aussi invité, compte différent, marqueur invalide, snapshot vide/cache seul, UUID majuscule, collisions d'empreinte et types différents.
 
 **Prochaine étape technique :** implémenter l'exécuteur Android sur SharedPreferences, lire chaque valeur via son type réel, écrire les valeurs dans un fichier de destination temporaire, relire et comparer toutes les valeurs, puis publier un marqueur de migration atomique. Tant que ce protocole n'est pas en place, les anciennes préférences restent la seule source active et aucun écran ne propose d'adoption.
