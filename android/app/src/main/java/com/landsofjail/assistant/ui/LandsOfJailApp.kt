@@ -2577,6 +2577,11 @@ private data class AndroidQueuedUri(
     val summary: String? = null
 )
 
+private data class AndroidCaptureQueueRestore(
+    val items: List<AndroidQueuedUri>,
+    val corruptSnapshot: String? = null
+)
+
 private data class WardenLevelReq(
     val level: Int,
     val prereqs: String,
@@ -3020,9 +3025,10 @@ fun LandsOfJailAssistantApp(
     val captureQueuePrefs = remember(context) {
         context.getSharedPreferences("capture_queue_v1", Context.MODE_PRIVATE)
     }
-    var analysisQueue by remember(captureQueuePrefs) {
-        mutableStateOf(runCatching {
-            val saved = org.json.JSONArray(captureQueuePrefs.getString("pending", "[]") ?: "[]")
+    val restoredCaptureQueue = remember(captureQueuePrefs) {
+        val rawSnapshot = captureQueuePrefs.getString("pending", "[]") ?: "[]"
+        runCatching {
+            val saved = org.json.JSONArray(rawSnapshot)
             val queueDir = File(context.filesDir, "queued_captures").canonicalFile
             buildList {
                 for (index in 0 until saved.length()) {
@@ -3043,7 +3049,16 @@ fun LandsOfJailAssistantApp(
                     ))
                 }
             }
-        }.getOrDefault(emptyList()))
+        }.fold(
+            onSuccess = { AndroidCaptureQueueRestore(it) },
+            onFailure = { AndroidCaptureQueueRestore(emptyList(), rawSnapshot) }
+        )
+    }
+    var analysisQueue by remember(captureQueuePrefs) {
+        mutableStateOf(restoredCaptureQueue.items)
+    }
+    var hasCorruptQueueSnapshot by remember(captureQueuePrefs) {
+        mutableStateOf(restoredCaptureQueue.corruptSnapshot != null)
     }
     var isQueueRunning by remember { mutableStateOf(false) }
     // A generation token guarantees a worker restart even if true -> false -> true
@@ -3062,7 +3077,8 @@ fun LandsOfJailAssistantApp(
 
     // Persist only unfinished work. A task interrupted during analysis is restored
     // as waiting and safely retried; completed analyses already live in history.
-    LaunchedEffect(analysisQueue.map { "${it.id}|${it.status}|${it.uri}" }) {
+    LaunchedEffect(analysisQueue.map { "${it.id}|${it.status}|${it.uri}" }, hasCorruptQueueSnapshot) {
+        if (hasCorruptQueueSnapshot) return@LaunchedEffect
         val pending = org.json.JSONArray()
         analysisQueue.filter { it.status != "done" }.forEach { item ->
             val file = runCatching { File(item.uri.path.orEmpty()).canonicalFile }.getOrNull()
@@ -4266,6 +4282,29 @@ fun LandsOfJailAssistantApp(
                                 progress = { pct / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (hasCorruptQueueSnapshot) {
+                                Text(
+                                    localizedAppText("Le fichier de suivi de la file est illisible. Le contenu original est conservé."),
+                                    color = Color(0xFFFCA5A5)
+                                )
+                                TextButton(onClick = {
+                                    val raw = captureQueuePrefs.getString("pending", "[]") ?: "[]"
+                                    val archived = captureQueuePrefs.edit()
+                                        .putString("pending_corrupt_backup", raw)
+                                        .commit()
+                                    val reset = archived && captureQueuePrefs.edit()
+                                        .putString("pending", "[]")
+                                        .commit()
+                                    if (reset) {
+                                        analysisQueue = emptyList()
+                                        hasCorruptQueueSnapshot = false
+                                    } else {
+                                        errorMessage = "Impossible d'archiver/réinitialiser la file corrompue. Le contenu original reste conservé."
+                                    }
+                                }) {
+                                    Text(localizedAppText("Archiver le suivi illisible et réinitialiser la file"))
+                                }
+                            }
                             val failed = analysisQueue.count { it.status == "error" }
                             val missing = analysisQueue.count { it.status == "missing" }
                             if (missing > 0) {
