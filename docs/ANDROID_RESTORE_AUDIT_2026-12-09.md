@@ -210,3 +210,6 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Prochaine vérification : revue de compilation statique des nouveaux tests et des dépendances, puis exécution locale des tests si un environnement Gradle Android approprié est disponible, avant tout workflow distant.
 
 - Correction complémentaire de l'import ZIP : le chemin d'une image est maintenant ajouté à la liste de nettoyage avant l'écriture du fichier. Si une écriture échoue au milieu, le fichier partiel est également supprimé par le gestionnaire d'échec.
+
+- Validation supplémentaire des références d'images à l'import ZIP : seules les URI internes `lojbackup://images/...` sont désormais acceptées. Une URI externe ou un ancien `file://` provenant d'un autre appareil fait refuser l'archive au lieu de laisser une capture invalide dans le profil.
+- Message d'export amélioré : si une ou plusieurs captures sont inaccessibles, l'application affiche explicitement que le transfert des captures est incomplet. Une sauvegarde sans image manquante est annoncée comme complète.
