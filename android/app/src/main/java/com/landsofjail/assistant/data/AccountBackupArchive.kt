@@ -178,10 +178,6 @@ object AccountBackupArchive {
         payloads["routine-preferences.json"] = routineJson.toString().toByteArray(Charsets.UTF_8)
         images.values.forEach { payloads[it.entryName] = it.bytes }
         require(images.size <= MAX_IMAGES) { "Trop d'images dans la sauvegarde." }
-        require(payloads.values.sumOf { it.size.toLong() } <= MAX_ARCHIVE_BYTES) {
-            "La sauvegarde dépasse la taille maximale autorisée."
-        }
-
         val checksums = JSONObject()
         payloads.forEach { (name, bytes) -> checksums.put(name, sha256(bytes)) }
         val createdAt = Instant.now().toString()
@@ -191,12 +187,17 @@ object AccountBackupArchive {
             .put("created_at", createdAt)
             .put("checksums_sha256", checksums)
             .put("image_count", images.size)
+        val manifestBytes = manifest.toString().toByteArray(Charsets.UTF_8)
+        val uncompressedArchiveBytes = payloads.values.sumOf { it.size.toLong() } + manifestBytes.size
+        require(uncompressedArchiveBytes <= MAX_ARCHIVE_BYTES) {
+            "La sauvegarde dépasse la taille maximale autorisée, manifeste compris."
+        }
 
         val output = app.contentResolver.openOutputStream(destination, "wt")
             ?: error("Impossible d'écrire le fichier de sauvegarde.")
         output.use { stream ->
             ZipOutputStream(stream).use { zip ->
-                putEntry(zip, "manifest.json", manifest.toString().toByteArray(Charsets.UTF_8))
+                putEntry(zip, "manifest.json", manifestBytes)
                 payloads.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
             }
         }
