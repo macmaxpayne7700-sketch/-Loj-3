@@ -1,0 +1,355 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/**
+ * Versioned, offline archive for moving a player's local data between Android devices.
+ *
+ * The archive deliberately excludes authentication preferences and credentials.
+ * Call exportToUri/importFromUri from an IO dispatcher.
+ */
+object AccountBackupArchive {
+    private const val FORMAT = "landsofjail-account-backup"
+    private const val VERSION = 1
+    private const val ACCOUNT_PREFS = "lands_of_jail_account_v1"
+    private const val ROUTINE_PREFS = "offline_routine"
+    private const val AUTH_PREFS = "loj_secure_auth_v1"
+    private const val IMAGE_DIR = "images/"
+    private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
+    private const val MAX_ENTRY_BYTES = 32L * 1024L * 1024L
+    private const val MAX_IMAGES = 1000
+    private val imageKeys = setOf("analyses", "pending_background_analyses")
+    private val excludedKeyFragments = listOf("token", "password", "secret", "session", "auth")
+
+    data class Report(
+        val restoredKeys: Int,
+        val restoredImages: Int,
+        val missingImages: Int,
+        val createdAt: String
+    )
+
+    private data class ImagePayload(val entryName: String, val bytes: ByteArray)
+
+    /**
+     * Writes a ZIP archive to a document URI selected by the user (SAF CreateDocument).
+     * Existing application data is only read and is never modified.
+     */
+    fun exportToUri(context: Context, destination: Uri): Report {
+        val app = context.applicationContext
+        val account = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+        val routines = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+        val images = linkedMapOf<String, ImagePayload>()
+        var missingImages = 0
+
+        val accountJson = encodePreferences(account, app, images) { missingImages++ }
+        val routineJson = encodePreferences(routines, app, images) { missingImages++ }
+        require(accountJson.length() > 0) { "Aucune donnée de profil à sauvegarder." }
+
+        val payloads = linkedMapOf<String, ByteArray>()
+        payloads["account-preferences.json"] = accountJson.toString().toByteArray(Charsets.UTF_8)
+        payloads["routine-preferences.json"] = routineJson.toString().toByteArray(Charsets.UTF_8)
+        images.values.forEach { payloads[it.entryName] = it.bytes }
+        require(payloads.size <= MAX_IMAGES + 2) { "Trop de fichiers dans la sauvegarde." }
+
+        val checksums = JSONObject()
+        payloads.forEach { (name, bytes) -> checksums.put(name, sha256(bytes)) }
+        val createdAt = Instant.now().toString()
+        val manifest = JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("created_at", createdAt)
+            .put("checksums_sha256", checksums)
+            .put("image_count", images.size)
+
+        val output = app.contentResolver.openOutputStream(destination, "wt")
+            ?: error("Impossible d'écrire le fichier de sauvegarde.")
+        output.use { stream ->
+            ZipOutputStream(stream).use { zip ->
+                putEntry(zip, "manifest.json", manifest.toString().toByteArray(Charsets.UTF_8))
+                payloads.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
+            }
+        }
+        return Report(
+            restoredKeys = accountJson.length() + routineJson.length(),
+            restoredImages = images.size,
+            missingImages = missingImages,
+            createdAt = createdAt
+        )
+    }
+
+    /**
+     * Validates the complete archive before changing preferences. A snapshot of both
+     * preference files is kept in memory and restored if either commit fails.
+     */
+    fun importFromUri(context: Context, source: Uri): Report {
+        val app = context.applicationContext
+        val entries = readArchive(app, source)
+        val manifestBytes = entries["manifest.json"]
+            ?: error("Manifeste absent : cette archive n'est pas valide.")
+        val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
+        require(manifest.optString("format") == FORMAT) { "Format de sauvegarde non reconnu." }
+        require(manifest.optInt("version", -1) == VERSION) { "Version de sauvegarde non compatible." }
+
+        val checksums = manifest.optJSONObject("checksums_sha256")
+            ?: error("Contrôles d'intégrité absents.")
+        require(checksums.length() >= 2) { "Sauvegarde incomplète." }
+        checksums.keys().forEach { name ->
+            val bytes = entries[name] ?: error("Fichier manquant dans la sauvegarde : $name")
+            require(sha256(bytes).equals(checksums.getString(name), ignoreCase = true)) {
+                "Fichier endommagé : $name"
+            }
+        }
+
+        val accountBytes = entries["account-preferences.json"]
+            ?: error("Données du profil absentes.")
+        val routineBytes = entries["routine-preferences.json"]
+            ?: error("Données des routines absentes.")
+        val accountValues = JSONObject(String(accountBytes, Charsets.UTF_8))
+        val routineValues = JSONObject(String(routineBytes, Charsets.UTF_8))
+        require(accountValues.length() > 0) { "Le profil de la sauvegarde est vide." }
+
+        val imageFolder = File(app.filesDir, "background-captures").apply { mkdirs() }
+        val importedImages = linkedMapOf<String, File>()
+        val newlyCreatedFiles = mutableListOf<File>()
+        var missingImages = 0
+        try {
+            entries.filterKeys { it.startsWith(IMAGE_DIR) }.forEach { (entryName, bytes) ->
+                val safeName = entryName.removePrefix(IMAGE_DIR)
+                require(safeName.isNotBlank() && !safeName.contains('/') && !safeName.contains('\\')) {
+                    "Chemin d'image non valide."
+                }
+                val destination = File(imageFolder, "restored-${UUID.randomUUID()}-${safeName.substringAfterLast('.', "jpg")}")
+                destination.writeBytes(bytes)
+                newlyCreatedFiles += destination
+                importedImages["lojbackup://$entryName"] = destination
+            }
+            rewriteStoredImageUris(accountValues, importedImages) { missingImages++ }
+            rewriteStoredImageUris(routineValues, importedImages) { missingImages++ }
+
+            val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+            val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+            val oldAccount = snapshotPreferences(accountPrefs)
+            val oldRoutines = snapshotPreferences(routinePrefs)
+
+            if (!replacePreferences(accountPrefs, accountValues) ||
+                !replacePreferences(routinePrefs, routineValues)
+            ) {
+                restorePreferences(accountPrefs, oldAccount)
+                restorePreferences(routinePrefs, oldRoutines)
+                error("La restauration n'a pas pu être enregistrée. Les anciennes données ont été conservées.")
+            }
+            return Report(
+                restoredKeys = accountValues.length() + routineValues.length(),
+                restoredImages = newlyCreatedFiles.size,
+                missingImages = missingImages,
+                createdAt = manifest.optString("created_at")
+            )
+        } catch (failure: Throwable) {
+            newlyCreatedFiles.forEach { runCatching { it.delete() } }
+            throw failure
+        }
+    }
+
+    private fun encodePreferences(
+        prefs: SharedPreferences,
+        context: Context,
+        images: MutableMap<String, ImagePayload>,
+        onMissingImage: () -> Unit
+    ): JSONObject {
+        val result = JSONObject()
+        prefs.all.toSortedMap().forEach { (key, value) ->
+            if (excludedKeyFragments.any { key.contains(it, ignoreCase = true) }) return@forEach
+            val encoded = when (value) {
+                is String -> {
+                    val safeValue = if (key in imageKeys) {
+                        rewriteAnalysisJson(value, context, images, onMissingImage)
+                    } else value
+                    JSONObject().put("type", "string").put("value", safeValue)
+                }
+                is Int -> JSONObject().put("type", "int").put("value", value)
+                is Long -> JSONObject().put("type", "long").put("value", value)
+                is Boolean -> JSONObject().put("type", "boolean").put("value", value)
+                is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
+                is Set<*> -> {
+                    val strings = JSONArray()
+                    value.filterIsInstance<String>().sorted().forEach(strings::put)
+                    JSONObject().put("type", "string_set").put("value", strings)
+                }
+                else -> null
+            }
+            if (encoded != null) result.put(key, encoded)
+        }
+        return result
+    }
+
+    private fun rewriteAnalysisJson(
+        raw: String,
+        context: Context,
+        images: MutableMap<String, ImagePayload>,
+        onMissingImage: () -> Unit
+    ): String = runCatching {
+        val array = JSONArray(raw)
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val uriText = item.optString("imageUriString").takeIf { it.isNotBlank() } ?: continue
+            val archiveUri = archiveImage(uriText, context, images)
+            if (archiveUri != null) item.put("imageUriString", archiveUri) else onMissingImage()
+        }
+        array.toString()
+    }.getOrElse { raw }
+
+    private fun archiveImage(
+        uriText: String,
+        context: Context,
+        images: MutableMap<String, ImagePayload>
+    ): String? {
+        val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: return null
+        val bytes = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val output = ByteArrayOutputStream()
+                val buffer = ByteArray(8192)
+                var total = 0
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    total += read
+                    require(total <= MAX_ENTRY_BYTES) { "Image trop volumineuse pour la sauvegarde." }
+                    output.write(buffer, 0, read)
+                }
+                output.toByteArray()
+            }
+        }.getOrNull() ?: return null
+        val digest = sha256(bytes)
+        val entry = "$IMAGE_DIR$digest.jpg"
+        images.putIfAbsent(digest, ImagePayload(entry, bytes))
+        return "lojbackup://$entry"
+    }
+
+    private fun rewriteStoredImageUris(
+        values: JSONObject,
+        images: Map<String, File>,
+        onMissing: () -> Unit
+    ) {
+        for (key in values.keys().asSequence().toList()) {
+            val wrapper = values.optJSONObject(key) ?: continue
+            if (wrapper.optString("type") != "string" || key !in imageKeys) continue
+            val raw = wrapper.optString("value")
+            val updated = runCatching {
+                val array = JSONArray(raw)
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    val value = item.optString("imageUriString")
+                    if (value.startsWith("lojbackup://")) {
+                        val file = images[value]
+                        if (file != null && file.exists()) {
+                            item.put("imageUriString", Uri.fromFile(file).toString())
+                        } else {
+                            item.put("imageUriString", "")
+                            onMissing()
+                        }
+                    }
+                }
+                array.toString()
+            }.getOrDefault(raw)
+            wrapper.put("value", updated)
+        }
+    }
+
+    private fun readArchive(context: Context, source: Uri): Map<String, ByteArray> {
+        val input = context.contentResolver.openInputStream(source)
+            ?: error("Impossible de lire le fichier de sauvegarde.")
+        val entries = linkedMapOf<String, ByteArray>()
+        var total = 0L
+        input.use { raw ->
+            ZipInputStream(raw).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val name = entry.name
+                    require(!entry.isDirectory && !name.startsWith("/") &&
+                        !name.contains("..") && !name.contains('\\')) { "Chemin ZIP non autorisé." }
+                    require(name == "manifest.json" || name == "account-preferences.json" ||
+                        name == "routine-preferences.json" || name.startsWith(IMAGE_DIR)) {
+                        "Fichier inattendu dans l'archive."
+                    }
+                    val bytes = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var entrySize = 0L
+                    while (true) {
+                        val read = zip.read(buffer)
+                        if (read < 0) break
+                        entrySize += read
+                        total += read
+                        require(entrySize <= MAX_ENTRY_BYTES && total <= MAX_ARCHIVE_BYTES) {
+                            "Archive trop volumineuse ou suspecte."
+                        }
+                        bytes.write(buffer, 0, read)
+                    }
+                    require(entries.put(name, bytes.toByteArray()) == null) { "Entrée ZIP dupliquée." }
+                    zip.closeEntry()
+                }
+            }
+        }
+        require(entries.size >= 3) { "Archive vide ou incomplète." }
+        return entries
+    }
+
+    private fun replacePreferences(prefs: SharedPreferences, values: JSONObject): Boolean {
+        val editor = prefs.edit().clear()
+        values.keys().forEach { key ->
+            val wrapper = values.optJSONObject(key) ?: error("Valeur de préférence invalide.")
+            val value = wrapper.opt("value")
+            when (wrapper.optString("type")) {
+                "string" -> editor.putString(key, value as? String ?: "")
+                "int" -> editor.putInt(key, (value as Number).toInt())
+                "long" -> editor.putLong(key, (value as Number).toLong())
+                "boolean" -> editor.putBoolean(key, value as Boolean)
+                "float" -> editor.putFloat(key, (value as Number).toFloat())
+                "string_set" -> {
+                    val array = value as? JSONArray ?: JSONArray()
+                    editor.putStringSet(key, (0 until array.length()).map { array.getString(it) }.toSet())
+                }
+                else -> error("Type de préférence non pris en charge.")
+            }
+        }
+        return editor.commit()
+    }
+
+    private fun snapshotPreferences(prefs: SharedPreferences): Map<String, Any?> =
+        prefs.all.mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
+
+    private fun restorePreferences(prefs: SharedPreferences, snapshot: Map<String, Any?>) {
+        val editor = prefs.edit().clear()
+        snapshot.forEach { (key, value) ->
+            when (value) {
+                is String -> editor.putString(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Float -> editor.putFloat(key, value)
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+        }
+        editor.commit()
+    }
+
+    private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
+        zip.putNextEntry(ZipEntry(name))
+        zip.write(bytes)
+        zip.closeEntry()
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
