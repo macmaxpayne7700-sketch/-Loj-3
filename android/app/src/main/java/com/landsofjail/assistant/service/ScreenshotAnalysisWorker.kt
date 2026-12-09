@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.landsofjail.assistant.MainActivity
+import com.landsofjail.assistant.data.AccountBackupArchive
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.model.PlayerRole
 import com.landsofjail.assistant.model.ScreenshotAnalysis
