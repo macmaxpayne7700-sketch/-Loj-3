@@ -3468,13 +3468,19 @@ fun LandsOfJailAssistantApp(
                     mergeNewAnalysis(committedAnalysis)
                     // The capture file is the recovery source until the analysis
                     // and its derived player data have been synchronously persisted.
+                    val analysesSnapshot = accountJson.encodeToString(analyses.take(50))
+                    val heroesSnapshot = accountJson.encodeToString(heroes)
+                    val resourcesSnapshot = accountJson.encodeToString(resources)
+                    val powerSnapshot = accountJson.encodeToString(currentPower)
                     val analysisDurable = runCatching {
-                        accountPrefs.edit()
-                            .putString("analyses", accountJson.encodeToString(analyses.take(50)))
-                            .putString("heroes", accountJson.encodeToString(heroes))
-                            .putString("resources", accountJson.encodeToString(resources))
-                            .putString("current_power", accountJson.encodeToString(currentPower))
-                            .commit()
+                        withContext(Dispatchers.IO) {
+                            accountPrefs.edit()
+                                .putString("analyses", analysesSnapshot)
+                                .putString("heroes", heroesSnapshot)
+                                .putString("resources", resourcesSnapshot)
+                                .putString("current_power", powerSnapshot)
+                                .commit()
+                        }
                     }.getOrDefault(false)
                     val completedQueue = analysisQueue.map {
                         if (it.id == nextItem.id) {
