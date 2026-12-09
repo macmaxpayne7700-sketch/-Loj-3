@@ -52,7 +52,7 @@ class LocalProfileBackupTest {
     @Test
     fun rejectsModifiedPayload() {
         val envelope = LocalProfileBackup.create(profiles(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
-        val tampered = envelope.copy(payloadJson = envelope.payloadJson + "not-a-uuid")
+        val tampered = envelope.copy(payloadJson = envelope.payloadJson + " ")
         assertThrows(IllegalArgumentException::class.java) {
             LocalProfileBackup.verify(tampered, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", json)
         }
@@ -72,7 +72,7 @@ class LocalProfileBackupTest {
             LocalProfileBackup.create(emptyList(), "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-12-09T08:00:00Z", json)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            LocalProfileBackup.create(profiles(), " ", "2026-12-09T08:00:00Z", json)
+            LocalProfileBackup.create(profiles(), "not-a-uuid", "2026-12-09T08:00:00Z", json)
         }
     }
 }
