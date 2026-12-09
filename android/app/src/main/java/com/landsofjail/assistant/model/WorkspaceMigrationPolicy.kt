@@ -1,5 +1,7 @@
 package com.landsofjail.assistant.model
 
+import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.security.MessageDigest
 
 /** Supported SharedPreferences value types, copied without string coercion. */
@@ -75,12 +77,29 @@ object WorkspaceMigrationPolicy {
         authorization: WorkspaceMigrationAuthorization?,
         existingTargetKeys: Set<String> = emptySet()
     ): WorkspaceMigrationDecision {
-        if (targetOwner !is LocalProfileOwnership.Guest && targetOwner !is LocalProfileOwnership.Account) {
-            return blocked(WorkspaceMigrationDecision.Reason.INVALID_TARGET_OWNER)
+        val canonicalTarget = when (targetOwner) {
+            LocalProfileOwnership.Guest -> LocalProfileOwnership.Guest
+            is LocalProfileOwnership.Account -> {
+                val canonicalId = LocalProfileOwnershipPolicy.accountMarker(targetOwner.userId)
+                    ?.removePrefix("account:")
+                    ?: return blocked(WorkspaceMigrationDecision.Reason.INVALID_TARGET_OWNER)
+                LocalProfileOwnership.Account(canonicalId)
+            }
+            else -> return blocked(WorkspaceMigrationDecision.Reason.INVALID_TARGET_OWNER)
         }
         if (snapshot.entries.isEmpty()) return blocked(WorkspaceMigrationDecision.Reason.EMPTY_SNAPSHOT)
         val approval = authorization ?: return blocked(WorkspaceMigrationDecision.Reason.MISSING_AUTHORIZATION)
-        if (approval.targetOwner != targetOwner) return blocked(WorkspaceMigrationDecision.Reason.AUTHORIZATION_TARGET_MISMATCH)
+        val approvedOwner = when (val approved = approval.targetOwner) {
+            LocalProfileOwnership.Guest -> LocalProfileOwnership.Guest
+            is LocalProfileOwnership.Account -> {
+                val canonicalId = LocalProfileOwnershipPolicy.accountMarker(approved.userId)
+                    ?.removePrefix("account:")
+                    ?: return blocked(WorkspaceMigrationDecision.Reason.AUTHORIZATION_TARGET_MISMATCH)
+                LocalProfileOwnership.Account(canonicalId)
+            }
+            else -> return blocked(WorkspaceMigrationDecision.Reason.AUTHORIZATION_TARGET_MISMATCH)
+        }
+        if (approvedOwner != canonicalTarget) return blocked(WorkspaceMigrationDecision.Reason.AUTHORIZATION_TARGET_MISMATCH)
         if (approval.sourceFingerprint != snapshot.fingerprint) return blocked(WorkspaceMigrationDecision.Reason.SNAPSHOT_CHANGED)
         if (!approval.backupVerified) return blocked(WorkspaceMigrationDecision.Reason.BACKUP_NOT_VERIFIED)
         if (!approval.explicitLegacyAdoptionConfirmed) {
@@ -90,13 +109,13 @@ object WorkspaceMigrationPolicy {
         val sourceOwner = LocalProfileOwnershipPolicy.parse(snapshot.ownerMarker, snapshot.hasLocalData)
         when (sourceOwner) {
             is LocalProfileOwnership.Account -> {
-                if (targetOwner !is LocalProfileOwnership.Account || sourceOwner.userId != targetOwner.userId) {
+                if (canonicalTarget !is LocalProfileOwnership.Account || sourceOwner.userId != canonicalTarget.userId) {
                     return blocked(WorkspaceMigrationDecision.Reason.SOURCE_OWNED_BY_ANOTHER_ACCOUNT)
                 }
             }
             LocalProfileOwnership.UnclaimedLegacy -> Unit // only explicit, backed-up adoption may claim it
             LocalProfileOwnership.Guest -> {
-                if (targetOwner !is LocalProfileOwnership.Guest) {
+                if (canonicalTarget !is LocalProfileOwnership.Guest) {
                     return blocked(WorkspaceMigrationDecision.Reason.SOURCE_OWNED_BY_ANOTHER_ACCOUNT)
                 }
             }
@@ -104,16 +123,17 @@ object WorkspaceMigrationPolicy {
         }
 
         val selected = snapshot.entries.filterKeys { it in migratableKeys }
-        val destinations = selected.keys.map { WorkspaceStorageNamespace.playerKey(targetOwner, it) }
+        if (selected.isEmpty()) return blocked(WorkspaceMigrationDecision.Reason.EMPTY_SNAPSHOT)
+        val destinations = selected.keys.map { WorkspaceStorageNamespace.playerKey(canonicalTarget, it) }
         if (destinations.any { it in existingTargetKeys }) {
             return blocked(WorkspaceMigrationDecision.Reason.TARGET_ALREADY_CONTAINS_DATA)
         }
         val copies = selected.entries.map { (key, value) ->
-            WorkspacePreferenceCopy(key, WorkspaceStorageNamespace.playerKey(targetOwner, key), value)
+            WorkspacePreferenceCopy(key, WorkspaceStorageNamespace.playerKey(canonicalTarget, key), value)
         }
         return WorkspaceMigrationDecision.Ready(
             WorkspaceMigrationPlan(
-                targetOwner = targetOwner,
+                targetOwner = canonicalTarget,
                 sourceFingerprint = snapshot.fingerprint,
                 copies = copies,
                 ignoredKeys = snapshot.entries.keys.filterNot { it in migratableKeys }.sorted()
@@ -125,22 +145,49 @@ object WorkspaceMigrationPolicy {
         ownerMarker: String?,
         entries: Map<String, WorkspacePreferenceValue>
     ): String {
-        val canonical = buildString {
-            append(ownerMarker ?: "<missing>").append('\n')
+        val buffer = ByteArrayOutputStream()
+        DataOutputStream(buffer).use { output ->
+            fun writeString(value: String) {
+                val encoded = value.toByteArray(Charsets.UTF_8)
+                output.writeInt(encoded.size)
+                output.write(encoded)
+            }
+            output.writeBoolean(ownerMarker != null)
+            ownerMarker?.let { writeString(it) }
+            output.writeInt(entries.size)
             entries.toSortedMap().forEach { (key, value) ->
-                append(key).append('=')
+                writeString(key)
                 when (value) {
-                    is WorkspacePreferenceValue.Text -> append("s:").append(value.value)
-                    is WorkspacePreferenceValue.Integer -> append("i:").append(value.value)
-                    is WorkspacePreferenceValue.LongInteger -> append("l:").append(value.value)
-                    is WorkspacePreferenceValue.Decimal -> append("f:").append(value.value.toRawBits())
-                    is WorkspacePreferenceValue.Flag -> append("b:").append(value.value)
-                    is WorkspacePreferenceValue.TextSet -> append("ss:").append(value.value.sorted().joinToString("\u001f"))
+                    is WorkspacePreferenceValue.Text -> {
+                        output.writeByte(1)
+                        writeString(value.value)
+                    }
+                    is WorkspacePreferenceValue.Integer -> {
+                        output.writeByte(2)
+                        output.writeInt(value.value)
+                    }
+                    is WorkspacePreferenceValue.LongInteger -> {
+                        output.writeByte(3)
+                        output.writeLong(value.value)
+                    }
+                    is WorkspacePreferenceValue.Decimal -> {
+                        output.writeByte(4)
+                        output.writeInt(value.value.toRawBits())
+                    }
+                    is WorkspacePreferenceValue.Flag -> {
+                        output.writeByte(5)
+                        output.writeBoolean(value.value)
+                    }
+                    is WorkspacePreferenceValue.TextSet -> {
+                        output.writeByte(6)
+                        val sorted = value.value.sorted()
+                        output.writeInt(sorted.size)
+                        sorted.forEach { writeString(it) }
+                    }
                 }
-                append('\n')
             }
         }
-        val bytes = MessageDigest.getInstance("SHA-256").digest(canonical.toByteArray(Charsets.UTF_8))
+        val bytes = MessageDigest.getInstance("SHA-256").digest(buffer.toByteArray())
         return bytes.joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
