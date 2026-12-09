@@ -749,6 +749,13 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
+                val delivery = runCatching { org.json.JSONObject(body) }.getOrNull()
+                    ?: error("Réponse de livraison push invalide.")
+                val sent = delivery.optInt("sent", 0)
+                val failed = delivery.optInt("failed", 0)
+                check(sent > 0 && failed == 0) {
+                    "Aucune livraison push confirmée (appareils non inscrits ou erreurs FCM)."
+                }
             }
         }
     }
