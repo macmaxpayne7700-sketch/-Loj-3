@@ -312,3 +312,11 @@ Commit : `b54c49f`. Aucun test/build/Actions exécuté.
 La sérialisation des données d'analyse est préparée sur le thread UI, mais les appels SharedPreferences `commit()` du résultat et du snapshot de file sont exécutés sur `Dispatchers.IO`. Le worker attend leur résultat avant toute suppression de l'image source ; l'interface n'est donc pas bloquée par ces écritures synchrones.
 
 Commit : `98e0a75`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — échec de sauvegarde automatique du snapshot et protection du snapshot corrompu
+
+- L'effet Compose qui persiste les changements d'état de la file vérifie maintenant le résultat de `commit()` et expose un avertissement visible si l'écriture échoue, y compris lorsque la file est vide.
+- L'ajout de captures est bloqué tant qu'un snapshot illisible n'a pas été archivé/réinitialisé explicitement ; une nouvelle sélection ne peut donc plus écraser accidentellement le contenu brut à récupérer.
+
+Commits : `3c33ea3`, `d455223`. Aucun test/build/Actions exécuté.
