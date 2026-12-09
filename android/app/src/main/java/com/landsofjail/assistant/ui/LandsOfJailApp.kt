@@ -3060,6 +3060,7 @@ fun LandsOfJailAssistantApp(
     var hasCorruptQueueSnapshot by remember(captureQueuePrefs) {
         mutableStateOf(restoredCaptureQueue.corruptSnapshot != null)
     }
+    var hasQueueSnapshotSaveError by remember { mutableStateOf(false) }
     var isQueueRunning by remember { mutableStateOf(false) }
     // A generation token guarantees a worker restart even if true -> false -> true
     // is coalesced into one Compose frame while new captures arrive at shutdown.
@@ -3092,9 +3093,10 @@ fun LandsOfJailAssistantApp(
                     .put("label", item.label))
             }
         }
-        withContext(Dispatchers.IO) {
+        val saved = withContext(Dispatchers.IO) {
             captureQueuePrefs.edit().putString("pending", pending.toString()).commit()
         }
+        hasQueueSnapshotSaveError = !saved
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -3361,6 +3363,10 @@ fun LandsOfJailAssistantApp(
 
     fun enqueueUrisSequentially(uris: List<Uri>) {
         if (uris.isEmpty()) return
+        if (hasCorruptQueueSnapshot) {
+            errorMessage = "La file précédente doit être archivée ou restaurée avant d'ajouter de nouvelles captures."
+            return
+        }
         // Copy immediately while the temporary picker/share grant is still valid.
         // The worker will only ever read durable files owned by this application.
         lifecycleOwner.lifecycleScope.launch {
@@ -4311,6 +4317,12 @@ fun LandsOfJailAssistantApp(
                                 progress = { pct / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            if (hasQueueSnapshotSaveError) {
+                                Text(
+                                    localizedAppText("Impossible de sauvegarder automatiquement la file. Les captures restent conservées."),
+                                    color = Color(0xFFFCA5A5)
+                                )
+                            }
                             if (hasCorruptQueueSnapshot) {
                                 Text(
                                     localizedAppText("Le fichier de suivi de la file est illisible. Le contenu original est conservé."),
