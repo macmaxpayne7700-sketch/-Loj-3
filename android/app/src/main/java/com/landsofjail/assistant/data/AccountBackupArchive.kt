@@ -73,6 +73,9 @@ object AccountBackupArchive {
     fun importCloudSnapshot(context: Context, rawState: String): Report {
         val app = context.applicationContext
         val state = JSONObject(rawState)
+        if (state.optString("format").isBlank()) {
+            return importLegacyCloudSnapshot(app, state, rawState)
+        }
         require(state.optString("format") == FORMAT) { "Format cloud non reconnu." }
         require(state.optInt("version", -1) == VERSION) { "Version cloud non compatible." }
         val account = state.optJSONObject("account_preferences")
@@ -97,6 +100,48 @@ object AccountBackupArchive {
             restoredImages = 0,
             missingImages = 0,
             createdAt = state.optString("created_at")
+        )
+    }
+
+    /**
+     * Compatibility path for the older unversioned cloud row. It imports recognized
+     * arrays only when local values are empty, preserves all other local preferences,
+     * and stores the original JSON for a future full migration.
+     */
+    private fun importLegacyCloudSnapshot(
+        context: Context,
+        legacy: JSONObject,
+        rawState: String
+    ): Report {
+        val prefs = context.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        var imported = 0
+
+        listOf("analyses", "heroes", "resources").forEach { key ->
+            val array = legacy.optJSONArray(key) ?: return@forEach
+            val existing = prefs.getString(key, null)
+            if ((existing.isNullOrBlank() || existing == "[]") && array.length() > 0) {
+                editor.putString(key, array.toString())
+                imported++
+            }
+        }
+
+        if (legacy.has("currentPower") && legacy.opt("currentPower") != JSONObject.NULL) {
+            val existing = prefs.getString("current_power", null)
+            if (existing.isNullOrBlank() || existing == "null") {
+                editor.putString("current_power", legacy.opt("currentPower").toString())
+                imported++
+            }
+        }
+        editor.putString("legacy_cloud_state", rawState)
+        editor.commit().also { success ->
+            if (!success) error("Impossible d'enregistrer l'ancienne sauvegarde cloud.")
+        }
+        return Report(
+            restoredKeys = imported,
+            restoredImages = 0,
+            missingImages = 0,
+            createdAt = ""
         )
     }
 
