@@ -65,6 +65,19 @@ class WorkspaceTransitionStateTest {
     }
 
     @Test
+    fun guestWorkspaceCannotIssueCloudSyncLease() {
+        val guest = WorkspaceTransitionState(owner = LocalProfileOwnership.Guest)
+        assertNull(guest.issueSyncLease())
+    }
+
+    @Test
+    fun malformedAccountUuidCannotBecomeActiveWorkspace() {
+        val initial = WorkspaceTransitionState(owner = null)
+        runCatching { initial.begin(LocalProfileOwnership.Account("not-a-uuid")) }
+            .onSuccess { throw AssertionError("Malformed account UUID must be rejected.") }
+    }
+
+    @Test
     fun unclaimedOrInvalidLegacyDataCannotBecomeActiveWorkspace() {
         val initial = WorkspaceTransitionState(owner = null)
         listOf(LocalProfileOwnership.UnclaimedLegacy, LocalProfileOwnership.Invalid).forEach { invalid ->
