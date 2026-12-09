@@ -196,14 +196,15 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 ## Préparation des tests Android — 10 décembre 2026
 
 - Ajout de JUnit 4.13.2 et Robolectric 4.14.1 au module Android, avec les ressources Android disponibles pour les tests unitaires locaux.
-- Ajout de `AccountBackupArchiveTest.kt` avec cinq scénarios :
+- Ajout de `AccountBackupArchiveTest.kt` avec six scénarios :
   1. export ZIP puis import, vérification des données joueur et routines, et conservation d'un secret déjà présent sur l'appareil cible ;
   2. transfert des images des analyses historiques et en attente, avec déduplication et vérification des URI recréées sur l'appareil cible ;
-  3. rejet d'un fichier qui n'est pas un ZIP, avec vérification que le profil local reste inchangé ;
-  4. rejet d'un ZIP dont le contenu a été modifié sans recalculer la somme SHA-256 du manifeste, avant toute modification du profil local ;
-  5. simulation d'un arrêt pendant l'import en plaçant un journal de récupération, puis vérification que le profil et les routines antérieurs sont restaurés et que le journal est clôturé.
+  3. conservation des routines personnalisées, notamment durée, activation, échéance et temps restant en pause, ainsi que des types de préférences Android float et string-set ;
+  4. rejet d'un fichier qui n'est pas un ZIP, avec vérification que le profil local reste inchangé ;
+  5. rejet d'un ZIP dont le contenu a été modifié sans recalculer la somme SHA-256 du manifeste, avant toute modification du profil local ;
+  6. simulation d'un arrêt pendant l'import en plaçant un journal de récupération, puis vérification que le profil et les routines antérieurs sont restaurés et que le journal est clôturé.
 - Ces tests sont écrits mais **pas encore exécutés**. Aucun build Gradle, aucune compilation Android, aucun workflow GitHub Actions et aucun APK n'ont été lancés.
 - Correction de limite : l'export compte maintenant aussi les octets du manifeste dans le plafond de 160 Mio, comme le fait déjà le lecteur ZIP à l'import.
 - La récupération du journal est maintenant synchronisée avec le même verrou que le worker d'analyses et les opérations d'import/export, afin d'éviter une course au redémarrage si WorkManager reprend une analyse en attente.
-- Limite : le cinquième scénario valide la récupération au redémarrage à partir d'un journal simulé. Il ne simule pas encore un échec matériel de `SharedPreferences.commit()` pendant la transaction. Un test dédié de panne d'écriture nécessitera d'isoler le mécanisme de persistance derrière une interface injectable.
+- Limite : le sixième scénario valide la récupération au redémarrage à partir d'un journal simulé. Il ne simule pas encore un échec matériel de `SharedPreferences.commit()` pendant la transaction. Un test dédié de panne d'écriture nécessitera d'isoler le mécanisme de persistance derrière une interface injectable.
 - Prochaine vérification : revue de compilation statique des nouveaux tests et des dépendances, puis exécution locale des tests si un environnement Gradle Android approprié est disponible, avant tout workflow distant.
