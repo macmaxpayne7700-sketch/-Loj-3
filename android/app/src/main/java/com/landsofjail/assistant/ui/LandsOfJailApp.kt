@@ -4259,12 +4259,28 @@ fun LandsOfJailAssistantApp(
                                 progress = { pct / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            val failed = analysisQueue.count { it.status == "error" }
+                            if (!isQueueRunning && failed > 0) {
+                                Text(
+                                    localizedAppText("$failed capture(s) en erreur — fichiers conservés pour réessayer."),
+                                    color = Color(0xFFFCA5A5)
+                                )
+                                TextButton(onClick = {
+                                    analysisQueue = analysisQueue.map {
+                                        if (it.status == "error") it.copy(status = "waiting", progress = 0, summary = null) else it
+                                    }
+                                    isQueueRunning = true
+                                    queueWorkerGeneration++
+                                }) {
+                                    Text(localizedAppText("Réessayer les erreurs"))
+                                }
+                            }
                             if (!isQueueRunning) {
                                 TextButton(onClick = {
-                                    analysisQueue.forEach { deleteQueuedImage(it.uri) }
-                                    analysisQueue = emptyList()
+                                    analysisQueue.filter { it.status == "done" }.forEach { deleteQueuedImage(it.uri) }
+                                    analysisQueue = analysisQueue.filter { it.status != "done" }
                                 }) {
-                                    Text(localizedAppText(localizedAppText("Fermer la file (100 %)")))
+                                    Text(localizedAppText("Retirer les captures terminées"))
                                 }
                             }
                         }
