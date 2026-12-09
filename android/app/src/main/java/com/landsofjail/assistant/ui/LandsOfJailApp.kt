@@ -3146,13 +3146,8 @@ fun LandsOfJailAssistantApp(
         mergeRobotProfileRecords(existing, incoming)
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
-        // Queue IDs are stable across process restarts. Replaying a task after a
-        // crash must update the existing history entry, never create a duplicate.
-        analyses = if (analyses.any { it.id == result.id }) {
-            analyses.map { existing -> if (existing.id == result.id) result else existing }.take(50)
-        } else {
-            (listOf(result) + analyses).take(50)
-        }
+        // Stable queue IDs make retries idempotent across process restarts.
+        analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id, 50)
         result.puissance?.let {
             currentPower = preferPowerMetric(currentPower, it)
         }
