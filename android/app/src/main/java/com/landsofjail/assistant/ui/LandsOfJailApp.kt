@@ -587,7 +587,7 @@ fun LandsOfJailAssistantApp(
     }
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
-        analyses = (listOf(result) + analyses).take(50)
+        analyses = (listOf(result) + analyses.filterNot { it.id == result.id }).take(50)
         result.puissance?.let { metric ->
             metric.takeIf { it.puissanceTotaleTexte.isNotBlank() }?.let { currentPower = it }
             metric.niveauVip?.takeIf { it.isNotBlank() }?.let { detectedVip ->
@@ -602,14 +602,26 @@ fun LandsOfJailAssistantApp(
         // Ne pas consommer/supprimer les résultats en attente tant qu'une récupération
         // interrompue n'a pas pu être terminée.
         if (interruptedImportRecoveryError != null) return
-        val pending = runCatching {
-            accountJson.decodeFromString<List<ScreenshotAnalysis>>(
-                accountPrefs.getString("pending_background_analyses", "[]") ?: "[]"
-            )
-        }.getOrDefault(emptyList())
-        if (pending.isEmpty()) return
-        pending.forEach { mergeNewAnalysis(it) }
-        accountPrefs.edit().remove("pending_background_analyses").apply()
+        synchronized(AccountBackupArchive.pendingAnalysesLock) {
+            val pending = runCatching {
+                accountJson.decodeFromString<List<ScreenshotAnalysis>>(
+                    accountPrefs.getString("pending_background_analyses", "[]") ?: "[]"
+                )
+            }.getOrDefault(emptyList())
+            if (pending.isEmpty()) return
+            pending.forEach { mergeNewAnalysis(it) }
+            // Persist the merged profile and remove the queue in one synchronous commit.
+            // If the commit fails, pending results remain available for the next resume.
+            val saved = accountPrefs.edit()
+                .putString("analyses", accountJson.encodeToString(analyses.take(50)))
+                .putString("heroes", accountJson.encodeToString(heroes))
+                .putString("resources", accountJson.encodeToString(resources))
+                .putString("current_power", accountJson.encodeToString(currentPower))
+                .putString("vip_level", vipLevel)
+                .remove("pending_background_analyses")
+                .commit()
+            if (!saved) errorMessage = "Les analyses en attente n'ont pas pu être enregistrées. Elles seront conservées pour une nouvelle tentative."
+        }
     }
 
     LaunchedEffect(Unit) {
