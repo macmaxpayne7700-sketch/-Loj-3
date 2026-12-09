@@ -120,6 +120,38 @@ class AccountBackupArchiveTest {
     }
 
     @Test
+    fun zipRoundTripPreservesPausedAndCustomizedRoutineState() {
+        routinePrefs.edit()
+            .putInt("minutes_tr", 27)
+            .putString("duration_tr", "00:27")
+            .putBoolean("enabled_tr", true)
+            .putLong("paused_tr", 420_000L)
+            .putLong("end_tr", 0L)
+            .putFloat("test_float_value", 1.25f)
+            .putStringSet("test_string_set", setOf("alpha", "beta"))
+            .commit()
+        accountPrefs.edit()
+            .putString("heroes", "routine-test-profile")
+            .putString("analyses", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "paused-routine-backup.zip")
+        AccountBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        routinePrefs.edit().clear().commit()
+        AccountBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals(27, routinePrefs.getInt("minutes_tr", -1))
+        assertEquals("00:27", routinePrefs.getString("duration_tr", null))
+        assertEquals(true, routinePrefs.getBoolean("enabled_tr", false))
+        assertEquals(420_000L, routinePrefs.getLong("paused_tr", -1L))
+        assertEquals(0L, routinePrefs.getLong("end_tr", -1L))
+        assertEquals(1.25f, routinePrefs.getFloat("test_float_value", -1f), 0.0001f)
+        assertEquals(setOf("alpha", "beta"), routinePrefs.getStringSet("test_string_set", emptySet()))
+        archive.delete()
+    }
+
+    @Test
     fun invalidZipIsRejectedWithoutChangingExistingPreferences() {
         accountPrefs.edit()
             .putString("heroes", """[{"nom":"Profil local"}]""")
