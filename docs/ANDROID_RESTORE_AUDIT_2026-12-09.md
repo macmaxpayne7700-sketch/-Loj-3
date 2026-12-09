@@ -84,3 +84,24 @@ Commits ajoutés sur la même branche de travail :
 ### Validation restante avant livraison
 
 Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore été compilé ni exécuté sur appareil. Il reste à faire une revue Kotlin ligne par ligne, corriger toute erreur de compilation, puis préparer des tests sur données factices (archive valide, archive corrompue, images manquantes, restauration et rollback). Ne pas lancer de nouveau workflow GitHub Actions avant cette étape, afin de préserver le quota.
+
+
+## Revue corrective et compatibilité cloud (9 décembre 2026)
+
+- Corrigé une erreur de syntaxe Kotlin dans le traitement des URI d'images (commit `906c67d`).
+- La restauration cloud conserve désormais les URI d'images locales qui correspondent aux mêmes identifiants d'analyses (commit `dbb5f0d`). Les images binaires restent locales.
+- Inspection réelle du schéma Supabase `public.game_account_profiles` :
+  - clé primaire composite : `(user_id, profile_id)`, compatible avec `on_conflict=user_id,profile_id` ;
+  - colonnes confirmées : `user_id`, `profile_id`, `profile_name`, `state` JSONB, `updated_at` ;
+  - RLS activé ; politiques SELECT, INSERT et UPDATE limitées à `auth.uid() = user_id` ;
+  - privilèges REST présents pour le rôle `authenticated`.
+- Une ancienne ligne de sauvegarde existe avec l'identifiant `profile-main` et un état non versionné. Les méthodes Android utilisent maintenant cet identifiant par défaut au lieu de créer un second profil `default`.
+- Lors d'une nouvelle sauvegarde cloud, l'ancien état non versionné est conservé dans `legacy_cloud_state` avant mise à jour. Si la lecture de l'ancien état échoue, l'envoi est interrompu pour éviter de l'écraser.
+- La restauration d'un ancien état cloud importe seulement les tableaux reconnus lorsque les préférences locales correspondantes sont vides ; elle préserve les autres préférences locales et garde l'ancien JSON complet dans `legacy_cloud_state`.
+
+### Statut des vérifications
+
+- Revue statique corrective effectuée sur les trois fichiers Android modifiés.
+- Schéma, clé primaire, politiques RLS et privilèges Supabase vérifiés en lecture seule.
+- Aucune migration SQL ni modification directe des données Supabase n'a été exécutée.
+- Aucun APK ni workflow Actions relancé ; compilation et tests sur appareil restent à faire après la revue complète.
