@@ -247,3 +247,24 @@ Ajout de `WorkspaceStorageNamespace`, une politique pure et déterministe de nom
 Tests ajoutés (non exécutés) : séparation compte A/compte B/invité, stabilité après normalisation UUID, distinction des stores auxiliaires, encodage collision-safe des ID, rejet des propriétaires hérités/invalides, des clés inconnues et des ID invalides.
 
 **Limite :** cette étape définit la destination et les règles, mais ne copie aucune donnée et n'a pas encore remplacé les accès directs à `lands_of_jail_account_v1`. Il faut encore un migrateur transactionnel qui copie les types SharedPreferences, relit chaque valeur et ne valide la bascule qu'après vérification complète ; les anciennes clés doivent rester intactes jusqu'à confirmation. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
+
+## Lot G — plan de migration transactionnelle, 10 garde-fous (2026-12-09)
+
+Ajout de `WorkspaceMigrationPolicy` et de son modèle de snapshot typé. La migration n'est toujours pas branchée à Android : cette couche produit uniquement un plan vérifiable, sans écrire ni effacer de préférence.
+
+Les dix garde-fous couverts :
+
+1. **Types préservés** : String, Int, Long, Float, Boolean et StringSet sont représentés sans conversion en texte.
+2. **Liste blanche** : seules les clés joueur autorisées sont proposées ; les caches fonctionnels (ex. codes cadeaux) sont signalés comme ignorés.
+3. **Empreinte stable** : SHA-256 déterministe, indépendant de l'ordre des clés et de l'ordre d'un StringSet.
+4. **Encodage non ambigu** : longueur des chaînes et marqueurs de type empêchent les collisions liées aux séparateurs ou retours à la ligne.
+5. **Autorisation liée au propriétaire** : l'autorisation doit désigner le même propriétaire cible, avec UUID canonique.
+6. **Autorisation liée au snapshot** : toute modification des données ou du marqueur invalide l'empreinte approuvée.
+7. **Sauvegarde vérifiée obligatoire** : aucun plan n'est produit si la sauvegarde complète n'est pas déclarée vérifiée.
+8. **Adoption héritée explicite** : une collection non attribuée exige une confirmation explicite ; les données appartenant à un autre compte sont bloquées.
+9. **Destination sans écrasement** : toute clé cible déjà présente bloque l'ensemble du plan ; aucun mélange partiel.
+10. **Source conservée** : le plan impose `preserveLegacySource=true` ; suppression et bascule ne sont pas autorisées à ce stade.
+
+Tests ajoutés/complétés : 21 cas dans `WorkspaceMigrationPolicyTest` (non exécutés). Ils couvrent aussi invité, compte différent, marqueur invalide, snapshot vide/cache seul, UUID majuscule, collisions d'empreinte et types différents.
+
+**Prochaine étape technique :** implémenter l'exécuteur Android sur SharedPreferences, lire chaque valeur via son type réel, écrire les valeurs dans un fichier de destination temporaire, relire et comparer toutes les valeurs, puis publier un marqueur de migration atomique. Tant que ce protocole n'est pas en place, les anciennes préférences restent la seule source active et aucun écran ne propose d'adoption.
