@@ -3768,12 +3768,37 @@ fun LandsOfJailAssistantApp(
                     TextButton(
                         enabled = !isProfileSyncing && !isAnalyzing && !isAutoCapturing,
                         onClick = {
-                            if (profileAuth.currentSession() == null) {
+                            val startingSession = profileAuth.currentSession()
+                            val ownerMarker = accountPrefs.getString("local_game_profiles_owner_v1", null)
+                            val ownership = LocalProfileOwnershipPolicy.parse(
+                                ownerMarker,
+                                hasLocalData = localProfiles.isNotEmpty()
+                            )
+                            if (startingSession == null) {
                                 errorMessage = localizedUiText(currentLang, "Connecte-toi à ton compte dans l’onglet Compte avant la synchronisation.", "Sign in to your account in the Account tab before syncing.", "Melde dich vor der Synchronisierung im Konto-Tab an.", "Eşitlemeden önce Hesap sekmesinden hesabına giriş yap.", "Перед синхронизацией войдите в аккаунт на вкладке «Аккаунт».", "同步前，请先在“账户”选项卡登录。", "Accedi al tuo account nella scheda Account prima di sincronizzare.")
+                            } else if (!LocalProfileOwnershipPolicy.canSync(ownership, startingSession.user_id)) {
+                                errorMessage = localizedUiText(
+                                    currentLang,
+                                    "Synchronisation bloquée : ces profils locaux ne sont pas encore associés de façon sûre à ce compte. Tes données restent sur cet appareil.",
+                                    "Sync blocked: these local profiles are not safely assigned to this account yet. Your data remains on this device.",
+                                    "Synchronisierung blockiert: Diese lokalen Profile sind diesem Konto noch nicht sicher zugeordnet.",
+                                    "Eşitleme engellendi: Bu yerel profiller henüz bu hesaba güvenli şekilde bağlanmadı.",
+                                    "Синхронизация заблокирована: локальные профили ещё не привязаны к этому аккаунту безопасным способом.",
+                                    "同步已阻止：这些本地档案尚未安全关联到此账户。",
+                                    "Sincronizzazione bloccata: questi profili locali non sono ancora associati in modo sicuro a questo account."
+                                )
                             } else {
                                 scope.launch {
                                     isProfileSyncing = true
                                     try {
+                                        fun ensureSameAccount() {
+                                            val currentUserId = profileAuth.currentSession()?.user_id
+                                            check(currentUserId == startingSession.user_id &&
+                                                LocalProfileOwnershipPolicy.canSync(ownership, currentUserId)) {
+                                                "Le compte connecté a changé pendant la synchronisation. Opération interrompue."
+                                            }
+                                        }
+                                        ensureSameAccount()
                                         val localWithRoutine = localProfiles.map { profile ->
                                             val snapshot = if (profile.id == activeProfileId) {
                                                 currentProfileSnapshot()
@@ -3799,7 +3824,9 @@ fun LandsOfJailAssistantApp(
                                         accountPrefs.edit()
                                             .putString("local_game_profiles_backup_v1", accountJson.encodeToString(localWithRoutine))
                                             .commit()
+                                        ensureSameAccount()
                                         val remote = profileAuth.fetchGameAccountProfiles().getOrThrow()
+                                        ensureSameAccount()
                                         val remoteById = remote.associateBy { it.profileId }
                                         val merged = localWithRoutine.toMutableList()
                                         remote.forEach { cloud ->
@@ -3827,13 +3854,17 @@ fun LandsOfJailAssistantApp(
                                             }
                                         }
                                         merged.forEach { local ->
+                                            ensureSameAccount()
                                             val cloud = remoteById[local.id]
                                             val localTime = runCatching { Instant.parse(local.updatedAtIso) }.getOrNull()
                                             val cloudTime = cloud?.let { runCatching { Instant.parse(it.updatedAt) }.getOrNull() }
                                             if (cloud == null || (localTime != null && (cloudTime == null || !cloudTime.isAfter(localTime)))) {
+                                                ensureSameAccount()
                                                 profileAuth.syncGameAccountProfile(local.id, local.name, local.stateJson).getOrThrow()
+                                                ensureSameAccount()
                                             }
                                         }
+                                        ensureSameAccount()
                                         localProfiles = merged
                                         accountPrefs.edit()
                                             .putString("local_game_profiles_v1", accountJson.encodeToString(merged))
