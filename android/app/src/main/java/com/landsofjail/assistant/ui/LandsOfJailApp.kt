@@ -4231,6 +4231,7 @@ fun LandsOfJailAssistantApp(
                         onSelectRole = { playerRole = it },
                         currentPower = currentPower,
                         analyses = analyses,
+                        eventRecords = eventRecords,
                         heroesCount = heroes.size,
                         resourcesCount = resources.size,
                         heroes = heroes,
@@ -4659,6 +4660,7 @@ private fun DashboardScreen(
     onSelectRole: (PlayerRole) -> Unit,
     currentPower: PowerMetric?,
     analyses: List<ScreenshotAnalysis>,
+    eventRecords: List<EventProgressRecord>,
     heroesCount: Int,
     resourcesCount: Int,
     heroes: List<HeroRecord>,
@@ -5240,6 +5242,30 @@ private fun DashboardScreen(
                             color = Color(0xFFB8CDE0),
                             style = MaterialTheme.typography.bodySmall
                         )
+                    }
+                    val recentEvents = eventRecords
+                        .filter { it.eventName.isNotBlank() && (it.updatedAtIso.isNotBlank() || it.date.isNotBlank()) }
+                        .sortedByDescending { it.updatedAtIso.ifBlank { it.date } }
+                        .take(3)
+                    if (recentEvents.isNotEmpty()) {
+                        HorizontalDivider(color = Color(0xFF24476A))
+                        Text(
+                            localizedUiText(currentLang, "ÉVÉNEMENTS ENREGISTRÉS", "RECORDED EVENTS", "GESPEICHERTE EVENTS", "KAYITLI ETKİNLİKLER", "СОХРАНЁННЫЕ СОБЫТИЯ", "已记录活动", "EVENTI REGISTRATI"),
+                            color = Color(0xFFFFC857),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        recentEvents.forEach { event ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(event.eventName, color = Color.White, style = MaterialTheme.typography.bodySmall)
+                                val eventDetails = listOf(event.date, event.score, event.notes)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" · ")
+                                if (eventDetails.isNotBlank()) {
+                                    Text(eventDetails, color = Color(0xFF9BB5CC), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
                     }
                 }
             }
