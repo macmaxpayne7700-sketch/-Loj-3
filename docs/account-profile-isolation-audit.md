@@ -320,3 +320,11 @@ Commit : `98e0a75`. Aucun test/build/Actions exécuté.
 - L'ajout de captures est bloqué tant qu'un snapshot illisible n'a pas été archivé/réinitialisé explicitement ; une nouvelle sélection ne peut donc plus écraser accidentellement le contenu brut à récupérer.
 
 Commits : `3c33ea3`, `d455223`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — ajout malgré références manquantes et copie partielle
+
+- Les entrées `missing` restent dans le snapshot et visibles, mais leur absence de fichier ne bloque plus l'ajout de nouvelles captures valides. Les autres entrées doivent toujours avoir un fichier non vide.
+- Si une sélection contient des images impossibles à copier, les captures copiées avec succès peuvent être ajoutées, et le nombre d'échecs partiels est signalé à l'utilisateur. Si aucune copie ne réussit, un message d'erreur est affiché.
+
+Commit : `b91d07e`. Aucun test/build/Actions exécuté.
