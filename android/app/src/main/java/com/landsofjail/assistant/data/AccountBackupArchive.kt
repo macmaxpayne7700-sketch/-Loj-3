@@ -42,6 +42,7 @@ object AccountBackupArchive {
     )
 
     private data class ImagePayload(val entryName: String, val bytes: ByteArray)
+    private class ImageTooLargeException : IllegalArgumentException("Image trop volumineuse pour la sauvegarde (limite : 32 Mio).")
 
     /**
      * JSON snapshot for the private Supabase game_account_profiles.state column.
@@ -379,7 +380,7 @@ object AccountBackupArchive {
                 val read = it.read(buffer)
                 if (read < 0) break
                 total += read
-                require(total <= MAX_ENTRY_BYTES) { "Image trop volumineuse pour la sauvegarde." }
+                if (total > MAX_ENTRY_BYTES) throw ImageTooLargeException()
                 output.write(buffer, 0, read)
             }
             output.toByteArray()
@@ -454,6 +455,9 @@ object AccountBackupArchive {
             }
         }
         require(entries.size >= 3) { "Archive vide ou incomplète." }
+        require(entries.keys.count { it.startsWith(IMAGE_DIR) } <= MAX_IMAGES) {
+            "La sauvegarde contient trop d’images."
+        }
         return entries
     }
 
