@@ -105,3 +105,19 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Schéma, clé primaire, politiques RLS et privilèges Supabase vérifiés en lecture seule.
 - Aucune migration SQL ni modification directe des données Supabase n'a été exécutée.
 - Aucun APK ni workflow Actions relancé ; compilation et tests sur appareil restent à faire après la revue complète.
+
+
+## Série suivante — validation des données et durcissement des archives
+
+- Inventaire des appels `getSharedPreferences` dans l'application : les deux espaces de données applicatives sont bien `lands_of_jail_account_v1` et `offline_routine`. Les préférences d'authentification Supabase sont séparées et ne sont pas incluses dans l'archive.
+- Vérification que les analyses en attente `pending_background_analyses` sont incluses et traitées comme les analyses historiques pour les références d'images.
+- Durcissement de l'export : si le JSON des analyses est invalide, l'export échoue explicitement au lieu de laisser passer une URI locale `file://` qui pointerait vers l'ancien appareil.
+- Durcissement de l'import : si les références d'images dans le JSON d'analyse sont malformées, l'import est refusé avant le remplacement des préférences. Une URI interne `lojbackup://` non résolue ne doit jamais être conservée dans le profil actif.
+- Les limites de taille, le manifeste, les sommes SHA-256, le nombre d'images et la liste autorisée d'entrées ZIP restent contrôlés avant l'écriture des préférences.
+
+### Limites restantes avant validation APK
+
+- Pas de compilation Kotlin/Android exécutée depuis cette revue.
+- Pas de tests unitaires ou instrumentés exécutés ; le module ne déclare actuellement aucune dépendance de test dédiée.
+- Les scénarios réels à valider sur deux appareils restent : export depuis le téléphone source, transfert par partage de fichier, import sur tablette, comparaison des profils/héros/ressources/analyses/minuteurs, puis restauration cloud sans écrasement involontaire.
+- Aucun APK ni workflow Actions lancé pendant cette série.
