@@ -167,3 +167,15 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Avant remplacement, l'import retire toute clé de cette famille fournie dans l'archive et recopie les valeurs existantes depuis l'appareil cible. Les identifiants locaux ne sont donc ni importés depuis l'archive, ni supprimés par le remplacement.
 - Cette conservation est appliquée au remplacement ZIP et cloud, car ils passent par la même transaction.
 - Revue statique uniquement ; aucune compilation ni exécution Android n'a été faite.
+
+
+
+## Mise à jour — cohérence des analyses en attente et intégrité des images (9 décembre 2026)
+
+- Un verrou commun coordonne maintenant le worker d'analyse, la consommation de la file, les instantanés ZIP/cloud et les remplacements de préférences. L'export prend une copie cohérente des préférences au moment de la capture, sans maintenir le verrou pendant la lecture des fichiers image.
+- Le worker vérifie le résultat de `commit()` lors de l'ajout des analyses en attente et demande une nouvelle tentative WorkManager si l'enregistrement échoue.
+- La consommation des analyses en attente enregistre dans un seul `commit()` l'historique, les héros, les ressources, la puissance, le niveau VIP et la suppression de la file. En cas d'échec, la file reste disponible pour une nouvelle tentative.
+- La fusion évite de réinsérer une analyse dont l'identifiant est déjà présent, notamment après une tentative d'enregistrement interrompue.
+- À l'import ZIP, les images doivent maintenant avoir un nom `images/<SHA-256>.jpg` et leur empreinte réelle doit correspondre au nom du fichier, en plus du contrôle de checksum du manifeste.
+- Contrôles effectués par lecture du code GitHub après écriture : imports Kotlin, appels au verrou commun, paramètres des instantanés et bloc de validation d'image. Cela reste une revue statique ; aucune compilation Gradle, aucun test automatisé et aucun import sur téléphone/tablette n'ont été exécutés.
+- Aucun workflow GitHub Actions n'a été lancé et aucun APK n'a été recompilé.
