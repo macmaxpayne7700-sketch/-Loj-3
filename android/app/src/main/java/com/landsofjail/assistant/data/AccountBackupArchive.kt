@@ -97,11 +97,9 @@ object AccountBackupArchive {
 
         val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
         val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-        synchronized(pendingAnalysesLock) {
-            preserveLocalImageUris(account, accountPrefs)
-            preserveLocalImageUris(routines, routinePrefs)
-            replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
-        }
+        preserveLocalImageUris(account, accountPrefs)
+        preserveLocalImageUris(routines, routinePrefs)
+        replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
         Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
@@ -273,9 +271,7 @@ object AccountBackupArchive {
 
             val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
             val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-            synchronized(pendingAnalysesLock) {
-                replacePreferencesAtomically(app, accountPrefs, accountValues, routinePrefs, routineValues)
-            }
+            replacePreferencesAtomically(app, accountPrefs, accountValues, routinePrefs, routineValues)
             return Report(
                 restoredKeys = accountValues.length() + routineValues.length(),
                 restoredImages = newlyCreatedFiles.size,
