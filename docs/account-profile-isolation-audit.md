@@ -338,3 +338,10 @@ Complément de présentation : l'avertissement de copie partielle est transmis v
 Revue du modèle de données après la protection de la file : `mergeNewAnalysis()` fusionne aussi les robots. Or ces données sont enregistrées dans `LocalGameProfileSnapshot` et pas dans les quatre clés SharedPreferences historiques (analyses, héros, ressources, puissance) écrites par le worker. Le profil actif complet est maintenant sauvegardé synchroniquement avec les résultats OCR, après vérification que le chargement du compte est terminé et qu'un profil actif existe. Cela inclut les robots et les autres champs du snapshot. Si le profil n'est pas prêt ou si le commit échoue, l'image source reste conservée et l'analyse n'est pas marquée terminée.
 
 Commit : `1718ab0`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — libellé fidèle de l'état de la file
+
+Le bandeau ne présente plus systématiquement une file arrêtée comme « terminée ». Il distingue maintenant la récupération d'un snapshot corrompu, un échec d'enregistrement, les tâches en erreur, les références manquantes et la fin normale. Le pourcentage reste un indicateur de progression, tandis que le texte explicite le blocage éventuel.
+
+Commits : `c08d5ae`, `430a288`. Aucun test/build/Actions exécuté.
