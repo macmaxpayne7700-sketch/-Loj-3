@@ -63,6 +63,7 @@ import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.service.UsageStatsDetector
 import com.landsofjail.assistant.update.AppUpdateChecker
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -3370,79 +3371,92 @@ fun LandsOfJailAssistantApp(
         // Copy immediately while the temporary picker/share grant is still valid.
         // The worker will only ever read durable files owned by this application.
         lifecycleOwner.lifecycleScope.launch {
-            val added = uris.mapIndexedNotNull { index, sourceUri ->
-                val copied = withContext(Dispatchers.IO) {
-                    val queueDir = File(context.filesDir, "queued_captures").apply { mkdirs() }
-                    val target = File(queueDir, "capture-${UUID.randomUUID()}.jpg")
-                    try {
-                        context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                            FileOutputStream(target).use { output -> input.copyTo(output) }
-                        } ?: throw IllegalStateException("Impossible de lire la capture sélectionnée")
-                        if (target.length() <= 0L) throw IllegalStateException("La capture est vide")
-                        target
-                    } catch (cancelled: CancellationException) {
-                        target.delete()
-                        throw cancelled
-                    } catch (_: Throwable) {
-                        target.delete()
-                        null
+            // Track every successful copy immediately. If this coroutine is cancelled
+            // before the queue snapshot is committed, no unreferenced image is left behind.
+            val copiedFiles = mutableListOf<File>()
+            var queueSnapshotCommitted = false
+            try {
+                val added = uris.mapIndexedNotNull { index, sourceUri ->
+                    val copied = withContext(Dispatchers.IO) {
+                        val queueDir = File(context.filesDir, "queued_captures").apply { mkdirs() }
+                        val target = File(queueDir, "capture-${UUID.randomUUID()}.jpg")
+                        try {
+                            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                                FileOutputStream(target).use { output -> input.copyTo(output) }
+                            } ?: throw IllegalStateException("Impossible de lire la capture sélectionnée")
+                            if (target.length() <= 0L) throw IllegalStateException("La capture est vide")
+                            target
+                        } catch (cancelled: CancellationException) {
+                            target.delete()
+                            throw cancelled
+                        } catch (_: Throwable) {
+                            target.delete()
+                            null
+                        }
+                    }
+                    copied?.let { file ->
+                        copiedFiles += file
+                        AndroidQueuedUri(
+                            id = UUID.randomUUID().toString(),
+                            uri = Uri.fromFile(file),
+                            label = sourceUri.lastPathSegment ?: "Capture #${index + 1}",
+                            progress = 0,
+                            status = "waiting"
+                        )
                     }
                 }
-                copied?.let { file ->
-                    AndroidQueuedUri(
-                        id = UUID.randomUUID().toString(),
-                        uri = Uri.fromFile(file),
-                        label = sourceUri.lastPathSegment ?: "Capture #${index + 1}",
-                        progress = 0,
-                        status = "waiting"
-                    )
+                val failedCopies = uris.size - added.size
+                if (added.isNotEmpty()) {
+                    // Commit the new file references before exposing them to the worker.
+                    // This closes the small process-death window between enqueue and the
+                    // Compose persistence effect running.
+                    val durableQueue = analysisQueue.filter { it.status != "done" } + added
+                    val durableSnapshot = org.json.JSONArray()
+                    val queueFiles = durableQueue.map { item -> item to File(item.uri.path.orEmpty()) }
+                    if (queueFiles.any { (item, file) ->
+                            item.status != "missing" && (!file.isFile || file.length() <= 0L)
+                        }) {
+                        errorMessage = "Une image de la file n'est plus disponible. Les nouvelles captures n'ont pas été ajoutées."
+                        return@launch
+                    }
+                    queueFiles.forEach { (item, file) ->
+                        durableSnapshot.put(org.json.JSONObject()
+                            .put("id", item.id)
+                            .put("path", file.absolutePath)
+                            .put("label", item.label))
+                    }
+                    val queueSaved = withContext(Dispatchers.IO) {
+                        captureQueuePrefs.edit()
+                            .putString("pending", durableSnapshot.toString())
+                            .commit()
+                    }
+                    if (!queueSaved || durableSnapshot.length() != durableQueue.size) {
+                        // Never expose files to the worker until their complete queue
+                        // snapshot has been durably committed. The finally block removes
+                        // only the new copies; the previous queue remains untouched.
+                        errorMessage = "Impossible d'enregistrer durablement la file. Les nouvelles captures n'ont pas été ajoutées."
+                        return@launch
+                    }
+                    queueSnapshotCommitted = true
+                    analysisQueue = analysisQueue + added
+                    if (failedCopies > 0) {
+                        snackbarHostState.showSnackbar(
+                            "$failedCopies capture(s) n'ont pas pu être copiées et ajoutées à la file."
+                        )
+                    }
+                    if (!isQueueRunning) {
+                        isQueueRunning = true
+                        queueWorkerGeneration++
+                    }
+                } else {
+                    errorMessage = "Impossible de copier les captures sélectionnées. Vérifie leur accès puis réessaie."
                 }
-            }
-            val failedCopies = uris.size - added.size
-            if (added.isNotEmpty()) {
-                // Commit the new file references before exposing them to the worker.
-                // This closes the small process-death window between enqueue and the
-                // Compose persistence effect running.
-                val durableQueue = analysisQueue.filter { it.status != "done" } + added
-                val durableSnapshot = org.json.JSONArray()
-                val queueFiles = durableQueue.map { item -> item to File(item.uri.path.orEmpty()) }
-                if (queueFiles.any { (item, file) ->
-                        item.status != "missing" && (!file.isFile || file.length() <= 0L)
-                    }) {
-                    added.forEach { File(it.uri.path.orEmpty()).delete() }
-                    errorMessage = "Une image de la file n'est plus disponible. Les nouvelles captures n'ont pas été ajoutées."
-                    return@launch
+            } finally {
+                if (!queueSnapshotCommitted) {
+                    withContext(NonCancellable + Dispatchers.IO) {
+                        copiedFiles.forEach { file -> runCatching { file.delete() } }
+                    }
                 }
-                queueFiles.forEach { (item, file) ->
-                    durableSnapshot.put(org.json.JSONObject()
-                        .put("id", item.id)
-                        .put("path", file.absolutePath)
-                        .put("label", item.label))
-                }
-                val queueSaved = withContext(Dispatchers.IO) {
-                    captureQueuePrefs.edit()
-                        .putString("pending", durableSnapshot.toString())
-                        .commit()
-                }
-                if (!queueSaved || durableSnapshot.length() != durableQueue.size) {
-                    // Never expose files to the worker until their complete queue
-                    // snapshot has been durably committed. Keep the prior queue intact.
-                    added.forEach { File(it.uri.path.orEmpty()).delete() }
-                    errorMessage = "Impossible d'enregistrer durablement la file. Les nouvelles captures n'ont pas été ajoutées."
-                    return@launch
-                }
-                analysisQueue = analysisQueue + added
-                if (failedCopies > 0) {
-                    snackbarHostState.showSnackbar(
-                        "$failedCopies capture(s) n'ont pas pu être copiées et ajoutées à la file."
-                    )
-                }
-                if (!isQueueRunning) {
-                    isQueueRunning = true
-                    queueWorkerGeneration++
-                }
-            } else {
-                errorMessage = "Impossible de copier les captures sélectionnées. Vérifie leur accès puis réessaie."
             }
         }
     }
