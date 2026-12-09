@@ -4356,8 +4356,15 @@ fun LandsOfJailAssistantApp(
                                 )
                                 TextButton(onClick = {
                                     val raw = captureQueuePrefs.getString("pending", "[]") ?: "[]"
+                                    // Never overwrite an earlier recovery archive.
+                                    var backupKey = "pending_corrupt_backup"
+                                    var backupSuffix = 1
+                                    while (captureQueuePrefs.contains(backupKey)) {
+                                        backupKey = "pending_corrupt_backup_$backupSuffix"
+                                        backupSuffix++
+                                    }
                                     val archived = captureQueuePrefs.edit()
-                                        .putString("pending_corrupt_backup", raw)
+                                        .putString(backupKey, raw)
                                         .commit()
                                     val reset = archived && captureQueuePrefs.edit()
                                         .putString("pending", "[]")
