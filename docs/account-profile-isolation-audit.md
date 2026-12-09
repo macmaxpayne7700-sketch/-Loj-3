@@ -146,3 +146,17 @@ La voie sûre en deux étapes est :
 Autre point confirmé : local_game_profiles_backup_v1 est actuellement une simple sérialisation de la liste de profils avec timers, sans enveloppe versionnée, propriétaire, empreinte ni chemin de restauration. Le fait que commit() réussisse ne suffit pas à valider une sauvegarde restaurable. Avant adoption, il faudra écrire une enveloppe versionnée et contrôlée (UUID cible, date, IDs, contenu intégral, empreinte SHA-256), relire le contenu depuis SharedPreferences, recalculer l'empreinte et comparer les IDs avant d'autoriser l'écriture du marqueur. L'ancienne clé de sauvegarde ne doit pas être écrasée avant validation de la nouvelle sauvegarde.
 
 **État de ce passage :** audit de conception uniquement ; aucun profil utilisateur, marqueur, backup ou donnée locale n'est modifié. L'adoption reste bloquée jusqu'à l'interface de confirmation et au mécanisme de sauvegarde/restauration vérifiable.
+
+
+### Lot C — première tranche : sauvegarde locale vérifiable avant sync (2026-12-09)
+
+Ajout de `LocalProfileBackup.kt` et `LocalProfileBackupTest.kt`.
+
+- Enveloppe sérialisée versionnée (schéma 1), avec date, UUID du compte cible, IDs ordonnés des profils, payload complet et empreinte SHA-256.
+- Refus des collections vides, IDs vides ou dupliqués, UUID cible vide, version inconnue, compte cible différent, payload altéré et manifeste incohérent.
+- Le flux de synchronisation écrit désormais cette enveloppe dans une nouvelle clé `local_game_profiles_backup_v2`, relit la valeur réellement persistée, vérifie le checksum et les IDs, puis compare les profils restaurés à la collection préparée avant de contacter le cloud.
+- L'ancienne clé `local_game_profiles_backup_v1` est laissée intacte ; aucun marqueur de propriétaire n'est créé ou modifié par cette étape.
+
+**Limite restante :** le modèle permet de décoder et vérifier le payload, mais l'application n'a pas encore d'écran utilisateur de restauration ni de parcours de confirmation d'adoption. La synchronisation des profils legacy reste donc bloquée par le lot B. La sauvegarde v2 est une protection préalable à la synchronisation, pas encore une fonctionnalité de restauration exposée à l'utilisateur.
+
+Tests unitaires ajoutés (JUnit 4.13.2 présent dans le projet) pour round-trip, compte incorrect, payload altéré, IDs dupliqués et collection/compte vide. Ils n'ont pas été exécutés dans cette tranche ; aucune compilation, APK ou GitHub Actions n'a été lancé.
