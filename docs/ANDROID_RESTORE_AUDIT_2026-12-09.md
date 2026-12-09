@@ -131,3 +131,12 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - L'import ZIP refuse désormais plus de 1 000 images, comme l'export, et une image dépassant 32 Mio déclenche une erreur dédiée au lieu d'être traitée comme une image manquante.
 - Vérification de l'arborescence Git au commit de cette mise à jour : aucun dossier `android/app/src/test` ni `android/app/src/androidTest` n'existe actuellement. Le module Gradle ne déclare pas de dépendance de test dédiée.
 - Ces contrôles sont une revue statique du code et de l'arborescence Git ; ils ne constituent pas une compilation ni un test réel sur appareil. Aucun workflow Actions ni APK n'a été lancé.
+
+
+## Mise à jour — protections pendant une récupération en échec (9 décembre 2026)
+
+- Si le journal de récupération ne peut pas être appliqué, les analyses d'arrière-plan en attente ne sont plus consommées ni supprimées.
+- La persistance automatique des routines est également suspendue tant que la récupération est en erreur ; les préférences de minuteurs ne sont donc pas réécrites par l'écran Ressources dans cet état.
+- Revue statique des routines : les champs `minutes_*`, `duration_*`, `enabled_*`, `end_*` et `paused_*` sont tous chargés et réécrits. Les échéances sont des timestamps absolus ; une pause conserve le temps restant, une reprise recrée l'échéance à partir du temps restant. Une routine activée sans échéance reste volontairement en attente jusqu'à son démarrage.
+- Durcissement de l'export : la taille cumulée des images est maintenant plafonnée pendant leur lecture, et pas seulement après leur chargement en mémoire. Cela évite d'accumuler une quantité excessive d'images avant de constater que l'archive dépasserait 160 Mio.
+- Ces contrôles restent une revue de code GitHub. Aucun test automatisé, compilation Gradle, import réel ou test de minuteur sur appareil n'a été exécuté.
