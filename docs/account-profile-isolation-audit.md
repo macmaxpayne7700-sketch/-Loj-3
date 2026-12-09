@@ -63,3 +63,48 @@ Une seconde lecture du parcours d'authentification confirme deux points supplém
 - Priorité 4 : vérifier les politiques RLS réellement installées pour `game_account_profiles` et documenter leur migration source avant de conclure sur la sécurité serveur.
 
 Aucun changement de comportement ni de données n'a été appliqué pendant ce complément d'audit. Le suivi des achats du tableau de bord reste bloqué tant que le stockage n'est pas lié de façon sûre au propriétaire du profil.
+
+
+## Plan d'implémentation découpé en lots vérifiables
+
+Cette section transforme les risques observés en ordre de livraison. Elle ne modifie pas encore le comportement de l'application.
+
+### Lot A — modèle d'appartenance local (sans migration automatique)
+
+- Ajouter un modèle pur Kotlin décrivant les états `UNCLAIMED_LEGACY`, `GUEST`, `ACCOUNT(userId)` et `INVALID`.
+- Règles : UUID Supabase obligatoire pour l'état ACCOUNT; un marqueur absent avec données locales existantes est UNCLAIMED_LEGACY; un marqueur mal formé est INVALID et bloque le cloud; aucun nom/e-mail/profil ne sert à déduire un propriétaire.
+- Tests unitaires purs pour les états valides, UUID invalide, marqueur absent, données vides/non vides et changement A→B.
+- Aucun accès SharedPreferences et aucune écriture réseau dans ce modèle.
+
+### Lot B — barrière de synchronisation fail-closed
+
+- Lire l'état propriétaire avant toute préparation de payload ou écriture de sauvegarde/sync.
+- Refuser la synchronisation si les données sont legacy non adoptées, guest, invalides ou détenues par un autre UUID.
+- Capturer l'UUID et le jeton de session au départ; revalider l'UUID après fetch et avant chaque upload.
+- Capturer une révision locale; annuler la fusion si profil actif, propriétaire ou révision ont changé pendant le réseau.
+- Tant que le lot C n'est pas livré, le refus doit préserver le mode hors ligne et expliquer comment poursuivre; il ne doit ni effacer ni déplacer les données.
+
+### Lot C — adoption explicite et sauvegarde restaurable
+
+- Écran de confirmation listant le nombre et les noms des profils legacy, avec choix individuel; aucune adoption silencieuse à la connexion.
+- Créer une sauvegarde vérifiable avant adoption : version de schéma, propriétaire source, date, IDs de profils, contenu et empreinte.
+- Écrire les profils sélectionnés dans l'espace du compte seulement après validation de la sauvegarde et confirmation utilisateur.
+- Si l'adoption échoue, revenir à l'état antérieur sans supprimer la copie legacy.
+
+### Lot D — espaces isolés et transitions d'authentification
+
+- Séparer les préférences invitées des préférences propres à chaque UUID, y compris les espaces de routine et de développement.
+- Déconnexion : invalider le jeton de génération des syncs, sauvegarder l'espace courant, détacher l'état joueur de l'interface et revenir à l'espace invité; ne rien effacer du cloud.
+- Connexion/changement de compte : charger uniquement l'espace dont le propriétaire correspond à l'UUID; aucune fusion avec le précédent espace local.
+- Ne pas réutiliser un identifiant de profil entre deux propriétaires; les clés auxiliaires doivent inclure le propriétaire ou être migrées de manière contrôlée.
+
+### Lot E — suppression, restauration et validation intégrée
+
+- Distinguer suppression locale et suppression cloud; les suppressions cloud exigent une tombstone serveur owner-scoped et une politique RLS confirmée.
+- Nettoyer les clés auxiliaires après suppression locale validée, en conservant la sauvegarde restaurable.
+- Tests d'intégration : A→logout→B, B→logout→A, compte→invité, invité→adoption explicite, UUID absent/mal formé, interruption d'adoption, restauration, profil supprimé non ressuscité, IDs identiques entre comptes, modification pendant sync.
+- N'activer l'adoption/suppression cloud qu'après vérification du schéma SQL et des politiques RLS réellement déployées.
+
+### Décision de séquencement
+
+Le prochain changement de code doit être le modèle pur du lot A et ses tests. Le lot B suivra séparément, afin de pouvoir vérifier la politique avant de l'introduire dans le parcours UI. Aucun lot ne doit faire de migration destructive ou lancer automatiquement un transfert de données.
