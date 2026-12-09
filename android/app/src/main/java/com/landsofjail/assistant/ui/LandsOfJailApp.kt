@@ -804,9 +804,12 @@ fun LandsOfJailAssistantApp(
             runCatching {
                 withContext(Dispatchers.IO) { AccountBackupArchive.exportToUri(context, uri) }
             }.onSuccess { report ->
-                snackbarHostState.showSnackbar(
-                    "Sauvegarde créée : ${report.restoredImages} image(s), ${report.missingImages} image(s) indisponible(s)."
-                )
+                val message = if (report.missingImages > 0) {
+                    "ATTENTION : sauvegarde créée, mais ${report.missingImages} image(s) sont indisponibles. Le transfert des captures est incomplet."
+                } else {
+                    "Sauvegarde complète créée : ${report.restoredImages} image(s) incluse(s)."
+                }
+                snackbarHostState.showSnackbar(message)
             }.onFailure { error ->
                 snackbarHostState.showSnackbar("Échec de l'export : ${error.message ?: "erreur inconnue"}")
             }
