@@ -59,3 +59,28 @@ Tests d'acceptation obligatoires :
 
 ## État de ce commit
 Audit et documentation uniquement. Aucune donnée utilisateur modifiée, aucune migration Supabase exécutée, aucun APK compilé.
+
+## Mise à jour — lot d'implémentation (9 décembre 2026)
+
+Commits ajoutés sur la même branche de travail :
+
+- `78ed31f` : premier service d'archive ZIP versionnée.
+- `c33c9e4`, `c11a2e6`, `dbc4f25`, `8ea050c`, `5b6d0ab` : références d'images manquantes, types de préférences, limites de taille, validation stricte du manifeste et nettoyage.
+- `74a9b4f` : commandes Android « Exporter mes données » et « Importer une sauvegarde » via le sélecteur de documents Android, avec confirmation avant remplacement et rafraîchissement des états affichés.
+- `0fe4c39` : format JSON cloud versionné, sans URI d'images locales.
+- `eb6a6b3` : lecture et écriture de `game_account_profiles` sous la session authentifiée, avec contrôle RLS côté base.
+- `b9ddc59` : commandes manuelles de sauvegarde cloud et de restauration cloud, avec confirmation explicite pour la restauration.
+
+### Garanties implémentées dans le code
+
+- Le ZIP inclut les préférences du compte et les préférences des routines.
+- Les jetons et secrets de connexion ne sont pas inclus.
+- Les images accessibles sont intégrées une seule fois par empreinte SHA-256 ; les URI sont réécrites vers les fichiers privés du nouvel appareil.
+- Le manifeste contrôle les empreintes, la version, le nombre d'images et les entrées ZIP autorisées.
+- Les archives sont limitées en taille et les chemins ZIP suspects sont rejetés.
+- L'import cloud restaure les données structurées et les routines, mais pas les images binaires. L'export local ZIP reste le moyen de transfert complet.
+- La restauration locale et cloud demande une confirmation avant de remplacer les données présentes sur l'appareil.
+
+### Validation restante avant livraison
+
+Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore été compilé ni exécuté sur appareil. Il reste à faire une revue Kotlin ligne par ligne, corriger toute erreur de compilation, puis préparer des tests sur données factices (archive valide, archive corrompue, images manquantes, restauration et rollback). Ne pas lancer de nouveau workflow GitHub Actions avant cette étape, afin de préserver le quota.
