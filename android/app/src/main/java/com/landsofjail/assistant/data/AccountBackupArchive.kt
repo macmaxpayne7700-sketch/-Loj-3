@@ -25,7 +25,6 @@ object AccountBackupArchive {
     private const val VERSION = 1
     private const val ACCOUNT_PREFS = "lands_of_jail_account_v1"
     private const val ROUTINE_PREFS = "offline_routine"
-    private const val AUTH_PREFS = "loj_secure_auth_v1"
     private const val IMAGE_DIR = "images/"
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
     private const val MAX_ENTRY_BYTES = 32L * 1024L * 1024L
@@ -318,7 +317,7 @@ object AccountBackupArchive {
                 "float" -> editor.putFloat(key, (value as Number).toFloat())
                 "string_set" -> {
                     val array = value as? JSONArray ?: JSONArray()
-                    editor.putStringSet(key, (0 until array.length()).map { array.getString(it) }.toSet())
+                    editor.putStringSet(key, (0 until array.length()).map { array.getString(it) }.toMutableSet())
                 }
                 else -> error("Type de préférence non pris en charge.")
             }
@@ -338,7 +337,7 @@ object AccountBackupArchive {
                 is Long -> editor.putLong(key, value)
                 is Boolean -> editor.putBoolean(key, value)
                 is Float -> editor.putFloat(key, value)
-                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+                is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toMutableSet())
             }
         }
         editor.commit()
