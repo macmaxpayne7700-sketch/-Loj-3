@@ -268,3 +268,15 @@ Les dix garde-fous couverts :
 Tests ajoutés/complétés : 22 cas dans `WorkspaceMigrationPolicyTest` (non exécutés). Ils couvrent aussi invité, compte différent, marqueur invalide, snapshot vide/cache seul, UUID majuscule, collisions d'empreinte et types différents.
 
 **Prochaine étape technique :** implémenter l'exécuteur Android sur SharedPreferences, lire chaque valeur via son type réel, écrire les valeurs dans un fichier de destination temporaire, relire et comparer toutes les valeurs, puis publier un marqueur de migration atomique. Tant que ce protocole n'est pas en place, les anciennes préférences restent la seule source active et aucun écran ne propose d'adoption.
+
+
+## Lot H — conservation et relance des captures en erreur (2026-12-09)
+
+Revue complémentaire de la file OCR dans `LandsOfJailApp.kt` après la sauvegarde synchrone des résultats :
+
+- Le bouton de fermeture supprimait auparavant les fichiers de toutes les entrées, y compris celles en erreur dont l'image est précisément la source nécessaire à une relance.
+- Il ne retire désormais que les entrées terminées et leurs fichiers ; les entrées en erreur restent dans la file et leurs images sont conservées.
+- Une action « Réessayer les erreurs » remet les tâches en attente et réarme le worker avec une nouvelle génération.
+- Le compteur/avertissement indique les erreurs persistantes au lieu de présenter la file comme entièrement terminée.
+
+Commit code : `b9b6be9`. Aucun test Gradle, build APK ou workflow Actions n'a été lancé. La file n'est pas encore considérée comme entièrement validée : il reste à vérifier le traitement des chemins manquants/corrompus à la restauration et les échecs de sauvegarde du snapshot de file.
