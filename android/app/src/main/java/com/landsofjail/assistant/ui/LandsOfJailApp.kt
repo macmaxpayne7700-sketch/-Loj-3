@@ -2909,6 +2909,29 @@ fun LandsOfJailAssistantApp(
         }
     }
 
+    // Snapshot the live Compose state as well as inactive profile/routine stores.
+    // The sync operation uses this fingerprint to avoid applying a stale cloud
+    // merge over edits made locally while network requests are in flight.
+    fun currentLocalSyncFingerprint(): String = buildString {
+        localProfiles.forEach { profile ->
+            val isActive = profile.id == activeProfileId
+            val snapshot = if (isActive) {
+                currentProfileSnapshot()
+            } else {
+                runCatching {
+                    accountJson.decodeFromString<LocalGameProfileSnapshot>(profile.stateJson)
+                }.getOrDefault(LocalGameProfileSnapshot())
+            }.copy(routineState = readRoutineState(profile.id))
+            val values = listOf(
+                profile.id,
+                profile.name,
+                if (isActive) "" else profile.stateJson,
+                accountJson.encodeToString(snapshot)
+            )
+            values.forEach { value -> append(value.length).append(':').append(value) }
+        }
+    }
+
     LaunchedEffect(Unit) {
         if (localProfiles.isEmpty()) {
             // One-time, additive migration: copy the existing account data into profile 1.
@@ -3793,6 +3816,7 @@ fun LandsOfJailAssistantApp(
                                     "Sincronizzazione bloccata: questi profili locali non sono ancora associati in modo sicuro a questo account."
                                 )
                             } else {
+                                val startingLocalFingerprint = currentLocalSyncFingerprint()
                                 scope.launch {
                                     isProfileSyncing = true
                                     try {
@@ -3801,6 +3825,9 @@ fun LandsOfJailAssistantApp(
                                             check(currentUserId == startingSession.user_id &&
                                                 LocalProfileOwnershipPolicy.canSync(ownership, currentUserId)) {
                                                 "Le compte connecté a changé pendant la synchronisation. Opération interrompue."
+                                            }
+                                            check(currentLocalSyncFingerprint() == startingLocalFingerprint) {
+                                                "Les données locales ont changé pendant la synchronisation. Aucune fusion distante ne sera appliquée ; relance la synchronisation."
                                             }
                                         }
                                         ensureSameAccount()
