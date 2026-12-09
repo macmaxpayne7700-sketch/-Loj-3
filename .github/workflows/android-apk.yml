@@ -9,13 +9,8 @@ concurrency:
   cancel-in-progress: true
 
 on:
+  # Build only when explicitly requested; Android commits must not consume Actions quota.
   workflow_dispatch:
-  schedule:
-    - cron: '23 4 * * *'
-  push:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
 
 jobs:
   build-apk:
