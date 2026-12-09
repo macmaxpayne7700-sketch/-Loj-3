@@ -205,7 +205,7 @@ object AccountBackupArchive {
             val item = array.optJSONObject(index) ?: continue
             val uriText = item.optString("imageUriString").takeIf { it.isNotBlank() } ?: continue
             val archiveUri = archiveImage(uriText, context, images)
-            if (archiveUri != null) item.put("imageUriString", archiveUri) else onMissingImage()
+            if (archiveUri != null) item.put("imageUriString", archiveUri) else {\n                item.put("imageUriString", "")\n                onMissingImage()\n            }
         }
         array.toString()
     }.getOrElse { raw }
