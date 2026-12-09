@@ -196,10 +196,12 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 ## Préparation des tests Android — 10 décembre 2026
 
 - Ajout de JUnit 4.13.2 et Robolectric 4.14.1 au module Android, avec les ressources Android disponibles pour les tests unitaires locaux.
-- Ajout de `AccountBackupArchiveTest.kt` avec trois scénarios :
+- Ajout de `AccountBackupArchiveTest.kt` avec quatre scénarios :
   1. export ZIP puis import, vérification des données joueur et routines, et conservation d'un secret déjà présent sur l'appareil cible ;
   2. rejet d'un fichier qui n'est pas un ZIP, avec vérification que le profil local reste inchangé ;
-  3. simulation d'un arrêt pendant l'import en plaçant un journal de récupération, puis vérification que le profil et les routines antérieurs sont restaurés et que le journal est clôturé.
+  3. rejet d'un ZIP dont le contenu a été modifié sans recalculer la somme SHA-256 du manifeste, avant toute modification du profil local ;
+  4. simulation d'un arrêt pendant l'import en plaçant un journal de récupération, puis vérification que le profil et les routines antérieurs sont restaurés et que le journal est clôturé.
 - Ces tests sont écrits mais **pas encore exécutés**. Aucun build Gradle, aucune compilation Android, aucun workflow GitHub Actions et aucun APK n'ont été lancés.
-- Limite : le troisième scénario valide la récupération au redémarrage à partir d'un journal simulé. Il ne simule pas encore un échec matériel de `SharedPreferences.commit()` pendant la transaction. Un test dédié de panne d'écriture nécessitera d'isoler le mécanisme de persistance derrière une interface injectable.
+- Correction de limite : l'export compte maintenant aussi les octets du manifeste dans le plafond de 160 Mio, comme le fait déjà le lecteur ZIP à l'import.
+- Limite : le quatrième scénario valide la récupération au redémarrage à partir d'un journal simulé. Il ne simule pas encore un échec matériel de `SharedPreferences.commit()` pendant la transaction. Un test dédié de panne d'écriture nécessitera d'isoler le mécanisme de persistance derrière une interface injectable.
 - Prochaine vérification : revue de compilation statique des nouveaux tests et des dépendances, puis exécution locale des tests si un environnement Gradle Android approprié est disponible, avant tout workflow distant.
