@@ -272,6 +272,15 @@ fun LandsOfJailAssistantApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    // À exécuter avant de lire les préférences du compte : si Android a arrêté le
+    // processus au milieu d'un import, les deux espaces sont restaurés à leur état antérieur.
+    val interruptedImportRecoveryError = remember(context) {
+        runCatching { AccountBackupArchive.recoverInterruptedImport(context) }
+            .exceptionOrNull()?.message
+    }
+    LaunchedEffect(interruptedImportRecoveryError) {
+        interruptedImportRecoveryError?.let { snackbarHostState.showSnackbar(it) }
+    }
     // La session chiffrée est conservée sur l'appareil. Le refresh token Supabase
     // renouvelle automatiquement le jeton d'accès (environ 1 h) sans redemander le mot de passe.
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
