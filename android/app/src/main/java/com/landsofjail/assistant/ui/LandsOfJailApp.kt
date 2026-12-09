@@ -3375,11 +3375,13 @@ fun LandsOfJailAssistantApp(
                 // Compose persistence effect running.
                 val durableQueue = analysisQueue.filter { it.status != "done" } + added
                 val durableSnapshot = org.json.JSONArray()
-                durableQueue.forEach { item ->
-                    val file = File(item.uri.path.orEmpty())
-                    check(file.isFile && file.length() > 0L) {
-                        "Une image de la file n'est plus disponible."
-                    }
+                val queueFiles = durableQueue.map { item -> item to File(item.uri.path.orEmpty()) }
+                if (queueFiles.any { (_, file) -> !file.isFile || file.length() <= 0L }) {
+                    added.forEach { File(it.uri.path.orEmpty()).delete() }
+                    errorMessage = "Une image de la file n'est plus disponible. Les nouvelles captures n'ont pas été ajoutées."
+                    return@launch
+                }
+                queueFiles.forEach { (item, file) ->
                     durableSnapshot.put(org.json.JSONObject()
                         .put("id", item.id)
                         .put("path", file.absolutePath)
