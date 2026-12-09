@@ -203,3 +203,17 @@ Ne pas ajouter simplement un `activeWorkspaceId` Compose ni changer les noms de 
 La tranche suivante doit d'abord extraire un contrôleur de transition testable (session précédente/nouvelle, propriétaire local, génération de sync), puis le brancher à un point racine unique. La migration des données doit rester séparée et non destructive : sauvegarder/vérifier, charger l'espace invité ou celui du UUID exact, puis seulement activer les écritures. Tant que ce branchement complet n'est pas prêt, les profils historiques non attribués restent en local et la sync reste bloquée.
 
 Aucun profil, marqueur, fichier de préférences, compte ou donnée cloud n'a été déplacé ou modifié pendant cet audit ciblé. Aucun test Gradle, build APK ou workflow Actions n'a été lancé.
+
+## Lot D — inventaire complémentaire des préférences auxiliaires (2026-12-09)
+
+L'inventaire des accès SharedPreferences dans l'écran Ressources précise le périmètre de migration :
+
+- Les minuteries sont lues/écrites dans un fichier distinct `offline_routine_<profileId>`. Le nom dépend uniquement de l'identifiant local du profil, pas du UUID Supabase.
+- Une migration historique copie le contenu de `offline_routine` vers le profil courant lorsque `migrateLegacyRoutine` est vrai, puis pose un indicateur global `offline_routine_profile_migration_v1/done`. Elle ne vérifie ni le propriétaire du profil, ni l'identité de session. Il ne faut donc pas réexécuter cette migration automatiquement pour chaque compte.
+- Les objectifs Forticlad, équipement, noyaux, hyperalliage et satellites sont stockés dans `development_tracker_<profileId>`, également sans namespace de propriétaire.
+- La suppression d'un profil doit donc traiter ses deux espaces auxiliaires après sauvegarde vérifiée ; nettoyer uniquement `local_game_profiles_v1` laisserait des données orphelines susceptibles d'être relues si le même ID réapparaît.
+- Les caches de codes cadeaux et de veille de jeu sont aussi locaux, mais ne constituent pas le même type de données personnelles de joueur ; ils ne doivent pas être déplacés aveuglément avec les profils.
+
+Conséquence pour la migration : créer un inventaire explicite des stores à transférer par profil, distinguer les stores globaux fonctionnels des données de joueur, inclure routines et suivi de développement dans le backup vérifié, et ne marquer la migration comme terminée qu'après relecture de chaque destination. Le drapeau de migration historique ne peut pas servir de preuve d'isolation par compte.
+
+Aucun store auxiliaire n'a été déplacé, supprimé ou renommé dans cette vérification.
