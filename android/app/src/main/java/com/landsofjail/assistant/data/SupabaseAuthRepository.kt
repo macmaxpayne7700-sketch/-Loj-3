@@ -428,8 +428,8 @@ class SupabaseAuthRepository(context: Context) {
      */
     suspend fun syncGameAccountState(
         stateJson: String,
-        profileId: String = "default",
-        profileName: String = "Profil principal"
+        profileId: String = "profile-main",
+        profileName: String = "Compte principal"
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
@@ -443,11 +443,28 @@ class SupabaseAuthRepository(context: Context) {
             }
             val active = refreshSession().getOrThrow()
             require(active.user_id.isNotBlank()) { "Identifiant du compte absent. Reconnecte-toi." }
+
+            // Preserve a pre-versioned cloud state before replacing it with the new format.
+            // This keeps older FortiClad / power-history fields available for later migration.
+            val previousState = fetchGameAccountState(profileId).getOrNull()
+                ?.let { raw -> runCatching { json.parseToJsonElement(raw) }.getOrNull() }
+            val stateToSave = buildJsonObject {
+                state.jsonObject.forEach { (key, value) -> put(key, value) }
+                if (previousState != null &&
+                    previousState.jsonObject["format"]?.jsonPrimitive?.contentOrNull != "landsofjail-account-backup"
+                ) {
+                    put("legacy_cloud_state", previousState)
+                } else {
+                    previousState?.jsonObject?.get("legacy_cloud_state")?.let {
+                        put("legacy_cloud_state", it)
+                    }
+                }
+            }
             val payload = buildJsonObject {
                 put("user_id", active.user_id)
                 put("profile_id", profileId)
                 put("profile_name", profileName.trim())
-                put("state", state)
+                put("state", stateToSave)
                 put("updated_at", Instant.now().toString())
             }
             val request = Request.Builder()
@@ -470,7 +487,7 @@ class SupabaseAuthRepository(context: Context) {
      * is the access boundary; no service-role credential is used by the app.
      */
     suspend fun fetchGameAccountState(
-        profileId: String = "default"
+        profileId: String = "profile-main"
     ): Result<String?> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
