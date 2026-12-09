@@ -97,3 +97,12 @@ Ajout d'une jauge dans la carte « Objectifs en cours » uniquement lorsqu'au mo
 Ajout d'une grille « Accès rapides » sur le tableau de bord, avec navigation directe vers les écrans déjà présents dans l'application : Héros, Robots, Ressources et Améliorations. Les destinations utilisent l'état de navigation existant (`currentTab`); aucun bouton décoratif ou écran fictif n'a été ajouté. Troupes, Équipements et Recherche restent exclus car aucun écran autonome correspondant n'a été confirmé dans la navigation actuelle.
 
 Commits Android : `5266da0` et `48f53ca` (qualification explicite du type de bordure). Aucun test/build exécuté.
+
+
+### Sixième tranche Android — activité récente
+
+Ajout d'une carte « Activité récente » basée uniquement sur les analyses réellement enregistrées dans le profil actif : jusqu'à trois captures triées par horodatage ISO, leur résumé/type/date, et la dernière puissance confirmée. Un écart de puissance n'est affiché que si deux captures distinctes contiennent des mesures numériques non incertaines. En l'absence de données fiables, la carte l'indique sans inventer d'activité.
+
+### Rappel à conserver dans le chantier — visuel de référence
+
+La création d'une nouvelle maquette illustrée du tableau de bord reste à faire. La tentative du 9 décembre 2026 a été bloquée par le quota d'images du compte (réouverture annoncée après 00:37 le 10 décembre 2026). Ne pas considérer la maquette précédente comme une validation visuelle finale; reprendre une génération quand le quota le permettra, puis vérifier que le rendu correspond bien à l'interface Android réelle. Aucun visuel généré ne doit remplacer l'implémentation ou les tests sur appareil.
