@@ -88,13 +88,7 @@ object AccountBackupArchive {
         val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
         preserveLocalImageUris(account, accountPrefs)
         preserveLocalImageUris(routines, routinePrefs)
-        val oldAccount = snapshotPreferences(accountPrefs)
-        val oldRoutines = snapshotPreferences(routinePrefs)
-        if (!replacePreferences(accountPrefs, account) || !replacePreferences(routinePrefs, routines)) {
-            restorePreferences(accountPrefs, oldAccount)
-            restorePreferences(routinePrefs, oldRoutines)
-            error("Restauration cloud impossible. Les données locales ont été rétablies.")
-        }
+        replacePreferencesAtomically(accountPrefs, account, routinePrefs, routines)
         return Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
@@ -254,16 +248,7 @@ object AccountBackupArchive {
 
             val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
             val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-            val oldAccount = snapshotPreferences(accountPrefs)
-            val oldRoutines = snapshotPreferences(routinePrefs)
-
-            if (!replacePreferences(accountPrefs, accountValues) ||
-                !replacePreferences(routinePrefs, routineValues)
-            ) {
-                restorePreferences(accountPrefs, oldAccount)
-                restorePreferences(routinePrefs, oldRoutines)
-                error("La restauration n'a pas pu être enregistrée. Les anciennes données ont été conservées.")
-            }
+            replacePreferencesAtomically(accountPrefs, accountValues, routinePrefs, routineValues)
             return Report(
                 restoredKeys = accountValues.length() + routineValues.length(),
                 restoredImages = newlyCreatedFiles.size,
@@ -380,22 +365,23 @@ object AccountBackupArchive {
         context: Context,
         images: MutableMap<String, ImagePayload>
     ): String? {
-        val uri = runCatching { Uri.parse(uriText) }.getOrNull() ?: return null
-        val bytes = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val output = ByteArrayOutputStream()
-                val buffer = ByteArray(8192)
-                var total = 0
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    total += read
-                    require(total <= MAX_ENTRY_BYTES) { "Image trop volumineuse pour la sauvegarde." }
-                    output.write(buffer, 0, read)
-                }
-                output.toByteArray()
+        val uri = Uri.parse(uriText)
+        // Do not swallow the size-limit exception: an oversized image must abort
+        // the export rather than silently produce an incomplete archive.
+        val input = context.contentResolver.openInputStream(uri) ?: return null
+        val bytes = input.use {
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0
+            while (true) {
+                val read = it.read(buffer)
+                if (read < 0) break
+                total += read
+                require(total <= MAX_ENTRY_BYTES) { "Image trop volumineuse pour la sauvegarde." }
+                output.write(buffer, 0, read)
             }
-        }.getOrNull() ?: return null
+            output.toByteArray()
+        }
         val digest = sha256(bytes)
         val entry = "$IMAGE_DIR$digest.jpg"
         images.putIfAbsent(digest, ImagePayload(entry, bytes))
@@ -490,10 +476,42 @@ object AccountBackupArchive {
         return editor.commit()
     }
 
+    private fun replacePreferencesAtomically(
+        accountPrefs: SharedPreferences,
+        accountValues: JSONObject,
+        routinePrefs: SharedPreferences,
+        routineValues: JSONObject
+    ) {
+        val oldAccount = snapshotPreferences(accountPrefs)
+        val oldRoutines = snapshotPreferences(routinePrefs)
+        try {
+            check(replacePreferences(accountPrefs, accountValues)) {
+                "Impossible d'enregistrer les préférences du profil."
+            }
+            check(replacePreferences(routinePrefs, routineValues)) {
+                "Impossible d'enregistrer les préférences des routines."
+            }
+        } catch (failure: Throwable) {
+            val accountRestored = runCatching {
+                restorePreferences(accountPrefs, oldAccount)
+            }.getOrDefault(false)
+            val routinesRestored = runCatching {
+                restorePreferences(routinePrefs, oldRoutines)
+            }.getOrDefault(false)
+            if (!accountRestored || !routinesRestored) {
+                throw IllegalStateException(
+                    "Échec de restauration et retour arrière incomplet. Ne désinstalle pas l'application et conserve cette sauvegarde.",
+                    failure
+                )
+            }
+            throw failure
+        }
+    }
+
     private fun snapshotPreferences(prefs: SharedPreferences): Map<String, Any?> =
         prefs.all.mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
 
-    private fun restorePreferences(prefs: SharedPreferences, snapshot: Map<String, Any?>) {
+    private fun restorePreferences(prefs: SharedPreferences, snapshot: Map<String, Any?>): Boolean {
         val editor = prefs.edit().clear()
         snapshot.forEach { (key, value) ->
             when (value) {
@@ -505,7 +523,7 @@ object AccountBackupArchive {
                 is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toMutableSet())
             }
         }
-        editor.commit()
+        return editor.commit()
     }
 
     private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
