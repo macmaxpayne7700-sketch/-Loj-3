@@ -518,23 +518,28 @@ object AccountBackupArchive {
      */
     fun recoverInterruptedImport(context: Context) {
         val app = context.applicationContext
-        val journalPrefs = app.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
-        val raw = journalPrefs.getString(RECOVERY_KEY, null) ?: return
-        val journal = JSONObject(raw)
-        val oldAccount = journal.optJSONObject("account")
-            ?: error("Journal de récupération incomplet : profil absent.")
-        val oldRoutines = journal.optJSONObject("routines")
-            ?: error("Journal de récupération incomplet : routines absentes.")
-        val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
-        val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-        check(restorePreferences(accountPrefs, oldAccount)) {
-            "Récupération interrompue : impossible de restaurer le profil. Conserve les données de l'application."
-        }
-        check(restorePreferences(routinePrefs, oldRoutines)) {
-            "Récupération interrompue : impossible de restaurer les routines. Conserve les données de l'application."
-        }
-        check(journalPrefs.edit().remove(RECOVERY_KEY).commit()) {
-            "Les données ont été restaurées, mais le journal de récupération n'a pas pu être clôturé."
+        // WorkManager may resume a pending analysis worker as the process starts.
+        // Use the same lock as the worker and import/export paths so recovery cannot
+        // race with a queue update or a consumer removing pending results.
+        synchronized(pendingAnalysesLock) {
+            val journalPrefs = app.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
+            val raw = journalPrefs.getString(RECOVERY_KEY, null) ?: return
+            val journal = JSONObject(raw)
+            val oldAccount = journal.optJSONObject("account")
+                ?: error("Journal de récupération incomplet : profil absent.")
+            val oldRoutines = journal.optJSONObject("routines")
+                ?: error("Journal de récupération incomplet : routines absentes.")
+            val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+            val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+            check(restorePreferences(accountPrefs, oldAccount)) {
+                "Récupération interrompue : impossible de restaurer le profil. Conserve les données de l'application."
+            }
+            check(restorePreferences(routinePrefs, oldRoutines)) {
+                "Récupération interrompue : impossible de restaurer les routines. Conserve les données de l'application."
+            }
+            check(journalPrefs.edit().remove(RECOVERY_KEY).commit()) {
+                "Les données ont été restaurées, mais le journal de récupération n'a pas pu être clôturé."
+            }
         }
     }
 
