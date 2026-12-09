@@ -437,7 +437,13 @@ object AccountBackupArchive {
             for (index in 0 until array.length()) {
                 val item = array.optJSONObject(index) ?: continue
                 val value = item.optString("imageUriString")
-                if (value.startsWith("lojbackup://")) {
+                if (value.isNotBlank()) {
+                    // ZIP backups may contain only archive-local image references.
+                    // Never let a crafted or stale file:// URI from another device
+                    // survive import and appear as a valid local capture.
+                    require(value.startsWith("lojbackup://images/")) {
+                        "Référence d'image externe ou non autorisée dans la sauvegarde."
+                    }
                     val file = images[value]
                     if (file != null && file.exists()) {
                         item.put("imageUriString", Uri.fromFile(file).toString())
