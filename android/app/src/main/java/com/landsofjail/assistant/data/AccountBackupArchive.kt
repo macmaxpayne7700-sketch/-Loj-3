@@ -263,8 +263,10 @@ object AccountBackupArchive {
                     "Le nom de l'image ne correspond pas à son empreinte SHA-256."
                 }
                 val destination = File(imageFolder, "restored-${UUID.randomUUID()}.jpg")
-                destination.writeBytes(bytes)
+                // Track the path before writing: a partial write failure must also be
+                // cleaned up by the import failure handler.
                 newlyCreatedFiles += destination
+                destination.writeBytes(bytes)
                 importedImages["lojbackup://$entryName"] = destination
             }
             rewriteStoredImageUris(accountValues, importedImages) { missingImages++ }
