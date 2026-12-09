@@ -131,3 +131,18 @@ Le bouton de synchronisation vérifie désormais l'état du marqueur `local_game
 Pendant une synchronisation autorisée, l'application capture l'UUID de session au départ et le recontrôle avant/après la lecture distante, avant chaque envoi et avant l'application de la fusion locale. Un changement de compte interrompt l'opération au lieu de continuer avec une identité différente.
 
 **Limite volontaire de cette tranche :** aucun parcours ne crée encore ce marqueur de compte. Les installations existantes sans marqueur sont donc bloquées en synchronisation, sans perte ni modification de leurs données locales. L'adoption explicite et la création du marqueur validé appartiennent au lot C ; il faudra les terminer avant de réactiver la synchronisation pour ces profils. Cette protection est fail-closed et privilégie la confidentialité à la disponibilité temporaire du cloud.
+
+
+## Lot C — décision de sûreté sur la portée de l'adoption (2026-12-09)
+
+La relecture du code avant implémentation a confirmé que les profils et leurs données sont encore stockés dans une seule collection device-global (local_game_profiles_v1) et que le lot B utilise un marqueur propriétaire unique (local_game_profiles_owner_v1) pour cette collection entière. Il n'existe pas encore de propriétaire par profil.
+
+**Conséquence :** afficher une sélection individuelle puis écrire ce marqueur global associerait aussi, à tort, les profils non sélectionnés au compte. Ce serait une régression de cloisonnement. Il ne faut donc pas livrer une adoption partielle avec le modèle actuel.
+
+La voie sûre en deux étapes est :
+1. Pour rétablir rapidement un parcours cohérent sans migration complexe, proposer une adoption explicite de toute la collection locale comme un seul ensemble, avec liste et nombre de profils affichés, compte Supabase cible clairement identifié, sauvegarde vérifiée avant tout marqueur, et possibilité d'annuler. Aucun transfert automatique à la connexion.
+2. Si l'adoption individuelle est impérative, remplacer d'abord le marqueur global par une table d'appartenance par ID de profil et filtrer toutes les opérations de fusion/téléversement sur cette table. Cela doit inclure les profils distants importés, les profils nouvellement créés et les préférences auxiliaires ; ce changement est une migration distincte et ne doit pas être simulé par une simple sélection UI.
+
+Autre point confirmé : local_game_profiles_backup_v1 est actuellement une simple sérialisation de la liste de profils avec timers, sans enveloppe versionnée, propriétaire, empreinte ni chemin de restauration. Le fait que commit() réussisse ne suffit pas à valider une sauvegarde restaurable. Avant adoption, il faudra écrire une enveloppe versionnée et contrôlée (UUID cible, date, IDs, contenu intégral, empreinte SHA-256), relire le contenu depuis SharedPreferences, recalculer l'empreinte et comparer les IDs avant d'autoriser l'écriture du marqueur. L'ancienne clé de sauvegarde ne doit pas être écrasée avant validation de la nouvelle sauvegarde.
+
+**État de ce passage :** audit de conception uniquement ; aucun profil utilisateur, marqueur, backup ou donnée locale n'est modifié. L'adoption reste bloquée jusqu'à l'interface de confirmation et au mécanisme de sauvegarde/restauration vérifiable.
