@@ -15,19 +15,26 @@ data class WorkspaceTransitionState(
 ) {
     /** Null while switching or locked; callers must not display prior-owner data. */
     val visibleOwner: LocalProfileOwnership?
-        get() = owner.takeIf { !transitioning }
+        get() = owner.takeIf { !transitioning && it.isValidWorkspaceOwner() }
 
     fun begin(target: LocalProfileOwnership): WorkspaceTransition {
-        require(target == LocalProfileOwnership.Guest || target is LocalProfileOwnership.Account) {
-            "Only a guest or a validated account can become the active workspace."
+        val safeTarget = when (target) {
+            LocalProfileOwnership.Guest -> LocalProfileOwnership.Guest
+            is LocalProfileOwnership.Account -> {
+                val canonicalId = LocalProfileOwnershipPolicy.accountMarker(target.userId)
+                    ?.removePrefix("account:")
+                    ?: throw IllegalArgumentException("The account UUID is invalid.")
+                LocalProfileOwnership.Account(canonicalId)
+            }
+            else -> throw IllegalArgumentException("Only a guest or a validated account can become the active workspace.")
         }
         return WorkspaceTransition(
             state = copy(
                 generation = generation + 1,
                 transitioning = true,
-                pendingTarget = target
+                pendingTarget = safeTarget
             ),
-            token = WorkspaceTransitionToken(generation + 1, target)
+            token = WorkspaceTransitionToken(generation + 1, safeTarget)
         )
     }
 
@@ -44,8 +51,7 @@ data class WorkspaceTransitionState(
     }
 
     fun issueSyncLease(): WorkspaceSyncLease? {
-        val activeOwner = visibleOwner ?: return null
-        if (activeOwner != LocalProfileOwnership.Guest && activeOwner !is LocalProfileOwnership.Account) return null
+        val activeOwner = visibleOwner as? LocalProfileOwnership.Account ?: return null
         return WorkspaceSyncLease(generation, activeOwner)
     }
 
@@ -68,3 +74,10 @@ data class WorkspaceSyncLease(
     val generation: Long,
     val owner: LocalProfileOwnership
 )
+
+private fun LocalProfileOwnership.isValidWorkspaceOwner(): Boolean = when (this) {
+    LocalProfileOwnership.Guest -> true
+    is LocalProfileOwnership.Account ->
+        LocalProfileOwnershipPolicy.accountMarker(userId) != null
+    else -> false
+}
