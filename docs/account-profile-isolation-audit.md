@@ -305,3 +305,10 @@ Commits complémentaires : `c6af32d`, `683c33a`. Cette sauvegarde est locale aux
 Après la sauvegarde de l'analyse et de ses données dérivées, le worker prépare maintenant le snapshot de file sans l'élément terminé et le valide par `commit()` sur le thread IO. Le fichier image n'est supprimé qu'après réussite des deux écritures durables (résultat + snapshot de file). Si l'une échoue, l'image et l'identifiant stable restent disponibles et l'entrée passe en erreur relançable. Cela évite de laisser un ancien snapshot pointer vers une image déjà supprimée lorsque la mise à jour de la file échoue.
 
 Commit : `b54c49f`. Aucun test/build/Actions exécuté.
+
+
+### Lot H — écritures durables hors du thread UI
+
+La sérialisation des données d'analyse est préparée sur le thread UI, mais les appels SharedPreferences `commit()` du résultat et du snapshot de file sont exécutés sur `Dispatchers.IO`. Le worker attend leur résultat avant toute suppression de l'image source ; l'interface n'est donc pas bloquée par ces écritures synchrones.
+
+Commit : `98e0a75`. Aucun test/build/Actions exécuté.
