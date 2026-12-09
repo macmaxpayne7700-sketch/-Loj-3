@@ -208,3 +208,5 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - La récupération du journal est maintenant synchronisée avec le même verrou que le worker d'analyses et les opérations d'import/export, afin d'éviter une course au redémarrage si WorkManager reprend une analyse en attente.
 - Limite : le sixième scénario valide la récupération au redémarrage à partir d'un journal simulé. Il ne simule pas encore un échec matériel de `SharedPreferences.commit()` pendant la transaction. Un test dédié de panne d'écriture nécessitera d'isoler le mécanisme de persistance derrière une interface injectable.
 - Prochaine vérification : revue de compilation statique des nouveaux tests et des dépendances, puis exécution locale des tests si un environnement Gradle Android approprié est disponible, avant tout workflow distant.
+
+- Correction complémentaire de l'import ZIP : le chemin d'une image est maintenant ajouté à la liste de nettoyage avant l'écriture du fichier. Si une écriture échoue au milieu, le fichier partiel est également supprimé par le gestionnaire d'échec.
