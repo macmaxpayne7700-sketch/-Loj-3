@@ -429,7 +429,8 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun syncGameAccountState(
         stateJson: String,
         profileId: String = "profile-main",
-        profileName: String = "Compte principal"
+        profileName: String = "Compte principal",
+        allowOverwrite: Boolean = false
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{1,64}"))) { "Identifiant de profil invalide." }
@@ -447,6 +448,9 @@ class SupabaseAuthRepository(context: Context) {
             // Preserve a pre-versioned cloud state before replacing it with the new format.
             // This keeps older FortiClad / power-history fields available for later migration.
             val previousStateRaw = fetchGameAccountState(profileId).getOrThrow()
+            require(previousStateRaw == null || allowOverwrite) {
+                "Une sauvegarde cloud existe déjà. Vérifie d'abord qu'elle n'est pas plus récente, puis confirme explicitement son remplacement."
+            }
             val previousState = previousStateRaw?.let { raw ->
                 runCatching { json.parseToJsonElement(raw) }.getOrElse {
                     kotlinx.serialization.json.JsonPrimitive(raw)
