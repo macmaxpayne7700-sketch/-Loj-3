@@ -522,6 +522,11 @@ object AccountBackupArchive {
         routinePrefs: SharedPreferences,
         routineValues: JSONObject
     ) {
+        // These keys are intentionally excluded from backup files. Preserve their current
+        // device-local values instead of accidentally deleting them when replacePreferences()
+        // clears the complete preference files.
+        preserveExcludedPreferences(accountPrefs, accountValues)
+        preserveExcludedPreferences(routinePrefs, routineValues)
         val journalPrefs = context.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
         val journal = JSONObject()
             .put("account", encodeRawPreferences(snapshotPreferences(accountPrefs)))
@@ -554,6 +559,19 @@ object AccountBackupArchive {
                 )
             }
             throw failure
+        }
+    }
+
+    private fun preserveExcludedPreferences(prefs: SharedPreferences, incoming: JSONObject) {
+        incoming.keys().asSequence().toList().forEach { key ->
+            if (excludedKeyFragments.any { key.contains(it, ignoreCase = true) }) {
+                incoming.remove(key)
+            }
+        }
+        prefs.all.forEach { (key, value) ->
+            if (excludedKeyFragments.any { key.contains(it, ignoreCase = true) }) {
+                incoming.put(key, encodeRawPreferences(mapOf(key to value)).getJSONObject(key))
+            }
         }
     }
 
