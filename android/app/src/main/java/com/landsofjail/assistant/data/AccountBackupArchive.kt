@@ -253,11 +253,14 @@ object AccountBackupArchive {
         try {
             entries.filterKeys { it.startsWith(IMAGE_DIR) }.forEach { (entryName, bytes) ->
                 val safeName = entryName.removePrefix(IMAGE_DIR)
-                require(safeName.isNotBlank() && !safeName.contains('/') && !safeName.contains('\\')) {
-                    "Chemin d'image non valide."
+                require(safeName.matches(Regex("[0-9a-f]{64}\\.jpg"))) {
+                    "Nom d'image non valide dans la sauvegarde."
                 }
-                val extension = safeName.substringAfterLast('.', "jpg").take(8)
-                val destination = File(imageFolder, "restored-${UUID.randomUUID()}.$extension")
+                val expectedDigest = safeName.removeSuffix(".jpg")
+                require(sha256(bytes) == expectedDigest) {
+                    "Le nom de l'image ne correspond pas à son empreinte SHA-256."
+                }
+                val destination = File(imageFolder, "restored-${UUID.randomUUID()}.jpg")
                 destination.writeBytes(bytes)
                 newlyCreatedFiles += destination
                 importedImages["lojbackup://$entryName"] = destination
