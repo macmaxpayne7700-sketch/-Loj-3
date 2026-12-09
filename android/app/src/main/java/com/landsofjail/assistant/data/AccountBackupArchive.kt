@@ -93,7 +93,7 @@ object AccountBackupArchive {
         return Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
-            missingImages = countMissingImageReferences(account) + countMissingImageReferences(routines),
+            missingImages = 0,
             createdAt = state.optString("created_at")
         )
     }
