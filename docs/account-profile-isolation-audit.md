@@ -108,3 +108,17 @@ Cette section transforme les risques observés en ordre de livraison. Elle ne mo
 ### Décision de séquencement
 
 Le prochain changement de code doit être le modèle pur du lot A et ses tests. Le lot B suivra séparément, afin de pouvoir vérifier la politique avant de l'introduire dans le parcours UI. Aucun lot ne doit faire de migration destructive ou lancer automatiquement un transfert de données.
+
+
+## Lot A — modèle d'appartenance local (2026-12-09)
+
+Ajout de `LocalProfileOwnership.kt` et de ses tests unitaires :
+
+- États explicites : `UnclaimedLegacy`, `Guest`, `Account(userId)` et `Invalid`.
+- Une collection existante sans marqueur reste non attribuée ; aucune adoption automatique au login.
+- Une collection vide sans marqueur peut démarrer en mode invité.
+- Le marqueur de compte est accepté uniquement si son identifiant est un UUID canonique (la casse est normalisée).
+- La synchronisation est autorisée par la politique uniquement si l'état est `Account` et que l'UUID de session authentifiée correspond exactement. Les états invité, historique non attribué, invalide ou session absente/malformée sont refusés.
+- Les noms, e-mails, identifiants de profil et alliances ne participent jamais à l'identification du propriétaire.
+
+Cette étape est volontairement pure : aucune préférence existante n'est écrite, aucun profil n'est migré, et la politique n'est pas encore branchée au flux réseau. Le branchement et les contrôles de session/revision relèvent du lot B.
