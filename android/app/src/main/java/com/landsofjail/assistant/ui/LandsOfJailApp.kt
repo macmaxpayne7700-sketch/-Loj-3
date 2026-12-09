@@ -1123,7 +1123,7 @@ fun LandsOfJailAssistantApp(
                             }
                         }
                     )
-                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, backupRefreshVersion)
+                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, backupRefreshVersion, interruptedImportRecoveryError == null)
                     AssistantTab.CONSEILS -> AdviceScreen(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
@@ -1865,7 +1865,8 @@ private fun ResourcesScreen(
     currentLang: AppLanguage,
     power: PowerMetric?,
     resources: List<ResourceRecord>,
-    backupRefreshVersion: Int
+    backupRefreshVersion: Int,
+    allowRoutinePersistence: Boolean
 ) {
     val context = LocalContext.current
     val routinePrefs = remember(context) { context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE) }
@@ -1943,7 +1944,8 @@ private fun ResourcesScreen(
             }
         )
     }
-    LaunchedEffect(routineItems) {
+    LaunchedEffect(routineItems, allowRoutinePersistence) {
+        if (!allowRoutinePersistence) return@LaunchedEffect
         val editor = routinePrefs.edit()
         routineItems.forEach { item ->
             editor.putInt("minutes_${item.id}", item.minutes)
