@@ -140,3 +140,12 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Revue statique des routines : les champs `minutes_*`, `duration_*`, `enabled_*`, `end_*` et `paused_*` sont tous chargés et réécrits. Les échéances sont des timestamps absolus ; une pause conserve le temps restant, une reprise recrée l'échéance à partir du temps restant. Une routine activée sans échéance reste volontairement en attente jusqu'à son démarrage.
 - Durcissement de l'export : la taille cumulée des images est maintenant plafonnée pendant leur lecture, et pas seulement après leur chargement en mémoire. Cela évite d'accumuler une quantité excessive d'images avant de constater que l'archive dépasserait 160 Mio.
 - Ces contrôles restent une revue de code GitHub. Aucun test automatisé, compilation Gradle, import réel ou test de minuteur sur appareil n'a été exécuté.
+
+
+## Mise à jour — protection contre le remplacement cloud involontaire (9 décembre 2026)
+
+- `syncGameAccountState` refuse maintenant par défaut de remplacer une sauvegarde existante. Le remplacement nécessite le paramètre explicite `allowOverwrite = true`.
+- L'écran Android demande désormais une confirmation supplémentaire avant l'envoi cloud et avertit que la copie distante pourrait être plus récente ; en cas de doute, l'utilisateur doit d'abord restaurer la copie cloud sur l'appareil.
+- La lecture cloud reste distincte de la synchronisation du roster d'alliance.
+- Limite importante : ce garde-fou évite un remplacement silencieux, mais ne compare pas encore automatiquement la date de dernière modification locale et celle de la ligne cloud. Il ne résout pas non plus une modification distante concurrente entre la lecture préalable et l'écriture. Une vraie résolution de conflit nécessite un jeton de version / contrôle conditionnel côté serveur et une date locale de dernière modification fiable.
+- Aucun test réseau Supabase, compilation ou test tablette n'a été exécuté pour ce changement.
