@@ -5167,7 +5167,8 @@ private fun DashboardScreen(
             val measuredPowerHistory = analyses
                 .filter { analysis ->
                     val metric = analysis.puissance
-                    metric != null && !metric.incertain && metric.puissanceTotaleNumerique != null
+                    analysis.analyzedAtIso.isNotBlank() &&
+                        metric != null && !metric.incertain && metric.puissanceTotaleNumerique != null
                 }
                 .sortedByDescending { it.analyzedAtIso }
             val latestMeasuredPower = measuredPowerHistory.firstOrNull()?.puissance
