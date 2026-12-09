@@ -288,7 +288,7 @@ object AccountBackupArchive {
         images: MutableMap<String, ImagePayload>,
         onMissingImage: () -> Unit,
         includeImages: Boolean = true,
-        snapshot: Map<String, Any?> = prefs.all
+        snapshot: Map<String, Any?> = snapshotPreferenceValues(prefs)
     ): JSONObject {
         val result = JSONObject()
         snapshot.toSortedMap().forEach { (key, value) ->
