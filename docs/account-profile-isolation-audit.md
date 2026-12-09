@@ -331,3 +331,10 @@ Commit : `b91d07e`. Aucun test/build/Actions exécuté.
 
 
 Complément de présentation : l'avertissement de copie partielle est transmis via le snackbar après ajout des captures valides, afin qu'il ne soit pas effacé immédiatement par le démarrage du worker.
+
+
+### Lot H — persistance complète du profil après OCR (2026-12-09)
+
+Revue du modèle de données après la protection de la file : `mergeNewAnalysis()` fusionne aussi les robots. Or ces données sont enregistrées dans `LocalGameProfileSnapshot` et pas dans les quatre clés SharedPreferences historiques (analyses, héros, ressources, puissance) écrites par le worker. Le profil actif complet est maintenant sauvegardé synchroniquement avec les résultats OCR, après vérification que le chargement du compte est terminé et qu'un profil actif existe. Cela inclut les robots et les autres champs du snapshot. Si le profil n'est pas prêt ou si le commit échoue, l'image source reste conservée et l'analyse n'est pas marquée terminée.
+
+Commit : `1718ab0`. Aucun test/build/Actions exécuté.
