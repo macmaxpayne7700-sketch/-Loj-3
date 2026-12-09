@@ -4239,7 +4239,8 @@ fun LandsOfJailAssistantApp(
                         gameIntel = gameIntel,
                         gameIntelLoading = gameIntelLoading,
                         gameIntelError = gameIntelError,
-                        onPickImage = { imagePicker.launch("image/*") }
+                        onPickImage = { imagePicker.launch("image/*") },
+                        onNavigateToTab = { destination -> currentTab = destination }
                     )
                     AssistantTab.HEROS -> HeroesScreen(
                         language = currentLang,
@@ -4666,7 +4667,8 @@ private fun DashboardScreen(
     gameIntel: GameIntelSnapshot?,
     gameIntelLoading: Boolean,
     gameIntelError: String?,
-    onPickImage: () -> Unit
+    onPickImage: () -> Unit,
+    onNavigateToTab: (AssistantTab) -> Unit
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
     var showAutoIntervalMenu by remember { mutableStateOf(false) }
@@ -5118,6 +5120,44 @@ private fun DashboardScreen(
             .sortedBy { com.landsofjail.assistant.model.canonicalProgressionBuildingId(it.nom) }
         val currentWardenLevel = currentPower?.confirmedWardenLevel()
         val nextWardenRequirement = currentWardenLevel?.let { current -> WARDEN_LEVELS_TABLE.firstOrNull { requirement -> requirement.level == current + 1 } }
+
+        item {
+            val dashboardShortcuts = listOf(
+                Triple(AssistantTab.HEROS, Icons.Outlined.Groups, localizedUiText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi")),
+                Triple(AssistantTab.ROBOTS, Icons.Outlined.Android, localizedUiText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot")),
+                Triple(AssistantTab.RESSOURCES, Icons.Outlined.Inventory2, localizedUiText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse")),
+                Triple(AssistantTab.AMELIORATIONS, Icons.Outlined.Lightbulb, localizedUiText(currentLang, "Améliorations", "Upgrades", "Verbesserungen", "Geliştirmeler", "Улучшения", "升级", "Miglioramenti"))
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    localizedUiText(currentLang, "ACCÈS RAPIDES", "QUICK ACCESS", "SCHNELLZUGRIFF", "HIZLI ERİŞİM", "БЫСТРЫЙ ДОСТУП", "快捷入口", "ACCESSO RAPIDO"),
+                    color = Color(0xFF75CEFF),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                dashboardShortcuts.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { (destination, shortcutIcon, label) ->
+                            Surface(
+                                modifier = Modifier.weight(1f).clickable { onNavigateToTab(destination) },
+                                color = Color(0xFF102E4D),
+                                shape = RoundedCornerShape(13.dp),
+                                border = BorderStroke(1.dp, Color(0xFF24618B))
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 13.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                ) {
+                                    Icon(shortcutIcon, contentDescription = null, tint = Color(0xFF75CEFF), modifier = Modifier.size(23.dp))
+                                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         val nextAction = when {
             currentWardenLevel == null -> localizedUiText(
