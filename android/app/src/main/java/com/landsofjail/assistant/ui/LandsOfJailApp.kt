@@ -598,6 +598,9 @@ fun LandsOfJailAssistantApp(
     }
 
     fun consumePendingBackgroundAnalyses() {
+        // Ne pas consommer/supprimer les résultats en attente tant qu'une récupération
+        // interrompue n'a pas pu être terminée.
+        if (interruptedImportRecoveryError != null) return
         val pending = runCatching {
             accountJson.decodeFromString<List<ScreenshotAnalysis>>(
                 accountPrefs.getString("pending_background_analyses", "[]") ?: "[]"
