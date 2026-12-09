@@ -21,6 +21,10 @@ import java.util.zip.ZipOutputStream
  * Call exportToUri/importFromUri from an IO dispatcher.
  */
 object AccountBackupArchive {
+    // Shared lock: background worker, UI consumer, export and import coordinate access
+    // to pending_background_analyses so a queue update cannot be lost mid-snapshot.
+    internal val pendingAnalysesLock = Any()
+
     private const val FORMAT = "landsofjail-account-backup"
     private const val VERSION = 1
     private const val ACCOUNT_PREFS = "lands_of_jail_account_v1"
@@ -51,13 +55,16 @@ object AccountBackupArchive {
     fun exportCloudSnapshot(context: Context): String {
         val app = context.applicationContext
         val images = linkedMapOf<String, ImagePayload>()
+        val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
+        val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
+        val (accountSnapshot, routineSnapshot) = synchronized(pendingAnalysesLock) {
+            snapshotPreferenceValues(accountPrefs) to snapshotPreferenceValues(routinePrefs)
+        }
         val account = encodePreferences(
-            app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE),
-            app, images, {}, includeImages = false
+            accountPrefs, app, images, {}, includeImages = false, snapshot = accountSnapshot
         )
         val routines = encodePreferences(
-            app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE),
-            app, images, {}, includeImages = false
+            routinePrefs, app, images, {}, includeImages = false, snapshot = routineSnapshot
         )
         require(account.length() > 0) { "Aucune donnée de profil à synchroniser." }
         return JSONObject()
@@ -89,9 +96,11 @@ object AccountBackupArchive {
 
         val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
         val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-        preserveLocalImageUris(account, accountPrefs)
-        preserveLocalImageUris(routines, routinePrefs)
-        replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
+        synchronized(pendingAnalysesLock) {
+            preserveLocalImageUris(account, accountPrefs)
+            preserveLocalImageUris(routines, routinePrefs)
+            replacePreferencesAtomically(app, accountPrefs, account, routinePrefs, routines)
+        }
         return Report(
             restoredKeys = account.length() + routines.length(),
             restoredImages = 0,
@@ -152,9 +161,16 @@ object AccountBackupArchive {
         val routines = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
         val images = linkedMapOf<String, ImagePayload>()
         var missingImages = 0
+        val (accountSnapshot, routineSnapshot) = synchronized(pendingAnalysesLock) {
+            snapshotPreferenceValues(account) to snapshotPreferenceValues(routines)
+        }
 
-        val accountJson = encodePreferences(account, app, images) { missingImages++ }
-        val routineJson = encodePreferences(routines, app, images) { missingImages++ }
+        val accountJson = encodePreferences(
+            account, app, images, { missingImages++ }, snapshot = accountSnapshot
+        )
+        val routineJson = encodePreferences(
+            routines, app, images, { missingImages++ }, snapshot = routineSnapshot
+        )
         require(accountJson.length() > 0) { "Aucune donnée de profil à sauvegarder." }
 
         val payloads = linkedMapOf<String, ByteArray>()
@@ -251,7 +267,9 @@ object AccountBackupArchive {
 
             val accountPrefs = app.getSharedPreferences(ACCOUNT_PREFS, Context.MODE_PRIVATE)
             val routinePrefs = app.getSharedPreferences(ROUTINE_PREFS, Context.MODE_PRIVATE)
-            replacePreferencesAtomically(app, accountPrefs, accountValues, routinePrefs, routineValues)
+            synchronized(pendingAnalysesLock) {
+                replacePreferencesAtomically(app, accountPrefs, accountValues, routinePrefs, routineValues)
+            }
             return Report(
                 restoredKeys = accountValues.length() + routineValues.length(),
                 restoredImages = newlyCreatedFiles.size,
@@ -269,10 +287,11 @@ object AccountBackupArchive {
         context: Context,
         images: MutableMap<String, ImagePayload>,
         onMissingImage: () -> Unit,
-        includeImages: Boolean = true
+        includeImages: Boolean = true,
+        snapshot: Map<String, Any?> = prefs.all
     ): JSONObject {
         val result = JSONObject()
-        prefs.all.toSortedMap().forEach { (key, value) ->
+        snapshot.toSortedMap().forEach { (key, value) ->
             if (excludedKeyFragments.any { key.contains(it, ignoreCase = true) }) return@forEach
             val encoded = when (value) {
                 is String -> {
@@ -576,6 +595,9 @@ object AccountBackupArchive {
     }
 
     private fun snapshotPreferences(prefs: SharedPreferences): Map<String, Any?> =
+        prefs.all.mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
+
+    private fun snapshotPreferenceValues(prefs: SharedPreferences): Map<String, Any?> =
         prefs.all.mapValues { (_, value) -> if (value is Set<*>) value.toSet() else value }
 
     private fun encodeRawPreferences(snapshot: Map<String, Any?>): JSONObject {
