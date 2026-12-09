@@ -3433,7 +3433,9 @@ fun LandsOfJailAssistantApp(
                 }
                 analysisQueue = analysisQueue + added
                 if (failedCopies > 0) {
-                    errorMessage = "$failedCopies capture(s) n'ont pas pu être copiées et ajoutées à la file."
+                    snackbarHostState.showSnackbar(
+                        "$failedCopies capture(s) n'ont pas pu être copiées et ajoutées à la file."
+                    )
                 }
                 if (!isQueueRunning) {
                     isQueueRunning = true
