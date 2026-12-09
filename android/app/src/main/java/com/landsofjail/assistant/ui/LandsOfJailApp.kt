@@ -304,6 +304,7 @@ fun LandsOfJailAssistantApp(
     var backupMenuExpanded by remember { mutableStateOf(false) }
     var pendingBackupImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingCloudRestoreConfirmation by remember { mutableStateOf(false) }
+    var pendingCloudBackupConfirmation by remember { mutableStateOf(false) }
     var backupRefreshVersion by remember { mutableIntStateOf(0) }
     var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
     var playerRole by remember { mutableStateOf(PlayerRole.POLYVALENT_F2P) }
@@ -910,18 +911,7 @@ fun LandsOfJailAssistantApp(
                                     text = { Text("Sauvegarder sur le cloud") },
                                     onClick = {
                                         backupMenuExpanded = false
-                                        scope.launch {
-                                            runCatching {
-                                                val state = withContext(Dispatchers.IO) {
-                                                    AccountBackupArchive.exportCloudSnapshot(context)
-                                                }
-                                                authRepository.syncGameAccountState(state).getOrThrow()
-                                            }.onSuccess {
-                                                snackbarHostState.showSnackbar("Sauvegarde cloud mise à jour.")
-                                            }.onFailure { error ->
-                                                snackbarHostState.showSnackbar("Échec de la sauvegarde cloud : ${error.message ?: "erreur inconnue"}")
-                                            }
-                                        }
+                                        pendingCloudBackupConfirmation = true
                                     }
                                 )
                                 DropdownMenuItem(
@@ -1158,6 +1148,36 @@ fun LandsOfJailAssistantApp(
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
                     AssistantTab.HISTORIQUE -> HistoryScreen(analyses, onClearHistory = { analyses = emptyList() })
+                }
+
+                if (pendingCloudBackupConfirmation) {
+                    AlertDialog(
+                        onDismissRequest = { pendingCloudBackupConfirmation = false },
+                        title = { Text("Remplacer la sauvegarde cloud ?") },
+                        text = {
+                            Text("Une sauvegarde peut déjà exister sur le cloud. Si elle contient des données plus récentes que cet appareil, elles seront remplacées. Si tu as un doute, restaure d'abord la sauvegarde cloud sur cet appareil. Confirme uniquement si tu souhaites envoyer les données locales.")
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pendingCloudBackupConfirmation = false
+                                scope.launch {
+                                    runCatching {
+                                        val state = withContext(Dispatchers.IO) {
+                                            AccountBackupArchive.exportCloudSnapshot(context)
+                                        }
+                                        authRepository.syncGameAccountState(state, allowOverwrite = true).getOrThrow()
+                                    }.onSuccess {
+                                        snackbarHostState.showSnackbar("Sauvegarde cloud mise à jour.")
+                                    }.onFailure { error ->
+                                        snackbarHostState.showSnackbar("Échec de la sauvegarde cloud : ${error.message ?: "erreur inconnue"}")
+                                    }
+                                }
+                            }) { Text("Confirmer l'envoi") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { pendingCloudBackupConfirmation = false }) { Text("Annuler") }
+                        }
+                    )
                 }
 
                 if (pendingCloudRestoreConfirmation) {
