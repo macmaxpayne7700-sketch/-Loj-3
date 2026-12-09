@@ -5159,6 +5159,91 @@ private fun DashboardScreen(
             }
         }
 
+        item {
+            val recentAnalyses = analyses
+                .filter { it.analyzedAtIso.isNotBlank() }
+                .sortedByDescending { it.analyzedAtIso }
+                .take(3)
+            val measuredPowerHistory = analyses
+                .filter { analysis ->
+                    val metric = analysis.puissance
+                    metric != null && !metric.incertain && metric.puissanceTotaleNumerique != null
+                }
+                .sortedByDescending { it.analyzedAtIso }
+            val latestMeasuredPower = measuredPowerHistory.firstOrNull()?.puissance
+            val previousMeasuredPower = measuredPowerHistory.drop(1).firstOrNull()?.puissance
+            val powerDelta = if (latestMeasuredPower != null && previousMeasuredPower != null) {
+                latestMeasuredPower.puissanceTotaleNumerique!! - previousMeasuredPower.puissanceTotaleNumerique!!
+            } else null
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A223C)),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFF75CEFF))
+                        Text(
+                            localizedUiText(currentLang, "ACTIVITÉ RÉCENTE", "RECENT ACTIVITY", "LETZTE AKTIVITÄT", "SON ETKİNLİK", "ПОСЛЕДНЯЯ АКТИВНОСТЬ", "最近活动", "ATTIVITÀ RECENTE"),
+                            color = Color(0xFF75CEFF),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    if (latestMeasuredPower != null) {
+                        Text(
+                            localizedUiText(currentLang, "Dernière puissance confirmée : ${latestMeasuredPower.puissanceTotaleTexte}", "Latest confirmed power: ${latestMeasuredPower.puissanceTotaleTexte}", "Letzte bestätigte Stärke: ${latestMeasuredPower.puissanceTotaleTexte}", "Son doğrulanmış güç: ${latestMeasuredPower.puissanceTotaleTexte}", "Последняя подтверждённая мощь: ${latestMeasuredPower.puissanceTotaleTexte}", "最近确认战力：${latestMeasuredPower.puissanceTotaleTexte}", "Ultima potenza confermata: ${latestMeasuredPower.puissanceTotaleTexte}"),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        if (powerDelta != null) {
+                            val deltaLabel = if (powerDelta >= 0) "+${powerDelta}" else powerDelta.toString()
+                            Text(
+                                localizedUiText(currentLang, "Écart depuis la mesure précédente : $deltaLabel", "Change since previous reading: $deltaLabel", "Änderung seit letzter Messung: $deltaLabel", "Önceki ölçüme göre fark: $deltaLabel", "Изменение с прошлого замера: $deltaLabel", "与上次测量相比：$deltaLabel", "Differenza dall'ultima misurazione: $deltaLabel"),
+                                color = if (powerDelta >= 0) Color(0xFF70D6A5) else Color(0xFFFFB36B),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    } else {
+                        Text(
+                            localizedUiText(currentLang, "Aucune mesure de puissance confirmée.", "No confirmed power reading yet.", "Noch keine bestätigte Stärkemessung.", "Henüz doğrulanmış güç ölçümü yok.", "Пока нет подтверждённого замера мощи.", "暂无已确认的战力测量。", "Nessuna misurazione di potenza confermata."),
+                            color = Color(0xFFB8CDE0),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (recentAnalyses.isNotEmpty()) {
+                        HorizontalDivider(color = Color(0xFF24476A))
+                        recentAnalyses.forEach { analysis ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    analysis.resumeCapture.ifBlank {
+                                        localizedUiText(currentLang, "Capture analysée", "Analyzed capture", "Analysierter Screenshot", "Analiz edilen ekran görüntüsü", "Анализ снимка", "已分析截图", "Schermata analizzata")
+                                    },
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "${analysis.analyzedAtIso.substringBefore('T').ifBlank { analysis.analyzedAtIso }} · ${analysis.typeCapture}",
+                                    color = Color(0xFF9BB5CC),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    } else {
+                        Text(
+                            localizedUiText(currentLang, "Aucune capture récente enregistrée.", "No recent capture recorded.", "Keine aktuellen Aufnahmen gespeichert.", "Kaydedilmiş yakın tarihli ekran görüntüsü yok.", "Недавних сохранённых снимков нет.", "没有已记录的近期截图。", "Nessuna acquisizione recente registrata."),
+                            color = Color(0xFFB8CDE0),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        }
+
         val nextAction = when {
             currentWardenLevel == null -> localizedUiText(
                 currentLang, "Mesurer le QG / la prison", "Measure HQ / Prison", "HQ / Gefängnis erfassen",
