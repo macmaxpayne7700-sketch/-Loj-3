@@ -121,3 +121,13 @@ Le code vient d'être ajouté sur la branche de travail, mais il n'a pas encore 
 - Pas de tests unitaires ou instrumentés exécutés ; le module ne déclare actuellement aucune dépendance de test dédiée.
 - Les scénarios réels à valider sur deux appareils restent : export depuis le téléphone source, transfert par partage de fichier, import sur tablette, comparaison des profils/héros/ressources/analyses/minuteurs, puis restauration cloud sans écrasement involontaire.
 - Aucun APK ni workflow Actions lancé pendant cette série.
+
+
+## Mise à jour — protection contre l'arrêt brutal et limites ZIP (9 décembre 2026)
+
+- Ajout d'un journal persistant dans les préférences dédiées `account_backup_recovery_v1`. Avant tout remplacement des préférences du compte et des routines, les anciennes valeurs typées sont enregistrées avec `commit()`.
+- Au démarrage de l'interface Android, le journal est vérifié avant le chargement des états Compose. Si un import a été interrompu, les deux ensembles de préférences sont restaurés à leur état antérieur ; le journal n'est supprimé qu'après restauration réussie.
+- En cas d'échec de restauration, le journal est conservé et un message d'erreur est présenté. La récupération est réexécutée au lancement suivant.
+- L'import ZIP refuse désormais plus de 1 000 images, comme l'export, et une image dépassant 32 Mio déclenche une erreur dédiée au lieu d'être traitée comme une image manquante.
+- Vérification de l'arborescence Git au commit de cette mise à jour : aucun dossier `android/app/src/test` ni `android/app/src/androidTest` n'existe actuellement. Le module Gradle ne déclare pas de dépendance de test dédiée.
+- Ces contrôles sont une revue statique du code et de l'arborescence Git ; ils ne constituent pas une compilation ni un test réel sur appareil. Aucun workflow Actions ni APK n'a été lancé.
