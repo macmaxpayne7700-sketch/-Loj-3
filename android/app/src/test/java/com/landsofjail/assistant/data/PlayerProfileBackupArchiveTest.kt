@@ -576,4 +576,32 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(result.isFailure)
         assertArrayEquals(originalBytes, destination.readBytes())
     }
+
+    @Test
+    fun zipPathTraversalIsRejectedBeforeReplacingExistingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val existingProfiles = listOf(SavedPlayerProfile(id = "tablet-profile", name = "Profil tablette"))
+        val existingProfilesJson = json.encodeToString(existingProfiles)
+        prefs.edit()
+            .putString("player_profiles_v1", existingProfilesJson)
+            .putString("active_profile_id", "tablet-profile")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "path-traversal.zip")
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("../outside.txt"))
+            zip.write("not allowed".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(existingProfilesJson, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
+        assertEquals("[]", prefs.getString("gorilla_damage_log_v1", null))
+    }
 }
