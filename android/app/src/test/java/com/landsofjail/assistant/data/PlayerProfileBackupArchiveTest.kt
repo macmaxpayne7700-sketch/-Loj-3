@@ -477,12 +477,44 @@ class PlayerProfileBackupArchiveTest {
             .putString("active_profile_id", "source")
             .putString(
                 "routine_items_v1",
-                """[{"id":"g1","minutes":120,"enabled":true,"endsAtMs":"not-a-timestamp","pausedRemainingMs":null,"durationInput":"120"}]"""
+                """[{"id":"g1","minutes":120,"enabled":true,"endsAtMs":1800000000000,"pausedRemainingMs":null,"durationInput":"120"}]"""
             )
             .commit()
 
-        val archive = File(context.cacheDir, "invalid-routine-timestamp.zip")
-        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+        val validArchive = File(context.cacheDir, "valid-routine-timestamp.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(validArchive))
+
+        val entries = linkedMapOf<String, ByteArray>()
+        ZipInputStream(validArchive.inputStream()).use { input ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                entries[entry.name] = input.readBytes()
+                input.closeEntry()
+            }
+        }
+        val payload = org.json.JSONObject(String(entries.getValue("profiles.json"), Charsets.UTF_8))
+            .put(
+                "routineItemsJson",
+                """[{"id":"g1","minutes":120,"enabled":true,"endsAtMs":"not-a-timestamp","pausedRemainingMs":null,"durationInput":"120"}]"""
+            )
+        val changedPayload = payload.toString().toByteArray(Charsets.UTF_8)
+        entries["profiles.json"] = changedPayload
+
+        val manifest = org.json.JSONObject(String(entries.getValue("manifest.json"), Charsets.UTF_8))
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(changedPayload)
+            .joinToString("") { "%02x".format(it) }
+        manifest.getJSONObject("checksums_sha256").put("profiles.json", digest)
+        entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+
+        val tamperedArchive = File(context.cacheDir, "invalid-routine-timestamp.zip")
+        ZipOutputStream(tamperedArchive.outputStream()).use { output ->
+            entries.forEach { (name, bytes) ->
+                output.putNextEntry(ZipEntry(name))
+                output.write(bytes)
+                output.closeEntry()
+            }
+        }
 
         val keepProfiles = json.encodeToString(
             listOf(SavedPlayerProfile(id = "keep", name = "Ne pas remplacer"))
@@ -493,7 +525,7 @@ class PlayerProfileBackupArchiveTest {
             .commit()
 
         val result = runCatching {
-            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(tamperedArchive))
         }
 
         assertTrue(result.isFailure)
