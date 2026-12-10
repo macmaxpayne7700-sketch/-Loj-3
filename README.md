@@ -67,13 +67,14 @@ Tout le code Android reste dans l'arborescence Gradle standard. Ne pas déplacer
 
 ## Éléments à classer ultérieurement
 
-L'inventaire a repéré à la racine six captures JPG datées du 22 novembre 2026. Elles représentent environ 8,5 Mo au total. Elles restent à leur emplacement : leur contenu, leur utilité et leurs éventuelles références doivent être vérifiés avant tout déplacement. Les captures déjà sous `public/assets/` et `src/assets/` restent à leur emplacement tant que leurs usages ne sont pas audités. Le fichier racine `Image` ne contenait qu'un unique saut de ligne (1 octet) ; il a été supprimé comme placeholder vide, sans toucher aux images.
+L'inventaire a repéré à la racine six captures JPG datées du 22 novembre 2026. Elles représentent environ 8,5 Mo au total. Elles restent à leur emplacement : leur contenu, leur utilité et leurs éventuelles références doivent être vérifiés avant tout déplacement. Les captures déjà sous `public/assets/` et `src/assets/` restent à leur emplacement tant que leurs usages ne sont pas audités. Le fichier racine `Image` ne contenait qu'un unique saut de ligne (1 octet) ; il a été supprimé comme placeholder vide. Le `favicon.ico` racine était strictement identique au fichier `public/favicon.ico` (même blob Git) ; seule la copie racine a été supprimée, la version publique conservée.
 
 ## État de la réorganisation
 
 - [x] Inventaire récursif de la branche `android/rebuild-from-main`.
 - [x] Création de cet index central.
 - [x] Supprimer le placeholder racine `Image` après vérification de son contenu vide.
+- [x] Supprimer la copie racine du favicon après vérification d'identité avec `public/favicon.ico`.
 - [ ] Vérifier le contenu et les références des six captures isolées à la racine.
 - [ ] Classer uniquement les ressources confirmées comme non utilisées ou déplaçables.
 - [ ] Poursuivre la centralisation des décisions et statuts dans l'issue #5.
