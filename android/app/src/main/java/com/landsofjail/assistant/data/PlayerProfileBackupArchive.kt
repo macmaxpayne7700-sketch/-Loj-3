@@ -250,6 +250,8 @@ object PlayerProfileBackupArchive {
             val previousProfiles = prefs.getString(PROFILES_KEY, null)
             val previousActive = prefs.getString(ACTIVE_PROFILE_KEY, null)
             val previousGorilla = prefs.getString(GORILLA_KEY, null)
+            val previousLegacyAccount = prefs.getString("legacy_account_preferences_v1", null)
+            val previousLegacyRoutine = prefs.getString("legacy_routine_preferences_v1", null)
             val editor = prefs.edit()
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
@@ -266,6 +268,14 @@ object PlayerProfileBackupArchive {
                 if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
                 if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
                 if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
+                if (payload.legacyAccountPreferencesJson != null) {
+                    if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
+                    else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
+                }
+                if (payload.legacyRoutinePreferencesJson != null) {
+                    if (previousLegacyRoutine == null) rollback.remove("legacy_routine_preferences_v1")
+                    else rollback.putString("legacy_routine_preferences_v1", previousLegacyRoutine)
+                }
                 rollback.commit()
                 error("Impossible d'enregistrer les profils restaurés. Les anciennes données sont conservées.")
             }
