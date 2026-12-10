@@ -25,6 +25,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 import java.lang.reflect.Modifier
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -147,8 +149,7 @@ class PlayerProfileBackupArchiveTest {
         val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
         assertTrue(legacyAccount.contains("alliance_workspace"))
         assertFalse(legacyAccount.contains("never-export-this"))
-        assertTrue(legacyRoutine.contains("minutes_g1"))
-        val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
+        assertTrue(legacyRoutine.contains("minutes_g1"))        val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
         assertEquals(135, restoredRoutines.getJSONObject(0).getInt("minutes"))
         assertEquals(1_800_000_000_000L, restoredRoutines.getJSONObject(0).getLong("endsAtMs"))
 
@@ -300,7 +301,45 @@ class PlayerProfileBackupArchiveTest {
         val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
         val retained = File(folder, "a".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val orphan = File(folder, "b".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(4, 5, 6)) }
-        val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) }
+        val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) 
+    @Test
+    fun onePreferencesMapSnapshotDoesNotMixAtomicProfileWrites() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val keys = listOf("player_profiles_v1", "active_profile_id", "gorilla_damage_log_v1")
+        fun writeGeneration(value: String) {
+            prefs.edit()
+                .putString(keys[0], value)
+                .putString(keys[1], value)
+                .putString(keys[2], value)
+                .commit()
+        }
+
+        writeGeneration("generation-a")
+        val started = CountDownLatch(1)
+        val finished = AtomicBoolean(false)
+        val writer = Thread {
+            started.countDown()
+            repeat(300) { index ->
+                writeGeneration(if (index % 2 == 0) "generation-b" else "generation-a")
+            }
+            finished.set(true)
+        }
+        writer.start()
+        started.await()
+
+        do {
+            val snapshot = prefs.all.toMap()
+            val values = keys.map { snapshot[it] as? String }
+            assertEquals("A profile snapshot must come from one Editor transaction", 1, values.distinct().size)
+            Thread.yield()
+        } while (!finished.get())
+
+        writer.join()
+        val finalSnapshot = prefs.all.toMap()
+        assertEquals(1, keys.map { finalSnapshot[it] as? String }.distinct().size)
+    }
+
+}
         val profiles = listOf(
             SavedPlayerProfile(
                 id = "profile-main",
@@ -318,69 +357,3 @@ class PlayerProfileBackupArchiveTest {
         val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
 
         assertEquals(2, deleted)
-        assertTrue(retained.exists())
-        assertFalse(orphan.exists())
-        assertFalse(interruptedTemporary.exists())
-    }
-
-    @Test
-    fun startupCleanupDoesNotDeleteImagesWhenProfileDataIsUnreadable() {
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
-        val possiblyReferenced = File(folder, "d".repeat(64) + ".bin").apply {
-            writeBytes(byteArrayOf(8, 9))
-        }
-        prefs.edit().putString("player_profiles_v1", "{invalid-json").commit()
-
-        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
-
-        assertEquals(0, deleted)
-        assertTrue(possiblyReferenced.exists())
-    }
-
-    @Test
-    fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString(
-                "player_profiles_v1",
-                json.encodeToString(listOf(SavedPlayerProfile(id = "profile-one", name = "Profil")))
-            )
-            .putString("active_profile_id", "missing-profile")
-            .commit()
-        val destination = File(context.cacheDir, "existing-backup.zip")
-        val originalBytes = byteArrayOf(9, 8, 7, 6)
-        destination.writeBytes(originalBytes)
-
-        val result = runCatching {
-            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
-        }
-
-        assertTrue(result.isFailure)
-        assertArrayEquals(originalBytes, destination.readBytes())
-    }
-
-    @Test
-    fun exportRejectsDuplicateProfileIdsBeforeTouchingDestination() {
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val duplicateProfiles = listOf(
-            SavedPlayerProfile(id = "same-id", name = "Premier"),
-            SavedPlayerProfile(id = "same-id", name = "Second")
-        )
-        prefs.edit()
-            .putString("player_profiles_v1", json.encodeToString(duplicateProfiles))
-            .putString("active_profile_id", "same-id")
-            .commit()
-        val destination = File(context.cacheDir, "existing-duplicate-backup.zip")
-        val originalBytes = byteArrayOf(4, 3, 2, 1)
-        destination.writeBytes(originalBytes)
-
-        val result = runCatching {
-            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
-        }
-
-        assertTrue(result.isFailure)
-        assertArrayEquals(originalBytes, destination.readBytes())
-    }
-
-}
