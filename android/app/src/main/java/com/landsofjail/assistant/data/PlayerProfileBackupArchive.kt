@@ -351,7 +351,9 @@ object PlayerProfileBackupArchive {
             val previousLegacyAccount = previousSnapshot["legacy_account_preferences_v1"] as? String
             val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
             val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
+            val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
             val editor = prefs.edit()
+                .putBoolean("legacy_profile_migration_blocked_v1", true)
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
                 .putString(GORILLA_KEY, json.encodeToString(payload.gorillaDamageLog))
@@ -373,6 +375,8 @@ object PlayerProfileBackupArchive {
                 if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
                 if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
                 if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
+                if (previousMigrationBlock == null) rollback.remove("legacy_profile_migration_blocked_v1")
+                else rollback.putBoolean("legacy_profile_migration_blocked_v1", previousMigrationBlock)
                 if (payload.legacyAccountPreferencesJson != null) {
                     if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
                     else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
