@@ -126,13 +126,16 @@ object PlayerProfileBackupArchive {
             ?.takeIf { it.isNotBlank() }
             ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
 
+        val routineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
+        routineItemsSnapshot?.let(::validateRoutineItems)
+
         val payload = BackupPayload(
             profiles = archivedProfiles,
             activeProfileId = activeProfileId,
             gorillaDamageLog = gorillaForBackup,
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
-            routineItemsJson = preferenceSnapshot["routine_items_v1"] as? String
+            routineItemsJson = routineItemsSnapshot
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         val entries = linkedMapOf<String, ByteArray>()
@@ -218,39 +221,7 @@ object PlayerProfileBackupArchive {
         val payload = json.decodeFromString<BackupPayload>(String(payloadBytes, Charsets.UTF_8))
         payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
-        payload.routineItemsJson?.let { raw ->
-            val routines = org.json.JSONArray(raw)
-            require(routines.length() <= SUPPORTED_ROUTINE_IDS.size) {
-                "Trop de routines dans la sauvegarde."
-            }
-            val routineIds = mutableSetOf<String>()
-            for (index in 0 until routines.length()) {
-                val item = routines.getJSONObject(index)
-                val id = item.optString("id")
-                require(id in SUPPORTED_ROUTINE_IDS && routineIds.add(id)) {
-                    "Identifiant de routine inconnu ou dupliqué : import annulé."
-                }
-                val minutesValue = item.opt("minutes")
-                require(minutesValue is Number &&
-                    minutesValue.toDouble() == minutesValue.toLong().toDouble() &&
-                    minutesValue.toLong() in 1L..10080L) {
-                    "Durée de routine invalide."
-                }
-                require(item.opt("enabled") is Boolean) {
-                    "État d'activation d'une routine invalide."
-                }
-                for (key in listOf("endsAtMs", "pausedRemainingMs")) {
-                    val value = item.opt(key)
-                    require(value == JSONObject.NULL || value is Number &&
-                        value.toDouble() == value.toLong().toDouble() && value.toLong() >= 0L) {
-                        "Horodatage de routine invalide."
-                    }
-                }
-                require(item.opt("durationInput") is String) {
-                    "Durée affichée d'une routine invalide."
-                }
-            }
-        }
+        payload.routineItemsJson?.let(::validateRoutineItems)
         require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
         require(payload.profiles.all { it.id.isNotBlank() } &&
             payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
@@ -381,6 +352,41 @@ object PlayerProfileBackupArchive {
         }
     }
 
+
+    /** Validate routine snapshots before either exporting or replacing local data on import. */
+    private fun validateRoutineItems(raw: String) {
+        val routines = org.json.JSONArray(raw)
+        require(routines.length() <= SUPPORTED_ROUTINE_IDS.size) {
+            "Trop de routines dans la sauvegarde."
+        }
+        val routineIds = mutableSetOf<String>()
+        for (index in 0 until routines.length()) {
+            val item = routines.getJSONObject(index)
+            val id = item.optString("id")
+            require(id in SUPPORTED_ROUTINE_IDS && routineIds.add(id)) {
+                "Identifiant de routine inconnu ou dupliqué : import annulé."
+            }
+            val minutesValue = item.opt("minutes")
+            require(minutesValue is Number &&
+                minutesValue.toDouble() == minutesValue.toLong().toDouble() &&
+                minutesValue.toLong() in 1L..10080L) {
+                "Durée de routine invalide."
+            }
+            require(item.opt("enabled") is Boolean) {
+                "État d'activation d'une routine invalide."
+            }
+            for (key in listOf("endsAtMs", "pausedRemainingMs")) {
+                val value = item.opt(key)
+                require(value == JSONObject.NULL || value is Number &&
+                    value.toDouble() == value.toLong().toDouble() && value.toLong() >= 0L) {
+                    "Horodatage de routine invalide."
+                }
+            }
+            require(item.opt("durationInput") is String) {
+                "Durée affichée d'une routine invalide."
+            }
+        }
+    }
 
     /**
      * Reject likely credentials regardless of separators or casing in the preference name.
