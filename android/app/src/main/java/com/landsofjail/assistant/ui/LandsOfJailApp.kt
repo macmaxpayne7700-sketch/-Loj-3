@@ -309,6 +309,7 @@ fun LandsOfJailAssistantApp(
     var alwaysKeepOverlay by remember { mutableStateOf(true) }
     var showProfilesMenu by remember { mutableStateOf(false) }
     var showBackupMenu by remember { mutableStateOf(false) }
+    var showImportConfirm by remember { mutableStateOf(false) }
     var showCreateProfileDialog by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
 
@@ -739,6 +740,27 @@ fun LandsOfJailAssistantApp(
             onSurface = Color(0xFFF1F5F9)
         )
     ) {
+        if (showImportConfirm) {
+            AlertDialog(
+                onDismissRequest = { showImportConfirm = false },
+                title = { Text("Remplacer les profils de cet appareil ?") },
+                text = {
+                    Text(
+                        "L’import remplace les profils joueurs, leurs historiques et leurs captures. " +
+                            "Les données d’authentification et les autres préférences locales sont conservées."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showImportConfirm = false
+                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                    }) { Text("Continuer") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showImportConfirm = false }) { Text("Annuler") }
+                }
+            )
+        }
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
@@ -771,7 +793,7 @@ fun LandsOfJailAssistantApp(
                                     text = { Text("Importer une sauvegarde") },
                                     onClick = {
                                         showBackupMenu = false
-                                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                                        showImportConfirm = true
                                     }
                                 )
                             }
