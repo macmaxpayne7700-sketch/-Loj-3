@@ -52,6 +52,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.coroutines.CompletableDeferred
+import java.io.File
 import java.time.Instant
 import java.util.UUID
 
@@ -233,6 +234,37 @@ private val WARDEN_LEVELS_TABLE = listOf(
     WardenLevelReq(29, "Comms 28 · Caserne 28 (Estimé)", 430_000_000, 430_000_000, 86_000_000, 21_500_000, false),
     WardenLevelReq(30, "Comms 29 · Bâtiment 29 → Débloque Forticlad", 550_000_000, 550_000_000, 110_000_000, 27_500_000, false)
 )
+
+private fun copyScreenshotToPrivateStorage(context: android.content.Context, source: Uri): Uri {
+    val directory = File(context.filesDir, "analysis-captures")
+    if (!directory.exists() && !directory.mkdirs()) {
+        error("Impossible de créer le dossier des captures.")
+    }
+    val destination = File(directory, "${UUID.randomUUID()}.img")
+    try {
+        val input = context.contentResolver.openInputStream(source)
+            ?: error("Impossible de lire la capture sélectionnée.")
+        input.use { sourceStream ->
+            destination.outputStream().use { output ->
+                val buffer = ByteArray(8192)
+                var total = 0L
+                while (true) {
+                    val count = sourceStream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= 32L * 1024L * 1024L) {
+                        "La capture dépasse la limite de 32 Mio."
+                    }
+                    output.write(buffer, 0, count)
+                }
+            }
+        }
+        return Uri.fromFile(destination)
+    } catch (failure: Throwable) {
+        destination.delete()
+        throw failure
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -419,11 +451,15 @@ fun LandsOfJailAssistantApp(
 
     suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
         onProgress(15)
+        val stableImageUri = withContext(Dispatchers.IO) {
+            copyScreenshotToPrivateStorage(context, uri)
+        }
         val remote = repository.analyzeSharedScreenshot(context, uri, playerRole, null)
+            .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
         return remote.getOrElse {
             val bitmap = runCatching {
-                context.contentResolver.openInputStream(uri)?.use { stream ->
+                context.contentResolver.openInputStream(stableImageUri)?.use { stream ->
                     BitmapFactory.decodeStream(stream)
                 }
             }.getOrNull()
@@ -454,7 +490,7 @@ fun LandsOfJailAssistantApp(
             ScreenshotAnalysis(
                 id = UUID.randomUUID().toString(),
                 analyzedAtIso = Instant.now().toString(),
-                imageUriString = uri.toString(),
+                imageUriString = stableImageUri.toString(),
                 typeCapture = localExtraction.detectedCategory,
                 resumeCapture = summaryLine,
                 puissance = localExtraction.power,
@@ -622,8 +658,16 @@ fun LandsOfJailAssistantApp(
     }
 
     val imagePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetMultipleContents()
+        contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
+        uris.forEach { selectedUri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    selectedUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
         if (uris.isNotEmpty()) enqueueUrisSequentially(uris)
     }
 
@@ -962,7 +1006,7 @@ fun LandsOfJailAssistantApp(
                         analysesCount = analyses.size,
                         latestAnalysis = analyses.firstOrNull(),
                         onOpenHistory = { currentTab = AssistantTab.HISTORIQUE },
-                        onPickImage = { imagePicker.launch("image/*") }
+                        onPickImage = { imagePicker.launch(arrayOf("image/*")) }
                     )
                     AssistantTab.HEROS -> HeroesScreen(heroes, repository, currentLang)
                     AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
