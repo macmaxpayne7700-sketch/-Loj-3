@@ -892,7 +892,7 @@ fun LandsOfJailAssistantApp(
                                     text = { Text("Exporter mes profils") },
                                     onClick = {
                                         showBackupMenu = false
-                                        backupExportLauncher.launch("landsofjail-backup.zip")
+                                        backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
                                     }
                                 )
                                 DropdownMenuItem(
