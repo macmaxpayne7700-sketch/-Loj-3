@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
+import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
@@ -55,7 +56,21 @@ class PlayerProfileBackupArchiveTest {
                     )
                 )
             ),
-            SavedPlayerProfile(id = "profile-alt", name = "Compte secondaire")
+            SavedPlayerProfile(
+                id = "profile-alt",
+                name = "Compte secondaire",
+                gorillaRuns = listOf(
+                    GorillaDamageRecord(
+                        id = "gorilla-1",
+                        date = "2026-12-10",
+                        gorilla = "Test",
+                        damage = 123,
+                        shield = 0,
+                        bomber = 15,
+                        shooter = 85
+                    )
+                )
+            )
         )
         context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
             .edit()
@@ -94,6 +109,10 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, imported.images)
         assertEquals("keep-local-only", prefs.getString("auth_token", null))
         assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
+            prefs.getString("gorilla_damage_log_v1", "[]")!!
+        )
+        assertEquals(123L, restoredGorilla.single().damage)
         val legacyAccount = prefs.getString("legacy_account_preferences_v1", "").orEmpty()
         val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
         assertTrue(legacyAccount.contains("alliance_workspace"))
