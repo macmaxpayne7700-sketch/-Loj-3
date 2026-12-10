@@ -79,8 +79,15 @@ object PlayerProfileBackupArchive {
     // Match the exact maximum final ZIP size enforced by the exporter.
     private const val MAX_ARCHIVE_STREAM_BYTES = MAX_ARCHIVE_BYTES
     private const val MAX_IMAGES = 1000
+    internal const val MAX_PROFILES = 100
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
+
+    internal fun validateProfileCount(count: Int) {
+        require(count in 1..MAX_PROFILES) {
+            "La sauvegarde doit contenir entre 1 et $MAX_PROFILES profils."
+        }
+    }
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -118,7 +125,7 @@ object PlayerProfileBackupArchive {
         val preferenceSnapshot = prefs.all.toMap()
         val rawProfiles = preferenceSnapshot[PROFILES_KEY] as? String ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-        require(profiles.isNotEmpty()) { "Aucun profil joueur à sauvegarder." }
+        validateProfileCount(profiles.size)
         require(profiles.all { it.id.isNotBlank() } && profiles.map { it.id }.distinct().size == profiles.size) {
             "Les profils contiennent un identifiant vide ou en double. Export annulé."
         }
@@ -274,7 +281,7 @@ object PlayerProfileBackupArchive {
         payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         payload.routineItemsJson?.let(::validateRoutineItems)
-        require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
+        validateProfileCount(payload.profiles.size)
         require(payload.profiles.all { it.id.isNotBlank() } &&
             payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
             "La sauvegarde contient un identifiant de profil vide ou dupliqué."
