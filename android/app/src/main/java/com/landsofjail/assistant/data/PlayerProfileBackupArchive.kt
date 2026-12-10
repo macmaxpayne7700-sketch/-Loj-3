@@ -62,6 +62,7 @@ object PlayerProfileBackupArchive {
     private data class ImageBytes(val entryName: String, val bytes: ByteArray)
 
     /** Export is read-only with respect to app preferences and writes only to the chosen SAF URI. */
+    @Synchronized
     fun exportToUri(context: Context, destination: Uri): Report {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -176,6 +177,7 @@ object PlayerProfileBackupArchive {
      * Fully validates the ZIP and restores image files before atomically replacing
      * the three player-data preference keys. Other preferences and local secrets survive.
      */
+    @Synchronized
     fun importFromUri(context: Context, source: Uri): Report {
         val app = context.applicationContext
         val entries = readArchive(app, source)
@@ -401,6 +403,7 @@ object PlayerProfileBackupArchive {
      * preference commit either exposes the new references or leaves the previous profile set.
      * If profile data cannot be decoded, cleanup is deliberately skipped.
      */
+    @Synchronized
     fun cleanupOrphanedRestoredImages(context: Context): Int {
         val app = context.applicationContext
         val folder = File(app.filesDir, IMAGE_DIR)
