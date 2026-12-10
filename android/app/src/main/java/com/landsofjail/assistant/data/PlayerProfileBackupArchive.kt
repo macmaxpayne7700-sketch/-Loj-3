@@ -142,6 +142,9 @@ object PlayerProfileBackupArchive {
             routineItemsJson = routineItemsSnapshot
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
+        require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
+            "Les données des profils dépassent la limite de 16 Mio. Export annulé."
+        }
         val entries = linkedMapOf<String, ByteArray>()
         entries["profiles.json"] = payloadBytes
         imageBytes.values.forEach { entries[it.entryName] = it.bytes }
@@ -156,6 +159,9 @@ object PlayerProfileBackupArchive {
             .put("image_count", imageBytes.values.map { it.entryName }.distinct().size)
             .put("checksums_sha256", checksums)
             .toString().toByteArray(Charsets.UTF_8)
+        require(manifestBytes.size.toLong() <= MAX_MANIFEST_BYTES) {
+            "Le manifeste dépasse la limite de 1 Mio. Export annulé."
+        }
 
         val totalArchiveBytes = entries.values.sumOf { it.size.toLong() } + manifestBytes.size
         require(totalArchiveBytes <= MAX_ARCHIVE_BYTES) {
