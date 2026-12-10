@@ -230,6 +230,7 @@ object PlayerProfileBackupArchive {
             if (!exists() && !mkdirs()) error("Impossible de créer le dossier des captures restaurées.")
         }
         val createdFiles = mutableListOf<File>()
+        var preserveCreatedFilesForRecovery = false
         try {
             val restoredImages = linkedMapOf<String, File>()
             imageEntries.forEach { entryName ->
@@ -321,12 +322,24 @@ object PlayerProfileBackupArchive {
                     if (previousRoutineItems == null) rollback.remove("routine_items_v1")
                     else rollback.putString("routine_items_v1", previousRoutineItems)
                 }
-                rollback.commit()
-                error("Impossible d'enregistrer les profils restaurés. Les anciennes données sont conservées.")
+                val rollbackSucceeded = rollback.commit()
+                if (!rollbackSucceeded) {
+                    // The durable profile state is uncertain: keep newly restored images.
+                    // Startup cleanup will retain any image referenced by the persisted profile set.
+                    preserveCreatedFilesForRecovery = true
+                    error(
+                        "L'enregistrement et le retour arrière ont échoué. " +
+                            "Les captures restaurées sont conservées par sécurité ; " +
+                            "vérifie les profils avant toute nouvelle restauration."
+                    )
+                }
+                error("Impossible d'enregistrer les profils restaurés. Le retour arrière a été confirmé.")
             }
             return Report(restoredProfiles.size, restoredImages.size, manifest.optString("created_at"))
         } catch (failure: Throwable) {
-            createdFiles.forEach { file -> runCatching { file.delete() } }
+            if (!preserveCreatedFilesForRecovery) {
+                createdFiles.forEach { file -> runCatching { file.delete() } }
+            }
             throw failure
         }
     }
