@@ -268,31 +268,42 @@ class GameForegroundMonitorService : Service() {
                     fullBitmap.copyPixelsFromBuffer(buffer)
                     val cropped = Bitmap.createBitmap(fullBitmap, 0, 0, width, height)
                     fullBitmap.recycle()
+                    var published = false
+                    try {
+                        // Si le tout premier frame est entièrement noir et qu'on a encore le temps, attendre le suivant
+                        if (attempts == 1 && isBitmapMostlyBlank(cropped)) {
+                            cropped.recycle()
+                            return@setOnImageAvailableListener
+                        }
 
-                    // Si le tout premier frame est entièrement noir et qu'on a encore le temps, attendre le suivant
-                    if (attempts == 1 && isBitmapMostlyBlank(cropped)) {
-                        cropped.recycle()
-                        return@setOnImageAvailableListener
-                    }
+                        handled = true
+                        mainHandler.removeCallbacks(timeoutRunnable)
 
-                    handled = true
-                    mainHandler.removeCallbacks(timeoutRunnable)
+                        val stream = ByteArrayOutputStream()
+                        check(cropped.compress(Bitmap.CompressFormat.JPEG, 88, stream)) {
+                            "Impossible d'encoder la capture en JPEG."
+                        }
+                        val jpegBytes = stream.toByteArray()
+                        require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
+                        val base64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
 
-                    val stream = ByteArrayOutputStream()
-                    cropped.compress(Bitmap.CompressFormat.JPEG, 88, stream)
-                    val jpegBytes = stream.toByteArray()
-                    val base64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
+                        // Une capture sans fichier privé vérifié ne doit pas être publiée :
+                        // elle serait impossible à restaurer après fermeture du processus.
+                        val savedUri = saveCaptureToInternalFile(jpegBytes)
+                        require(savedUri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
 
-                    val savedUri = saveCaptureToInternalFile(jpegBytes)
-
-                    ScreenCaptureConsentActivity.publishCapture(
-                        CapturedScreenPayload(
-                            bitmap = cropped,
-                            base64Jpeg = base64,
-                            capturedAtMillis = System.currentTimeMillis(),
-                            imageFileUri = savedUri
+                        ScreenCaptureConsentActivity.publishCapture(
+                            CapturedScreenPayload(
+                                bitmap = cropped,
+                                base64Jpeg = base64,
+                                capturedAtMillis = System.currentTimeMillis(),
+                                imageFileUri = savedUri
+                            )
                         )
-                    )
+                        published = true
+                    } finally {
+                        if (!published && !cropped.isRecycled) cropped.recycle()
+                    }
                 } finally {
                     image.close()
                     if (handled) {
@@ -333,37 +344,36 @@ class GameForegroundMonitorService : Service() {
     }
 
     private fun saveCaptureToInternalFile(jpegBytes: ByteArray): String {
-        return try {
-            require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
-            val dir = File(filesDir, "captures").apply {
-                check(isDirectory || mkdirs()) { "Impossible de créer le dossier des captures." }
+        require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
+        val dir = File(filesDir, "captures").apply {
+            check(isDirectory || mkdirs()) { "Impossible de créer le dossier des captures." }
+        }
+        // Écrire d'abord dans un fichier temporaire pour ne jamais exposer un JPEG partiel.
+        val temporaryFile = File.createTempFile("capture_", ".tmp", dir)
+        val outFile = File(
+            dir,
+            "capture_${System.currentTimeMillis()}_${System.nanoTime()}.jpg"
+        )
+        try {
+            FileOutputStream(temporaryFile).use { fos ->
+                fos.write(jpegBytes)
+                fos.fd.sync()
             }
-            // Écrire d'abord dans un fichier temporaire pour ne jamais exposer un JPEG partiel.
-            val temporaryFile = File.createTempFile("capture_", ".tmp", dir)
-            val outFile = File(
-                dir,
-                "capture_${System.currentTimeMillis()}_${System.nanoTime()}.jpg"
-            )
-            try {
-                FileOutputStream(temporaryFile).use { fos ->
-                    fos.write(jpegBytes)
-                    fos.fd.sync()
-                }
-                check(temporaryFile.length() == jpegBytes.size.toLong()) {
-                    "La capture JPEG n'a pas été écrite intégralement."
-                }
-                check(temporaryFile.renameTo(outFile)) {
-                    "Impossible de finaliser le fichier de capture."
-                }
-            } finally {
-                if (temporaryFile.exists()) temporaryFile.delete()
+            check(temporaryFile.length() == jpegBytes.size.toLong()) {
+                "La capture JPEG n'a pas été écrite intégralement."
+            }
+            check(temporaryFile.renameTo(outFile)) {
+                "Impossible de finaliser le fichier de capture."
             }
             // Ne pas supprimer automatiquement les anciennes captures :
             // sans file durable, elles peuvent encore être en attente d'analyse
             // ou de reprise après la mort du processus.
-            Uri.fromFile(outFile).toString()
-        } catch (_: Throwable) {
-            ""
+            return Uri.fromFile(outFile).toString()
+        } catch (failure: Throwable) {
+            outFile.delete()
+            throw failure
+        } finally {
+            if (temporaryFile.exists()) temporaryFile.delete()
         }
     }
 
