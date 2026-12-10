@@ -40,6 +40,7 @@ object PlayerProfileBackupArchive {
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
     private const val MAX_IMAGES = 1000
     private const val MAX_ENTRIES = MAX_IMAGES + 2
+    private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -219,17 +220,41 @@ object PlayerProfileBackupArchive {
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         payload.routineItemsJson?.let { raw ->
             val routines = org.json.JSONArray(raw)
-            require(routines.length() <= 100) { "Trop de routines dans la sauvegarde." }
+            require(routines.length() <= SUPPORTED_ROUTINE_IDS.size) {
+                "Trop de routines dans la sauvegarde."
+            }
+            val routineIds = mutableSetOf<String>()
             for (index in 0 until routines.length()) {
                 val item = routines.getJSONObject(index)
-                require(item.optString("id").matches(Regex("[a-zA-Z0-9_-]{1,40}")))
-                require(item.optInt("minutes") in 1..10080)
-                require(item.opt("enabled") is Boolean)
+                val id = item.optString("id")
+                require(id in SUPPORTED_ROUTINE_IDS && routineIds.add(id)) {
+                    "Identifiant de routine inconnu ou dupliqué : import annulé."
+                }
+                val minutesValue = item.opt("minutes")
+                require(minutesValue is Number &&
+                    minutesValue.toDouble() == minutesValue.toLong().toDouble() &&
+                    minutesValue.toLong() in 1L..10080L) {
+                    "Durée de routine invalide."
+                }
+                require(item.opt("enabled") is Boolean) {
+                    "État d'activation d'une routine invalide."
+                }
+                for (key in listOf("endsAtMs", "pausedRemainingMs")) {
+                    val value = item.opt(key)
+                    require(value == JSONObject.NULL || value is Number &&
+                        value.toDouble() == value.toLong().toDouble() && value.toLong() >= 0L) {
+                        "Horodatage de routine invalide."
+                    }
+                }
+                require(item.opt("durationInput") is String) {
+                    "Durée affichée d'une routine invalide."
+                }
             }
         }
         require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
-        require(payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
-            "La sauvegarde contient des identifiants de profils en double."
+        require(payload.profiles.all { it.id.isNotBlank() } &&
+            payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
+            "La sauvegarde contient un identifiant de profil vide ou dupliqué."
         }
         require(payload.profiles.any { it.id == payload.activeProfileId }) {
             "Le profil actif indiqué est absent de la sauvegarde."
