@@ -6,8 +6,7 @@ import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
+import java.util.concurrent.atomic.AtomicBoolean
 
 data class LocalOcrExtraction(
     val rawText: String,
@@ -29,14 +28,35 @@ object LandsOfJailOcrParser {
 
     suspend fun recognizeBitmap(bitmap: Bitmap): String = suspendCancellableCoroutine { cont ->
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val image = InputImage.fromBitmap(bitmap, 0)
-        recognizer.process(image)
-            .addOnSuccessListener { result ->
-                cont.resume(result.text)
+        val closed = AtomicBoolean(false)
+
+        fun closeRecognizer() {
+            if (closed.compareAndSet(false, true)) {
+                recognizer.close()
             }
-            .addOnFailureListener { err ->
-                cont.resumeWithException(err)
-            }
+        }
+
+        // La reconnaissance ML Kit peut se terminer après l'annulation de la coroutine.
+        // Le moteur natif doit être fermé dans les deux cas et un callback tardif ignoré.
+        cont.invokeOnCancellation {
+            closeRecognizer()
+        }
+
+        try {
+            val image = InputImage.fromBitmap(bitmap, 0)
+            recognizer.process(image)
+                .addOnSuccessListener { result ->
+                    closeRecognizer()
+                    cont.tryResume(result.text)?.let(cont::completeResume)
+                }
+                .addOnFailureListener { err ->
+                    closeRecognizer()
+                    cont.tryResumeWithException(err)?.let(cont::completeResume)
+                }
+        } catch (err: Throwable) {
+            closeRecognizer()
+            cont.tryResumeWithException(err)?.let(cont::completeResume)
+        }
     }
 
     /**
