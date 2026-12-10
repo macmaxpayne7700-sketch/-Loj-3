@@ -89,6 +89,7 @@ class PlayerProfileBackupArchiveTest {
             .putString("player_profiles_v1", json.encodeToString(profiles))
             .putString("active_profile_id", "profile-alt")
             .putString("gorilla_damage_log_v1", "[]")
+            .putString("routine_items_v1", """[{"id":"g1","minutes":135,"enabled":true,"endsAtMs":1800000000000,"pausedRemainingMs":null,"durationInput":"135"}]""")
             .putString("auth_token", "keep-local-only")
             .commit()
 
@@ -103,6 +104,7 @@ class PlayerProfileBackupArchiveTest {
         prefs.edit()
             .putString("player_profiles_v1", "[]")
             .putString("active_profile_id", "profile-main")
+            .remove("routine_items_v1")
             .commit()
 
         val imported = PlayerProfileBackupArchive.importFromUri(
@@ -122,6 +124,9 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(legacyAccount.contains("alliance_workspace"))
         assertFalse(legacyAccount.contains("never-export-this"))
         assertTrue(legacyRoutine.contains("minutes_g1"))
+        val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
+        assertEquals(135, restoredRoutines.getJSONObject(0).getInt("minutes"))
+        assertEquals(1_800_000_000_000L, restoredRoutines.getJSONObject(0).getLong("endsAtMs"))
 
         val restored = json.decodeFromString<List<SavedPlayerProfile>>(
             prefs.getString("player_profiles_v1", "[]")!!
