@@ -257,6 +257,22 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun restoredProfilesAreNotMixedWithDestinationLegacyPreferences() {
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        profilePrefs.edit().putBoolean("legacy_profile_migration_blocked_v1", true).commit()
+        val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        legacy.edit()
+            .putString("heroes", json.encodeToString(listOf(HeroRecord(nom = "Ancien appareil", niveauTexte = "90"))))
+            .commit()
+        val restored = listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+
+        val result = LegacyProfileMigration.migrateIfNeeded(context, restored, json)
+
+        assertEquals(restored, result)
+        assertTrue(result.single().heroes.isEmpty())
+    }
+
+    @Test
     fun legacyMigrationIgnoresPreferencesWithUnexpectedStoredTypes() {
         val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         legacy.edit()
