@@ -376,21 +376,19 @@ fun LandsOfJailAssistantApp(
         runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
-            LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
-        }.fold(
-            onSuccess = { it to false },
-            onFailure = { emptyList<SavedPlayerProfile>() to true }
-        )
+            val migrated = LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
+            val activeId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+            check(migrated.isEmpty() || migrated.any { it.id == activeId }) {
+                "Le profil actif enregistré ne correspond à aucun profil disponible."
+            }
+            Triple(migrated, activeId, false)
+        }.getOrElse {
+            Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
+        }
     }
     var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
-    var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.second) }
-    var activeProfileId by remember {
-        mutableStateOf(
-            runCatching {
-                profilePreferences.getString("active_profile_id", "profile-main")
-            }.getOrNull() ?: "profile-main"
-        )
-    }
+    var activeProfileId by remember { mutableStateOf(initialProfileLoad.second) }
+    var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.third) }
     val initialProfile = savedProfiles.firstOrNull { it.id == activeProfileId }
     var currentLang by remember {
         mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
