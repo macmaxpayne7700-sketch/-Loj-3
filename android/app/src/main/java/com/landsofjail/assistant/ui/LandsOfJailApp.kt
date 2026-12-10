@@ -528,11 +528,17 @@ fun LandsOfJailAssistantApp(
             val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
             val snapshot = snapshotProfile(activeProfileId, currentName)
             val persisted = (savedProfiles.filterNot { it.id == activeProfileId } + snapshot)
-            profilePreferences.edit()
-                .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
-                .putString("active_profile_id", activeProfileId)
-                .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
-                .apply()
+            val committed = withContext(Dispatchers.IO) {
+                profilePreferences.edit()
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
+                    .putString("active_profile_id", activeProfileId)
+                    .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
+                    .commit()
+            }
+            check(committed) { "Échec de l’enregistrement durable du profil." }
+        }.onFailure {
+            profileStorageLoadFailed = true
+            errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
         }
     }
 
@@ -2008,10 +2014,17 @@ private fun ResourcesScreen(
     }
     LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration, routineLoadFailed) {
         if (!pauseRoutineAutosave && !routineLoadFailed && routineLoadedRestoreGeneration == backupRestoreGeneration) {
-            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                .edit()
-                .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
-                .apply()
+            runCatching {
+                val committed = withContext(Dispatchers.IO) {
+                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                        .edit()
+                        .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
+                        .commit()
+                }
+                check(committed) { "Échec de l’enregistrement durable des routines." }
+            }.onFailure {
+                routineLoadFailed = true
+            }
         }
     }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
