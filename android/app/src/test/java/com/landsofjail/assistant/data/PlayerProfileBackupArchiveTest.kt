@@ -466,6 +466,41 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun invalidRoutineTimestampIsRejectedBeforeReplacingExistingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .putString(
+                "routine_items_v1",
+                """[{"id":"g1","minutes":120,"enabled":true,"endsAtMs":"not-a-timestamp","pausedRemainingMs":null,"durationInput":"120"}]"""
+            )
+            .commit()
+
+        val archive = File(context.cacheDir, "invalid-routine-timestamp.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val keepProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "keep", name = "Ne pas remplacer"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", keepProfiles)
+            .putString("active_profile_id", "keep")
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(keepProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("keep", prefs.getString("active_profile_id", null))
+    }
+
+    @Test
     fun oversizedProfileMetadataIsRejectedBeforeReplacingExistingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val keepProfiles = json.encodeToString(
