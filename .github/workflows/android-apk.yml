@@ -1,11 +1,20 @@
 name: Compiler APK Android
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
+  # Build only when explicitly requested; protect the remaining Actions quota.
   workflow_dispatch:
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -42,13 +51,50 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Compiler app-debug.apk
-        working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Préparer et vérifier la signature Android stable
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Secrets de signature Android incomplets. Aucun APK debug ne sera publié comme mise à jour."
+            exit 1
+          fi
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"; then
+            echo "::error::Le keystore Base64 est illisible."
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Keystore, mot de passe ou alias invalide."
+            exit 1
+          fi
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
 
-      - name: Publier l'APK téléchargeable
+      - name: Exécuter les tests unitaires Android
+        working-directory: android
+        run: gradle testReleaseUnitTest --no-daemon --stacktrace
+
+      - name: Compiler APK Release signé
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=1.2.${{ github.run_number }}
+
+      - name: Vérifier la signature APK
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+          test -s "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+      - name: Publier l'APK Release signé
         uses: actions/upload-artifact@v4
         with:
-          name: lands-of-jail-assistant-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          name: lands-of-jail-assistant-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
