@@ -40,7 +40,9 @@ object LegacyProfileMigration {
             legacy.getString("pending_background_analyses", "[]"),
             emptyList<ScreenshotAnalysis>()
         )
-        val combinedAnalyses = (analyses + pending).distinctBy { it.id.ifBlank { it.hashCode().toString() } }
+        val combinedAnalyses = (analyses + pending).distinctBy { analysis ->
+            analysis.id.ifBlank { "${analysis.analyzedAtIso}_${analysis.resumeCapture.hashCode()}" }
+        }
         val heroes = decode(json, legacy.getString("heroes", "[]"), emptyList<HeroRecord>())
         val resources = decode(json, legacy.getString("resources", "[]"), emptyList<ResourceRecord>())
         val power = decodeNullablePower(json, legacy.getString("current_power", "null"))
