@@ -42,6 +42,7 @@ import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
+import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
@@ -524,18 +525,25 @@ fun LandsOfJailAssistantApp(
 
     LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
+        val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
         runCatching {
             val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
             val snapshot = snapshotProfile(activeProfileId, currentName)
             val persisted = (savedProfiles.filterNot { it.id == activeProfileId } + snapshot)
             val committed = withContext(Dispatchers.IO) {
-                profilePreferences.edit()
-                    .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
-                    .putString("active_profile_id", activeProfileId)
-                    .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
-                    .commit()
+                BackupStorageCoordinator.withExclusive {
+                    if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
+                        null
+                    } else {
+                        profilePreferences.edit()
+                            .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
+                            .putString("active_profile_id", activeProfileId)
+                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
+                            .commit()
+                    }
+                }
             }
-            check(committed) { "Échec de l’enregistrement durable du profil." }
+            if (committed != null) check(committed) { "Échec de l’enregistrement durable du profil." }
         }.onFailure {
             profileStorageLoadFailed = true
             errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
@@ -805,7 +813,9 @@ fun LandsOfJailAssistantApp(
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
-                        PlayerProfileBackupArchive.exportToUri(context, destination)
+                        BackupStorageCoordinator.withExclusive {
+                            PlayerProfileBackupArchive.exportToUri(context, destination)
+                        }
                     }
                 }
                 result.onSuccess { report ->
@@ -827,10 +837,13 @@ fun LandsOfJailAssistantApp(
         if (source != null) {
             // Pause both profile and routine autosaves before background import starts.
             pauseProfileAutosave = true
+            BackupStorageCoordinator.invalidatePendingAutosaves()
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
-                        PlayerProfileBackupArchive.importFromUri(context, source)
+                        BackupStorageCoordinator.withExclusive {
+                            PlayerProfileBackupArchive.importFromUri(context, source)
+                        }
                     }
                 }
                 result.onSuccess { report ->
@@ -2014,14 +2027,21 @@ private fun ResourcesScreen(
     }
     LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration, routineLoadFailed) {
         if (!pauseRoutineAutosave && !routineLoadFailed && routineLoadedRestoreGeneration == backupRestoreGeneration) {
+            val saveGeneration = BackupStorageCoordinator.nextRoutineGeneration()
             runCatching {
                 val committed = withContext(Dispatchers.IO) {
-                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                        .edit()
-                        .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
-                        .commit()
+                    BackupStorageCoordinator.withExclusive {
+                        if (!BackupStorageCoordinator.isLatestRoutineGeneration(saveGeneration)) {
+                            null
+                        } else {
+                            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                                .edit()
+                                .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
+                                .commit()
+                        }
+                    }
                 }
-                check(committed) { "Échec de l’enregistrement durable des routines." }
+                if (committed != null) check(committed) { "Échec de l’enregistrement durable des routines." }
             }.onFailure {
                 routineLoadFailed = true
             }
