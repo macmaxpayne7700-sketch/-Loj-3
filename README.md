@@ -67,13 +67,14 @@ Tout le code Android reste dans l'arborescence Gradle standard. Ne pas déplacer
 
 ## Éléments à classer ultérieurement
 
-L'inventaire a repéré à la racine plusieurs captures JPG datées du 22 novembre 2026 ainsi qu'un fichier nommé `Image` d'un octet. Ils ne sont pas déplacés ni supprimés dans cette première opération : leurs références et leur utilité doivent être vérifiées avant toute modification. Les captures déjà sous `public/assets/` et `src/assets/` restent à leur emplacement tant que leurs usages ne sont pas audités.
+L'inventaire a repéré à la racine six captures JPG datées du 22 novembre 2026. Elles représentent environ 8,5 Mo au total. Elles restent à leur emplacement : leur contenu, leur utilité et leurs éventuelles références doivent être vérifiés avant tout déplacement. Les captures déjà sous `public/assets/` et `src/assets/` restent à leur emplacement tant que leurs usages ne sont pas audités. Le fichier racine `Image` ne contenait qu'un unique saut de ligne (1 octet) ; il a été supprimé comme placeholder vide, sans toucher aux images.
 
 ## État de la réorganisation
 
 - [x] Inventaire récursif de la branche `android/rebuild-from-main`.
 - [x] Création de cet index central.
-- [ ] Vérifier les références des fichiers isolés à la racine.
+- [x] Supprimer le placeholder racine `Image` après vérification de son contenu vide.
+- [ ] Vérifier le contenu et les références des six captures isolées à la racine.
 - [ ] Classer uniquement les ressources confirmées comme non utilisées ou déplaçables.
 - [ ] Poursuivre la centralisation des décisions et statuts dans l'issue #5.
 
