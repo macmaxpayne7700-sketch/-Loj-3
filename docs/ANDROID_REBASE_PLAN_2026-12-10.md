@@ -88,3 +88,10 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - Tests have been written but **not executed**. No Gradle build, APK compilation, or GitHub Actions workflow has been launched.
 - Cloud synchronization is not yet ported. Routine data is preserved as legacy metadata but current routine persistence/UI integration remains a separate task.
 - Before any phone/tablet migration, finish static review and tests, then use one manual Release build only. Keep the old phone untouched until its export and the tablet's restored data have both been verified.
+
+
+### Parallel audits — cloud and routines
+
+- Current `main` Android data package contains only `GeminiAssistantRepository.kt`; it has no `SupabaseAuthRepository`, no `game_account_profiles` client, and no direct Supabase sync implementation. The older branch's Supabase repository therefore cannot be copied as-is. Cloud sync remains blocked pending review of the current backend contract, authentication/session handling, database schema and RLS.
+- The current routine screen holds `routineItems` and custom minute values in Compose `remember` state only. There is no current `offline_routine` persistence path on `main`.
+- Legacy `offline_routine` preference values are preserved inside the backup metadata snapshot, but are not yet mapped into the current routine UI. The next routine task is to add durable current-model storage and a safe importer for the legacy timer fields, preserving absolute end times and paused remaining durations.
