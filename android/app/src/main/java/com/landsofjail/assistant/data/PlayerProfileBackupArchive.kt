@@ -66,16 +66,20 @@ object PlayerProfileBackupArchive {
     fun exportToUri(context: Context, destination: Uri): Report {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
+        // SharedPreferences.getAll() returns one synchronized snapshot of the complete map.
+        // Profile keys are committed together by the autosave Editor, so reading this map
+        // once prevents an export from combining values from two autosave generations.
+        val preferenceSnapshot = prefs.all.toMap()
+        val rawProfiles = preferenceSnapshot[PROFILES_KEY] as? String ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         require(profiles.isNotEmpty()) { "Aucun profil joueur à sauvegarder." }
         require(profiles.all { it.id.isNotBlank() } && profiles.map { it.id }.distinct().size == profiles.size) {
             "Les profils contiennent un identifiant vide ou en double. Export annulé."
         }
 
-        val rawGorilla = prefs.getString(GORILLA_KEY, "[]") ?: "[]"
+        val rawGorilla = preferenceSnapshot[GORILLA_KEY] as? String ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
-        val activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main"
+        val activeProfileId = preferenceSnapshot[ACTIVE_PROFILE_KEY] as? String ?: "profile-main"
         val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
             ?: error("Le profil actif est absent de la liste. Export annulé pour éviter une sauvegarde incohérente.")
         val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
@@ -111,10 +115,10 @@ object PlayerProfileBackupArchive {
 
         val legacyAccountPrefs = app.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         val legacyRoutinePrefs = app.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
-        val legacyAccountSnapshot = prefs.getString("legacy_account_preferences_v1", null)
+        val legacyAccountSnapshot = (preferenceSnapshot["legacy_account_preferences_v1"] as? String)
             ?.takeIf { it.isNotBlank() }
             ?: encodeLegacyPreferences(legacyAccountPrefs, setOf("analyses", "pending_background_analyses"))
-        val legacyRoutineSnapshot = prefs.getString("legacy_routine_preferences_v1", null)
+        val legacyRoutineSnapshot = (preferenceSnapshot["legacy_routine_preferences_v1"] as? String)
             ?.takeIf { it.isNotBlank() }
             ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
 
@@ -124,7 +128,7 @@ object PlayerProfileBackupArchive {
             gorillaDamageLog = gorillaForBackup,
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
-            routineItemsJson = prefs.getString("routine_items_v1", null)
+            routineItemsJson = preferenceSnapshot["routine_items_v1"] as? String
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         val entries = linkedMapOf<String, ByteArray>()
@@ -177,8 +181,7 @@ object PlayerProfileBackupArchive {
      * Fully validates the ZIP and restores image files before atomically replacing
      * the three player-data preference keys. Other preferences and local secrets survive.
      */
-    @Synchronized
-    fun importFromUri(context: Context, source: Uri): Report {
+    @Synchronized    fun importFromUri(context: Context, source: Uri): Report {
         val app = context.applicationContext
         val entries = readArchive(app, source)
         val manifestBytes = entries["manifest.json"]
@@ -357,8 +360,7 @@ object PlayerProfileBackupArchive {
     ): String {
         val result = JSONObject()
         prefs.all.toSortedMap().forEach { (key, value) ->
-            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")
-                    .any { key.contains(it, ignoreCase = true) }) return@forEach
+            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")                    .any { key.contains(it, ignoreCase = true) }) return@forEach
             val wrapper = when (value) {
                 is String -> JSONObject().put("type", "string").put("value", value)
                 is Int -> JSONObject().put("type", "int").put("value", value)
