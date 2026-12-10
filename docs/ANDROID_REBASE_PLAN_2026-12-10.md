@@ -61,3 +61,30 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - No APK build or GitHub Actions run has been launched for this branch.
 - Do not merge this branch into `main` without explicit approval.
 - Keep the old source phone and its existing app data intact until the new APK is installed on the tablet and the imported profile, heroes, robots, resources, progression, history and images are verified.
+
+
+## Implementation update — 2026-12-10
+
+### Offline backup and restore
+
+- Added `PlayerProfileBackupArchive.kt` for the current `loj_assistant` / `player_profiles_v1` model.
+- Added Android SAF actions in the app bar menu: **Exporter mes profils** and **Importer une sauvegarde**.
+- The archive contains all saved profiles, the active profile ID, Gorilla damage history, and image bytes referenced by profile analyses.
+- Images are stored once per SHA-256 digest and restored into app-private storage; analysis URIs are rewritten to the destination device's local file URI.
+- Validation checks the archive format/version, exact entry set, checksums, image names/digests, profile IDs, active profile, ZIP paths, duplicate entries, entry counts, and size limits (32 MiB/image, 1,000 images, 160 MiB total).
+- Import validates the complete archive and writes restored image files before committing the three profile keys. Authentication and unrelated local preferences are not replaced.
+- Newly selected screenshots are copied into app-private storage after selection so later backups do not depend on temporary picker/share URI grants. The picker now uses OpenMultipleDocuments and attempts to retain read permission.
+
+### Legacy source-phone compatibility
+
+- Confirmed the previous app stored flat data in `lands_of_jail_account_v1`, including `analyses`, `pending_background_analyses`, `heroes`, `resources`, `current_power`, and older progression/alliance fields.
+- Added `LegacyProfileMigration.kt`: when the current multi-profile data is empty, it migrates compatible legacy analyses (including pending analyses), heroes, resources, power, robots found in analyses, and Gorilla history into a current `SavedPlayerProfile`. It does not delete or modify the old preferences.
+- Legacy preferences with no current-model equivalent, including alliance workspace/progression metadata and `offline_routine` values, are serialized into `legacy_account_preferences_v1` and `legacy_routine_preferences_v1` inside the current preferences during export. Sensitive keys containing token/password/secret/session/auth are excluded.
+- These legacy extras are preserved for a later UI migration; they are not yet displayed or used by the current routine/alliance screens.
+
+### Tests and current limits
+
+- Added Robolectric/JUnit coverage for multi-profile ZIP round-trip, image restoration, preservation of local auth data, legacy metadata preservation, invalid ZIP rejection without profile replacement, and export refusal when a referenced image is inaccessible.
+- Tests have been written but **not executed**. No Gradle build, APK compilation, or GitHub Actions workflow has been launched.
+- Cloud synchronization is not yet ported. Routine data is preserved as legacy metadata but current routine persistence/UI integration remains a separate task.
+- Before any phone/tablet migration, finish static review and tests, then use one manual Release build only. Keep the old phone untouched until its export and the tablet's restored data have both been verified.
