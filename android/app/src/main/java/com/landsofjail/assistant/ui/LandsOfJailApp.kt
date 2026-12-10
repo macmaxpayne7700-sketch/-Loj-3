@@ -357,8 +357,8 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
 @Composable
 fun LandsOfJailAssistantApp(
     repository: GeminiAssistantRepository,
-    sharedScreenshotUri: Uri?,
-    onConsumeSharedUri: () -> Unit,
+    sharedScreenshotUris: List<Uri>,
+    onConsumeSharedUris: () -> Unit,
     capturedScreenPayload: CapturedScreenPayload?,
     onConsumeCapturedScreen: () -> Unit
 ) {
@@ -792,10 +792,10 @@ fun LandsOfJailAssistantApp(
         }
     }
 
-    LaunchedEffect(sharedScreenshotUri) {
-        if (sharedScreenshotUri != null) {
-            enqueueUrisSequentially(listOf(sharedScreenshotUri))
-            onConsumeSharedUri()
+    LaunchedEffect(sharedScreenshotUris) {
+        if (sharedScreenshotUris.isNotEmpty()) {
+            enqueueUrisSequentially(sharedScreenshotUris)
+            onConsumeSharedUris()
         }
     }
 
