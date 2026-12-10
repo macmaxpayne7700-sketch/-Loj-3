@@ -25,7 +25,7 @@ import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
 
 class MainActivity : ComponentActivity() {
 
-    private var pendingSharedUri by mutableStateOf<Uri?>(null)
+    private var pendingSharedUris by mutableStateOf<List<Uri>>(emptyList())
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -57,8 +57,8 @@ class MainActivity : ComponentActivity() {
             val capturedScreen by ScreenCaptureConsentActivity.pendingCapture.collectAsState()
             LandsOfJailAssistantApp(
                 repository = repository,
-                sharedScreenshotUri = pendingSharedUri,
-                onConsumeSharedUri = { pendingSharedUri = null },
+                sharedScreenshotUris = pendingSharedUris,
+                onConsumeSharedUris = { pendingSharedUris = emptyList() },
                 capturedScreenPayload = capturedScreen,
                 onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() }
             )
@@ -71,16 +71,29 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleShareIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
-            val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-            } else {
-                @Suppress("DEPRECATION")
-                intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        if (intent?.type?.startsWith("image/") != true) return
+        val incoming = when (intent.action) {
+            Intent.ACTION_SEND -> {
+                val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM)
+                }
+                listOfNotNull(uri)
             }
-            if (uri != null) {
-                pendingSharedUri = uri
+            Intent.ACTION_SEND_MULTIPLE -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+                }
             }
+            else -> emptyList()
+        }
+        if (incoming.isNotEmpty()) {
+            pendingSharedUris = (pendingSharedUris + incoming).distinct()
         }
     }
 }
