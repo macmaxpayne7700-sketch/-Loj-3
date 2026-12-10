@@ -3,6 +3,10 @@ package com.landsofjail.assistant.data
 import android.content.Context
 import android.net.Uri
 import com.landsofjail.assistant.model.GorillaDamageRecord
+import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.PowerMetric
+import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
@@ -132,13 +136,20 @@ class PlayerProfileBackupArchiveTest {
     fun legacyFlatPreferencesMigrateIntoTheCurrentPlayerProfile() {
         val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         val oldAnalyses = listOf(
-            ScreenshotAnalysis(id = "legacy-analysis", resumeCapture = "Historique conservé")
+            ScreenshotAnalysis(
+                id = "legacy-analysis",
+                resumeCapture = "Historique conservé",
+                robots = listOf(RobotRecord(nom = "Robot legacy"))
+            )
         )
         legacy.edit()
             .putString("analyses", json.encodeToString(oldAnalyses))
-            .putString("heroes", "[]")
-            .putString("resources", "[]")
-            .putString("current_power", "null")
+            .putString("pending_background_analyses", json.encodeToString(
+                listOf(ScreenshotAnalysis(id = "pending-analysis", resumeCapture = "En attente"))
+            ))
+            .putString("heroes", json.encodeToString(listOf(HeroRecord(nom = "Héros legacy", niveauTexte = "80"))))
+            .putString("resources", json.encodeToString(listOf(ResourceRecord(nom = "Vivres", quantiteTexte = "1M"))))
+            .putString("current_power", json.encodeToString(PowerMetric(puissanceTotaleTexte = "12M")))
             .putString("alliance_workspace", """{"ownProfile":{"playerName":"Ancien joueur"}}""")
             .putString("vip_level", "VIP 8")
             .commit()
@@ -147,7 +158,12 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(1, migrated.size)
         assertEquals("Ancien joueur", migrated.single().name)
-        assertEquals("legacy-analysis", migrated.single().analyses.single().id)
+        assertEquals(2, migrated.single().analyses.size)
+        assertEquals("legacy-analysis", migrated.single().analyses.first().id)
+        assertEquals("Héros legacy", migrated.single().heroes.single().nom)
+        assertEquals("Vivres", migrated.single().resources.single().nom)
+        assertEquals("12M", migrated.single().currentPower?.puissanceTotaleTexte)
+        assertEquals("Robot legacy", migrated.single().robots.single().nom)
         assertEquals("VIP 8", legacy.getString("vip_level", null))
     }
 
