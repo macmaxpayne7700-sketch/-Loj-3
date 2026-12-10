@@ -428,16 +428,30 @@ object PlayerProfileBackupArchive {
     @Synchronized
     fun cleanupOrphanedRestoredImages(context: Context): Int {
         val app = context.applicationContext
+        var deleted = 0
+
+        // An abrupt process death can leave the staged export ZIP in cache. Only remove
+        // files created by this archive writer; never sweep unrelated cache content.
+        app.cacheDir.listFiles()?.forEach { file ->
+            if (file.isFile &&
+                file.name.startsWith("loj-profile-backup-") &&
+                file.name.endsWith(".zip") &&
+                file.delete()
+            ) {
+                deleted += 1
+            }
+        }
+
         val folder = File(app.filesDir, IMAGE_DIR)
-        if (!folder.exists() || !folder.isDirectory) return 0
+        if (!folder.exists() || !folder.isDirectory) return deleted
 
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
         val profiles = runCatching {
             json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-        }.getOrNull() ?: return 0
+        }.getOrNull() ?: return deleted
 
-        val canonicalFolder = runCatching { folder.canonicalFile }.getOrNull() ?: return 0
+        val canonicalFolder = runCatching { folder.canonicalFile }.getOrNull() ?: return deleted
         val referencedPaths = profiles
             .flatMap { it.analyses }
             .mapNotNull { analysis ->
@@ -448,7 +462,6 @@ object PlayerProfileBackupArchive {
             }
             .toSet()
 
-        var deleted = 0
         folder.listFiles()?.forEach { file ->
             val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@forEach
             if (canonical.parentFile != canonicalFolder) return@forEach
