@@ -34,23 +34,23 @@ object LegacyProfileMigration {
         ) return currentProfiles
 
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
-        val analyses = decode(json, legacy.getString("analyses", "[]"), emptyList<ScreenshotAnalysis>())
+        val analyses = decode(json, safeGetString(legacy, "analyses", "[]"), emptyList<ScreenshotAnalysis>())
         val pending = decode(
             json,
-            legacy.getString("pending_background_analyses", "[]"),
+            safeGetString(legacy, "pending_background_analyses", "[]"),
             emptyList<ScreenshotAnalysis>()
         )
         val combinedAnalyses = (analyses + pending).distinctBy { analysis ->
             analysis.id.ifBlank { "${analysis.analyzedAtIso}_${analysis.resumeCapture.hashCode()}" }
         }
-        val heroes = decode(json, legacy.getString("heroes", "[]"), emptyList<HeroRecord>())
-        val resources = decode(json, legacy.getString("resources", "[]"), emptyList<ResourceRecord>())
-        val power = decodeNullablePower(json, legacy.getString("current_power", "null"))
+        val heroes = decode(json, safeGetString(legacy, "heroes", "[]"), emptyList<HeroRecord>())
+        val resources = decode(json, safeGetString(legacy, "resources", "[]"), emptyList<ResourceRecord>())
+        val power = decodeNullablePower(json, safeGetString(legacy, "current_power", "null"))
         val robots = combinedAnalyses.flatMap { it.robots }
             .distinctBy { it.nom.trim().lowercase() }
         val gorillaRuns = decode(
             json,
-            legacy.getString("gorilla_damage_log_v1", "[]"),
+            safeGetString(legacy, "gorilla_damage_log_v1", "[]"),
             emptyList<GorillaDamageRecord>()
         )
 
@@ -60,7 +60,7 @@ object LegacyProfileMigration {
         if (!hasLegacyData) return currentProfiles
 
         val workspace = runCatching {
-            JSONObject(legacy.getString("alliance_workspace", "{}") ?: "{}")
+            JSONObject(safeGetString(legacy, "alliance_workspace", "{}"))
                 .optJSONObject("ownProfile")
                 ?.optString("playerName")
                 .orEmpty()
@@ -79,6 +79,12 @@ object LegacyProfileMigration {
         )
         return listOf(migrated) + currentProfiles.drop(1)
     }
+
+    private fun safeGetString(
+        preferences: android.content.SharedPreferences,
+        key: String,
+        fallback: String
+    ): String = runCatching { preferences.getString(key, fallback) }.getOrNull() ?: fallback
 
     private inline fun <reified T> decode(json: Json, raw: String?, fallback: T): T =
         runCatching { json.decodeFromString<T>(raw ?: "") }.getOrDefault(fallback)
