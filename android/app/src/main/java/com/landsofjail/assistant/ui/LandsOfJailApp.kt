@@ -806,6 +806,18 @@ fun LandsOfJailAssistantApp(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { destination ->
         if (destination != null) {
+            // The SAF picker can remain open while a new capture or review starts.
+            // Recheck on return so an export cannot silently omit newly pending work.
+            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null ||
+                analysisQueue.any { it.status == "waiting" || it.status == "analyzing" }
+            ) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Sauvegarde annulée : termine ou ignore les analyses en cours, puis relance l’export."
+                    )
+                }
+                return@rememberLauncherForActivityResult
+            }
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
