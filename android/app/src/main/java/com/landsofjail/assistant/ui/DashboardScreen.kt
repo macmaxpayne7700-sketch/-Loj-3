@@ -1,0 +1,361 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
+import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
+import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.LegacyProfileMigration
+import com.landsofjail.assistant.data.PlayerProfileBackupArchive
+import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.model.*
+import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
+import com.landsofjail.assistant.service.GameForegroundMonitorService
+import com.landsofjail.assistant.service.UsageStatsDetector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.coroutines.CompletableDeferred
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal fun DashboardScreenExtracted(
+    currentLang: AppLanguage,
+    onChangeLang: (AppLanguage) -> Unit,
+    hasUsagePermission: Boolean,
+    hasOverlayPermission: Boolean,
+    alwaysKeepOverlay: Boolean,
+    onToggleAlwaysKeepOverlay: (Boolean) -> Unit,
+    isMonitoringRunning: Boolean,
+    isGameForeground: Boolean,
+    packageFilter: String,
+    onPackageFilterChange: (String) -> Unit,
+    onOpenUsageSettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit,
+    onStartMonitoring: () -> Unit,
+    onStopMonitoring: () -> Unit,
+    onAnalyzeScreenNow: () -> Unit,
+    playerRole: PlayerRole,
+    onSelectRole: (PlayerRole) -> Unit,
+    currentPower: PowerMetric?,
+    heroesCount: Int,
+    resourcesCount: Int,
+    analysesCount: Int,
+    latestAnalysis: ScreenshotAnalysis?,
+    onOpenHistory: () -> Unit,
+    onPickImage: () -> Unit
+) {
+    var showCaptureSettings by remember { mutableStateOf(false) }
+    val allPermissionsGranted = hasUsagePermission && hasOverlayPermission
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Spacer(Modifier.height(6.dp))
+            LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLang)
+        }
+
+        // Carte capture & autorisations (les autorisations disparaissent dès qu'elles sont accordées)
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            if (allPermissionsGranted) {
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Capture & Détection prêtes"
+                                    AppLanguage.TR -> "Yakalama ve Algılama Hazır"
+                                    AppLanguage.RU -> "Захват и поиск готовы"
+                                    AppLanguage.ZH -> "截图与检测已就绪"
+                                    AppLanguage.DE -> "Erfassung & Erkennung bereit"
+                                    AppLanguage.EN -> "Capture & Detection Ready"
+                                }
+                            } else {
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Configuration requise (1 fois)"
+                                    AppLanguage.TR -> "İlk Kurulum Gerekli"
+                                    AppLanguage.RU -> "Требуется настройка"
+                                    AppLanguage.ZH -> "需要初始授权"
+                                    AppLanguage.DE -> "Einmalige Einrichtung"
+                                    AppLanguage.EN -> "Required Setup (once)"
+                                }
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (allPermissionsGranted) {
+                            IconButton(
+                                onClick = { showCaptureSettings = !showCaptureSettings },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Settings,
+                                    contentDescription = "Réglages capture"
+                                )
+                            }
+                        }
+                    }
+
+                    // Afficher les boutons d'autorisation UNIQUEMENT s'il manque une permission ou si Settings est ouvert
+                    if (!allPermissionsGranted || showCaptureSettings) {
+                        if (!hasUsagePermission) {
+                            Text(
+                                "1. Statistiques d'utilisation : À autoriser",
+                                color = Color(0xFFFBBF24),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Button(onClick = onOpenUsageSettings) {
+                                Text("Autoriser Statistiques d'utilisation")
+                            }
+                        } else {
+                            Text(
+                                "1. Statistiques d'utilisation : Autorisées",
+                                color = Color(0xFF34D399),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        if (!hasOverlayPermission) {
+                            Text(
+                                "2. Superposition au-dessus du jeu : À autoriser",
+                                color = Color(0xFFFBBF24),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Button(onClick = onOpenOverlaySettings) {
+                                Text("Autoriser affichage par-dessus les applis")
+                            }
+                        } else {
+                            Text(
+                                "2. Superposition au-dessus du jeu : Autorisée",
+                                color = Color(0xFF34D399),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                "Garder le bouton flottant au-dessus du jeu",
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Switch(
+                                checked = alwaysKeepOverlay,
+                                onCheckedChange = onToggleAlwaysKeepOverlay
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = packageFilter,
+                            onValueChange = onPackageFilterChange,
+                            label = { Text("Package (com.justgame.jails)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!isMonitoringRunning) {
+                            Button(
+                                onClick = onStartMonitoring,
+                                enabled = hasUsagePermission || hasOverlayPermission
+                            ) {
+                                Text(
+                                    when (currentLang) {
+                                        AppLanguage.FR -> "Démarrer sur le jeu"
+                                        AppLanguage.TR -> "Oyunda Başlat"
+                                        AppLanguage.RU -> "Запуск в игре"
+                                        AppLanguage.ZH -> "游戏内启动"
+                                        AppLanguage.DE -> "Im Spiel starten"
+                                        AppLanguage.EN -> "Start on Game"
+                                    }
+                                )
+                            }
+                        } else {
+                            OutlinedButton(onClick = onStopMonitoring) {
+                                Text(
+                                    when (currentLang) {
+                                        AppLanguage.FR -> "Arrêter la détection"
+                                        AppLanguage.TR -> "Algılamayı Durdur"
+                                        AppLanguage.RU -> "Остановить"
+                                        AppLanguage.ZH -> "停止检测"
+                                        AppLanguage.DE -> "Stoppen"
+                                        AppLanguage.EN -> "Stop detection"
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    if (isGameForeground) {
+                        Text(
+                            "Lands of Jail détecté au premier plan.",
+                            color = Color(0xFF34D399),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilledTonalButton(onClick = onAnalyzeScreenNow) {
+                            Text(
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Analyser l’écran"
+                                    AppLanguage.TR -> "Ekranı Tara"
+                                    AppLanguage.RU -> "Сканировать"
+                                    AppLanguage.ZH -> "扫描屏幕"
+                                    AppLanguage.DE -> "Bildschirm scannen"
+                                    AppLanguage.EN -> "Scan screen"
+                                }
+                            )
+                        }
+                        TextButton(onClick = onPickImage) {
+                            Text(
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Importer image"
+                                    AppLanguage.TR -> "Resim Seç"
+                                    AppLanguage.RU -> "Загрузить фото"
+                                    AppLanguage.ZH -> "导入图片"
+                                    AppLanguage.DE -> "Bild wählen"
+                                    AppLanguage.EN -> "Import image"
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dernière capture analysée (aperçu visuel immédiat + OCR)
+        if (latestAnalysis != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Dernière capture (${latestAnalysis.typeCapture})",
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFF59E0B)
+                            )
+                            TextButton(onClick = onOpenHistory) {
+                                Text("Historique")
+                            }
+                        }
+                        if (latestAnalysis.imageUriString.isNotBlank()) {
+                            AsyncImage(
+                                model = latestAnalysis.imageUriString,
+                                contentDescription = latestAnalysis.resumeCapture,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(160.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        }
+                        Text(
+                            latestAnalysis.resumeCapture,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        }
+
+        // Résumé du compte
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Puissance : ${currentPower?.puissanceTotaleTexte ?: "Non mesurée"}",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (!currentPower?.niveauPrisonOuQG.isNullOrBlank()) {
+                        Text(
+                            "Prison / QG : ${currentPower?.niveauPrisonOuQG}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    if (currentPower?.incertain == true) {
+                        Text(
+                            "Incertain : ${currentPower.raisonIncertitude ?: "lecture partielle"}",
+                            color = Color(0xFFFBBF24),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text("Héros suivis : $heroesCount · Ressources : $resourcesCount · Captures : $analysesCount")
+                }
+            }
+        }
+
+        item {
+            Text("Rôle du joueur", fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(4.dp))
+            PlayerRole.entries.forEach { role ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable { onSelectRole(role) }
+                ) {
+                    RadioButton(selected = role == playerRole, onClick = { onSelectRole(role) })
+                    Column {
+                        Text(role.labelFr, fontWeight = FontWeight.Medium)
+                        Text(role.descriptionFr, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
