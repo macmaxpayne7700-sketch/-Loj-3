@@ -598,12 +598,19 @@ fun LandsOfJailAssistantApp(
                 singleAnalysisPercent = 50
                 val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
                 val localImageUri = capturedScreenPayload.imageFileUri
+                val stableImageUri = if (localImageUri.isNotBlank()) {
+                    withContext(Dispatchers.IO) {
+                        copyScreenshotToPrivateStorage(context, Uri.parse(localImageUri)).toString()
+                    }
+                } else {
+                    ""
+                }
 
                 val result = runCatching {
                     repository.analyzeBase64Screenshot(
                         imageBase64 = capturedScreenPayload.base64Jpeg,
                         mimeType = "image/jpeg",
-                        imageLabel = localImageUri.ifBlank { "capture-ecran-autorisee.jpg" },
+                        imageLabel = stableImageUri.ifBlank { "capture-ecran-autorisee.jpg" },
                         playerRole = playerRole,
                         note = "OCR local : ${ocrRaw.take(400)}"
                     )
@@ -625,7 +632,7 @@ fun LandsOfJailAssistantApp(
                     ScreenshotAnalysis(
                         id = UUID.randomUUID().toString(),
                         analyzedAtIso = Instant.now().toString(),
-                        imageUriString = localImageUri,
+                        imageUriString = stableImageUri,
                         typeCapture = localExtraction.detectedCategory,
                         resumeCapture = summaryLine,
                         puissance = localExtraction.power,
