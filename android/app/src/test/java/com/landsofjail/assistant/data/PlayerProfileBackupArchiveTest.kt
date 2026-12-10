@@ -455,3 +455,10 @@ class PlayerProfileBackupArchiveTest {
             assertEquals("A profile snapshot must come from one Editor transaction", 1, values.distinct().size)
             Thread.yield()
         } while (!finished.get())
+
+        writer.join()
+        val finalSnapshot = prefs.all.toMap()
+        assertEquals(1, keys.map { finalSnapshot[it] as? String }.distinct().size)
+    }
+
+}
