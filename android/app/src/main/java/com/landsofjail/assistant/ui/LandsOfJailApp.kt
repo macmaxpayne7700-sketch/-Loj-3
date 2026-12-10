@@ -40,6 +40,7 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
