@@ -385,6 +385,9 @@ class PlayerProfileBackupArchiveTest {
         val interruptedExport = File(context.cacheDir, "loj-profile-backup-interrupted.zip").apply {
             writeBytes(byteArrayOf(10, 11, 12))
         }
+        val interruptedImport = File(context.cacheDir, "loj-import-check-interrupted.zip").apply {
+            writeBytes(byteArrayOf(13, 14, 15))
+        }
         val profiles = listOf(
             SavedPlayerProfile(
                 id = "profile-main",
@@ -401,11 +404,12 @@ class PlayerProfileBackupArchiveTest {
 
         val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
 
-        assertEquals(3, deleted)
+        assertEquals(4, deleted)
         assertTrue(retained.exists())
         assertFalse(orphan.exists())
         assertFalse(interruptedTemporary.exists())
         assertFalse(interruptedExport.exists())
+        assertFalse(interruptedImport.exists())
     }
 
     @Test
