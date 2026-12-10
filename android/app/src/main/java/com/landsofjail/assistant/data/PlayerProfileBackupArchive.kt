@@ -181,7 +181,8 @@ object PlayerProfileBackupArchive {
      * Fully validates the ZIP and restores image files before atomically replacing
      * the three player-data preference keys. Other preferences and local secrets survive.
      */
-    @Synchronized    fun importFromUri(context: Context, source: Uri): Report {
+    @Synchronized
+    fun importFromUri(context: Context, source: Uri): Report {
         val app = context.applicationContext
         val entries = readArchive(app, source)
         val manifestBytes = entries["manifest.json"]
@@ -360,7 +361,8 @@ object PlayerProfileBackupArchive {
     ): String {
         val result = JSONObject()
         prefs.all.toSortedMap().forEach { (key, value) ->
-            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")                    .any { key.contains(it, ignoreCase = true) }) return@forEach
+            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")
+                    .any { key.contains(it, ignoreCase = true) }) return@forEach
             val wrapper = when (value) {
                 is String -> JSONObject().put("type", "string").put("value", value)
                 is Int -> JSONObject().put("type", "int").put("value", value)
