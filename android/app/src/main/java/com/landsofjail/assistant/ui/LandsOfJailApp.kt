@@ -388,7 +388,6 @@ fun LandsOfJailAssistantApp(
     }
     var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
     var activeProfileId by remember { mutableStateOf(initialProfileLoad.second) }
-    var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.third) }
     val initialGorillaLoad = remember {
         runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
