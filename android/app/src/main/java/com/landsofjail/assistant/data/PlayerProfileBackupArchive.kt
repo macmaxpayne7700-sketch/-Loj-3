@@ -278,8 +278,11 @@ object PlayerProfileBackupArchive {
             payload.legacyRoutinePreferencesJson?.let {
                 editor.putString("legacy_routine_preferences_v1", it)
             }
-            payload.routineItemsJson?.let {
-                editor.putString("routine_items_v1", it)
+            if (payload.routineItemsJson != null) {
+                editor.putString("routine_items_v1", payload.routineItemsJson)
+            } else if (payload.legacyRoutinePreferencesJson != null) {
+                // Older source-phone archive: force one-time conversion from its legacy timer snapshot.
+                editor.remove("routine_items_v1")
             }
 
             if (!editor.commit()) {
@@ -295,7 +298,7 @@ object PlayerProfileBackupArchive {
                     if (previousLegacyRoutine == null) rollback.remove("legacy_routine_preferences_v1")
                     else rollback.putString("legacy_routine_preferences_v1", previousLegacyRoutine)
                 }
-                if (payload.routineItemsJson != null) {
+                if (payload.routineItemsJson != null || payload.legacyRoutinePreferencesJson != null) {
                     if (previousRoutineItems == null) rollback.remove("routine_items_v1")
                     else rollback.putString("routine_items_v1", previousRoutineItems)
                 }
