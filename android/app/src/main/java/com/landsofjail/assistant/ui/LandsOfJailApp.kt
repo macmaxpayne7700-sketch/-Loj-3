@@ -372,15 +372,18 @@ fun LandsOfJailAssistantApp(
         context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
     }
     val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
-    var savedProfiles by remember {
-        mutableStateOf(
-            runCatching {
-                val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
-                val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
-                LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
-            }.getOrDefault(emptyList())
+    val initialProfileLoad = remember {
+        runCatching {
+            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+            LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
+        }.fold(
+            onSuccess = { it to false },
+            onFailure = { emptyList<SavedPlayerProfile>() to true }
         )
     }
+    var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
+    var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.second) }
     var activeProfileId by remember {
         mutableStateOf(
             runCatching {
@@ -489,6 +492,7 @@ fun LandsOfJailAssistantApp(
         val active = restored.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
         savedProfiles = restored
+        profileStorageLoadFailed = false
         activeProfileId = restoredActiveId
         currentLang = AppLanguage.entries.firstOrNull { it.code == active.languageCode } ?: AppLanguage.FR
         playerRole = PlayerRole.entries.firstOrNull { it.name == active.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
@@ -509,8 +513,8 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId, pauseProfileAutosave) {
-        if (pauseProfileAutosave) return@LaunchedEffect
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
+        if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         runCatching {
             val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
             val snapshot = snapshotProfile(activeProfileId, currentName)
