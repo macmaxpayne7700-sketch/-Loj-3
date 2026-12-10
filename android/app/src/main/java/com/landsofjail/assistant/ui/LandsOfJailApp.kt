@@ -56,6 +56,8 @@ import kotlinx.coroutines.CompletableDeferred
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
 
 private enum class AssistantTab {
     TABLEAU, HEROS, RESSOURCES, CONSEILS, HISTORIQUE;
@@ -182,8 +184,93 @@ private data class AndroidRoutineItem(
     val minutes: Int,
     val enabled: Boolean,
     val endsAtMs: Long?,
-    val pausedRemainingMs: Long? = null
+    val pausedRemainingMs: Long? = null,
+    val durationInput: String = minutes.toString()
 )
+
+private const val ROUTINE_STATE_KEY = "routine_items_v1"
+
+private fun defaultAndroidRoutineItems() = listOf(
+    AndroidRoutineItem("g1", "Marche Récolte #1 (Vivres/Bois/Acier/Essence)", "Lancer avant de quitter le jeu", 120, true, null),
+    AndroidRoutineItem("g2", "Marche Récolte #2 / Mine d'Alliance", "Garder les 2 slots occupés", 240, true, null),
+    AndroidRoutineItem("tr", "Entraînement Casernes", "Collecter et relancer selon le stock", 180, true, null),
+    AndroidRoutineItem("aj", "Aide Alliance, Dons & Auto-Join Ralliement", "Renouveler avant expiration", 480, true, null),
+    AndroidRoutineItem("vip", "VIP, Courrier, Arrestation & Distributrice", "Collecte quotidienne", 1440, true, null),
+    AndroidRoutineItem("sh", "Alerte Bouclier (8h)", "Rappel avant fin de protection", 480, true, null)
+)
+
+private fun encodeRoutineItems(items: List<AndroidRoutineItem>): String =
+    JSONArray().apply {
+        items.forEach { item ->
+            put(JSONObject()
+                .put("id", item.id)
+                .put("minutes", item.minutes)
+                .put("enabled", item.enabled)
+                .put("endsAtMs", item.endsAtMs ?: JSONObject.NULL)
+                .put("pausedRemainingMs", item.pausedRemainingMs ?: JSONObject.NULL)
+                .put("durationInput", item.durationInput))
+        }
+    }.toString()
+
+private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>): List<AndroidRoutineItem> {
+    val saved = JSONArray(raw)
+    val byId = (0 until saved.length()).mapNotNull { index ->
+        runCatching { saved.getJSONObject(index) }.getOrNull()
+    }.associateBy { it.optString("id") }
+    return defaults.map { base ->
+        val item = byId[base.id] ?: return@map base
+        val minutes = item.optInt("minutes", base.minutes).coerceIn(1, 10080)
+        fun optionalLong(key: String): Long? =
+            if (item.isNull(key)) null else item.optLong(key).takeIf { it >= 0L }
+        base.copy(
+            minutes = minutes,
+            enabled = item.optBoolean("enabled", base.enabled),
+            endsAtMs = optionalLong("endsAtMs"),
+            pausedRemainingMs = optionalLong("pausedRemainingMs"),
+            durationInput = item.optString("durationInput", minutes.toString()).take(5)
+        )
+    }
+}
+
+private fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> {
+    val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+    val defaults = defaultAndroidRoutineItems()
+    appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
+        return runCatching { decodeRoutineItems(raw, defaults) }.getOrDefault(defaults)
+    }
+
+    val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
+    val legacySnapshot = appPrefs.getString("legacy_routine_preferences_v1", null)
+    val legacyValues = runCatching { JSONObject(legacySnapshot ?: "{}") }.getOrNull()
+    val migrated = defaults.map { base ->
+        fun legacyValue(key: String): Any? {
+            val wrapper = legacyValues?.optJSONObject(key) ?: return null
+            return wrapper.opt("value")
+        }
+        val minutes = (legacyPrefs.all["minutes_${base.id}"] as? Number)?.toInt()
+            ?: (legacyValue("minutes_${base.id}") as? Number)?.toInt()
+            ?: base.minutes
+        val enabled = (legacyPrefs.all["enabled_${base.id}"] as? Boolean)
+            ?: (legacyValue("enabled_${base.id}") as? Boolean)
+            ?: base.enabled
+        val end = (legacyPrefs.all["end_${base.id}"] as? Number)?.toLong()
+            ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
+        val paused = (legacyPrefs.all["paused_${base.id}"] as? Number)?.toLong()
+            ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
+        val duration = (legacyPrefs.all["duration_${base.id}"] as? String)
+            ?: (legacyValue("duration_${base.id}") as? String)
+            ?: minutes.toString()
+        base.copy(
+            minutes = minutes.coerceIn(1, 10080),
+            enabled = enabled,
+            endsAtMs = end?.takeIf { it >= 0L },
+            pausedRemainingMs = paused?.takeIf { it >= 0L },
+            durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
+        )
+    }
+    appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()
+    return migrated
+}
 
 private data class AndroidQueuedUri(
     val id: String,
@@ -1867,19 +1954,16 @@ private fun ResourcesScreen(
     var tomeFrom by remember { mutableIntStateOf(0) }
     var tomeTo by remember { mutableIntStateOf(5) }
 
-    var routineItems by remember {
-        mutableStateOf(
-            listOf(
-                AndroidRoutineItem("g1", "Marche Récolte #1 (Vivres/Bois/Acier/Essence)", "Lancer avant de quitter le jeu", 120, true, null),
-                AndroidRoutineItem("g2", "Marche Récolte #2 / Mine d'Alliance", "Garder les 2 slots occupés", 240, true, null),
-                AndroidRoutineItem("tr", "Entraînement Casernes", "Collecter et relancer selon le stock", 180, true, null),
-                AndroidRoutineItem("aj", "Aide Alliance, Dons & Auto-Join Ralliement", "Renouveler avant expiration", 480, true, null),
-                AndroidRoutineItem("vip", "VIP, Courrier, Arrestation & Distributrice", "Collecte quotidienne", 1440, true, null),
-                AndroidRoutineItem("sh", "Alerte Bouclier (8h)", "Rappel avant fin de protection", 480, true, null)
-            )
-        )
+    val routineContext = LocalContext.current
+    var routineItems by remember(routineContext) {
+        mutableStateOf(loadAndroidRoutineItems(routineContext))
     }
-    var customRoutineMinutes by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    LaunchedEffect(routineItems) {
+        routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+            .edit()
+            .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
+            .apply()
+    }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(subTab) {
         while (true) {
@@ -2264,7 +2348,7 @@ private fun ResourcesScreen(
                                 )
                             }
                             Text(task.subtitle, style = MaterialTheme.typography.bodySmall)
-                            val customText = customRoutineMinutes[task.id] ?: task.minutes.toString()
+                            val customText = task.durationInput
                             val parsedCustomMinutes = customText.toIntOrNull()
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -2274,7 +2358,9 @@ private fun ResourcesScreen(
                                 OutlinedTextField(
                                     value = customText,
                                     onValueChange = { value ->
-                                        customRoutineMinutes = customRoutineMinutes + (task.id to value.filter { it.isDigit() }.take(5))
+                                        routineItems = routineItems.map { item ->
+                                            if (item.id == task.id) item.copy(durationInput = value.filter { it.isDigit() }.take(5)) else item
+                                        }
                                     },
                                     modifier = Modifier.weight(1f),
                                     label = { Text("Durée personnalisée (minutes)") },
