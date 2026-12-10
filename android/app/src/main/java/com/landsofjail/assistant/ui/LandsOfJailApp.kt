@@ -389,6 +389,18 @@ fun LandsOfJailAssistantApp(
     var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
     var activeProfileId by remember { mutableStateOf(initialProfileLoad.second) }
     var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.third) }
+    val initialGorillaLoad = remember {
+        runCatching {
+            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
+        }.fold(
+            onSuccess = { it to false },
+            onFailure = { emptyList<GorillaDamageRecord>() to true }
+        )
+    }
+    var profileStorageLoadFailed by remember {
+        mutableStateOf(initialProfileLoad.third || initialGorillaLoad.second)
+    }
     val initialProfile = savedProfiles.firstOrNull { it.id == activeProfileId }
     var currentLang by remember {
         mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
@@ -438,10 +450,7 @@ fun LandsOfJailAssistantApp(
     var isFetchingAdvice by remember { mutableStateOf(false) }
     var gorillaRuns by remember {
         mutableStateOf(
-            initialProfile?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: runCatching {
-                val legacy = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
-                gorillaJson.decodeFromString<List<GorillaDamageRecord>>(legacy)
-            }.getOrDefault(emptyList())
+            initialProfile?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: initialGorillaLoad.first
         )
     }
 
@@ -502,10 +511,11 @@ fun LandsOfJailAssistantApp(
         forticladLevel = active.forticladLevel.coerceIn(0, 8)
         forticladBuildings = active.forticladBuildings
         forticladLabProgress = active.forticladLabProgress
-        gorillaRuns = runCatching {
+        val restoredGorillaRuns = runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
-        }.getOrDefault(emptyList()).ifEmpty { active.gorillaRuns }
+        }.getOrElse { throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", it) }
+        gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
         adviceResult = null
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
