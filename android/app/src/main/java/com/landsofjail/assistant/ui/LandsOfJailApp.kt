@@ -342,7 +342,7 @@ fun LandsOfJailAssistantApp(
     var isFetchingAdvice by remember { mutableStateOf(false) }
     var gorillaRuns by remember {
         mutableStateOf(
-            initialProfile?.gorillaRuns ?: runCatching {
+            initialProfile?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: runCatching {
                 val legacy = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
                 gorillaJson.decodeFromString<List<GorillaDamageRecord>>(legacy)
             }.getOrDefault(emptyList())
@@ -405,7 +405,10 @@ fun LandsOfJailAssistantApp(
         forticladLevel = active.forticladLevel.coerceIn(0, 8)
         forticladBuildings = active.forticladBuildings
         forticladLabProgress = active.forticladLabProgress
-        gorillaRuns = active.gorillaRuns
+        gorillaRuns = runCatching {
+            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
+        }.getOrDefault(active.gorillaRuns)
         adviceResult = null
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
