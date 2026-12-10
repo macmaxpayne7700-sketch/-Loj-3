@@ -2,10 +2,6 @@ name: Compiler APK Android
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
 
 jobs:
   build-apk:
