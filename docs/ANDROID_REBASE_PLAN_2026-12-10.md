@@ -72,7 +72,7 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - The archive contains all saved profiles, the active profile ID, Gorilla damage history, and image bytes referenced by profile analyses.
 - Images are stored once per SHA-256 digest and restored into app-private storage; analysis URIs are rewritten to the destination device's local file URI.
 - Validation checks the archive format/version, exact entry set, checksums, image names/digests, profile IDs, active profile, ZIP paths, duplicate entries, entry counts, and size limits (32 MiB/image, 1,000 images, 160 MiB total).
-- Import validates the complete archive and writes restored image files before committing the three profile keys. Authentication and unrelated local preferences are not replaced.
+- Import validates the complete archive and writes restored image files before committing the profile keys and optional legacy metadata snapshots in one SharedPreferences file. Authentication and unrelated local preferences are not replaced.
 - Newly selected screenshots are copied into app-private storage after selection so later backups do not depend on temporary picker/share URI grants. The picker now uses OpenMultipleDocuments and attempts to retain read permission.
 
 ### Legacy source-phone compatibility
