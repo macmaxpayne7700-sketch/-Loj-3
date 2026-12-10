@@ -461,4 +461,31 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, keys.map { finalSnapshot[it] as? String }.distinct().size)
     }
 
+    @Test
+    fun oversizedProfileMetadataIsRejectedBeforeReplacingExistingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val keepProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "keep", name = "Ne pas remplacer"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", keepProfiles)
+            .putString("active_profile_id", "keep")
+            .commit()
+
+        val oversizedArchive = File(context.cacheDir, "oversized-profile-metadata.zip")
+        ZipOutputStream(oversizedArchive.outputStream()).use { output ->
+            output.putNextEntry(ZipEntry("profiles.json"))
+            output.write(ByteArray(16 * 1024 * 1024 + 1))
+            output.closeEntry()
+        }
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(oversizedArchive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(keepProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("keep", prefs.getString("active_profile_id", null))
+    }
+
 }
