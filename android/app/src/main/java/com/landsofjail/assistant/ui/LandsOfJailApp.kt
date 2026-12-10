@@ -464,6 +464,11 @@ fun LandsOfJailAssistantApp(
     )
 
     fun switchGameProfile(target: SavedPlayerProfile) {
+        // Keep analysis results attached to the profile that started the analysis.
+        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
+            return
+        }
         val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
         val currentSnapshot = snapshotProfile(activeProfileId, currentName)
         savedProfiles = (savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot)
@@ -884,10 +889,17 @@ fun LandsOfJailAssistantApp(
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        showImportConfirm = false
-                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
-                    }) { Text("Continuer") }
+                    TextButton(
+                        enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                        onClick = {
+                            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                                scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
+                                return@TextButton
+                            }
+                            showImportConfirm = false
+                            backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                        }
+                    ) { Text("Continuer") }
                 },
                 dismissButton = {
                     TextButton(onClick = { showImportConfirm = false }) { Text("Annuler") }
@@ -917,8 +929,13 @@ fun LandsOfJailAssistantApp(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text("Exporter mes profils") },
+                                    enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
+                                        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                                            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
+                                            return@DropdownMenuItem
+                                        }
                                         backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
                                     }
                                 )
@@ -1031,8 +1048,12 @@ fun LandsOfJailAssistantApp(
                         },
                         confirmButton = {
                             TextButton(
-                                enabled = newProfileName.isNotBlank(),
+                                enabled = newProfileName.isNotBlank() && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
+                                    if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                                        scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
+                                        return@TextButton
+                                    }
                                     val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
                                     val currentSnapshot = snapshotProfile(activeProfileId, currentName)
                                     val fresh = SavedPlayerProfile(
