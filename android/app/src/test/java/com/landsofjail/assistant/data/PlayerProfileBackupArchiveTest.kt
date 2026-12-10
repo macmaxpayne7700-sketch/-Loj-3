@@ -235,6 +235,27 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun legacyMigrationIgnoresPreferencesWithUnexpectedStoredTypes() {
+        val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        legacy.edit()
+            .putString("alliance_workspace", "{\"ownProfile\":{\"playerName\":\"Joueur conservé\"}}")
+            .putInt("heroes", 17)
+            .putBoolean("resources", true)
+            .putLong("current_power", 99L)
+            .commit()
+
+        val result = runCatching {
+            LegacyProfileMigration.migrateIfNeeded(context, emptyList(), json)
+        }
+
+        assertTrue("Legacy migration must not crash on wrong preference types", result.isSuccess)
+        assertEquals("Joueur conservé", result.getOrThrow().single().name)
+        assertTrue(result.getOrThrow().single().heroes.isEmpty())
+        assertTrue(result.getOrThrow().single().resources.isEmpty())
+        assertEquals(17, legacy.getInt("heroes", -1))
+    }
+
+    @Test
     fun invalidArchiveDoesNotReplaceExistingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val original = json.encodeToString(listOf(SavedPlayerProfile(id = "keep", name = "À conserver")))
