@@ -482,7 +482,10 @@ object PlayerProfileBackupArchive {
         if (!folder.exists() || !folder.isDirectory) return deleted
 
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
+        // Wrong preference types and invalid JSON must preserve all possibly referenced images.
+        val rawProfiles = runCatching {
+            prefs.getString(PROFILES_KEY, "[]") ?: "[]"
+        }.getOrNull() ?: return deleted
         val profiles = runCatching {
             json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         }.getOrNull() ?: return deleted
