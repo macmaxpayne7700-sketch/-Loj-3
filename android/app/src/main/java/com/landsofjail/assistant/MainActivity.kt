@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +30,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Recover storage left behind by a process death during a previous ZIP import.
+        PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(this)
         enableEdgeToEdge()
         handleShareIntent(intent)
 
