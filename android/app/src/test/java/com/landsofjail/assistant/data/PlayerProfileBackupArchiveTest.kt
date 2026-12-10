@@ -222,6 +222,18 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun backupProfileCountHasAnExplicitUpperBound() {
+        PlayerProfileBackupArchive.validateProfileCount(1)
+        PlayerProfileBackupArchive.validateProfileCount(PlayerProfileBackupArchive.MAX_PROFILES)
+        assertTrue(
+            runCatching {
+                PlayerProfileBackupArchive.validateProfileCount(PlayerProfileBackupArchive.MAX_PROFILES + 1)
+            }.isFailure
+        )
+        assertTrue(runCatching { PlayerProfileBackupArchive.validateProfileCount(0) }.isFailure)
+    }
+
+    @Test
     fun legacyFlatPreferencesMigrateIntoTheCurrentPlayerProfile() {
         val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         val oldAnalyses = listOf(
