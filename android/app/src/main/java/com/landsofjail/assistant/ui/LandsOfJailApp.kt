@@ -470,7 +470,7 @@ fun LandsOfJailAssistantApp(
 
     fun switchGameProfile(target: SavedPlayerProfile) {
         // Keep analysis results attached to the profile that started the analysis.
-        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
             return
         }
@@ -818,8 +818,9 @@ fun LandsOfJailAssistantApp(
     ) { destination ->
         if (destination != null) {
             // The SAF picker can remain open while a new capture or review starts.
-            // Recheck on return so an export cannot silently omit newly pending work.
-            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null ||
+            // Recheck on return so an export cannot silently omit newly pending work,
+            // including an unconsumed MediaProjection payload or incoming share batch.
+            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" }
             ) {
                 scope.launch {
@@ -915,7 +916,7 @@ fun LandsOfJailAssistantApp(
                     TextButton(
                         enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                         onClick = {
-                            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
                                 return@TextButton
                             }
@@ -955,7 +956,7 @@ fun LandsOfJailAssistantApp(
                                     enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
-                                        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                                        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
@@ -1073,7 +1074,7 @@ fun LandsOfJailAssistantApp(
                             TextButton(
                                 enabled = newProfileName.isNotBlank() && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
-                                    if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null) {
+                                    if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                         scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
                                         return@TextButton
                                     }
