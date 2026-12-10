@@ -1,0 +1,652 @@
+package com.landsofjail.assistant.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProgressionPlayerProfileTest {
+    @Test
+    fun forticladInventoryUsesSharedConfirmedStocksAndPreservesOtherResources() {
+        val existing = listOf(
+            PlayerResourceStock("wood", 500L, true, 10L),
+            PlayerResourceStock("Forticlad Cores", 7L, false, 20L)
+        )
+        val updated = upsertForticladInventoryStocks(existing, 1_250L, 80L, 30L)
+        val profile = ProgressionPlayerProfile(profileId = "p1", resourceStocks = updated)
+        assertEquals(500L, profile.confirmedStock("wood"))
+        assertEquals(1_250L, profile.confirmedStock("forticlad cores"))
+        assertEquals(80L, profile.confirmedStock("advanced forticlad cores"))
+        assertEquals(2, updated.count { it.confirmed && it.resourceId.contains("forticlad") })
+    }
+
+    @Test
+    fun codecRoundTripsObjectivesLevelsAndConfirmedStocks() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            objectives = listOf(
+                ProgressionObjective("goal-hq-20", ProgressionDomain.BUILDING, "warden_office", 20, true, 100L),
+                ProgressionObjective("goal-lab-10", ProgressionDomain.RESEARCH, "main_lab", 10, false, 110L)
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 16, true, 200L),
+                ProgressionLevelRecord("main_lab", 8, false, 210L)
+            ),
+            resourceStocks = listOf(
+                PlayerResourceStock("wood", 500L, true, 300L),
+                PlayerResourceStock("steel", 200L, false, 310L)
+            ),
+            updatedAtEpochMillis = 400L,
+            forticladBuildingId = "shooter_barracks",
+            forticladCurrentLevel = 4,
+            forticladTargetLevel = 7,
+            forticladCompletedStages = 3
+        )
+
+        val restored = ProgressionProfileCodec.decodeOrDefault(
+            ProgressionProfileCodec.encode(profile), "main"
+        )
+        assertEquals(profile, restored)
+        assertEquals("warden_office", restored.primaryObjective?.targetId)
+        assertEquals(16, restored.confirmedLevel("warden_office"))
+        assertNull(restored.confirmedLevel("main_lab"))
+        assertEquals(500L, restored.confirmedStock("wood"))
+        assertNull(restored.confirmedStock("steel"))
+    }
+
+    @Test
+    fun codecReturnsEmptyProfileForCorruptOrForeignData() {
+        val corrupt = ProgressionProfileCodec.decodeOrDefault("{broken", "main")
+        assertEquals("main", corrupt.profileId)
+        assertEquals(emptyList<ProgressionObjective>(), corrupt.objectives)
+
+        val foreign = ProgressionProfileCodec.decodeOrDefault(
+            ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "other")),
+            "main"
+        )
+        assertEquals("main", foreign.profileId)
+        assertEquals(emptyList<ProgressionObjective>(), foreign.objectives)
+    }
+
+    @Test
+    fun strictCodecDistinguishesCorruptAndForeignLegacyDataFromValidEmptyProfile() {
+        assertNull(ProgressionProfileCodec.decodeOrNull("{broken", "main"))
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "other")),
+            "main"
+        ))
+        assertEquals(
+            ProgressionPlayerProfile(profileId = "main"),
+            ProgressionProfileCodec.decodeOrNull(
+                ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "main")),
+                "main"
+            )
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull("", "main"))
+    }
+
+    @Test
+    fun objectivesCanBeAddedWithoutOverwritingOtherGoals() {
+        val initial = ProgressionPlayerProfile(
+            profileId = "main",
+            objectives = listOf(ProgressionObjective(
+                "primary", ProgressionDomain.BUILDING, "warden_office", 18, true
+            ))
+        )
+        val updated = initial.copy(objectives = initial.objectives + ProgressionObjective(
+            "secondary", ProgressionDomain.HERO, "ada", 5
+        ))
+        assertEquals(2, updated.objectives.size)
+        assertNotNull(updated.primaryObjective)
+        assertEquals("warden_office", updated.primaryObjective?.targetId)
+    }
+    @Test
+    fun confirmedLevelPrefersNewestConfirmedRecordAndIgnoresUncertainUpdates() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 12, true, 100L),
+                ProgressionLevelRecord("warden_office", 14, false, 300L),
+                ProgressionLevelRecord("warden_office", 13, true, 200L)
+            )
+        )
+
+        assertEquals(13, profile.confirmedLevel("warden_office"))
+    }
+
+    @Test
+    fun confirmedLevelIsUnknownWhenOnlyUnconfirmedObservationsExist() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            levels = listOf(
+                ProgressionLevelRecord("main_lab", 9, false, 500L)
+            )
+        )
+
+        assertNull(profile.confirmedLevel("main_lab"))
+    }
+
+    @Test
+    fun confirmedStockLookupReturnsUnknownWhenLatestConfirmedAliasesConflict() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            resourceStocks = listOf(
+                PlayerResourceStock("wood", 700L, true, 500L),
+                PlayerResourceStock("Bois", 900L, true, 500L),
+                PlayerResourceStock("Holz", 600L, true, 400L)
+            )
+        )
+
+        assertNull(profile.confirmedStock("wood"))
+    }
+
+    @Test
+    fun confirmedLevelLookupReturnsUnknownWhenLatestConfirmedRecordsConflict() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 18, true, 500L),
+                ProgressionLevelRecord("warden_office", 19, true, 500L),
+                ProgressionLevelRecord("warden_office", 17, true, 400L)
+            )
+        )
+
+        assertNull(profile.confirmedLevel("warden_office"))
+    }
+
+    @Test
+    fun stockMergeNeverLetsAnUncertainCaptureReplaceAConfirmedValue() {
+        val existing = listOf(PlayerResourceStock("wood", 900L, true, 100L))
+        val observed = listOf(PlayerResourceStock("Bois (Wood)", 120L, false, 200L))
+
+        val merged = mergeProgressionStocks(existing, observed)
+
+        assertEquals(1, merged.size)
+        assertEquals("wood", merged.single().resourceId)
+        assertEquals(900L, merged.single().quantity)
+        assertEquals(true, merged.single().confirmed)
+        assertEquals(100L, merged.single().updatedAtEpochMillis)
+    }
+
+    @Test
+    fun stockMergeUsesNewestConfirmedObservationAcrossLocalizedAliases() {
+        val existing = listOf(PlayerResourceStock("Nourriture", 500L, true, 100L))
+        val observed = listOf(PlayerResourceStock("Food", 750L, true, 200L))
+
+        val merged = mergeProgressionStocks(existing, observed)
+
+        assertEquals(1, merged.size)
+        assertEquals("food", merged.single().resourceId)
+        assertEquals(750L, merged.single().quantity)
+        assertEquals(200L, merged.single().updatedAtEpochMillis)
+    }
+
+    @Test
+    fun conflictingConfirmedAliasesAtSameTimestampBecomeUnconfirmedRegardlessOfOrder() {
+        val first = PlayerResourceStock("wood", 700L, true, 500L)
+        val second = PlayerResourceStock("Bois", 900L, true, 500L)
+
+        val forward = mergeProgressionStocks(listOf(first, second), emptyList())
+        val reverse = mergeProgressionStocks(listOf(second, first), emptyList())
+
+        assertEquals(forward, reverse)
+        assertEquals(1, forward.size)
+        assertEquals(false, forward.single().confirmed)
+        assertEquals(500L, forward.single().updatedAtEpochMillis)
+    }
+
+    @Test
+    fun newestConfirmedStockWinsOverNewerUncertainObservation() {
+        val merged = mergeProgressionStocks(
+            listOf(PlayerResourceStock("wood", 700L, true, 500L)),
+            listOf(PlayerResourceStock("Bois", 900L, false, 900L))
+        )
+
+        assertEquals(700L, merged.single().quantity)
+        assertEquals(true, merged.single().confirmed)
+        assertEquals(500L, merged.single().updatedAtEpochMillis)
+    }
+
+    @Test
+    fun confirmedStockLookupAcceptsLocalizedAliasesAndPrefersLatestConfirmedValue() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            resourceStocks = listOf(
+                PlayerResourceStock("Bois", 400L, true, 100L),
+                PlayerResourceStock("wood", 650L, true, 200L),
+                PlayerResourceStock("Holz", 999L, false, 300L)
+            )
+        )
+
+        assertEquals(650L, profile.confirmedStock("Bois"))
+        assertEquals(650L, profile.confirmedStock("WOOD"))
+        assertNull(profile.confirmedStock("acier"))
+    }
+
+    @Test
+    fun stockMergeWithNoNewObservationPreservesExistingConfirmedAndUnknownValues() {
+        val existing = listOf(
+            PlayerResourceStock("wood", 700L, true, 100L),
+            PlayerResourceStock("steel", 250L, false, 110L)
+        )
+
+        val merged = mergeProgressionStocks(existing, emptyList()).associateBy { it.resourceId }
+        assertEquals(700L, merged.getValue("wood").quantity)
+        assertEquals(true, merged.getValue("wood").confirmed)
+        assertEquals(250L, merged.getValue("steel").quantity)
+        assertEquals(false, merged.getValue("steel").confirmed)
+    }
+
+    @Test
+    fun canonicalResourceIdsNormalizeAllSixMainResourceFamilies() {
+        val aliases = mapOf(
+            "Nourriture (Food)" to "food",
+            "Bois (Wood)" to "wood",
+            "Acier (Steel)" to "steel",
+            "Essence (Gasoline)" to "gasoline",
+            "Cash / Or" to "gold",
+            "Diamants (Gems)" to "diamonds"
+        )
+
+        aliases.forEach { (input, expected) ->
+            assertEquals(input, expected, canonicalProgressionResourceId(input))
+        }
+    }
+    @Test
+    fun deletingObjectivePreservesExactlyOnePrimaryGoal() {
+        val objectives = listOf(
+            ProgressionObjective("first", ProgressionDomain.BUILDING, "gate", 8, false),
+            ProgressionObjective("primary", ProgressionDomain.BUILDING, "warden_office", 20, true),
+            ProgressionObjective("secondary", ProgressionDomain.HERO, "ada", 5, false)
+        )
+
+        val afterDeletingSecondary = removeProgressionObjective(objectives, "secondary")
+        assertEquals(listOf("primary"), afterDeletingSecondary.filter { it.isPrimary }.map { it.id })
+
+        val afterDeletingPrimary = removeProgressionObjective(objectives, "primary")
+        assertEquals(listOf("first"), afterDeletingPrimary.filter { it.isPrimary }.map { it.id })
+
+        val afterDeletingLast = removeProgressionObjective(afterDeletingPrimary, "secondary")
+            .let { removeProgressionObjective(it, "first") }
+        assertEquals(emptyList<ProgressionObjective>(), afterDeletingLast)
+    }
+
+    @Test
+    fun deletingFromLegacyMultiplePrimaryObjectivesNormalizesToOne() {
+        val objectives = listOf(
+            ProgressionObjective("one", ProgressionDomain.BUILDING, "gate", 8, true),
+            ProgressionObjective("two", ProgressionDomain.BUILDING, "lab", 10, true)
+        )
+        val remaining = removeProgressionObjective(objectives, "missing-id")
+        assertEquals(listOf("one"), remaining.filter { it.isPrimary }.map { it.id })
+    }
+
+    @Test
+    fun updatingExistingPrimaryGoalKeepsItPrimary() {
+        val existing = listOf(
+            ProgressionObjective("primary", ProgressionDomain.BUILDING, "warden_office", 20, true),
+            ProgressionObjective("secondary", ProgressionDomain.HERO, "ada", 5, false)
+        )
+        val updated = upsertProgressionObjective(
+            existing,
+            ProgressionObjective("primary", ProgressionDomain.BUILDING, "warden_office", 22)
+        )
+
+        assertEquals(listOf("primary"), updated.filter { it.isPrimary }.map { it.id })
+        assertEquals(22, updated.first { it.id == "primary" }.targetLevel)
+    }
+
+    @Test
+    fun updatingSecondaryGoalDoesNotStealPrimaryStatus() {
+        val existing = listOf(
+            ProgressionObjective("primary", ProgressionDomain.BUILDING, "warden_office", 20, true),
+            ProgressionObjective("secondary", ProgressionDomain.HERO, "ada", 5, false)
+        )
+        val updated = upsertProgressionObjective(
+            existing,
+            ProgressionObjective("secondary", ProgressionDomain.HERO, "ada", 7)
+        )
+
+        assertEquals(listOf("primary"), updated.filter { it.isPrimary }.map { it.id })
+        assertEquals(7, updated.first { it.id == "secondary" }.targetLevel)
+    }
+
+    @Test
+    fun firstGoalBecomesPrimaryAndLegacyMultiplePrimaryGoalsAreNormalized() {
+        val first = upsertProgressionObjective(
+            emptyList(),
+            ProgressionObjective("first", ProgressionDomain.BUILDING, "gate", 8)
+        )
+        assertEquals(listOf("first"), first.filter { it.isPrimary }.map { it.id })
+
+        val normalized = upsertProgressionObjective(
+            listOf(
+                ProgressionObjective("one", ProgressionDomain.BUILDING, "gate", 8, true),
+                ProgressionObjective("two", ProgressionDomain.HERO, "ada", 5, true)
+            ),
+            ProgressionObjective("three", ProgressionDomain.ROBOT, "robot-a", 3)
+        )
+        assertEquals(listOf("one"), normalized.filter { it.isPrimary }.map { it.id })
+    }
+
+    @Test
+    fun canonicalResourceIdsSupportRussianChineseAndLocalizedLabels() {
+        val aliases = mapOf(
+            "Еда" to "food",
+            "食物" to "food",
+            "Дерево" to "wood",
+            "木材" to "wood",
+            "Сталь" to "steel",
+            "钢材" to "steel",
+            "Бензин" to "gasoline",
+            "汽油" to "gasoline",
+            "Наличные" to "gold",
+            "现金" to "gold",
+            "Bargeld" to "gold",
+            "Nakit" to "gold",
+            "Алмазы" to "diamonds",
+            "钻石" to "diamonds",
+            "Diamanten" to "diamonds",
+            "Elmas" to "diamonds",
+            "Diamanti" to "diamonds",
+            "Contanti" to "gold",
+            "Noyaux Forticlad" to "forticlad cores",
+            "Forticlad Çekirdekleri" to "forticlad cores",
+            "Ядра Forticlad" to "forticlad cores",
+            "Forticlad 核心" to "forticlad cores",
+            "Noyaux Forticlad avancés" to "advanced forticlad cores",
+            "高级核心" to "advanced forticlad cores",
+            "Gelişmiş Forticlad Çekirdekleri" to "advanced forticlad cores"
+        )
+        aliases.forEach { (input, expected) ->
+            assertEquals(input, expected, canonicalProgressionResourceId(input))
+        }
+    }
+
+    @Test
+    fun canonicalResourceIdsNormalizeRobotEquipmentAndHeroMaterials() {
+        val aliases = mapOf(
+            "Prisoner Armor Data" to "prisoner armor data",
+            "Données d'armure prisonnier" to "prisoner armor data",
+            "Power Modules" to "power modules",
+            "Modules de puissance" to "power modules",
+            "Advanced Power Modules" to "advanced power modules",
+            "Modules de puissance avancés" to "advanced power modules",
+            "Core Chips" to "core chips",
+            "Puces de noyau" to "core chips",
+            "Equipment EXP" to "equipment exp",
+            "EXP équipement" to "equipment exp",
+            "Magnets" to "magnets",
+            "Aimants" to "magnets",
+            "Potential Coils" to "potential coils",
+            "Bobines de potentiel" to "potential coils",
+            "Precision Gears" to "precision gears",
+            "Engrenages de précision" to "precision gears",
+            "Hero Shards" to "hero shards",
+            "Fragments de héros" to "hero shards",
+            "Forticlad Cores" to "forticlad cores",
+            "Advanced Forticlad Cores" to "advanced forticlad cores"
+        )
+        aliases.forEach { (input, expected) ->
+            assertEquals(input, expected, canonicalProgressionResourceId(input))
+        }
+    }
+
+
+    @Test
+    fun buildingAliasesConnectOcrIdsToProgressionGoalIds() {
+        assertEquals("warehouse", canonicalProgressionBuildingId("inventory"))
+        assertEquals("warehouse", canonicalProgressionBuildingId("Entrepôt"))
+        assertEquals("infirmary", canonicalProgressionBuildingId("medical_station"))
+        assertEquals("communication_center", canonicalProgressionBuildingId("comms"))
+        assertEquals("command_center", canonicalProgressionBuildingId("command_center"))
+        assertEquals("gate", canonicalProgressionBuildingId("Porte"))
+        assertEquals("kitchen", canonicalProgressionBuildingId("cuisine"))
+        assertEquals("cell", canonicalProgressionBuildingId("cellule"))
+        assertEquals("factory", canonicalProgressionBuildingId("usine"))
+        // A generic barracks label must not be assigned to one troop type.
+        assertEquals("barracks", canonicalProgressionBuildingId("barracks"))
+    }
+
+    @Test
+    fun mergingBuildingObservationsNeverPromotesThemOrRewritesOtherIds() {
+        val existing = listOf(
+            ProgressionLevelRecord("ADA", 12, true, 100L),
+            ProgressionLevelRecord("warden_office", 15, true, 200L)
+        )
+        val observed = listOf(
+            ProgressionLevelRecord("warehouse", 9, true, 300L)
+        )
+
+        val merged = mergeProgressionLevelObservations(existing, observed)
+
+        assertEquals("ADA", merged.first { it.itemId == "ADA" }.itemId)
+        assertEquals(12, ProgressionPlayerProfile(profileId = "p", levels = merged).confirmedLevel("ADA"))
+        assertEquals(15, ProgressionPlayerProfile(profileId = "p", levels = merged).confirmedBuildingLevel("warden_office"))
+        assertEquals(false, merged.single { it.itemId == "warehouse" }.confirmed)
+        assertNull(ProgressionPlayerProfile(profileId = "p", levels = merged).confirmedBuildingLevel("warehouse"))
+    }
+
+    @Test
+    fun latestBuildingObservationIsSuggestedButRequiresExplicitConfirmation() {
+        val merged = mergeProgressionLevelObservations(
+            listOf(ProgressionLevelRecord("gate", 8, false, 100L)),
+            listOf(ProgressionLevelRecord("porte", 9, false, 200L))
+        )
+        val profile = ProgressionPlayerProfile(profileId = "p", levels = merged)
+
+        assertEquals(9, profile.latestBuildingObservation("gate")?.level)
+        assertNull(profile.confirmedBuildingLevel("gate"))
+
+        val confirmed = profile.copy(levels = profile.levels + ProgressionLevelRecord("gate", 9, true, 300L))
+        assertEquals(9, confirmed.confirmedBuildingLevel("porte"))
+    }
+
+    @Test
+    fun conflictingLatestBuildingObservationsRemainAmbiguous() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "p",
+            levels = listOf(
+                ProgressionLevelRecord("warehouse", 8, false, 500L),
+                ProgressionLevelRecord("inventory", 9, false, 500L)
+            )
+        )
+
+        assertNull(profile.latestBuildingObservation("inventory"))
+        assertNull(profile.confirmedBuildingLevel("warehouse"))
+    }
+
+    @Test
+    fun newerUnconfirmedBuildingObservationDoesNotReplaceConfirmedLevel() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "p",
+            levels = listOf(
+                ProgressionLevelRecord("gate", 8, true, 100L),
+                ProgressionLevelRecord("porte", 11, false, 300L)
+            )
+        )
+
+        assertEquals(8, profile.confirmedBuildingLevel("gate"))
+        assertEquals(11, profile.latestBuildingObservation("gate")?.level)
+    }
+
+    @Test
+    fun confirmedBuildingLevelDismissesOlderOcrSuggestion() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "p",
+            levels = listOf(
+                ProgressionLevelRecord("gate", 8, false, 100L),
+                ProgressionLevelRecord("gate", 8, true, 200L)
+            )
+        )
+
+        assertEquals(8, profile.confirmedBuildingLevel("gate"))
+        assertNull(profile.latestBuildingObservation("gate"))
+    }
+
+    @Test
+    fun schemaOneProfilesMigrateToMixedModeWithoutLosingExistingValues() {
+        val legacy = """{"schemaVersion":1,"profileId":"legacy-player","levels":[{"itemId":"warden_office","level":12,"confirmed":true,"updatedAtEpochMillis":100}],"resourceStocks":[{"resourceId":"wood","quantity":750,"confirmed":true,"updatedAtEpochMillis":110}],"updatedAtEpochMillis":120}"""
+
+        val migrated = ProgressionProfileCodec.decodeOrNull(legacy, "legacy-player")
+
+        assertNotNull(migrated)
+        assertEquals(2, migrated?.schemaVersion)
+        assertEquals(CalculatorDataMode.MIXED, migrated?.calculatorDataMode)
+        assertEquals(12, migrated?.confirmedBuildingLevel("warden_office"))
+        assertEquals(750L, migrated?.confirmedStock("wood"))
+    }
+
+    @Test
+    fun schemaTwoPersistsSelectedModeAndRejectsUnsupportedFutureSchema() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "player",
+            calculatorDataMode = CalculatorDataMode.MANUAL
+        )
+        val restored = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(profile), "player"
+        )
+
+        assertEquals(CalculatorDataMode.MANUAL, restored?.calculatorDataMode)
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            """{"schemaVersion":99,"profileId":"player"}""", "player"
+        ))
+    }
+
+    @Test
+    fun calculatorModeIsIsolatedPerProgressionProfile() {
+        val manual = ProgressionPlayerProfile(
+            profileId = "player-a",
+            calculatorDataMode = CalculatorDataMode.MANUAL
+        )
+        val automatic = ProgressionPlayerProfile(
+            profileId = "player-b",
+            calculatorDataMode = CalculatorDataMode.AUTOMATIC
+        )
+
+        val restoredManual = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(manual), "player-a"
+        )
+        val restoredAutomatic = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(automatic), "player-b"
+        )
+
+        assertEquals(CalculatorDataMode.MANUAL, restoredManual?.calculatorDataMode)
+        assertEquals(CalculatorDataMode.AUTOMATIC, restoredAutomatic?.calculatorDataMode)
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(manual), "player-b"
+        ))
+    }
+
+    @Test
+    fun legacyConfirmedAndUnconfirmedValuesBecomeManualAndSuggestionObservations() {
+        val legacy = """{"schemaVersion":1,"profileId":"legacy","levels":[{"itemId":"warehouse","level":11,"confirmed":true,"updatedAtEpochMillis":100},{"itemId":"gate","level":8,"confirmed":false,"updatedAtEpochMillis":110}],"resourceStocks":[{"resourceId":"wood","quantity":900,"confirmed":true,"updatedAtEpochMillis":120},{"resourceId":"steel","quantity":300,"confirmed":false,"updatedAtEpochMillis":130}]}"""
+        val migrated = ProgressionProfileCodec.decodeOrNull(legacy, "legacy")!!
+
+        assertEquals(11, migrated.confirmedLevel("warehouse"))
+        assertNull(migrated.confirmedLevel("gate"))
+        assertEquals(900L, migrated.confirmedStock("wood"))
+        assertNull(migrated.confirmedStock("steel"))
+        assertEquals(4, migrated.calculatorObservations.size)
+        assertEquals(
+            CalculatorValueSource.MANUAL_CONFIRMATION,
+            migrated.calculatorObservations.first { it.fieldKey == "progression:level:warehouse" }.source
+        )
+        assertEquals(
+            CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+            migrated.calculatorObservations.first { it.fieldKey == "progression:stock:steel" }.source
+        )
+    }
+
+    @Test
+    fun progressionConfirmedInputsRespectTheSelectedModeForNewObservations() {
+        val initial = ProgressionPlayerProfile(profileId = "p")
+        val key = "progression:stock:wood"
+        val withCapture = initial.recordCalculatorObservation(
+            CalculatorFieldObservation(
+                key, "1200", CalculatorValueSource.AUTOMATIC_VALIDATED, 200L, 0.99f, false
+            )
+        )
+        assertEquals(1200L, withCapture.confirmedStock("wood"))
+
+        val manualOnly = withCapture.copy(calculatorDataMode = CalculatorDataMode.MANUAL)
+        assertNull(manualOnly.confirmedStock("wood"))
+        assertEquals(1200L, withCapture.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC).confirmedStock("wood"))
+    }
+
+    @Test
+    fun addingRepeatedObservationDoesNotDuplicateHistory() {
+        val observation = CalculatorFieldObservation(
+            "progression:level:gate", "9", CalculatorValueSource.AUTOMATIC_VALIDATED, 500L, 0.9f, false
+        )
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordCalculatorObservation(observation)
+            .recordCalculatorObservation(observation)
+        assertEquals(1, profile.calculatorObservations.size)
+    }
+
+    @Test
+    fun automaticResourceCaptureIsNotPromotedToManualAndRespectsMode() {
+        val captured = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Bois", 1400L, uncertain = false, capturedAtEpochMillis = 500L)
+
+        assertNull(captured.copy(calculatorDataMode = CalculatorDataMode.MANUAL).confirmedStock("wood"))
+        assertEquals(1400L, captured.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC).confirmedStock("wood"))
+        assertEquals(1400L, captured.copy(calculatorDataMode = CalculatorDataMode.MIXED).confirmedStock("wood"))
+        assertEquals(false, captured.resourceStocks.any { it.confirmed })
+    }
+
+    @Test
+    fun uncertainResourceCaptureNeverFeedsAnyCalculatorMode() {
+        val captured = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Acier", 800L, uncertain = true, capturedAtEpochMillis = 600L)
+
+        CalculatorDataMode.values().forEach { mode ->
+            assertNull(captured.copy(calculatorDataMode = mode).confirmedStock("steel"))
+            assertTrue(captured.copy(calculatorDataMode = mode).calculatorResourceStocks().isEmpty())
+        }
+    }
+
+    @Test
+    fun calculatorResourceStockProjectionContainsOnlyModeEligibleValues() {
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordResourceCapture("Bois", 1400L, uncertain = false, capturedAtEpochMillis = 500L)
+            .recordResourceCapture("Acier", 800L, uncertain = true, capturedAtEpochMillis = 600L)
+
+        val active = profile.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC)
+            .calculatorResourceStocks()
+        assertEquals(1, active.size)
+        assertEquals("wood", active.single().resourceId)
+        assertEquals(1400L, active.single().quantity)
+        assertTrue(active.single().confirmed)
+    }
+
+    @Test
+    fun forticladManualInventoryOverrideSurvivesLaterAutomaticCaptureInMixedMode() {
+        val manual = ProgressionPlayerProfile(profileId = "p")
+            .recordManualResourceValue("forticlad cores", 75L, 100L)
+        val laterCapture = manual.recordResourceCapture(
+            "forticlad cores", 120L, uncertain = false, capturedAtEpochMillis = 200L
+        )
+        val mixed = laterCapture.copy(calculatorDataMode = CalculatorDataMode.MIXED)
+
+        assertEquals(75L, mixed.confirmedStock("forticlad cores"))
+        assertEquals(120L, laterCapture.copy(calculatorDataMode = CalculatorDataMode.AUTOMATIC)
+            .confirmedStock("forticlad cores"))
+        assertEquals(2, mixed.calculatorObservations.count {
+            it.fieldKey == "progression:stock:forticlad cores"
+        })
+    }
+
+    @Test
+    fun manualForticladInventoryIsEligibleInManualAndAutomaticModes() {
+        val profile = ProgressionPlayerProfile(profileId = "p")
+            .recordManualResourceValue("advanced forticlad cores", 18L, 100L)
+
+        CalculatorDataMode.values().forEach { mode ->
+            assertEquals(18L, profile.copy(calculatorDataMode = mode)
+                .confirmedStock("advanced forticlad cores"))
+        }
+    }
+}
