@@ -382,7 +382,11 @@ fun LandsOfJailAssistantApp(
         )
     }
     var activeProfileId by remember {
-        mutableStateOf(profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main")
+        mutableStateOf(
+            runCatching {
+                profilePreferences.getString("active_profile_id", "profile-main")
+            }.getOrNull() ?: "profile-main"
+        )
     }
     val initialProfile = savedProfiles.firstOrNull { it.id == activeProfileId }
     var currentLang by remember {
