@@ -1,0 +1,251 @@
+package com.landsofjail.assistant.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProgressionCoachTest {
+    @Test
+    fun duplicateStepIdsAreRejectedInsteadOfSilentlyOverwritingObjectives() {
+        val step = ProgressionStep(
+            "hq-1-2", ProgressionDomain.BUILDING, "Warden's Office", 1, 2,
+            listOf(ResourceCost("wood", 100L, CostConfidence.VERIFIED_IN_GAME))
+        )
+
+        try {
+            ProgressionCoach.calculate(listOf(step, step.copy(itemName = "Duplicate")), emptyList())
+            throw AssertionError("Duplicate progression IDs must be rejected")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("Progression step IDs must be unique", expected.message)
+        }
+    }
+
+    @Test
+    fun totalsCostsAcrossIntermediateStepsAndSubtractsOnlyConfirmedStock() {
+        val steps = listOf(
+            ProgressionStep("hq-6-7", ProgressionDomain.BUILDING, "Bureau", 6, 7,
+                listOf(ResourceCost("wood", 100, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("hq-7-8", ProgressionDomain.BUILDING, "Bureau", 7, 8,
+                listOf(ResourceCost("wood", 150, CostConfidence.COMMUNITY_REFERENCE),
+                    ResourceCost("steel", 40, CostConfidence.COMMUNITY_REFERENCE)))
+        )
+        val plan = ProgressionCoach.calculate(steps, listOf(
+            PlayerResourceStock("wood", 120, true, 10),
+            PlayerResourceStock("steel", 100, false, 20)
+        ))
+
+        assertEquals(250L, plan.requirements.first { it.resourceId == "wood" }.required)
+        assertEquals(130L, plan.requirements.first { it.resourceId == "wood" }.missing)
+        assertNull(plan.requirements.first { it.resourceId == "steel" }.missing)
+        assertEquals(40L, plan.requirements.first { it.resourceId == "steel" }.required)
+        assertEquals(CostConfidence.COMMUNITY_REFERENCE,
+            plan.requirements.first { it.resourceId == "wood" }.confidence)
+    }
+
+    @Test
+    fun unknownDataIsFlaggedAndDurationIsNotInvented() {
+        val step = ProgressionStep("robot-1-2", ProgressionDomain.ROBOT, "Robot", 1, 2,
+            emptyList(), dataComplete = false)
+        val plan = ProgressionCoach.calculate(listOf(step), emptyList())
+
+        assertEquals(listOf("robot-1-2"), plan.unknownStepIds)
+        assertNull(plan.totalKnownDurationSeconds)
+    }
+
+    @Test
+    fun uncertainCostsAreNotAddedToConfirmedTotals() {
+        val step = ProgressionStep("hq-8-9", ProgressionDomain.BUILDING, "Bureau", 8, 9,
+            listOf(
+                ResourceCost("wood", 100, CostConfidence.VERIFIED_IN_GAME),
+                ResourceCost("steel", 900, CostConfidence.NEEDS_CONFIRMATION)
+            ))
+        val plan = ProgressionCoach.calculate(listOf(step), emptyList())
+
+        assertEquals(100L, plan.requirements.single().required)
+        assertEquals("wood", plan.requirements.single().resourceId)
+        assertEquals(listOf("hq-8-9"), plan.unknownStepIds)
+    }
+
+    @Test
+    fun prerequisitesAreOrderedAndMissingOrCyclicLinksAreReported() {
+        val dependent = ProgressionStep("lab-2", ProgressionDomain.RESEARCH, "Lab", 1, 2,
+            emptyList(), prerequisites = listOf("lab-1"))
+        val prerequisite = ProgressionStep("lab-1", ProgressionDomain.BUILDING, "Lab building", 1, 2,
+            emptyList())
+        val plan = ProgressionCoach.calculate(listOf(dependent, prerequisite), emptyList())
+        assertEquals(listOf("lab-1", "lab-2"), plan.steps.map { it.id })
+        assertTrue(plan.missingPrerequisiteIds.isEmpty())
+        assertTrue(plan.cyclicStepIds.isEmpty())
+
+        val missing = ProgressionCoach.calculate(
+            listOf(dependent.copy(prerequisites = listOf("not-in-plan"))), emptyList())
+        assertEquals(listOf("not-in-plan"), missing.missingPrerequisiteIds)
+        assertNull(missing.totalKnownDurationSeconds)
+
+        val cycle = ProgressionCoach.calculate(
+            listOf(
+                prerequisite.copy(prerequisites = listOf("lab-2")),
+                dependent.copy(prerequisites = listOf("lab-1"))
+            ), emptyList())
+        assertEquals(setOf("lab-1", "lab-2"), cycle.cyclicStepIds.toSet())
+    }
+
+    @Test
+    fun freeSourceAdviceReturnsOnlyConfiguredSourcesWithoutInventingAny() {
+        assertEquals(listOf("Alliance shop", "Daily missions"),
+            ProgressionCoach.freeSourceAdvice("steel", mapOf("steel" to listOf("Alliance shop", "Daily missions"))))
+        assertEquals(emptyList<String>(), ProgressionCoach.freeSourceAdvice("unknown", emptyMap()))
+    }
+    @Test
+    fun localizedResourceAliasesAreCanonicalizedForCostsAndConfirmedStocks() {
+        val steps = listOf(
+            ProgressionStep("hq-1-2", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+                listOf(
+                    ResourceCost("Bois", 100, CostConfidence.VERIFIED_IN_GAME),
+                    ResourceCost("Wood", 50, CostConfidence.COMMUNITY_REFERENCE),
+                    ResourceCost("Acier", 25, CostConfidence.COMMUNITY_REFERENCE)
+                ))
+        )
+        val plan = ProgressionCoach.calculate(steps, listOf(
+            PlayerResourceStock("Bois", 80, true, 10),
+            PlayerResourceStock("wood", 90, true, 20),
+            PlayerResourceStock("Wood", 500, false, 30)
+        ))
+
+        val wood = plan.requirements.single { it.resourceId == "wood" }
+        assertEquals(150L, wood.required)
+        assertEquals(90L, wood.ownedConfirmed)
+        assertEquals(60L, wood.missing)
+        assertEquals("steel", plan.requirements.single { it.resourceId == "steel" }.resourceId)
+    }
+
+    @Test
+    fun calculatorTreatsConflictingLatestConfirmedStockAliasesAsUnknown() {
+        val step = ProgressionStep(
+            "hq-1-2", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(ResourceCost("wood", 1_000L, CostConfidence.VERIFIED_IN_GAME))
+        )
+        val plan = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(
+                PlayerResourceStock("wood", 700L, true, 500L),
+                PlayerResourceStock("Bois", 900L, true, 500L),
+                PlayerResourceStock("Holz", 600L, true, 400L)
+            )
+        )
+
+        assertNull(plan.requirements.single().ownedConfirmed)
+        assertNull(plan.requirements.single().missing)
+    }
+
+    @Test
+    fun uncertainNewerOcrDoesNotErasePreviouslyConfirmedInventory() {
+        val step = ProgressionStep(
+            "hq-stock-freshness", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(ResourceCost("wood", 1_000L, CostConfidence.VERIFIED_IN_GAME))
+        )
+        val plan = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(
+                PlayerResourceStock("wood", 700L, true, 500L),
+                PlayerResourceStock("Bois", 200L, false, 600L)
+            )
+        )
+
+        val wood = plan.requirements.single()
+        assertEquals(700L, wood.ownedConfirmed)
+        assertEquals(300L, wood.missing)
+    }
+
+    @Test
+    fun latestConfirmedStockWinsOverOlderUnconfirmedObservation() {
+        val step = ProgressionStep(
+            "hq-stock-confirmed", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(ResourceCost("wood", 1_000L, CostConfidence.VERIFIED_IN_GAME))
+        )
+        val plan = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(
+                PlayerResourceStock("wood", 200L, false, 400L),
+                PlayerResourceStock("Bois", 700L, true, 500L)
+            )
+        )
+
+        val wood = plan.requirements.single()
+        assertEquals(700L, wood.ownedConfirmed)
+        assertEquals(300L, wood.missing)
+    }
+
+    @Test
+    fun resourceTotalsSaturateInsteadOfOverflowing() {
+        val step = ProgressionStep(
+            "hq-overflow", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(
+                ResourceCost("wood", Long.MAX_VALUE, CostConfidence.VERIFIED_IN_GAME),
+                ResourceCost("wood", 1L, CostConfidence.VERIFIED_IN_GAME)
+            )
+        )
+        val plan = ProgressionCoach.calculate(listOf(step), emptyList())
+
+        assertEquals(Long.MAX_VALUE, plan.requirements.single().required)
+        assertNull(plan.requirements.single().missing)
+    }
+
+    @Test
+    fun knownDurationTotalsSaturateInsteadOfOverflowing() {
+        val steps = listOf(
+            ProgressionStep("build-a", ProgressionDomain.BUILDING, "A", 1, 2,
+                emptyList(), durationSeconds = Long.MAX_VALUE),
+            ProgressionStep("build-b", ProgressionDomain.BUILDING, "B", 1, 2,
+                emptyList(), durationSeconds = 1L)
+        )
+        val plan = ProgressionCoach.calculate(steps, emptyList())
+
+        assertEquals(Long.MAX_VALUE, plan.totalKnownDurationSeconds)
+    }
+
+    @Test
+    fun calculatorMatchesRussianAndChineseResourceNamesToSameStock() {
+        val step = ProgressionStep(
+            "gate-1-2", ProgressionDomain.BUILDING, "Gate", 1, 2,
+            listOf(ResourceCost("木材", 100L, CostConfidence.VERIFIED_IN_GAME))
+        )
+        val plan = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(PlayerResourceStock("Дерево", 60L, true, 10L))
+        )
+        val wood = plan.requirements.single()
+        assertEquals("wood", wood.resourceId)
+        assertEquals(60L, wood.ownedConfirmed)
+        assertEquals(40L, wood.missing)
+    }
+
+    @Test
+    fun japaneseAndKoreanResourceNamesAreCanonicalizedForCostsAndStocks() {
+        val steps = listOf(
+            ProgressionStep("jp-wood", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("木材", 100L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("kr-steel", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("강철", 50L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("jp-food", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("食料", 80L, CostConfidence.VERIFIED_IN_GAME))),
+            ProgressionStep("kr-gasoline", ProgressionDomain.BUILDING, "Gate", 1, 2,
+                listOf(ResourceCost("휘발유", 20L, CostConfidence.VERIFIED_IN_GAME)))
+        )
+        val stocks = listOf(
+            PlayerResourceStock("木材", 40L, true, 10L),
+            PlayerResourceStock("鋼材", 20L, true, 10L),
+            PlayerResourceStock("식량", 30L, true, 10L),
+            PlayerResourceStock("ガソリン", 5L, true, 10L)
+        )
+
+        val requirements = ProgressionCoach.calculate(steps, stocks).requirements.associateBy { it.resourceId }
+
+        assertEquals(60L, requirements.getValue("wood").missing)
+        assertEquals(30L, requirements.getValue("steel").missing)
+        assertEquals(50L, requirements.getValue("food").missing)
+        assertEquals(15L, requirements.getValue("gasoline").missing)
+    }
+
+}
