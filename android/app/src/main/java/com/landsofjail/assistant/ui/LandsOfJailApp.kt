@@ -409,7 +409,7 @@ fun LandsOfJailAssistantApp(
         gorillaRuns = runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
-        }.getOrDefault(active.gorillaRuns)
+        }.getOrDefault(emptyList()).ifEmpty { active.gorillaRuns }
         adviceResult = null
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
