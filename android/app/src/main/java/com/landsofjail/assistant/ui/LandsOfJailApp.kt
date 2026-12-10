@@ -288,7 +288,8 @@ fun LandsOfJailAssistantApp(
         mutableStateOf(
             runCatching {
                 val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
-                gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+                val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+                LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
             }.getOrDefault(emptyList())
         )
     }
