@@ -334,16 +334,33 @@ class GameForegroundMonitorService : Service() {
 
     private fun saveCaptureToInternalFile(jpegBytes: ByteArray): String {
         return try {
-            val dir = File(filesDir, "captures").apply { mkdirs() }
-            val outFile = File(dir, "capture_${System.currentTimeMillis()}.jpg")
-            FileOutputStream(outFile).use { fos ->
-                fos.write(jpegBytes)
-                fos.flush()
+            require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
+            val dir = File(filesDir, "captures").apply {
+                check(isDirectory || mkdirs()) { "Impossible de créer le dossier des captures." }
             }
-            // Nettoyer les captures très anciennes (garder les 30 plus récentes)
-            dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(30)?.forEach {
-                it.delete()
+            // Écrire d'abord dans un fichier temporaire pour ne jamais exposer un JPEG partiel.
+            val temporaryFile = File.createTempFile("capture_", ".tmp", dir)
+            val outFile = File(
+                dir,
+                "capture_${System.currentTimeMillis()}_${System.nanoTime()}.jpg"
+            )
+            try {
+                FileOutputStream(temporaryFile).use { fos ->
+                    fos.write(jpegBytes)
+                    fos.fd.sync()
+                }
+                check(temporaryFile.length() == jpegBytes.size.toLong()) {
+                    "La capture JPEG n'a pas été écrite intégralement."
+                }
+                check(temporaryFile.renameTo(outFile)) {
+                    "Impossible de finaliser le fichier de capture."
+                }
+            } finally {
+                if (temporaryFile.exists()) temporaryFile.delete()
             }
+            // Nettoyer les captures très anciennes (garder les 30 plus récentes).
+            dir.listFiles()?.filter { it.isFile && it.name.endsWith(".jpg") }
+                ?.sortedByDescending { it.lastModified() }?.drop(30)?.forEach { it.delete() }
             Uri.fromFile(outFile).toString()
         } catch (_: Throwable) {
             ""
