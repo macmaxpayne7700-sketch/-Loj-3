@@ -1,0 +1,617 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import coil.compose.AsyncImage
+import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
+import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.LegacyProfileMigration
+import com.landsofjail.assistant.data.PlayerProfileBackupArchive
+import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.model.*
+import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
+import com.landsofjail.assistant.service.GameForegroundMonitorService
+import com.landsofjail.assistant.service.UsageStatsDetector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.coroutines.CompletableDeferred
+import java.io.File
+import java.time.Instant
+import java.util.UUID
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal fun ResourcesScreenExtracted(
+    currentLang: AppLanguage,
+    power: PowerMetric?,
+    resources: List<ResourceRecord>,
+    forticladLevel: Int,
+    forticladBuildings: Map<String, ForticladBuildingProgress>,
+    forticladLabProgress: Map<String, ForticladLabProgress>,
+    backupRestoreGeneration: Int,
+    pauseRoutineAutosave: Boolean,
+    onForticladLevelChange: (Int) -> Unit,
+    onForticladBuildingsChange: (Map<String, ForticladBuildingProgress>) -> Unit,
+    onForticladLabProgressChange: (Map<String, ForticladLabProgress>) -> Unit
+) {
+    var subTab by remember { mutableStateOf(ResourceSubTab.INVENTAIRE) }
+    var selectedLabTroop by remember { mutableStateOf("shieldbearer") }
+    var targetBuildingLvl by remember { mutableIntStateOf(16) }
+    var starFrom by remember { mutableIntStateOf(0) }
+    var starTo by remember { mutableIntStateOf(4) }
+    var ownedShardsText by remember { mutableStateOf("0") }
+    var tomeFrom by remember { mutableIntStateOf(0) }
+    var tomeTo by remember { mutableIntStateOf(5) }
+
+    val routineContext = LocalContext.current
+    val initialRoutineLoad = remember(routineContext) {
+        runCatching { loadAndroidRoutineItems(routineContext) }
+            .fold({ it to false }, { defaultAndroidRoutineItems() to true })
+    }
+    var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
+    var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
+    var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
+    LaunchedEffect(backupRestoreGeneration) {
+        if (backupRestoreGeneration > 0) {
+            runCatching { loadAndroidRoutineItems(routineContext) }
+                .onSuccess {
+                    routineItems = it
+                    routineLoadFailed = false
+                }
+                .onFailure {
+                    routineLoadFailed = true
+                }
+            routineLoadedRestoreGeneration = backupRestoreGeneration
+        }
+    }
+    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration, routineLoadFailed) {
+        if (!pauseRoutineAutosave && !routineLoadFailed && routineLoadedRestoreGeneration == backupRestoreGeneration) {
+            val saveGeneration = BackupStorageCoordinator.nextRoutineGeneration()
+            runCatching {
+                val committed = withContext(Dispatchers.IO) {
+                    BackupStorageCoordinator.withExclusive {
+                        if (!BackupStorageCoordinator.isLatestRoutineGeneration(saveGeneration)) {
+                            null
+                        } else {
+                            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                                .edit()
+                                .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
+                                .commit()
+                        }
+                    }
+                }
+                if (committed != null) check(committed) { "Échec de l’enregistrement durable des routines." }
+            }.onFailure {
+                routineLoadFailed = true
+            }
+        }
+    }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(subTab) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            kotlinx.coroutines.delay(1000L)
+        }
+    }
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Spacer(Modifier.height(8.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(ResourceSubTab.entries) { t ->
+                    FilterChip(
+                        selected = subTab == t,
+                        onClick = { subTab = t },
+                        label = { Text(t.labelFor(currentLang), maxLines = 1) }
+                    )
+                }
+            }
+        }
+
+        when (subTab) {
+            ResourceSubTab.INVENTAIRE -> {
+                item {
+                    Text(
+                        "Puissance actuelle : ${power?.puissanceTotaleTexte ?: "Non capturée"}",
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                if (resources.isEmpty()) {
+                    item {
+                        Text(
+                            "Aucune ressource capturée pour l’instant. Utilisez « Calcul Bâtiments » ou « Calcul Héros » ci-dessus pour calculer vos prochains paliers.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                } else {
+                    items(resources) { res ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp)) {
+                                Text("${res.nom} : ${res.quantiteTexte}", fontWeight = FontWeight.Medium)
+                                if (res.incertain) {
+                                    Text(
+                                        "Incertain : ${res.raisonIncertitude ?: "affichage tronqué"}",
+                                        color = Color(0xFFFBBF24),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.BATIMENTS -> {
+                val req = WARDEN_LEVELS_TABLE.firstOrNull { it.level == targetBuildingLvl }
+                    ?: WARDEN_LEVELS_TABLE.first()
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                "Bureau du directeur (Warden Office) → Niv. $targetBuildingLvl",
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                "Règle d'or dès Niv. 9 : gardez le Centre de communications à Niv. ${targetBuildingLvl - 1}.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFFBBF24)
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    onClick = { if (targetBuildingLvl > 2) targetBuildingLvl-- },
+                                    enabled = targetBuildingLvl > 2
+                                ) { Text("-1 Niveau") }
+                                Button(
+                                    onClick = { if (targetBuildingLvl < 30) targetBuildingLvl++ },
+                                    enabled = targetBuildingLvl < 30
+                                ) { Text("+1 Niveau") }
+                            }
+                            Text("Prérequis : ${req.prereqs}", fontWeight = FontWeight.Medium)
+                            Text("Nourriture : ${formatCompactFr(req.food)}")
+                            Text("Bois : ${formatCompactFr(req.wood)}")
+                            Text("Acier : ${formatCompactFr(req.steel)}")
+                            Text("Essence : ${formatCompactFr(req.gasoline)}")
+                            Text(
+                                if (req.verified) "Source : Wiki / lojxlab vérifié"
+                                else "Source : Estimation (à confirmer en jeu)",
+                                color = if (req.verified) Color(0xFF34D399) else Color(0xFFFBBF24),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.FORTICLAD -> {
+                val buildingCosts = listOf(
+                    Triple("warden_office", "Bureau du directeur", listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48)),
+                    Triple("shield_barracks", "Caserne porte-boucliers", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("bomber_barracks", "Caserne bombardiers", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("shooter_barracks", "Caserne tireurs", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("communication_center", "Centre de communication", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12)),
+                    Triple("command_center", "Centre de commandement", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12)),
+                    Triple("medical_station", "Poste médical", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12))
+                )
+                val computed = buildingCosts.map { (id, name, costs) ->
+                    val progress = forticladBuildings[id] ?: ForticladBuildingProgress(
+                        level = forticladLevel.coerceIn(0, 8),
+                        completedStages = 0,
+                        targetLevel = (forticladLevel + 1).coerceIn(1, 8)
+                    )
+                    val currentLevel = progress.level.coerceIn(0, 8)
+                    val target = if (currentLevel >= 8) 8 else progress.targetLevel.coerceIn(currentLevel + 1, 8)
+                    var fc = 0L
+                    var afc = 0L
+                    for (level in (currentLevel + 1)..target) {
+                        val cost = costs[level - 1]
+                        val stages = if (level == currentLevel + 1) 5 - progress.completedStages.coerceIn(0, 4) else 5
+                        fc += cost.first.toLong() * stages
+                        afc += cost.second.toLong() * stages
+                    }
+                    Triple(name, progress.copy(targetLevel = target), fc to afc)
+                }
+                val totalFc = computed.sumOf { it.third.first }
+                val totalAfc = computed.sumOf { it.third.second }
+                val ownedFc = resources.firstOrNull { it.nom.contains("forticlad", true) && it.nom.contains("core", true) && !it.nom.contains("advanced", true) }?.quantiteNumerique?.toLong()
+                val ownedAfc = resources.firstOrNull { it.nom.contains("forticlad", true) && (it.nom.contains("advanced", true) || it.nom.contains("avancé", true)) }?.quantiteNumerique?.toLong()
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Calculateur Forticlad · FC 1 à FC 8", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Coûts par palier et par bâtiment, selon les tableaux LOJ XLab / GuideLOJ. Chaque niveau comporte 5 paliers.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text("Total : FC ${formatCompactFr(totalFc)} · AFC ${formatCompactFr(totalAfc)}", fontWeight = FontWeight.Bold)
+                            computed.forEachIndexed { index, (name, progress, cost) ->
+                                val id = buildingCosts[index].first
+                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text(name, fontWeight = FontWeight.SemiBold)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("Niveau actuel", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = {
+                                                val level = (progress.level - 1).coerceAtLeast(0)
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
+                                            }, enabled = progress.level > 0) { Text("−") }
+                                            Text(if (progress.level == 0) "Niv.30" else "FC ${progress.level}", fontWeight = FontWeight.Medium)
+                                            TextButton(onClick = {
+                                                val level = (progress.level + 1).coerceAtMost(8)
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
+                                                if (id == "warden_office") onForticladLevelChange(level)
+                                            }, enabled = progress.level < 8) { Text("+") }
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("Paliers faits", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = {
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(completedStages = (progress.completedStages - 1).coerceAtLeast(0))))
+                                            }, enabled = progress.completedStages > 0) { Text("−") }
+                                            Text("${progress.completedStages}/5")
+                                            TextButton(onClick = {
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(completedStages = (progress.completedStages + 1).coerceAtMost(4))))
+                                            }, enabled = progress.completedStages < 4) { Text("+") }
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text("Cible FC", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            TextButton(onClick = {
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel - 1).coerceAtLeast(progress.level + 1))))
+                                            }, enabled = progress.targetLevel > progress.level + 1) { Text("−") }
+                                            Text("FC ${progress.targetLevel}")
+                                            TextButton(onClick = {
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel + 1).coerceAtMost(8))))
+                                            }, enabled = progress.targetLevel < 8) { Text("+") }
+                                        }
+                                        Text("Requis : FC ${formatCompactFr(cost.first)} · AFC ${formatCompactFr(cost.second)}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
+                            Text(
+                                "Stock : FC ${ownedFc?.let(::formatCompactFr) ?: "non détecté"} · AFC ${ownedAfc?.let(::formatCompactFr) ?: "non détecté"}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                "Manquant : FC ${ownedFc?.let { (totalFc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"} · AFC ${ownedAfc?.let { (totalAfc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"}",
+                                color = Color(0xFFFBBF24),
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "Le Laboratoire Forticlad est séparé : ses recherches utilisent l’Hyperalliage, pas ces noyaux. Il fera l’objet d’un calculateur distinct.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text("Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.FORTICLAD_LAB -> {
+                val troopLabels = listOf("shieldbearer" to "Porte-boucliers", "bomber" to "Bombardiers", "shooter" to "Tireurs")
+                val labProgress = forticladLabProgress[selectedLabTroop] ?: ForticladLabProgress()
+                val remaining = remainingLabCost(labProgress)
+                val allRemaining = troopLabels.sumOf { (id, _) ->
+                    remainingLabCost(forticladLabProgress[id] ?: ForticladLabProgress())
+                }
+                fun saveLabProgress(updated: ForticladLabProgress) {
+                    onForticladLabProgressChange(forticladLabProgress + (selectedLabTroop to updated))
+                }
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Laboratoire Forticlad · Hyperalliage", fontWeight = FontWeight.Bold)
+                            Text("Calcul séparé des noyaux Forticlad des sept bâtiments. Progression enregistrée dans le profil du compte sélectionné.", style = MaterialTheme.typography.bodySmall)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                troopLabels.forEach { (id, label) ->
+                                    FilterChip(selected = selectedLabTroop == id, onClick = { selectedLabTroop = id }, label = { Text(label, maxLines = 1) })
+                                }
+                            }
+                            Text("Reste pour ${troopLabels.first { it.first == selectedLabTroop }.second} : ${"%,d".format(remaining)} Hyperalliage", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+                            Text("Coût complet : 48 150 par type · 144 450 pour les trois types.", style = MaterialTheme.typography.bodySmall)
+                            Text("Palier 1 · Capacité d’expédition (5 niveaux)", fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(value = labProgress.tier1.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier1 = (it.toIntOrNull() ?: 0).coerceIn(0, 5))) }, label = { Text("Niveaux terminés / 5") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Text("Palier 2 · Quatre recherches indépendantes (10 niveaux chacune)", fontWeight = FontWeight.SemiBold)
+                            labProgress.tier2.forEachIndexed { index, level ->
+                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier2 = labProgress.tier2.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("Technologie ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            }
+                            Text("Palier 3 · Capacité de ralliement (12 niveaux)", fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(value = labProgress.tier3.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier3 = (it.toIntOrNull() ?: 0).coerceIn(0, 12))) }, label = { Text("Niveaux terminés / 12") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = labProgress.tier4, onCheckedChange = { saveLabProgress(labProgress.copy(tier4 = it)) })
+                                Column {
+                                    Text("Palier 4 · Déblocage Bastion")
+                                    Text("4 500 Hyperalliage · déblocage unique", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            Text("Palier 5 · Soins et entraînement (2 recherches / 10 niveaux)", fontWeight = FontWeight.SemiBold)
+                            labProgress.tier5.forEachIndexed { index, level ->
+                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier5 = labProgress.tier5.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("Recherche ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            }
+                            Divider()
+                            Text("Coût restant pour ce type : ${"%,d".format(remaining)} Hyperalliage", fontWeight = FontWeight.Bold)
+                            Text("Reste cumulé pour les trois types : ${"%,d".format(allRemaining)} Hyperalliage", style = MaterialTheme.typography.bodySmall)
+                            Text("Jusqu’au déblocage Bastion (paliers 1 à 4) : 25 730 Hyperalliage au total.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                            Text("Source communautaire : LOJ XLab · barème à confirmer dans le laboratoire en jeu.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.HEROS_OBJETS -> {
+                val shardCosts = mapOf(1 to 20, 2 to 40, 3 to 115, 4 to 300, 5 to 600)
+                val unlockCost = if (starFrom == 0) 10 else 0
+                val totalShards = unlockCost + ((starFrom + 1)..starTo).sumOf { shardCosts[it] ?: 0 }
+                val owned = ownedShardsText.toIntOrNull() ?: 0
+                val missing = (totalShards - owned).coerceAtLeast(0)
+
+                val wisdomMap = mapOf(1 to 10, 2 to 50, 3 to 90, 4 to 160, 5 to 270, 6 to 380)
+                val knowledgeMap = mapOf(1 to 10, 2 to 60, 3 to 110, 4 to 200, 5 to 330, 6 to 460)
+                val totalWisdom = ((tomeFrom + 1)..tomeTo).sumOf { wisdomMap[it] ?: 0 }
+                val totalKnowledge = ((tomeFrom + 1)..tomeTo).sumOf { knowledgeMap[it] ?: 0 }
+
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Éclats de héros ($starFrom★ → $starTo★)", fontWeight = FontWeight.SemiBold)
+                            Text("Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats.")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {
+                                    starFrom = (starFrom + 1) % 5
+                                    if (starTo <= starFrom) starTo = starFrom + 1
+                                }) { Text("Départ : $starFrom★") }
+                                Button(onClick = {
+                                    starTo = if (starTo >= 5) starFrom + 1 else starTo + 1
+                                }) { Text("Cible : $starTo★") }
+                            }
+                            OutlinedTextField(
+                                value = ownedShardsText,
+                                onValueChange = { ownedShardsText = it.filter { ch -> ch.isDigit() } },
+                                label = { Text("Éclats en stock") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("Requis : $totalShards éclats · Manquants : $missing", fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Tomes de troupes (Niv. $tomeFrom → $tomeTo)", fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = {
+                                    tomeFrom = (tomeFrom + 1) % 6
+                                    if (tomeTo <= tomeFrom) tomeTo = tomeFrom + 1
+                                }) { Text("De : $tomeFrom") }
+                                Button(onClick = {
+                                    tomeTo = if (tomeTo >= 6) tomeFrom + 1 else tomeTo + 1
+                                }) { Text("À : $tomeTo") }
+                            }
+                            Text("Seal of Wisdom : $totalWisdom")
+                            Text("Seal of Knowledge : $totalKnowledge")
+                            Text(
+                                "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.ROUTINE -> {
+                if (routineLoadFailed) {
+                    item {
+                        Text(
+                            "Les routines enregistrées n’ont pas pu être lues. Aucune valeur par défaut ne sera sauvegardée pour protéger tes minuteries. Restaure une sauvegarde ZIP valide pour récupérer les routines.",
+                            color = Color(0xFFFBBF24),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                item {
+                    Button(
+                        onClick = {
+                            val base = System.currentTimeMillis()
+                            routineItems = routineItems.map {
+                                if (it.enabled) {
+                                    it.copy(
+                                        endsAtMs = base + it.minutes * 60_000L,
+                                        pausedRemainingMs = null
+                                    )
+                                } else {
+                                    it
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            when (currentLang) {
+                                AppLanguage.FR -> "Démarrer tous les cycles actifs"
+                                AppLanguage.TR -> "Aktif Tüm Döngüleri Başlat"
+                                AppLanguage.RU -> "Запустить все активные циклы"
+                                AppLanguage.ZH -> "启动所有已启用计时器"
+                                AppLanguage.DE -> "Alle aktiven Zyklen starten"
+                                AppLanguage.EN -> "Start All Active Cycles"
+                            }
+                        )
+                    }
+                }
+                items(routineItems) { task ->
+                    val isPaused = !task.enabled
+                    val rem = if (task.enabled) {
+                        task.endsAtMs?.minus(nowMs)
+                    } else {
+                        task.pausedRemainingMs
+                    }
+                    val isDue = task.enabled && rem != null && rem <= 0L
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(task.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Switch(
+                                    checked = task.enabled,
+                                    onCheckedChange = { checked ->
+                                        val now = System.currentTimeMillis()
+                                        routineItems = routineItems.map { item ->
+                                            if (item.id != task.id) return@map item
+                                            if (!checked) {
+                                                val frozen = item.endsAtMs?.minus(now)?.coerceAtLeast(0L)
+                                                    ?: item.pausedRemainingMs
+                                                item.copy(
+                                                    enabled = false,
+                                                    endsAtMs = null,
+                                                    pausedRemainingMs = frozen
+                                                )
+                                            } else {
+                                                val resumedEndsAt = item.pausedRemainingMs?.let { now + it }
+                                                item.copy(
+                                                    enabled = true,
+                                                    endsAtMs = resumedEndsAt,
+                                                    pausedRemainingMs = null
+                                                )
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                            Text(task.subtitle, style = MaterialTheme.typography.bodySmall)
+                            val customText = task.durationInput
+                            val parsedCustomMinutes = customText.toIntOrNull()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = customText,
+                                    onValueChange = { value ->
+                                        routineItems = routineItems.map { item ->
+                                            if (item.id == task.id) item.copy(durationInput = value.filter { it.isDigit() }.take(5)) else item
+                                        }
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                    label = { Text("Durée personnalisée (minutes)") },
+                                    singleLine = true
+                                )
+                                Button(
+                                    enabled = parsedCustomMinutes != null && parsedCustomMinutes in 1..10080,
+                                    onClick = {
+                                        val minutes = parsedCustomMinutes ?: return@Button
+                                        val base = System.currentTimeMillis()
+                                        routineItems = routineItems.map {
+                                            if (it.id == task.id) {
+                                                it.copy(
+                                                    minutes = minutes,
+                                                    enabled = true,
+                                                    endsAtMs = base + minutes * 60_000L,
+                                                    pausedRemainingMs = null
+                                                )
+                                            } else it
+                                        }
+                                    }
+                                ) {
+                                    Text("Lancer")
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                val labelTime = when {
+                                    isDue -> "PRÊT / À COLLECTER"
+                                    isPaused && rem != null -> {
+                                        val sec = (rem / 1000L).coerceAtLeast(0L)
+                                        String.format("%02d:%02d:%02d · PAUSE", sec / 3600, (sec % 3600) / 60, sec % 60)
+                                    }
+                                    rem != null -> {
+                                        val sec = (rem / 1000L).coerceAtLeast(0L)
+                                        String.format("%02d:%02d:%02d", sec / 3600, (sec % 3600) / 60, sec % 60)
+                                    }
+                                    else -> "${task.minutes / 60}h (${task.minutes} min)"
+                                }
+                                Text(
+                                    labelTime,
+                                    fontWeight = FontWeight.Bold,
+                                    color = when {
+                                        isDue -> Color(0xFF34D399)
+                                        isPaused -> Color(0xFF94A3B8)
+                                        else -> Color(0xFFF59E0B)
+                                    }
+                                )
+                                Button(onClick = {
+                                    val base = System.currentTimeMillis()
+                                    routineItems = routineItems.map {
+                                        if (it.id == task.id) {
+                                            it.copy(
+                                                enabled = true,
+                                                endsAtMs = base + it.minutes * 60_000L,
+                                                pausedRemainingMs = null
+                                            )
+                                        } else {
+                                            it
+                                        }
+                                    }
+                                }) {
+                                    Text("Lancer ${task.minutes / 60}h")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatCompactFr(value: Long): String = when {
+    value >= 1_000_000_000L -> String.format("%.2f B", value / 1_000_000_000.0)
+    value >= 1_000_000L -> String.format("%.1f M", value / 1_000_000.0)
+    value >= 1_000L -> String.format("%.0f K", value / 1_000.0)
+    else -> value.toString()
+}
+
+@Composable
