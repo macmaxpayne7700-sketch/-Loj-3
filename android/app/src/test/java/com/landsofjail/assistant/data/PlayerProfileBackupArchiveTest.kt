@@ -552,4 +552,28 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(result.isFailure)
         assertArrayEquals(originalBytes, destination.readBytes())
     }
+
+    @Test
+    fun exportRejectsInvalidLegacyPreferenceSnapshotBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profiles = listOf(SavedPlayerProfile(id = "profile-main", name = "Profil"))
+        val originalBytes = byteArrayOf(31, 32, 33, 34)
+        val destination = File(context.cacheDir, "existing-legacy-backup.zip")
+        destination.writeBytes(originalBytes)
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(profiles))
+            .putString("active_profile_id", "profile-main")
+            .putString(
+                "legacy_account_preferences_v1",
+                """{"legacy_value":{"type":"unsupported","value":"data"}}"""
+            )
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
 }
