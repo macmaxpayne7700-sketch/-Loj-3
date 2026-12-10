@@ -269,6 +269,51 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(raw, prefs.getString("player_profiles_v1", null))
         assertFalse(archive.exists() && archive.length() > 0L)
     }
+
+    @Test
+    fun startupCleanupDeletesOnlyUnreferencedRestoredImages() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val retained = File(folder, "a".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val orphan = File(folder, "b".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) }
+        val profiles = listOf(
+            SavedPlayerProfile(
+                id = "profile-main",
+                name = "Profil conservé",
+                analyses = listOf(
+                    ScreenshotAnalysis(
+                        id = "analysis-retained",
+                        imageUriString = Uri.fromFile(retained).toString()
+                    )
+                )
+            )
+        )
+        prefs.edit().putString("player_profiles_v1", json.encodeToString(profiles)).commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(2, deleted)
+        assertTrue(retained.exists())
+        assertFalse(orphan.exists())
+        assertFalse(interruptedTemporary.exists())
+    }
+
+    @Test
+    fun startupCleanupDoesNotDeleteImagesWhenProfileDataIsUnreadable() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possiblyReferenced = File(folder, "d".repeat(64) + ".bin").apply {
+            writeBytes(byteArrayOf(8, 9))
+        }
+        prefs.edit().putString("player_profiles_v1", "{invalid-json").commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(0, deleted)
+        assertTrue(possiblyReferenced.exists())
+    }
+
     @Test
     fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
