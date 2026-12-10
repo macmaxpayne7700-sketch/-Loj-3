@@ -49,7 +49,8 @@ object PlayerProfileBackupArchive {
         val activeProfileId: String,
         val gorillaDamageLog: List<GorillaDamageRecord>,
         val legacyAccountPreferencesJson: String? = null,
-        val legacyRoutinePreferencesJson: String? = null
+        val legacyRoutinePreferencesJson: String? = null,
+        val routineItemsJson: String? = null
     )
 
     data class Report(
@@ -117,7 +118,8 @@ object PlayerProfileBackupArchive {
             activeProfileId = activeProfileId,
             gorillaDamageLog = gorillaForBackup,
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
-            legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" }
+            legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
+            routineItemsJson = prefs.getString("routine_items_v1", null)
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         val entries = linkedMapOf<String, ByteArray>()
@@ -187,6 +189,16 @@ object PlayerProfileBackupArchive {
         val payload = json.decodeFromString<BackupPayload>(String(payloadBytes, Charsets.UTF_8))
         payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
+        payload.routineItemsJson?.let { raw ->
+            val routines = org.json.JSONArray(raw)
+            require(routines.length() <= 100) { "Trop de routines dans la sauvegarde." }
+            for (index in 0 until routines.length()) {
+                val item = routines.getJSONObject(index)
+                require(item.optString("id").matches(Regex("[a-zA-Z0-9_-]{1,40}")))
+                require(item.optInt("minutes") in 1..10080)
+                require(item.opt("enabled") is Boolean)
+            }
+        }
         require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
         require(payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
             "La sauvegarde contient des identifiants de profils en double."
@@ -255,6 +267,7 @@ object PlayerProfileBackupArchive {
             val previousGorilla = prefs.getString(GORILLA_KEY, null)
             val previousLegacyAccount = prefs.getString("legacy_account_preferences_v1", null)
             val previousLegacyRoutine = prefs.getString("legacy_routine_preferences_v1", null)
+            val previousRoutineItems = prefs.getString("routine_items_v1", null)
             val editor = prefs.edit()
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
@@ -264,6 +277,9 @@ object PlayerProfileBackupArchive {
             }
             payload.legacyRoutinePreferencesJson?.let {
                 editor.putString("legacy_routine_preferences_v1", it)
+            }
+            payload.routineItemsJson?.let {
+                editor.putString("routine_items_v1", it)
             }
 
             if (!editor.commit()) {
@@ -278,6 +294,10 @@ object PlayerProfileBackupArchive {
                 if (payload.legacyRoutinePreferencesJson != null) {
                     if (previousLegacyRoutine == null) rollback.remove("legacy_routine_preferences_v1")
                     else rollback.putString("legacy_routine_preferences_v1", previousLegacyRoutine)
+                }
+                if (payload.routineItemsJson != null) {
+                    if (previousRoutineItems == null) rollback.remove("routine_items_v1")
+                    else rollback.putString("routine_items_v1", previousRoutineItems)
                 }
                 rollback.commit()
                 error("Impossible d'enregistrer les profils restaurés. Les anciennes données sont conservées.")
