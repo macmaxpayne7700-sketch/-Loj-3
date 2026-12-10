@@ -67,7 +67,10 @@ object PlayerProfileBackupArchive {
 
     /** Export is read-only with respect to app preferences and writes only to the chosen SAF URI. */
     @Synchronized
-    fun exportToUri(context: Context, destination: Uri): Report {
+    fun exportToUri(context: Context, destination: Uri): Report =
+        BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
+
+    private fun exportToUriLocked(context: Context, destination: Uri): Report {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // SharedPreferences.getAll() returns one synchronized snapshot of the complete map.
@@ -191,7 +194,10 @@ object PlayerProfileBackupArchive {
      * the three player-data preference keys. Other preferences and local secrets survive.
      */
     @Synchronized
-    fun importFromUri(context: Context, source: Uri): Report {
+    fun importFromUri(context: Context, source: Uri): Report =
+        BackupStorageCoordinator.withExclusive { importFromUriLocked(context, source) }
+
+    private fun importFromUriLocked(context: Context, source: Uri): Report {
         val app = context.applicationContext
         val entries = readArchive(app, source)
         val manifestBytes = entries["manifest.json"]
@@ -462,7 +468,10 @@ object PlayerProfileBackupArchive {
      * If profile data cannot be decoded, cleanup is deliberately skipped.
      */
     @Synchronized
-    fun cleanupOrphanedRestoredImages(context: Context): Int {
+    fun cleanupOrphanedRestoredImages(context: Context): Int =
+        BackupStorageCoordinator.withExclusive { cleanupOrphanedRestoredImagesLocked(context) }
+
+    private fun cleanupOrphanedRestoredImagesLocked(context: Context): Int {
         val app = context.applicationContext
         var deleted = 0
 
