@@ -34,6 +34,9 @@ object PlayerProfileBackupArchive {
     private const val ARCHIVE_URI_PREFIX = "lojbackup://"
     private const val IMAGE_DIR = "profile-backup-images"
     private const val MAX_ENTRY_BYTES = 32L * 1024L * 1024L
+    // Metadata is decoded into memory; keep it much smaller than the aggregate image budget.
+    private const val MAX_MANIFEST_BYTES = 1L * 1024L * 1024L
+    private const val MAX_PROFILE_DATA_BYTES = 16L * 1024L * 1024L
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
     private const val MAX_IMAGES = 1000
     private const val MAX_ENTRIES = MAX_IMAGES + 2
@@ -502,12 +505,17 @@ object PlayerProfileBackupArchive {
                     val output = ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
                     var entrySize = 0L
+                    val entryLimit = when (name) {
+                        "manifest.json" -> MAX_MANIFEST_BYTES
+                        "profiles.json" -> MAX_PROFILE_DATA_BYTES
+                        else -> MAX_ENTRY_BYTES
+                    }
                     while (true) {
                         val count = zip.read(buffer)
                         if (count < 0) break
                         entrySize += count
                         total += count
-                        require(entrySize <= MAX_ENTRY_BYTES || name == "profiles.json" || name == "manifest.json") {
+                        require(entrySize <= entryLimit) {
                             "Fichier trop volumineux dans la sauvegarde."
                         }
                         require(total <= MAX_ARCHIVE_BYTES) {
