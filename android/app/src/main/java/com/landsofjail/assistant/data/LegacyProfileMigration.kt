@@ -24,6 +24,13 @@ object LegacyProfileMigration {
         currentProfiles: List<SavedPlayerProfile>,
         json: Json
     ): List<SavedPlayerProfile> {
+        // A ZIP restore is authoritative for the destination device. Never merge its
+        // pre-existing flat legacy preferences into the restored source profiles.
+        val profilePreferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        if (profilePreferences.getBoolean("legacy_profile_migration_blocked_v1", false)) {
+            return currentProfiles
+        }
+
         if (currentProfiles.any { profile ->
                 profile.analyses.isNotEmpty() || profile.heroes.isNotEmpty() ||
                     profile.robots.isNotEmpty() || profile.resources.isNotEmpty() ||
