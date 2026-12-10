@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.security.MessageDigest
 import java.lang.reflect.Modifier
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -603,5 +604,59 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(existingProfilesJson, prefs.getString("player_profiles_v1", null))
         assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
         assertEquals("[]", prefs.getString("gorilla_damage_log_v1", null))
+    }
+
+    @Test
+    fun oversizedExistingRestoredImageIsRejectedWithoutReplacingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceImage = File(context.cacheDir, "source-small-image.jpg").apply {
+            writeBytes(byteArrayOf(1, 2, 3, 4, 5))
+        }
+        val sourceProfiles = listOf(
+            SavedPlayerProfile(
+                id = "source-profile",
+                name = "Profil source",
+                analyses = listOf(
+                    ScreenshotAnalysis(
+                        id = "image-analysis",
+                        imageUriString = Uri.fromFile(sourceImage).toString()
+                    )
+                )
+            )
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(sourceProfiles))
+            .putString("active_profile_id", "source-profile")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+        val archive = File(context.cacheDir, "image-size-check.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(sourceImage.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        val imageFolder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val oversizedImage = File(imageFolder, "$digest.bin")
+        oversizedImage.outputStream().use { output ->
+            val chunk = ByteArray(1024 * 1024)
+            repeat(33) { output.write(chunk) }
+        }
+
+        val existingProfiles = listOf(SavedPlayerProfile(id = "tablet-profile", name = "Profil tablette"))
+        val existingJson = json.encodeToString(existingProfiles)
+        prefs.edit()
+            .putString("player_profiles_v1", existingJson)
+            .putString("active_profile_id", "tablet-profile")
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(existingJson, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
+        assertTrue(oversizedImage.exists())
+        assertEquals(33L * 1024L * 1024L, oversizedImage.length())
     }
 }
