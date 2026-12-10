@@ -19,6 +19,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -147,6 +150,52 @@ class PlayerProfileBackupArchiveTest {
 
         assertTrue(result.isFailure)
         assertEquals(original, prefs.getString("player_profiles_v1", null))
+        assertEquals("keep", prefs.getString("active_profile_id", null))
+    }
+
+    @Test
+    fun modifiedArchivePayloadIsRejectedBeforeReplacingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .commit()
+
+        val originalArchive = File(context.cacheDir, "valid-backup.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(originalArchive))
+        val tamperedArchive = File(context.cacheDir, "tampered-backup.zip")
+        ZipInputStream(originalArchive.inputStream()).use { input ->
+            ZipOutputStream(tamperedArchive.outputStream()).use { output ->
+                while (true) {
+                    val entry = input.nextEntry ?: break
+                    val bytes = input.readBytes()
+                    output.putNextEntry(ZipEntry(entry.name))
+                    output.write(
+                        if (entry.name == "profiles.json") bytes + byteArrayOf(32) else bytes
+                    )
+                    output.closeEntry()
+                    input.closeEntry()
+                }
+            }
+        }
+
+        val keepProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "keep", name = "Do not replace"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", keepProfiles)
+            .putString("active_profile_id", "keep")
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(tamperedArchive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(keepProfiles, prefs.getString("player_profiles_v1", null))
         assertEquals("keep", prefs.getString("active_profile_id", null))
     }
 
