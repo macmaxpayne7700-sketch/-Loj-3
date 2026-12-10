@@ -782,6 +782,7 @@ fun LandsOfJailAssistantApp(
                 snackbarHostState.showSnackbar(
                     "Analyse terminée : vérifie les héros avant l'enregistrement."
                 )
+                onConsumeCapturedScreen()
             } catch (e: Throwable) {
                 errorMessage = e.message ?: "Erreur pendant l'analyse OCR."
                 // Keep the already persisted JPEG available for the ordinary import queue.
