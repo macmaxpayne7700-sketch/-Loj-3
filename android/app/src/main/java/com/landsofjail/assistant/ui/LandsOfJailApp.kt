@@ -397,6 +397,9 @@ fun LandsOfJailAssistantApp(
     var showProfilesMenu by remember { mutableStateOf(false) }
     var showBackupMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
+    // Prevent stale Compose state from overwriting a ZIP restore while the UI reloads.
+    var pauseProfileAutosave by remember { mutableStateOf(false) }
+    var backupRestoreGeneration by remember { mutableIntStateOf(0) }
     var showCreateProfileDialog by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
 
@@ -502,7 +505,8 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId) {
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId, pauseProfileAutosave) {
+        if (pauseProfileAutosave) return@LaunchedEffect
         runCatching {
             val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
             val snapshot = snapshotProfile(activeProfileId, currentName)
@@ -798,6 +802,8 @@ fun LandsOfJailAssistantApp(
         contract = ActivityResultContracts.OpenDocument()
     ) { source ->
         if (source != null) {
+            // Pause both profile and routine autosaves before background import starts.
+            pauseProfileAutosave = true
             scope.launch {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
@@ -807,16 +813,22 @@ fun LandsOfJailAssistantApp(
                 result.onSuccess { report ->
                     runCatching { reloadProfilesAfterBackupRestore() }
                         .onSuccess {
+                            // ResourcesScreen reloads the restored routine snapshot while autosave is paused.
+                            backupRestoreGeneration += 1
+                            pauseProfileAutosave = false
                             snackbarHostState.showSnackbar(
                                 "Restauration terminée : ${report.profiles} profil(s), ${report.images} image(s)."
                             )
                         }
                         .onFailure { failure ->
+                            // Keep autosave paused: stale in-memory state must never overwrite restored data.
                             snackbarHostState.showSnackbar(
-                                failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé."
+                                failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
                             )
                         }
                 }.onFailure { failure ->
+                    // A rejected import leaves the existing profile state authoritative.
+                    pauseProfileAutosave = false
                     snackbarHostState.showSnackbar(
                         failure.message ?: "Échec de la restauration."
                     )
@@ -1130,7 +1142,7 @@ fun LandsOfJailAssistantApp(
                         onPickImage = { imagePicker.launch(arrayOf("image/*")) }
                     )
                     AssistantTab.HEROS -> HeroesScreen(heroes, repository, currentLang)
-                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.RESSOURCES -> ResourcesScreen(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreen(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
@@ -1941,6 +1953,8 @@ private fun ResourcesScreen(
     forticladLevel: Int,
     forticladBuildings: Map<String, ForticladBuildingProgress>,
     forticladLabProgress: Map<String, ForticladLabProgress>,
+    backupRestoreGeneration: Int,
+    pauseRoutineAutosave: Boolean,
     onForticladLevelChange: (Int) -> Unit,
     onForticladBuildingsChange: (Map<String, ForticladBuildingProgress>) -> Unit,
     onForticladLabProgressChange: (Map<String, ForticladLabProgress>) -> Unit
@@ -1958,11 +1972,18 @@ private fun ResourcesScreen(
     var routineItems by remember(routineContext) {
         mutableStateOf(loadAndroidRoutineItems(routineContext))
     }
-    LaunchedEffect(routineItems) {
-        routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-            .edit()
-            .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
-            .apply()
+    LaunchedEffect(backupRestoreGeneration) {
+        if (backupRestoreGeneration > 0) {
+            routineItems = loadAndroidRoutineItems(routineContext)
+        }
+    }
+    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave) {
+        if (!pauseRoutineAutosave) {
+            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
+                .apply()
+        }
     }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(subTab) {
