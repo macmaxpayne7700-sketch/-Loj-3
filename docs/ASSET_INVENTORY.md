@@ -65,6 +65,22 @@ Toutes sont dans `src/assets/images/`. Le manifeste web référence le crest et 
 - La copie `favicon.ico` à la racine avait le même SHA de blob Git ; elle a été supprimée.
 - Le fichier public reste dans `public/`, emplacement adapté à la copie Vite vers `dist/`.
 
+## Vérification des références dans le code
+
+Une recherche de noms de fichiers exacts a été faite dans les composants, l'application, les données, les traductions, les utilitaires et les fichiers de configuration examinés de cette branche.
+
+**Références confirmées**
+- `src/assets/images/app_crest_1795282256452.jpg` est référencé dans `src/App.tsx` et dans `public/manifest.webmanifest`.
+- `src/assets/images/tactical_arena_banner_1795282256499.jpg` est référencé dans `src/components/AdviceView.tsx`.
+- `vite.config.ts` copie tout `src/assets/` vers `dist/src/assets/`.
+
+**Aucune référence littérale par nom de fichier trouvée dans les fichiers applicatifs examinés**
+- Les six captures JPG à la racine.
+- Les dix captures de `public/assets/aistudio/`.
+- Les trois images de guide dans `src/assets/images/`.
+
+Ce résultat ne prouve pas que ces fichiers sont inutilisés : ils peuvent être appelés par URL construite, documentation, contenu externe ou autre mécanisme. Ils restent donc conservés. Une suppression ne sera envisagée qu'après inspection visuelle et vérification complémentaire de leurs usages.
+
 ## Étapes restantes
 
 - [ ] Identifier visuellement les six captures à la racine.
