@@ -128,6 +128,8 @@ object PlayerProfileBackupArchive {
 
         val routineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
         routineItemsSnapshot?.let(::validateRoutineItems)
+        legacyAccountSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
+        legacyRoutineSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
 
         val payload = BackupPayload(
             profiles = archivedProfiles,
