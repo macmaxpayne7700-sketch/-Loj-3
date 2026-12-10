@@ -1972,13 +1972,15 @@ private fun ResourcesScreen(
     var routineItems by remember(routineContext) {
         mutableStateOf(loadAndroidRoutineItems(routineContext))
     }
+    var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
         if (backupRestoreGeneration > 0) {
             routineItems = loadAndroidRoutineItems(routineContext)
+            routineLoadedRestoreGeneration = backupRestoreGeneration
         }
     }
-    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave) {
-        if (!pauseRoutineAutosave) {
+    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration) {
+        if (!pauseRoutineAutosave && routineLoadedRestoreGeneration == backupRestoreGeneration) {
             routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
                 .edit()
                 .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
