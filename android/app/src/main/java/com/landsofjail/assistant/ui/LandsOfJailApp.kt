@@ -233,7 +233,7 @@ private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>):
     }
 }
 
-private fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> {
+internal fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> {
     val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
     val defaults = defaultAndroidRoutineItems()
     appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
