@@ -106,6 +106,13 @@ class PlayerProfileBackupArchiveTest {
             .edit()
             .putString("alliance_workspace", """{"ownProfile":{"playerName":"Joueur legacy"}}""")
             .putString("auth_token", "never-export-this")
+            .putString("api_key", "never-export-api-key")
+            .putString("service_credential", "never-export-credential")
+            .putString("authorization_bearer", "never-export-bearer")
+            .putString("session_cookie", "never-export-cookie")
+            .putString("private_key", "never-export-private-key")
+            .putString("accessKey", "never-export-access-key")
+            .putString("jwt", "never-export-jwt")
             .commit()
         context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
             .edit()
@@ -149,6 +156,15 @@ class PlayerProfileBackupArchiveTest {
         val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
         assertTrue(legacyAccount.contains("alliance_workspace"))
         assertFalse(legacyAccount.contains("never-export-this"))
+        listOf(
+            "never-export-api-key",
+            "never-export-credential",
+            "never-export-bearer",
+            "never-export-cookie",
+            "never-export-private-key",
+            "never-export-access-key",
+            "never-export-jwt"
+        ).forEach { secretValue -> assertFalse(legacyAccount.contains(secretValue)) }
         assertTrue(legacyRoutine.contains("minutes_g1"))
         val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
         assertEquals(135, restoredRoutines.getJSONObject(0).getInt("minutes"))
@@ -161,6 +177,25 @@ class PlayerProfileBackupArchiveTest {
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
         assertArrayEquals(imageBytes, restoredBytes)
+    }
+
+
+    @Test
+    fun legacyPreferenceImportRejectsCredentialLikeKeys() {
+        val validator = PlayerProfileBackupArchive::class.java.getDeclaredMethod(
+            "validateLegacyPreferences", String::class.java
+        ).apply { isAccessible = true }
+
+        listOf(
+            "api_key", "api-key", "service_credential", "authorization_bearer",
+            "session_cookie", "private_key", "accessKey", "jwt"
+        ).forEach { key ->
+            val payload = org.json.JSONObject()
+                .put(key, org.json.JSONObject().put("type", "string").put("value", "secret"))
+                .toString()
+            val result = runCatching { validator.invoke(PlayerProfileBackupArchive, payload) }
+            assertTrue("Sensitive preference key must be rejected: $key", result.isFailure)
+        }
     }
 
     @Test
