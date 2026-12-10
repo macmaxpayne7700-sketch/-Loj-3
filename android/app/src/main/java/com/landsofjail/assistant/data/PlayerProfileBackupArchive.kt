@@ -11,11 +11,49 @@ import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+
+/** Limits physical source bytes, including ZIP padding after the final entry. */
+internal class MaxBytesInputStream(
+    input: InputStream,
+    private val maxBytes: Long
+) : FilterInputStream(input) {
+    private var bytesRead = 0L
+
+    init {
+        require(maxBytes >= 0L)
+    }
+
+    override fun read(): Int {
+        if (bytesRead >= maxBytes) {
+            val extra = `in`.read()
+            if (extra == -1) return -1
+            throw IOException("Archive source exceeds the physical size limit.")
+        }
+        val value = `in`.read()
+        if (value != -1) bytesRead++
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (length == 0) return 0
+        if (bytesRead >= maxBytes) return read().let { if (it == -1) -1 else {
+            buffer[offset] = it.toByte()
+            1
+        } }
+        val allowed = minOf(length.toLong(), maxBytes - bytesRead).toInt()
+        val count = `in`.read(buffer, offset, allowed)
+        if (count > 0) bytesRead += count
+        return count
+    }
+}
 
 /**
  * Offline transfer archive for the current multi-profile data model.
@@ -38,6 +76,8 @@ object PlayerProfileBackupArchive {
     private const val MAX_MANIFEST_BYTES = 1L * 1024L * 1024L
     private const val MAX_PROFILE_DATA_BYTES = 16L * 1024L * 1024L
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
+    // Allow ZIP headers/central-directory overhead while bounding bytes physically read.
+    private const val MAX_ARCHIVE_STREAM_BYTES = MAX_ARCHIVE_BYTES + 2L * 1024L * 1024L
     private const val MAX_IMAGES = 1000
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
@@ -552,7 +592,7 @@ object PlayerProfileBackupArchive {
         val result = linkedMapOf<String, ByteArray>()
         var total = 0L
         input.use { raw ->
-            ZipInputStream(raw).use { zip ->
+            ZipInputStream(MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES)).use { zip ->
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     val name = entry.name
