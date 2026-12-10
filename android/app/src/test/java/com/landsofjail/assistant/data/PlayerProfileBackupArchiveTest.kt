@@ -659,4 +659,35 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(oversizedImage.exists())
         assertEquals(33L * 1024L * 1024L, oversizedImage.length())
     }
+
+    @Test
+    fun duplicateZipEntriesAreRejectedWithoutReplacingExistingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val existingProfiles = listOf(SavedPlayerProfile(id = "tablet-profile", name = "Profil tablette"))
+        val existingJson = json.encodeToString(existingProfiles)
+        prefs.edit()
+            .putString("player_profiles_v1", existingJson)
+            .putString("active_profile_id", "tablet-profile")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "duplicate-entry.zip")
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("{}".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("{\"format\":\"unexpected\"}".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(existingJson, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
+        assertEquals("[]", prefs.getString("gorilla_damage_log_v1", null))
+    }
 }
