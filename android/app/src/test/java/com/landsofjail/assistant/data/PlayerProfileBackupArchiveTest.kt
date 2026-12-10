@@ -703,15 +703,33 @@ class PlayerProfileBackupArchiveTest {
             .putString("gorilla_damage_log_v1", "[]")
             .commit()
 
+        // ZipOutputStream itself rejects duplicate names. Build two valid entries with
+        // equal-length names, then rename the second entry in both ZIP headers.
         val archive = File(context.cacheDir, "duplicate-entry.zip")
         ZipOutputStream(archive.outputStream()).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json"))
             zip.write("{}".toByteArray(Charsets.UTF_8))
             zip.closeEntry()
-            zip.putNextEntry(ZipEntry("manifest.json"))
-            zip.write("{\"format\":\"unexpected\"}".toByteArray(Charsets.UTF_8))
+            zip.putNextEntry(ZipEntry("profiles.json"))
+            zip.write("{}".toByteArray(Charsets.UTF_8))
             zip.closeEntry()
         }
+        val archiveBytes = archive.readBytes()
+        val originalName = "profiles.json".toByteArray(Charsets.UTF_8)
+        val duplicateName = "manifest.json".toByteArray(Charsets.UTF_8)
+        assertEquals(originalName.size, duplicateName.size)
+        var replacements = 0
+        for (index in 0..archiveBytes.size - originalName.size) {
+            val matches = originalName.indices.all { offset ->
+                archiveBytes[index + offset] == originalName[offset]
+            }
+            if (matches) {
+                duplicateName.copyInto(archiveBytes, index)
+                replacements += 1
+            }
+        }
+        assertEquals("Both local and central ZIP headers must be renamed", 2, replacements)
+        archive.writeBytes(archiveBytes)
 
         val result = runCatching {
             PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
