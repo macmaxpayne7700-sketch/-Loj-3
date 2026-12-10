@@ -1,0 +1,445 @@
+package com.landsofjail.assistant.model
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+
+/**
+ * Persistent, local-first player progression profile.
+ * Values are only marked confirmed when the player or a validated in-game
+ * capture explicitly confirms them. Empty values are intentionally unknown.
+ */
+@Serializable
+data class ProgressionObjective(
+    val id: String,
+    val domain: ProgressionDomain,
+    val targetId: String,
+    val targetLevel: Int,
+    val isPrimary: Boolean = false,
+    val createdAtEpochMillis: Long = 0L
+) {
+    init {
+        require(id.isNotBlank() && targetId.isNotBlank())
+        require(targetLevel >= 0)
+    }
+}
+
+@Serializable
+data class ProgressionLevelRecord(
+    val itemId: String,
+    val level: Int,
+    val confirmed: Boolean,
+    val updatedAtEpochMillis: Long
+) {
+    init {
+        require(itemId.isNotBlank() && level >= 0)
+    }
+}
+
+@Serializable
+data class ProgressionPlayerProfile(
+    val schemaVersion: Int = 2,
+    val profileId: String,
+    val objectives: List<ProgressionObjective> = emptyList(),
+    val levels: List<ProgressionLevelRecord> = emptyList(),
+    val resourceStocks: List<PlayerResourceStock> = emptyList(),
+    val updatedAtEpochMillis: Long = 0L,
+    val forticladBuildingId: String = "wardens_office",
+    val forticladCurrentLevel: Int = 0,
+    val forticladTargetLevel: Int = 1,
+    val forticladCompletedStages: Int = 0,
+    val calculatorDataMode: CalculatorDataMode = CalculatorDataMode.MIXED,
+    val calculatorObservations: List<CalculatorFieldObservation> = emptyList()
+) {
+    init {
+        require(profileId.isNotBlank())
+        require(schemaVersion == 2)
+        require(objectives.map { it.id }.distinct().size == objectives.size)
+    }
+
+    val primaryObjective: ProgressionObjective?
+        get() = objectives.firstOrNull { it.isPrimary } ?: objectives.firstOrNull()
+
+    fun confirmedLevel(itemId: String): Int? {
+        val key = "progression:level:${canonicalProgressionBuildingId(itemId)}"
+        val legacy = levels.filter { canonicalProgressionBuildingId(it.itemId) == canonicalProgressionBuildingId(itemId) }
+            .map { record ->
+                CalculatorFieldObservation(
+                    fieldKey = key,
+                    value = record.level.toString(),
+                    source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                        else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = record.updatedAtEpochMillis,
+                    confidence = if (record.confirmed) 1f else null,
+                    manualOverride = record.confirmed
+                )
+            }
+        return CalculatorDataResolver.resolve(
+            key, calculatorObservations + legacy, calculatorDataMode
+        ).value?.toIntOrNull()
+    }
+
+    fun confirmedStock(resourceId: String): Long? {
+        val canonicalId = canonicalProgressionResourceId(resourceId)
+        val key = "progression:stock:$canonicalId"
+        val legacy = resourceStocks.filter {
+            canonicalProgressionResourceId(it.resourceId) == canonicalId
+        }.map { record ->
+            CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.quantity.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            )
+        }
+        return CalculatorDataResolver.resolve(
+            key, calculatorObservations + legacy, calculatorDataMode
+        ).value?.toLongOrNull()
+    }
+
+    fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
+        copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
+
+    fun recordManualResourceValue(
+        resourceId: String,
+        quantity: Long,
+        enteredAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        val canonicalId = canonicalProgressionResourceId(resourceId)
+        return recordCalculatorObservation(CalculatorFieldObservation(
+            fieldKey = "progression:stock:$canonicalId",
+            value = quantity.coerceAtLeast(0L).toString(),
+            source = CalculatorValueSource.MANUAL_ENTRY,
+            updatedAtEpochMillis = enteredAtEpochMillis,
+            confidence = 1f,
+            manualOverride = true
+        ))
+    }
+
+    fun recordResourceCapture(
+        resourceId: String,
+        quantity: Long,
+        uncertain: Boolean,
+        capturedAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        val canonicalId = canonicalProgressionResourceId(resourceId)
+        return recordCalculatorObservation(CalculatorFieldObservation(
+            fieldKey = "progression:stock:$canonicalId",
+            value = quantity.coerceAtLeast(0L).toString(),
+            source = if (uncertain) CalculatorValueSource.AUTOMATIC_UNCERTAIN
+                else CalculatorValueSource.AUTOMATIC_VALIDATED,
+            updatedAtEpochMillis = capturedAtEpochMillis,
+            confidence = if (uncertain) null else 0.95f,
+            manualOverride = false
+        ))
+    }
+
+    /** Stocks exposed to calculators after applying this profile's selected data mode. */
+    fun calculatorResourceStocks(): List<PlayerResourceStock> {
+        val ids = (resourceStocks.map { canonicalProgressionResourceId(it.resourceId) } +
+            calculatorObservations.mapNotNull { observation ->
+                observation.fieldKey.takeIf { it.startsWith("progression:stock:") }
+                    ?.removePrefix("progression:stock:")
+            }).distinct().sorted()
+        return ids.mapNotNull { resourceId ->
+            val quantity = confirmedStock(resourceId) ?: return@mapNotNull null
+            val key = "progression:stock:$resourceId"
+            val timestamp = (calculatorObservations.filter { it.fieldKey == key } +
+                resourceStocks.filter { canonicalProgressionResourceId(it.resourceId) == resourceId }
+                    .map { record ->
+                        CalculatorFieldObservation(
+                            key, record.quantity.toString(),
+                            if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                            else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                            record.updatedAtEpochMillis,
+                            if (record.confirmed) 1f else null,
+                            record.confirmed
+                        )
+                    }).filter { it.value == quantity.toString() }
+                .maxOfOrNull { it.updatedAtEpochMillis } ?: updatedAtEpochMillis
+            PlayerResourceStock(resourceId, quantity, true, timestamp)
+        }
+    }
+}
+
+/**
+ * Normalize building names shared by OCR observations and progression goals.
+ * Ambiguous generic labels (for example "barracks") deliberately remain
+ * separate instead of being assigned to a specific troop barracks.
+ */
+fun canonicalProgressionBuildingId(rawId: String): String {
+    val key = rawId.trim().lowercase()
+        .replace("é", "e").replace("è", "e").replace("ê", "e")
+        .replace("à", "a").replace("â", "a").replace("î", "i")
+        .replace("ô", "o").replace("û", "u").replace("ç", "c")
+        .replace("ü", "u").replace("ö", "o")
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .trim().replace(Regex("\\s+"), " ")
+    return when (key) {
+        "warehouse", "inventory", "entrepot", "lager", "magazzino", "depo", "склад", "仓库" -> "warehouse"
+        "infirmary", "medical station", "medical", "infirmerie", "infermeria", "krankenstation", "медпункт", "医疗站" -> "infirmary"
+        "comms", "communication center", "communications center", "centre des communications", "centro comunicazioni", "kommunikationszentrum", "центр связи", "通讯中心" -> "communication_center"
+        "command center", "centre de commandement", "centro di comando", "kommandozentrum", "командный центр", "指挥中心", "司令部" -> "command_center"
+        "gate", "porte", "cancello", "tor", "kapı", "ворота", "大门", "門" -> "gate"
+        "kitchen", "cuisine", "cucina", "kuche", "mutfak", "кухня", "厨房" -> "kitchen"
+        "cell", "cellule", "cella", "zelle", "hücre", "камера", "牢房", "独房" -> "cell"
+        "factory", "usine", "fabbrica", "fabrik", "fabrika", "завод", "工厂" -> "factory"
+        "robot center", "centre robot", "centro robot", "roboterzentrum", "robot merkezi", "центр роботов", "机器人中心" -> "robot_center"
+        "yard", "cour", "cortile", "hof", "avlu", "двор", "院子" -> "yard"
+        "warden office", "wardens office", "bureau du directeur", "bureau directeur", "hq", "qg" -> "warden_office"
+        else -> key.replace(' ', '_')
+    }
+}
+
+/** Merge OCR level hints without promoting them to confirmed player data. */
+fun mergeProgressionLevelObservations(
+    existing: List<ProgressionLevelRecord>,
+    observed: List<ProgressionLevelRecord>
+): List<ProgressionLevelRecord> {
+    // Existing profile records may belong to heroes, robots or equipment;
+    // normalize only incoming building observations, never unrelated IDs.
+    val normalized = existing + observed.map { record ->
+        record.copy(itemId = canonicalProgressionBuildingId(record.itemId), confirmed = false)
+    }
+    return normalized.distinctBy { listOf(it.itemId, it.level, it.confirmed, it.updatedAtEpochMillis) }
+        .sortedWith(compareBy<ProgressionLevelRecord> { it.itemId }
+            .thenBy { it.updatedAtEpochMillis }
+            .thenBy { it.confirmed }
+            .thenBy { it.level })
+}
+
+fun ProgressionPlayerProfile.latestBuildingObservation(itemId: String): ProgressionLevelRecord? {
+    val key = canonicalProgressionBuildingId(itemId)
+    val observations = levels.filter {
+        !it.confirmed && canonicalProgressionBuildingId(it.itemId) == key
+    }
+    if (observations.isEmpty()) return null
+    val latestTimestamp = observations.maxOf { it.updatedAtEpochMillis }
+    val latest = observations.filter { it.updatedAtEpochMillis == latestTimestamp }
+        .distinctBy { it.level }
+        .singleOrNull() ?: return null
+    val confirmedTimestamp = levels.asSequence()
+        .filter { it.confirmed && canonicalProgressionBuildingId(it.itemId) == key }
+        .maxOfOrNull { it.updatedAtEpochMillis }
+    // Once the player confirms this level, do not keep offering the same old
+    // OCR hint. A later capture can still produce a fresh suggestion.
+    if (confirmedTimestamp != null && confirmedTimestamp >= latest.updatedAtEpochMillis) return null
+    return latest
+}
+
+fun ProgressionPlayerProfile.confirmedBuildingLevel(itemId: String): Int? {
+    val key = canonicalProgressionBuildingId(itemId)
+    val confirmed = levels.filter {
+        it.confirmed && canonicalProgressionBuildingId(it.itemId) == key
+    }
+    if (confirmed.isEmpty()) return null
+    val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
+    return confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
+        .map { it.level }.distinct().singleOrNull()
+}
+
+/**
+ * Merge fresh OCR observations without letting uncertain values erase a
+ * previously confirmed stock. An empty observation preserves saved values.
+ */
+fun canonicalProgressionResourceId(rawId: String): String {
+    // Preserve non-Latin labels before the ASCII fallback below removes them.
+    when (rawId.trim().lowercase()) {
+        "еда", "食物", "食料", "식량" -> return "food"
+        "дерево", "木材" -> return "wood"
+        "сталь", "钢材", "鋼材", "강철" -> return "steel"
+        "бензин", "汽油", "ガソリン", "휘발유" -> return "gasoline"
+        "наличные", "现金" -> return "gold"
+        "алмазы", "钻石" -> return "diamonds"
+        "bargeld", "nakit" -> return "gold"
+        "ядра forticlad" -> return "forticlad cores"
+        "улучшенные ядра forticlad" -> return "advanced forticlad cores"
+        "forticlad 核心" -> return "forticlad cores"
+        "高级核心" -> return "advanced forticlad cores"
+        "diamanten", "elmas", "diamanti" -> return "diamonds"
+        "contanti" -> return "gold"
+    }
+    val key = rawId.trim().lowercase()
+        .replace("é", "e").replace("è", "e").replace("ê", "e")
+        .replace("à", "a").replace("â", "a").replace("î", "i")
+        .replace("ô", "o").replace("û", "u").replace("ç", "c")
+        .replace("ı", "i").replace("ş", "s").replace("ğ", "g").replace("ü", "u").replace("ö", "o")
+        .replace(Regex("[^a-z0-9]+"), " ")
+        .trim()
+        .replace(Regex("\\s+"), " ")
+    return when (key) {
+        "food", "nourriture", "alimento", "essen", "cibo", "nahrung", "yiyecek",
+        "nourriture food" -> "food"
+        "wood", "bois", "holz", "madera", "legno", "odun", "bois wood" -> "wood"
+        "steel", "acier", "stahl", "acero", "acciaio", "celik", "acier steel" -> "steel"
+        "gasoline", "gas", "essence", "benzine", "benzin", "gasolina", "benzina",
+        "essence gasoline" -> "gasoline"
+        "gold", "or", "cash", "argent", "oro", "altin", "gold cash or", "cash or" -> "gold"
+        "diamond", "diamonds", "diamant", "diamants", "gem", "gems", "gemme",
+        "diamants gems" -> "diamonds"
+        "prisoner armor data", "donnees armure prisonnier", "donnees d armure prisonnier" -> "prisoner armor data"
+        "power modules", "module de puissance", "modules de puissance" -> "power modules"
+        "advanced power modules", "modules de puissance avances", "module de puissance avance" -> "advanced power modules"
+        "forticlad cores", "forticlad core", "forticlad nuclei", "noyaux forticlad", "noyau forticlad", "forticlad kerne", "forticlad cekirdekleri", "nuclei forticlad" -> "forticlad cores"
+        "advanced forticlad cores", "advanced forticlad core", "advanced forticlad nuclei", "noyaux forticlad avances", "noyaux avances forticlad", "advanced cores", "erweiterte forticlad kerne", "gelismis cekirdekler", "gelismis forticlad cekirdekleri", "nuclei forticlad avanzati" -> "advanced forticlad cores"
+        "core chips", "puces de noyau", "puces noyau" -> "core chips"
+        "equipment exp", "exp equipement", "experience equipement" -> "equipment exp"
+        "magnets", "aimants", "magneti" -> "magnets"
+        "potential coils", "bobines de potentiel" -> "potential coils"
+        "precision gears", "engrenages de precision" -> "precision gears"
+        "hero shards", "fragments de heros" -> "hero shards"
+        else -> key
+    }
+}
+
+fun mergeProgressionStocks(
+    existing: List<PlayerResourceStock>,
+    observed: List<PlayerResourceStock>
+): List<PlayerResourceStock> {
+    // Merge by canonical resource ID. Confirmed observations take precedence
+    // over uncertain OCR, then the newest confirmed observation wins.
+    // If equally recent confirmed observations disagree, keep the quantity
+    // only as an unconfirmed hint: a tie must never silently become fact.
+    return (existing + observed)
+        .groupBy { canonicalProgressionResourceId(it.resourceId) }
+        .map { (key, entries) ->
+            val confirmed = entries.filter { it.confirmed }
+            val candidates = if (confirmed.isNotEmpty()) confirmed else entries
+            val latestTimestamp = candidates.maxOf { it.updatedAtEpochMillis }
+            val latest = candidates.filter { it.updatedAtEpochMillis == latestTimestamp }
+            val conflictingConfirmedValues = confirmed.isNotEmpty() &&
+                latest.map { it.quantity }.distinct().size > 1
+            val chosen = latest.sortedWith(
+                compareBy<PlayerResourceStock> { it.quantity }
+                    .thenBy { it.resourceId.lowercase() }
+                    .thenBy { it.resourceId }
+            ).first()
+            chosen.copy(
+                resourceId = key,
+                confirmed = chosen.confirmed && !conflictingConfirmedValues
+            )
+        }
+        .sortedBy { it.resourceId }
+}
+
+
+/** Replace the manually confirmed Forticlad quantities in the shared player inventory. */
+fun upsertForticladInventoryStocks(existing: List<PlayerResourceStock>, forticladCores: Long, advancedCores: Long, updatedAtEpochMillis: Long): List<PlayerResourceStock> {
+    val ids = setOf("forticlad cores", "advanced forticlad cores")
+    return (existing.filterNot { canonicalProgressionResourceId(it.resourceId) in ids } + listOf(
+        PlayerResourceStock("forticlad cores", forticladCores.coerceAtLeast(0L), true, updatedAtEpochMillis),
+        PlayerResourceStock("advanced forticlad cores", advancedCores.coerceAtLeast(0L), true, updatedAtEpochMillis)
+    )).sortedBy { canonicalProgressionResourceId(it.resourceId) }
+}
+
+/**
+ * Insert or replace a goal without accidentally losing the primary-goal flag.
+ * Also normalizes legacy profiles to exactly one primary objective.
+ */
+fun upsertProgressionObjective(
+    objectives: List<ProgressionObjective>,
+    objective: ProgressionObjective
+): List<ProgressionObjective> {
+    val replaced = objectives.firstOrNull { it.id == objective.id }
+    val shouldBePrimary = replaced?.isPrimary ?: objectives.none { it.isPrimary }
+    val updated = objectives.filterNot { it.id == objective.id } +
+        objective.copy(isPrimary = shouldBePrimary)
+    val primaryId = updated.firstOrNull { it.isPrimary }?.id
+        ?: updated.firstOrNull()?.id
+    return updated.map { it.copy(isPrimary = it.id == primaryId) }
+}
+
+/**
+ * Remove one objective and keep exactly one primary objective when any remain.
+ * An existing primary is preserved; otherwise the first remaining objective
+ * becomes primary.
+ */
+fun removeProgressionObjective(
+    objectives: List<ProgressionObjective>,
+    objectiveId: String
+): List<ProgressionObjective> {
+    val remaining = objectives.filterNot { it.id == objectiveId }
+    val primaryId = remaining.firstOrNull { it.isPrimary }?.id
+        ?: remaining.firstOrNull()?.id
+    return remaining.map { it.copy(isPrimary = it.id == primaryId) }
+}
+
+
+/** Convert legacy confirmed/hint records once, preserving their original values and timestamps. */
+private fun migrateLegacyCalculatorObservations(
+    profile: ProgressionPlayerProfile
+): ProgressionPlayerProfile {
+    if (profile.calculatorObservations.isNotEmpty()) return profile
+    val legacy = buildList {
+        profile.levels.forEach { record ->
+            val key = "progression:level:${canonicalProgressionBuildingId(record.itemId)}"
+            add(CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.level.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            ))
+        }
+        profile.resourceStocks.forEach { record ->
+            val key = "progression:stock:${canonicalProgressionResourceId(record.resourceId)}"
+            add(CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.quantity.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            ))
+        }
+    }
+    return profile.copy(calculatorObservations = legacy)
+}
+
+object ProgressionProfileCodec {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun encode(profile: ProgressionPlayerProfile): String = json.encodeToString(profile)
+
+    /** Returns null for corrupt or foreign-profile data so migrations can preserve and retry it. */
+    fun decodeOrNull(encoded: String?, profileId: String): ProgressionPlayerProfile? {
+        if (encoded.isNullOrBlank()) return null
+        return runCatching {
+            val parsed = json.parseToJsonElement(encoded)
+            val objectValue = parsed as? JsonObject ?: return@runCatching null
+            val storedVersion = objectValue["schemaVersion"]?.let {
+                (it as? JsonPrimitive)?.intOrNull
+            } ?: 1
+            // Schema 1 had no mode/provenance metadata. Preserve all records
+            // and adopt MIXED, the least disruptive policy for existing users.
+            val migrated = when (storedVersion) {
+                1 -> JsonObject(objectValue.toMutableMap().apply {
+                    put("schemaVersion", JsonPrimitive(2))
+                    put("calculatorDataMode", JsonPrimitive(CalculatorDataMode.MIXED.name))
+                })
+                2 -> objectValue
+                else -> return@runCatching null
+            }
+            json.decodeFromJsonElement<ProgressionPlayerProfile>(migrated)
+                .takeIf { it.profileId == profileId }
+                ?.let(::migrateLegacyCalculatorObservations)
+        }.getOrNull()
+    }
+
+    fun decodeOrDefault(encoded: String?, profileId: String): ProgressionPlayerProfile =
+        decodeOrNull(encoded, profileId) ?: ProgressionPlayerProfile(profileId = profileId)
+}
