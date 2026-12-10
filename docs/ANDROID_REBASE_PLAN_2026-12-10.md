@@ -118,3 +118,36 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - If an older archive has only legacy routine values, import clears the tablet's current routine-state key so the next screen load migrates the source phone's timers rather than retaining stale tablet timers.
 - Added an archive round-trip test asserting that custom duration and absolute timer end time survive export/import.
 - Routine persistence and migration are implemented but tests remain unexecuted pending the single planned verification run.
+
+
+### Audit complémentaire — cloud, intégrité ZIP et livraison (10/12/2026)
+
+#### Cloud existant : contrat confirmé, mais non porté sur Android
+
+- Le dépôt web utilise Supabase Auth email/mot de passe et stocke la session dans le navigateur. Android ne possède toujours aucun client Auth/Supabase ni écran de connexion cloud.
+- La table `public.game_account_profiles` utilise la clé primaire `(user_id, profile_id)`, référence `auth.users(id)`, et RLS est activée.
+- Les quatre politiques SELECT/INSERT/UPDATE/DELETE sont limitées à `auth.uid() = user_id`; la politique UPDATE contient bien `USING` et `WITH CHECK`. Le SQL de migration ne montre donc pas de fuite inter-comptes dans ce périmètre.
+- Le client web effectue un upsert `resolution=merge-duplicates` avec `updated_at` fourni par le client. Il compare d'abord les horodatages local/cloud au chargement, mais ne fait pas de contrôle atomique de version au moment de l'écriture. Deux appareils peuvent donc encore se remplacer mutuellement en cas de modifications concurrentes.
+- Le futur client Android ne doit pas recopier ce comportement tel quel : prévoir une version/ETag ou un contrôle conditionnel côté serveur, une stratégie de conflit explicite et des suppressions représentées sans réapparition automatique des profils.
+- Les images miniatures sont volontairement retirées du JSON cloud web. Le transfert ZIP local reste nécessaire pour garantir les images originales.
+
+#### Revue statique du ZIP et de la migration
+
+- Le ZIP vérifie manifeste, liste exacte des entrées, SHA-256, chemins, doublons, limites d'archive, identifiants de profils et présence du profil actif avant remplacement des préférences.
+- Les captures restaurées sont vérifiées par empreinte et les URI sont réécrites vers le stockage privé de l'appareil cible. Les fichiers créés sont supprimés si l'import échoue.
+- Point à renforcer avant transfert réel : l'import utilise actuellement un commit SharedPreferences suivi d'une tentative de rollback. Le code relu ne contient pas de journal de récupération persistant malgré la formulation antérieure du plan. Ajouter un journal transactionnel récupéré au démarrage et un test de panne simulée avant de considérer le remplacement comme pleinement résilient.
+- Vérifier aussi les limites de taille des champs JSON profils/manifeste et les scénarios d'échec du rollback. Aucun test n'a été exécuté à ce stade.
+
+#### Workflow et état de validation
+
+- Le workflow relu est limité à `workflow_dispatch` et refuse toute branche autre que `android/rebuild-from-main`.
+- Il exécute `testReleaseUnitTest`, compile un Release signé et vérifie la signature avec `apksigner`; aucun workflow n'a été lancé pendant cet audit.
+- Les cinq contrôles de cette série sont terminés en lecture seule. Aucun code applicatif, secret, schéma Supabase ou donnée cloud n'a été modifié.
+
+#### Prochaine série prioritaire
+
+1. Ajouter et tester le journal de récupération de l'import ZIP.
+2. Compléter les tests de corruption, limite de taille, URI d'image et rollback.
+3. Vérifier la migration legacy au démarrage et le rafraîchissement Compose après import.
+4. Concevoir le protocole cloud Android avec gestion des conflits/suppressions avant d'ajouter un SDK.
+5. Vérifier la suppression d'un profil dans le web pour éviter sa résurrection lors de l'hydratation cloud.
