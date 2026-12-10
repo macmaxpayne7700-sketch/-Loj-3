@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.lang.reflect.Modifier
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -39,6 +40,29 @@ class PlayerProfileBackupArchiveTest {
         context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
             .edit().clear().commit()
+    }
+
+
+    @Test
+    fun backupArchiveOperationsAreSerializedOnTheSameMonitor() {
+        val methods = listOf(
+            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
+                "exportToUri", Context::class.java, Uri::class.java
+            ),
+            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
+                "importFromUri", Context::class.java, Uri::class.java
+            ),
+            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
+                "cleanupOrphanedRestoredImages", Context::class.java
+            )
+        )
+
+        methods.forEach { method ->
+            assertTrue(
+                "${method.name} must be synchronized",
+                Modifier.isSynchronized(method.modifiers)
+            )
+        }
     }
 
     @Test
