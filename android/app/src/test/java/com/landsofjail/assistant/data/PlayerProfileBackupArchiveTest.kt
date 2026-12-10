@@ -381,6 +381,24 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun startupCleanupPreservesImagesWhenProfilePreferenceHasWrongType() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possiblyReferenced = File(folder, "e".repeat(64) + ".bin").apply {
+            writeBytes(byteArrayOf(10, 11, 12))
+        }
+        prefs.edit().remove("player_profiles_v1").putInt("player_profiles_v1", 42).commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+        }
+
+        assertTrue("Cleanup must not crash on a wrong preference type", result.isSuccess)
+        assertEquals(0, result.getOrThrow())
+        assertTrue("Unknown profile references require preserving images", possiblyReferenced.exists())
+    }
+
+    @Test
     fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         prefs.edit()
