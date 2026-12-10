@@ -595,7 +595,7 @@ fun LandsOfJailAssistantApp(
             onProgress(65)
             val ocrRaw = if (bitmap != null) {
                 try {
-                    runCatching { LandsOfJailOcrParser.recognizeBitmap(bitmap) }.getOrDefault("")
+                    LandsOfJailOcrParser.recognizeBitmap(bitmap)
                 } finally {
                     // This bitmap was decoded locally for this analysis and is not shared
                     // with the capture service; release it as soon as ML Kit has finished.
