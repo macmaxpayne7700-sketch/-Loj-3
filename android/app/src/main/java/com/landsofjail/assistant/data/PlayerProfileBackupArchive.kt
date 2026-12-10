@@ -288,12 +288,15 @@ object PlayerProfileBackupArchive {
             }
 
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val previousProfiles = prefs.getString(PROFILES_KEY, null)
-            val previousActive = prefs.getString(ACTIVE_PROFILE_KEY, null)
-            val previousGorilla = prefs.getString(GORILLA_KEY, null)
-            val previousLegacyAccount = prefs.getString("legacy_account_preferences_v1", null)
-            val previousLegacyRoutine = prefs.getString("legacy_routine_preferences_v1", null)
-            val previousRoutineItems = prefs.getString("routine_items_v1", null)
+            // Capture the complete previous state once before attempting the atomic replacement.
+            // This keeps rollback values from different SharedPreferences generations from mixing.
+            val previousSnapshot = prefs.all.toMap()
+            val previousProfiles = previousSnapshot[PROFILES_KEY] as? String
+            val previousActive = previousSnapshot[ACTIVE_PROFILE_KEY] as? String
+            val previousGorilla = previousSnapshot[GORILLA_KEY] as? String
+            val previousLegacyAccount = previousSnapshot["legacy_account_preferences_v1"] as? String
+            val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
+            val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
             val editor = prefs.edit()
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
@@ -518,14 +521,3 @@ object PlayerProfileBackupArchive {
             }
         }
         return result
-    }
-
-    private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
-        zip.putNextEntry(ZipEntry(name))
-        zip.write(bytes)
-        zip.closeEntry()
-    }
-
-    private fun sha256(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-}
