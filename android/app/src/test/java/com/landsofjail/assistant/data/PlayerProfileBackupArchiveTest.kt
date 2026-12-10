@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.ByteArrayOutputStream
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.security.MessageDigest
@@ -55,6 +56,16 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(4, limited.read(buffer))
         val failure = runCatching { limited.read() }
         assertTrue(failure.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun boundedPhysicalReadChecksBytesAfterZipParserWouldStop() {
+        val source = ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5))
+        val limited = MaxBytesInputStream(source, 4)
+        val copied = ByteArrayOutputStream()
+        val failure = runCatching { limited.copyTo(copied) }
+        assertTrue(failure.exceptionOrNull() is IOException)
+        assertArrayEquals(byteArrayOf(1, 2, 3, 4), copied.toByteArray())
     }
 
     @Test
