@@ -527,4 +527,29 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("keep", prefs.getString("active_profile_id", null))
     }
 
+
+    @Test
+    fun exportRejectsInvalidRoutineSnapshotBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profiles = listOf(SavedPlayerProfile(id = "profile-main", name = "Profil"))
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(profiles))
+            .putString("active_profile_id", "profile-main")
+            .putString(
+                "routine_items_v1",
+                """[{"id":"g1","minutes":45,"enabled":true,"endsAtMs":"invalid","pausedRemainingMs":null,"durationInput":"45"}]"""
+            )
+            .commit()
+
+        val destination = File(context.cacheDir, "existing-valid-backup.zip")
+        val originalBytes = byteArrayOf(21, 22, 23, 24)
+        destination.writeBytes(originalBytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
 }
