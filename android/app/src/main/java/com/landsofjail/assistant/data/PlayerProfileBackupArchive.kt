@@ -84,7 +84,7 @@ object PlayerProfileBackupArchive {
                                 require(totalImageBytes <= MAX_ARCHIVE_BYTES) {
                                     "Les images dépassent la limite de 160 Mio."
                                 }
-                                require(imageBytes.size < MAX_IMAGES) {
+                                require(imageBytes.values.map { it.entryName }.distinct().size < MAX_IMAGES) {
                                     "La sauvegarde contient plus de 1 000 images."
                                 }
                                 imageBytes[source] = loaded
