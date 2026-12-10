@@ -518,14 +518,13 @@ object PlayerProfileBackupArchive {
         val app = context.applicationContext
         var deleted = 0
 
-        // An abrupt process death can leave the staged export ZIP in cache. Only remove
-        // files created by this archive writer; never sweep unrelated cache content.
+        // Abrupt process death can leave staged export or import ZIPs in cache.
+        // Match only the exact private prefixes used by this archive code.
         app.cacheDir.listFiles()?.forEach { file ->
-            if (file.isFile &&
-                file.name.startsWith("loj-profile-backup-") &&
-                file.name.endsWith(".zip") &&
-                file.delete()
-            ) {
+            val isStagedArchive = file.isFile && file.name.endsWith(".zip") &&
+                (file.name.startsWith("loj-profile-backup-") ||
+                    file.name.startsWith("loj-import-check-"))
+            if (isStagedArchive && file.delete()) {
                 deleted += 1
             }
         }
