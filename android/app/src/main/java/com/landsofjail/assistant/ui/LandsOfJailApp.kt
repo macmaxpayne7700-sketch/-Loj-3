@@ -498,7 +498,6 @@ fun LandsOfJailAssistantApp(
         val active = restored.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
         savedProfiles = restored
-        profileStorageLoadFailed = false
         activeProfileId = restoredActiveId
         currentLang = AppLanguage.entries.firstOrNull { it.code == active.languageCode } ?: AppLanguage.FR
         playerRole = PlayerRole.entries.firstOrNull { it.name == active.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
@@ -515,6 +514,7 @@ fun LandsOfJailAssistantApp(
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
         }.getOrElse { throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", it) }
         gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
+        profileStorageLoadFailed = false
         adviceResult = null
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
