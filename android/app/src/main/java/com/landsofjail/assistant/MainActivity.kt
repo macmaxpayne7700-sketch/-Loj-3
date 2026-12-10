@@ -15,6 +15,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
@@ -31,7 +34,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Recover storage left behind by a process death during a previous ZIP import.
-        PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(this)
+        // Run file scanning and cleanup off the main thread to keep startup responsive.
+        lifecycleScope.launch(Dispatchers.IO) {
+            PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(this@MainActivity)
+        }
         enableEdgeToEdge()
         handleShareIntent(intent)
 
