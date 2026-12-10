@@ -107,3 +107,14 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 
 
 - To reduce the near-full Actions storage quota, the release workflow no longer creates a Gradle cache. Before tests/build it removes older Android APK artifacts and `android-gradle-` caches while retaining the two latest successful APK runs; after upload it retains the three latest successful APK artifacts. The workflow remains manual-only and branch-restricted.
+
+
+### Current routine persistence and phone-to-tablet transfer
+
+- Added durable routine state in `loj_assistant/routine_items_v1`: six routine timers, enabled/paused status, absolute end timestamp, paused remaining milliseconds, custom duration and displayed duration input.
+- The current routine screen loads this state and saves every user change. Countdown display remains a UI-only one-second refresh; it does not rewrite preferences every second.
+- On first launch, it imports the former `offline_routine` keys (`minutes_*`, `duration_*`, `enabled_*`, `end_*`, `paused_*`) without deleting the original preference file. If the source data came through a ZIP backup, it reads the typed legacy preference snapshot preserved in `legacy_routine_preferences_v1`.
+- Current routine state is now included in the ZIP archive, validated, restored with the profile data, and included in rollback if the preference commit fails.
+- If an older archive has only legacy routine values, import clears the tablet's current routine-state key so the next screen load migrates the source phone's timers rather than retaining stale tablet timers.
+- Added an archive round-trip test asserting that custom duration and absolute timer end time survive export/import.
+- Routine persistence and migration are implemented but tests remain unexecuted pending the single planned verification run.
