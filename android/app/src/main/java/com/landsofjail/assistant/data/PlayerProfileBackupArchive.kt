@@ -381,6 +381,48 @@ object PlayerProfileBackupArchive {
         }
     }
 
+
+    /**
+     * Removes only backup-restored images that are no longer referenced by any saved profile.
+     * This is safe to run on startup after a process death during ZIP import: a profile
+     * preference commit either exposes the new references or leaves the previous profile set.
+     * If profile data cannot be decoded, cleanup is deliberately skipped.
+     */
+    fun cleanupOrphanedRestoredImages(context: Context): Int {
+        val app = context.applicationContext
+        val folder = File(app.filesDir, IMAGE_DIR)
+        if (!folder.exists() || !folder.isDirectory) return 0
+
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
+        val profiles = runCatching {
+            json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+        }.getOrNull() ?: return 0
+
+        val canonicalFolder = runCatching { folder.canonicalFile }.getOrNull() ?: return 0
+        val referencedPaths = profiles
+            .flatMap { it.analyses }
+            .mapNotNull { analysis ->
+                val uri = runCatching { Uri.parse(analysis.imageUriString) }.getOrNull()
+                    ?: return@mapNotNull null
+                if (uri.scheme != "file") return@mapNotNull null
+                runCatching { File(uri.path ?: return@runCatching null).canonicalPath }.getOrNull()
+            }
+            .toSet()
+
+        var deleted = 0
+        folder.listFiles()?.forEach { file ->
+            val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@forEach
+            if (canonical.parentFile != canonicalFolder) return@forEach
+            val isTemporary = file.isFile && file.name.endsWith(".tmp")
+            val isUnreferencedBackupImage = file.isFile &&
+                file.name.matches(Regex("[0-9a-f]{64}\\.bin")) &&
+                canonical.path !in referencedPaths
+            if ((isTemporary || isUnreferencedBackupImage) && file.delete()) deleted += 1
+        }
+        return deleted
+    }
+
     private fun readImage(context: Context, uriText: String): ImageBytes {
         val uri = Uri.parse(uriText)
         val input = context.contentResolver.openInputStream(uri)
