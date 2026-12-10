@@ -65,7 +65,6 @@ jobs:
           fi
 
       - name: Exécuter les tests unitaires Android
-        if: steps.signing.outputs.available == 'true'
         working-directory: android
         run: gradle testReleaseUnitTest --no-daemon --stacktrace
 
