@@ -236,7 +236,7 @@ private fun loadAndroidRoutineItems(context: android.content.Context): List<Andr
     val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
     val defaults = defaultAndroidRoutineItems()
     appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
-        return runCatching { decodeRoutineItems(raw, defaults) }.getOrDefault(defaults)
+        return decodeRoutineItems(raw, defaults)
     }
 
     val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
@@ -268,7 +268,9 @@ private fun loadAndroidRoutineItems(context: android.content.Context): List<Andr
             durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
         )
     }
-    appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()
+    check(appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()) {
+        "Impossible d’enregistrer la migration des routines."
+    }
     return migrated
 }
 
@@ -1984,18 +1986,28 @@ private fun ResourcesScreen(
     var tomeTo by remember { mutableIntStateOf(5) }
 
     val routineContext = LocalContext.current
-    var routineItems by remember(routineContext) {
-        mutableStateOf(loadAndroidRoutineItems(routineContext))
+    val initialRoutineLoad = remember(routineContext) {
+        runCatching { loadAndroidRoutineItems(routineContext) }
+            .fold({ it to false }, { defaultAndroidRoutineItems() to true })
     }
+    var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
+    var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
     var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
         if (backupRestoreGeneration > 0) {
-            routineItems = loadAndroidRoutineItems(routineContext)
+            runCatching { loadAndroidRoutineItems(routineContext) }
+                .onSuccess {
+                    routineItems = it
+                    routineLoadFailed = false
+                }
+                .onFailure {
+                    routineLoadFailed = true
+                }
             routineLoadedRestoreGeneration = backupRestoreGeneration
         }
     }
-    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration) {
-        if (!pauseRoutineAutosave && routineLoadedRestoreGeneration == backupRestoreGeneration) {
+    LaunchedEffect(routineItems, backupRestoreGeneration, pauseRoutineAutosave, routineLoadedRestoreGeneration, routineLoadFailed) {
+        if (!pauseRoutineAutosave && !routineLoadFailed && routineLoadedRestoreGeneration == backupRestoreGeneration) {
             routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
                 .edit()
                 .putString(ROUTINE_STATE_KEY, encodeRoutineItems(routineItems))
@@ -2314,6 +2326,15 @@ private fun ResourcesScreen(
             }
 
             ResourceSubTab.ROUTINE -> {
+                if (routineLoadFailed) {
+                    item {
+                        Text(
+                            "Les routines enregistrées n’ont pas pu être lues. Aucune valeur par défaut ne sera sauvegardée pour protéger tes minuteries. Restaure une sauvegarde ZIP valide pour récupérer les routines.",
+                            color = Color(0xFFFBBF24),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
                 item {
                     Button(
                         onClick = {
