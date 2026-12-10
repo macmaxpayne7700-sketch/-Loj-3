@@ -784,8 +784,16 @@ fun LandsOfJailAssistantApp(
                 )
             } catch (e: Throwable) {
                 errorMessage = e.message ?: "Erreur pendant l'analyse OCR."
+                // Keep the already persisted JPEG available for the ordinary import queue.
+                // This avoids silently consuming a capture whose direct OCR path failed.
+                val recoverableUri = capturedScreenPayload.imageFileUri
+                if (recoverableUri.isNotBlank()) {
+                    enqueueUrisSequentially(listOf(Uri.parse(recoverableUri)))
+                    onConsumeCapturedScreen()
+                }
             } finally {
-                onConsumeCapturedScreen()
+                // On success the analysis is now represented by pendingReview; on failure
+                // the saved JPEG has been handed to the import queue above.
                 isAnalyzing = false
                 singleAnalysisPercent = 0
             }
