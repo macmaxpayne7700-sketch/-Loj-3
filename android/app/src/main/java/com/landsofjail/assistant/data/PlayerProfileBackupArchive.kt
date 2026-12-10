@@ -76,8 +76,8 @@ object PlayerProfileBackupArchive {
     private const val MAX_MANIFEST_BYTES = 1L * 1024L * 1024L
     private const val MAX_PROFILE_DATA_BYTES = 16L * 1024L * 1024L
     private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
-    // Allow ZIP headers/central-directory overhead while bounding bytes physically read.
-    private const val MAX_ARCHIVE_STREAM_BYTES = MAX_ARCHIVE_BYTES + 2L * 1024L * 1024L
+    // Match the exact maximum final ZIP size enforced by the exporter.
+    private const val MAX_ARCHIVE_STREAM_BYTES = MAX_ARCHIVE_BYTES
     private const val MAX_IMAGES = 1000
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
