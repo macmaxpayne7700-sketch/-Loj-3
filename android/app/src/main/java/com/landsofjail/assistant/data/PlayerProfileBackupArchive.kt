@@ -591,45 +591,58 @@ object PlayerProfileBackupArchive {
             ?: error("Impossible de lire le fichier de sauvegarde.")
         val result = linkedMapOf<String, ByteArray>()
         var total = 0L
-        input.use { raw ->
-            ZipInputStream(MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES)).use { zip ->
-                while (true) {
-                    val entry = zip.nextEntry ?: break
-                    val name = entry.name
-                    require(!entry.isDirectory && !name.startsWith("/") &&
-                        !name.contains("..") && !name.contains('\\')) {
-                        "Chemin ZIP non autorisé."
-                    }
-                    require(name == "manifest.json" || name == "profiles.json" ||
-                        (name.startsWith(IMAGE_PREFIX) && name.removePrefix(IMAGE_PREFIX).matches(Regex("[0-9a-f]{64}\\.bin")))) {
-                        "Fichier inattendu dans la sauvegarde."
-                    }
-                    require(!result.containsKey(name)) { "Entrée ZIP en double." }
-                    require(result.size < MAX_ENTRIES) { "Trop de fichiers dans la sauvegarde." }
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var entrySize = 0L
-                    val entryLimit = when (name) {
-                        "manifest.json" -> MAX_MANIFEST_BYTES
-                        "profiles.json" -> MAX_PROFILE_DATA_BYTES
-                        else -> MAX_ENTRY_BYTES
-                    }
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        entrySize += count
-                        total += count
-                        require(entrySize <= entryLimit) {
-                            "Fichier trop volumineux dans la sauvegarde."
-                        }
-                        require(total <= MAX_ARCHIVE_BYTES) {
-                            "La sauvegarde dépasse la limite de 160 Mio."
-                        }
-                        output.write(buffer, 0, count)
-                    }
-                    result[name] = output.toByteArray()
-                    zip.closeEntry()
+        // Stage the complete source through a bounded stream before ZIP parsing.
+        // ZipInputStream can stop at the central directory without consuming trailing padding.
+        val stagedInput = File.createTempFile("loj-import-check-", ".zip", context.cacheDir)
+        try {
+            input.use { raw ->
+                stagedInput.outputStream().buffered().use { output ->
+                    MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES).copyTo(output)
                 }
             }
+            stagedInput.inputStream().buffered().use { staged ->
+                ZipInputStream(staged).use { zip ->
+                    while (true) {
+                        val entry = zip.nextEntry ?: break
+                        val name = entry.name
+                        require(!entry.isDirectory && !name.startsWith("/") &&
+                            !name.contains("..") && !name.contains('\\')) {
+                            "Chemin ZIP non autorisé."
+                        }
+                        require(name == "manifest.json" || name == "profiles.json" ||
+                            (name.startsWith(IMAGE_PREFIX) && name.removePrefix(IMAGE_PREFIX).matches(Regex("[0-9a-f]{64}\\.bin")))) {
+                            "Fichier inattendu dans la sauvegarde."
+                        }
+                        require(!result.containsKey(name)) { "Entrée ZIP en double." }
+                        require(result.size < MAX_ENTRIES) { "Trop de fichiers dans la sauvegarde." }
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var entrySize = 0L
+                        val entryLimit = when (name) {
+                            "manifest.json" -> MAX_MANIFEST_BYTES
+                            "profiles.json" -> MAX_PROFILE_DATA_BYTES
+                            else -> MAX_ENTRY_BYTES
+                        }
+                        while (true) {
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            entrySize += count
+                            total += count
+                            require(entrySize <= entryLimit) {
+                                "Fichier trop volumineux dans la sauvegarde."
+                            }
+                            require(total <= MAX_ARCHIVE_BYTES) {
+                                "La sauvegarde dépasse la limite de 160 Mio."
+                            }
+                            output.write(buffer, 0, count)
+                        }
+                        result[name] = output.toByteArray()
+                        zip.closeEntry()
+                    }
+                }
+            }
+        } finally {
+            stagedInput.delete()
         }
         return result
+    }
