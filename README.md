@@ -75,6 +75,7 @@ L'inventaire a repéré à la racine six captures JPG datées du 22 novembre 202
 - [x] Création de cet index central.
 - [x] Supprimer le placeholder racine `Image` après vérification de son contenu vide.
 - [x] Supprimer la copie racine du favicon après vérification d'identité avec `public/favicon.ico`.
+- [x] Créer `docs/ASSET_INVENTORY.md` avec les 22 ressources visuelles, leurs tailles et leur statut.
 - [ ] Vérifier le contenu et les références des six captures isolées à la racine.
 - [ ] Classer uniquement les ressources confirmées comme non utilisées ou déplaçables.
 - [ ] Poursuivre la centralisation des décisions et statuts dans l'issue #5.
