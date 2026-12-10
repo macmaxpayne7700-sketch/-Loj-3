@@ -1216,7 +1216,7 @@ fun LandsOfJailAssistantApp(
                             }
                         }
                     )
-                    AssistantTab.HISTORIQUE -> HistoryScreen(analyses)
+                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
                 }
 
                 pendingReview?.let { review ->
@@ -2897,60 +2897,6 @@ private fun AdviceScreen(
                             )
                             Text(
                                 "Date : ${src.detectedDate ?: adviceDate.take(10)}",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HistoryScreen(analyses: List<ScreenshotAnalysis>) {
-    if (analyses.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Historique vide. Appuyez sur « Analyser l’écran » pour enregistrer votre première capture.")
-        }
-        return
-    }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(analyses) { item ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    Modifier.padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (item.imageUriString.isNotBlank()) {
-                        AsyncImage(
-                            model = item.imageUriString,
-                            contentDescription = item.resumeCapture,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                        )
-                    } else {
-                        Icon(
-                            Icons.Outlined.PhotoCamera,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(item.typeCapture, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            item.analyzedAtIso.take(19).replace('T', ' '),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF94A3B8)
-                        )
-                        Text(item.resumeCapture, style = MaterialTheme.typography.bodySmall)
-                        if (item.champsIncertains.isNotEmpty()) {
-                            Text(
-                                "${item.champsIncertains.size} champ(s) incertain(s)",
-                                color = Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
