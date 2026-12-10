@@ -7,3 +7,32 @@ coverage/
 .env*
 !.env.example
 .env
+
+# Android / Gradle local state and generated output
+.gradle/
+**/.gradle/
+**/build/
+local.properties
+**/local.properties
+.idea/
+**/.idea/
+*.iml
+.cxx/
+**/.cxx/
+.externalNativeBuild/
+**/.externalNativeBuild/
+captures/
+**/captures/
+*.class
+*.hprof
+*.apk
+*.aab
+
+# Local signing material — never commit private signing keys or passwords
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+key.properties
+keystore.properties
