@@ -269,4 +269,49 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(raw, prefs.getString("player_profiles_v1", null))
         assertFalse(archive.exists() && archive.length() > 0L)
     }
+    @Test
+    fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(
+                "player_profiles_v1",
+                json.encodeToString(listOf(SavedPlayerProfile(id = "profile-one", name = "Profil")))
+            )
+            .putString("active_profile_id", "missing-profile")
+            .commit()
+        val destination = File(context.cacheDir, "existing-backup.zip")
+        val originalBytes = byteArrayOf(9, 8, 7, 6)
+        destination.writeBytes(originalBytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
+
+    @Test
+    fun exportRejectsDuplicateProfileIdsBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val duplicateProfiles = listOf(
+            SavedPlayerProfile(id = "same-id", name = "Premier"),
+            SavedPlayerProfile(id = "same-id", name = "Second")
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(duplicateProfiles))
+            .putString("active_profile_id", "same-id")
+            .commit()
+        val destination = File(context.cacheDir, "existing-duplicate-backup.zip")
+        val originalBytes = byteArrayOf(4, 3, 2, 1)
+        destination.writeBytes(originalBytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
+
 }
