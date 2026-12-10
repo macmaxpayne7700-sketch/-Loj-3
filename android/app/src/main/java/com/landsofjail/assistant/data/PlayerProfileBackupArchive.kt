@@ -47,7 +47,9 @@ object PlayerProfileBackupArchive {
     private data class BackupPayload(
         val profiles: List<SavedPlayerProfile>,
         val activeProfileId: String,
-        val gorillaDamageLog: List<GorillaDamageRecord>
+        val gorillaDamageLog: List<GorillaDamageRecord>,
+        val legacyAccountPreferencesJson: String? = null,
+        val legacyRoutinePreferencesJson: String? = null
     )
 
     data class Report(
@@ -98,10 +100,21 @@ object PlayerProfileBackupArchive {
             )
         }
 
+        val legacyAccountPrefs = app.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val legacyRoutinePrefs = app.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+        val legacyAccountSnapshot = prefs.getString("legacy_account_preferences_v1", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: encodeLegacyPreferences(legacyAccountPrefs, setOf("analyses", "pending_background_analyses"))
+        val legacyRoutineSnapshot = prefs.getString("legacy_routine_preferences_v1", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
+
         val payload = BackupPayload(
             profiles = archivedProfiles,
             activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main",
-            gorillaDamageLog = gorilla
+            gorillaDamageLog = gorilla,
+            legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
+            legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" }
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         val entries = linkedMapOf<String, ByteArray>()
@@ -169,6 +182,8 @@ object PlayerProfileBackupArchive {
 
         val payloadBytes = entries["profiles.json"] ?: error("Profils absents.")
         val payload = json.decodeFromString<BackupPayload>(String(payloadBytes, Charsets.UTF_8))
+        payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
+        payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
         require(payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
             "La sauvegarde contient des identifiants de profils en double."
@@ -239,6 +254,12 @@ object PlayerProfileBackupArchive {
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
                 .putString(GORILLA_KEY, json.encodeToString(payload.gorillaDamageLog))
+            payload.legacyAccountPreferencesJson?.let {
+                editor.putString("legacy_account_preferences_v1", it)
+            }
+            payload.legacyRoutinePreferencesJson?.let {
+                editor.putString("legacy_routine_preferences_v1", it)
+            }
 
             if (!editor.commit()) {
                 val rollback = prefs.edit()
@@ -252,6 +273,56 @@ object PlayerProfileBackupArchive {
         } catch (failure: Throwable) {
             createdFiles.forEach { file -> runCatching { file.delete() } }
             throw failure
+        }
+    }
+
+    /**
+     * Preserve fields from the former app that have no direct equivalent in the
+     * current model (alliance workspace, progression strings and offline routines).
+     * Image-bearing analysis arrays are excluded because they are migrated into profiles.
+     */
+    private fun encodeLegacyPreferences(
+        prefs: android.content.SharedPreferences,
+        excludedKeys: Set<String>
+    ): String {
+        val result = JSONObject()
+        prefs.all.toSortedMap().forEach { (key, value) ->
+            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")
+                    .any { key.contains(it, ignoreCase = true) }) return@forEach
+            val wrapper = when (value) {
+                is String -> JSONObject().put("type", "string").put("value", value)
+                is Int -> JSONObject().put("type", "int").put("value", value)
+                is Long -> JSONObject().put("type", "long").put("value", value)
+                is Boolean -> JSONObject().put("type", "boolean").put("value", value)
+                is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
+                is Set<*> -> JSONObject().put("type", "string_set").put(
+                    "value",
+                    org.json.JSONArray().also { array ->
+                        value.filterIsInstance<String>().sorted().forEach(array::put)
+                    }
+                )
+                else -> null
+            }
+            if (wrapper != null) result.put(key, wrapper)
+        }
+        return result.toString()
+    }
+
+    private fun validateLegacyPreferences(raw: String) {
+        val snapshot = JSONObject(raw)
+        snapshot.keys().forEach { key ->
+            require(key.isNotBlank() && listOf("token", "password", "secret", "session", "auth")
+                .none { key.contains(it, ignoreCase = true) }) {
+                "Une préférence sensible ne peut pas être importée."
+            }
+            val wrapper = snapshot.optJSONObject(key) ?: error("Préférence historique invalide.")
+            when (wrapper.optString("type")) {
+                "string" -> require(wrapper.opt("value") is String)
+                "int", "long", "float" -> require(wrapper.opt("value") is Number)
+                "boolean" -> require(wrapper.opt("value") is Boolean)
+                "string_set" -> require(wrapper.opt("value") is org.json.JSONArray)
+                else -> error("Type de préférence historique non pris en charge.")
+            }
         }
     }
 
