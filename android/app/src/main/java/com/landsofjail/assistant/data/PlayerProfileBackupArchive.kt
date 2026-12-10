@@ -1,0 +1,331 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import android.net.Uri
+import com.landsofjail.assistant.model.GorillaDamageRecord
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import java.time.Instant
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+
+/**
+ * Offline transfer archive for the current multi-profile data model.
+ *
+ * Only player data is exported. Authentication, API keys and all unrelated local
+ * preferences remain on the destination device.
+ */
+object PlayerProfileBackupArchive {
+    private const val FORMAT = "landsofjail-player-profiles"
+    private const val VERSION = 1
+    private const val PREFS = "loj_assistant"
+    private const val PROFILES_KEY = "player_profiles_v1"
+    private const val ACTIVE_PROFILE_KEY = "active_profile_id"
+    private const val GORILLA_KEY = "gorilla_damage_log_v1"
+    private const val IMAGE_PREFIX = "images/"
+    private const val ARCHIVE_URI_PREFIX = "lojbackup://"
+    private const val IMAGE_DIR = "profile-backup-images"
+    private const val MAX_ENTRY_BYTES = 32L * 1024L * 1024L
+    private const val MAX_ARCHIVE_BYTES = 160L * 1024L * 1024L
+    private const val MAX_IMAGES = 1000
+    private const val MAX_ENTRIES = MAX_IMAGES + 2
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    @Serializable
+    private data class BackupPayload(
+        val profiles: List<SavedPlayerProfile>,
+        val activeProfileId: String,
+        val gorillaDamageLog: List<GorillaDamageRecord>
+    )
+
+    data class Report(
+        val profiles: Int,
+        val images: Int,
+        val createdAt: String
+    )
+
+    private data class ImageBytes(val entryName: String, val bytes: ByteArray)
+
+    /** Export is read-only with respect to app preferences and writes only to the chosen SAF URI. */
+    fun exportToUri(context: Context, destination: Uri): Report {
+        val app = context.applicationContext
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
+        val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+        require(profiles.isNotEmpty()) { "Aucun profil joueur à sauvegarder." }
+
+        val rawGorilla = prefs.getString(GORILLA_KEY, "[]") ?: "[]"
+        val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
+        val imageBytes = linkedMapOf<String, ImageBytes>()
+        var totalImageBytes = 0L
+
+        val archivedProfiles = profiles.map { profile ->
+            profile.copy(
+                analyses = profile.analyses.map { analysis ->
+                    val source = analysis.imageUriString.trim()
+                    if (source.isEmpty()) {
+                        analysis
+                    } else {
+                        val image = imageBytes[source] ?: readImage(app, source).also { loaded ->
+                            if (!imageBytes.values.any { it.entryName == loaded.entryName }) {
+                                totalImageBytes += loaded.bytes.size
+                                require(totalImageBytes <= MAX_ARCHIVE_BYTES) {
+                                    "Les images dépassent la limite de 160 Mio."
+                                }
+                                require(imageBytes.size < MAX_IMAGES) {
+                                    "La sauvegarde contient plus de 1 000 images."
+                                }
+                                imageBytes[source] = loaded
+                            } else {
+                                imageBytes[source] = loaded
+                            }
+                        }
+                        analysis.copy(imageUriString = ARCHIVE_URI_PREFIX + image.entryName)
+                    }
+                }
+            )
+        }
+
+        val payload = BackupPayload(
+            profiles = archivedProfiles,
+            activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main",
+            gorillaDamageLog = gorilla
+        )
+        val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
+        val entries = linkedMapOf<String, ByteArray>()
+        entries["profiles.json"] = payloadBytes
+        imageBytes.values.forEach { entries[it.entryName] = it.bytes }
+
+        val checksums = JSONObject()
+        entries.forEach { (name, bytes) -> checksums.put(name, sha256(bytes)) }
+        val createdAt = Instant.now().toString()
+        val manifestBytes = JSONObject()
+            .put("format", FORMAT)
+            .put("version", VERSION)
+            .put("created_at", createdAt)
+            .put("image_count", imageBytes.values.map { it.entryName }.distinct().size)
+            .put("checksums_sha256", checksums)
+            .toString().toByteArray(Charsets.UTF_8)
+
+        val totalArchiveBytes = entries.values.sumOf { it.size.toLong() } + manifestBytes.size
+        require(totalArchiveBytes <= MAX_ARCHIVE_BYTES) {
+            "La sauvegarde dépasse la taille maximale autorisée de 160 Mio."
+        }
+
+        val output = app.contentResolver.openOutputStream(destination, "wt")
+            ?: error("Impossible d'écrire le fichier de sauvegarde.")
+        output.use { stream ->
+            ZipOutputStream(stream).use { zip ->
+                putEntry(zip, "manifest.json", manifestBytes)
+                entries.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
+            }
+        }
+        return Report(profiles.size, imageBytes.values.map { it.entryName }.distinct().size, createdAt)
+    }
+
+    /**
+     * Fully validates the ZIP and restores image files before atomically replacing
+     * the three player-data preference keys. Other preferences and local secrets survive.
+     */
+    fun importFromUri(context: Context, source: Uri): Report {
+        val app = context.applicationContext
+        val entries = readArchive(app, source)
+        val manifestBytes = entries["manifest.json"]
+            ?: error("Manifeste absent : sauvegarde invalide.")
+        val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
+        require(manifest.optString("format") == FORMAT) { "Format de sauvegarde non reconnu." }
+        require(manifest.optInt("version", -1) == VERSION) { "Version de sauvegarde non compatible." }
+
+        val checksums = manifest.optJSONObject("checksums_sha256")
+            ?: error("Contrôles d'intégrité absents.")
+        require(checksums.has("profiles.json")) { "Données des profils absentes du manifeste." }
+        require(entries.keys == checksums.keys().asSequence().toSet() + "manifest.json") {
+            "L'archive contient des fichiers inattendus ou non vérifiés."
+        }
+        checksums.keys().forEach { name ->
+            val bytes = entries[name] ?: error("Fichier absent : $name")
+            require(sha256(bytes).equals(checksums.getString(name), ignoreCase = true)) {
+                "Fichier endommagé : $name"
+            }
+        }
+
+        val imageEntries = entries.keys.filter { it.startsWith(IMAGE_PREFIX) }
+        require(manifest.optInt("image_count", -1) == imageEntries.size) {
+            "Le nombre d'images ne correspond pas au manifeste."
+        }
+        require(imageEntries.size <= MAX_IMAGES) { "Trop d'images dans la sauvegarde." }
+
+        val payloadBytes = entries["profiles.json"] ?: error("Profils absents.")
+        val payload = json.decodeFromString<BackupPayload>(String(payloadBytes, Charsets.UTF_8))
+        require(payload.profiles.isNotEmpty()) { "La sauvegarde ne contient aucun profil." }
+        require(payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
+            "La sauvegarde contient des identifiants de profils en double."
+        }
+        require(payload.profiles.any { it.id == payload.activeProfileId }) {
+            "Le profil actif indiqué est absent de la sauvegarde."
+        }
+
+        val imageFolder = File(app.filesDir, IMAGE_DIR).apply {
+            if (!exists() && !mkdirs()) error("Impossible de créer le dossier des captures restaurées.")
+        }
+        val createdFiles = mutableListOf<File>()
+        try {
+            val restoredImages = linkedMapOf<String, File>()
+            imageEntries.forEach { entryName ->
+                val expectedName = entryName.removePrefix(IMAGE_PREFIX)
+                require(expectedName.matches(Regex("[0-9a-f]{64}\\.bin"))) {
+                    "Nom de capture non valide dans la sauvegarde."
+                }
+                val bytes = entries[entryName] ?: error("Capture absente : $entryName")
+                val digest = expectedName.removeSuffix(".bin")
+                require(sha256(bytes) == digest) { "Empreinte de capture incorrecte." }
+
+                val destinationFile = File(imageFolder, "$digest.bin")
+                if (!destinationFile.exists()) {
+                    val temporary = File(imageFolder, "$digest.tmp")
+                    createdFiles += temporary
+                    temporary.writeBytes(bytes)
+                    require(sha256(temporary.readBytes()) == digest) {
+                        "Vérification de la capture restaurée impossible."
+                    }
+                    if (!temporary.renameTo(destinationFile)) {
+                        error("Impossible d'enregistrer une capture restaurée.")
+                    }
+                    createdFiles.remove(temporary)
+                    createdFiles += destinationFile
+                } else {
+                    require(sha256(destinationFile.readBytes()) == digest) {
+                        "Une capture locale existante est endommagée."
+                    }
+                }
+                restoredImages[ARCHIVE_URI_PREFIX + entryName] = destinationFile
+            }
+
+            val restoredProfiles = payload.profiles.map { profile ->
+                profile.copy(
+                    analyses = profile.analyses.map { analysis ->
+                        val archivedUri = analysis.imageUriString
+                        if (archivedUri.isBlank()) {
+                            analysis
+                        } else {
+                            require(archivedUri.startsWith(ARCHIVE_URI_PREFIX + IMAGE_PREFIX)) {
+                                "Référence de capture externe interdite dans la sauvegarde."
+                            }
+                            val file = restoredImages[archivedUri]
+                                ?: error("Une capture référencée est absente. Import annulé.")
+                            analysis.copy(imageUriString = Uri.fromFile(file).toString())
+                        }
+                    }
+                )
+            }
+
+            val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val previousProfiles = prefs.getString(PROFILES_KEY, null)
+            val previousActive = prefs.getString(ACTIVE_PROFILE_KEY, null)
+            val previousGorilla = prefs.getString(GORILLA_KEY, null)
+            val editor = prefs.edit()
+                .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
+                .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
+                .putString(GORILLA_KEY, json.encodeToString(payload.gorillaDamageLog))
+
+            if (!editor.commit()) {
+                val rollback = prefs.edit()
+                if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
+                if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
+                if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
+                rollback.commit()
+                error("Impossible d'enregistrer les profils restaurés. Les anciennes données sont conservées.")
+            }
+            return Report(restoredProfiles.size, restoredImages.size, manifest.optString("created_at"))
+        } catch (failure: Throwable) {
+            createdFiles.forEach { file -> runCatching { file.delete() } }
+            throw failure
+        }
+    }
+
+    private fun readImage(context: Context, uriText: String): ImageBytes {
+        val uri = Uri.parse(uriText)
+        val input = context.contentResolver.openInputStream(uri)
+            ?: error("Une capture enregistrée est inaccessible. Export annulé pour éviter une sauvegarde incomplète.")
+        val bytes = input.use { stream ->
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            var total = 0L
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= MAX_ENTRY_BYTES) { "Une capture dépasse la limite de 32 Mio." }
+                output.write(buffer, 0, count)
+            }
+            output.toByteArray()
+        }
+        val digest = sha256(bytes)
+        return ImageBytes("$IMAGE_PREFIX$digest.bin", bytes)
+    }
+
+    private fun readArchive(context: Context, source: Uri): Map<String, ByteArray> {
+        val input = context.contentResolver.openInputStream(source)
+            ?: error("Impossible de lire le fichier de sauvegarde.")
+        val result = linkedMapOf<String, ByteArray>()
+        var total = 0L
+        input.use { raw ->
+            ZipInputStream(raw).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    val name = entry.name
+                    require(!entry.isDirectory && !name.startsWith("/") &&
+                        !name.contains("..") && !name.contains('\\')) {
+                        "Chemin ZIP non autorisé."
+                    }
+                    require(name == "manifest.json" || name == "profiles.json" ||
+                        (name.startsWith(IMAGE_PREFIX) && name.removePrefix(IMAGE_PREFIX).matches(Regex("[0-9a-f]{64}\\.bin")))) {
+                        "Fichier inattendu dans la sauvegarde."
+                    }
+                    require(!result.containsKey(name)) { "Entrée ZIP en double." }
+                    require(result.size < MAX_ENTRIES) { "Trop de fichiers dans la sauvegarde." }
+                    val output = ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var entrySize = 0L
+                    while (true) {
+                        val count = zip.read(buffer)
+                        if (count < 0) break
+                        entrySize += count
+                        total += count
+                        require(entrySize <= MAX_ENTRY_BYTES || name == "profiles.json" || name == "manifest.json") {
+                            "Fichier trop volumineux dans la sauvegarde."
+                        }
+                        require(total <= MAX_ARCHIVE_BYTES) {
+                            "La sauvegarde dépasse la limite de 160 Mio."
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                    result[name] = output.toByteArray()
+                    zip.closeEntry()
+                }
+            }
+        }
+        return result
+    }
+
+    private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
+        zip.putNextEntry(ZipEntry(name))
+        zip.write(bytes)
+        zip.closeEntry()
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
