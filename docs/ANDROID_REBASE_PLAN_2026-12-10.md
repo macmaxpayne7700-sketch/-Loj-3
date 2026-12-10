@@ -104,3 +104,6 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - Reworked the manual-only workflow to validate the keystore and alias, run `testReleaseUnitTest`, build `assembleRelease`, verify the APK signature with `apksigner`, and publish only the signed Release artifact. If signing secrets are missing or invalid, the workflow stops instead of publishing a debug APK as an update.
 - Default local version is now `versionCode 2 / versionName 1.2.0`; the manual release workflow uses its run number as versionCode so each produced update is newer than the previous one.
 - This workflow has not been launched.
+
+
+- To reduce the near-full Actions storage quota, the release workflow no longer creates a Gradle cache. Before tests/build it removes older Android APK artifacts and `android-gradle-` caches while retaining the two latest successful APK runs; after upload it retains the three latest successful APK artifacts. The workflow remains manual-only and branch-restricted.
