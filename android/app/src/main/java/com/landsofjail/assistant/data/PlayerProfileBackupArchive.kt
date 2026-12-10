@@ -70,6 +70,9 @@ object PlayerProfileBackupArchive {
 
         val rawGorilla = prefs.getString(GORILLA_KEY, "[]") ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
+        val activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main"
+        val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
+        val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
         val imageBytes = linkedMapOf<String, ImageBytes>()
         var totalImageBytes = 0L
 
@@ -111,8 +114,8 @@ object PlayerProfileBackupArchive {
 
         val payload = BackupPayload(
             profiles = archivedProfiles,
-            activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main",
-            gorillaDamageLog = gorilla,
+            activeProfileId = activeProfileId,
+            gorillaDamageLog = gorillaForBackup,
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" }
         )
