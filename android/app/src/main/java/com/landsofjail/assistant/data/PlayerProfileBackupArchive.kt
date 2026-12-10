@@ -587,14 +587,14 @@ object PlayerProfileBackupArchive {
     }
 
     private fun readArchive(context: Context, source: Uri): Map<String, ByteArray> {
-        val input = context.contentResolver.openInputStream(source)
-            ?: error("Impossible de lire le fichier de sauvegarde.")
         val result = linkedMapOf<String, ByteArray>()
         var total = 0L
         // Stage the complete source through a bounded stream before ZIP parsing.
         // ZipInputStream can stop at the central directory without consuming trailing padding.
         val stagedInput = File.createTempFile("loj-import-check-", ".zip", context.cacheDir)
         try {
+            val input = context.contentResolver.openInputStream(source)
+                ?: error("Impossible de lire le fichier de sauvegarde.")
             input.use { raw ->
                 stagedInput.outputStream().buffered().use { output ->
                     MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES).copyTo(output)
