@@ -241,7 +241,7 @@ private fun loadAndroidRoutineItems(context: android.content.Context): List<Andr
 
     val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
     val legacySnapshot = appPrefs.getString("legacy_routine_preferences_v1", null)
-    val legacyValues = runCatching { JSONObject(legacySnapshot ?: "{}") }.getOrNull()
+    val legacyValues = legacySnapshot?.let(::JSONObject) ?: JSONObject("{}")
     val migrated = defaults.map { base ->
         fun legacyValue(key: String): Any? {
             val wrapper = legacyValues?.optJSONObject(key) ?: return null
