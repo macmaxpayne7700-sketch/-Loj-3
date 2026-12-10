@@ -224,47 +224,52 @@ private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>):
     }
 }
 
-internal fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> {
-    val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-    val defaults = defaultAndroidRoutineItems()
-    appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
-        return decodeRoutineItems(raw, defaults)
-    }
-
-    val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
-    val legacySnapshot = appPrefs.getString("legacy_routine_preferences_v1", null)
-    val legacyValues = legacySnapshot?.let(::JSONObject) ?: JSONObject("{}")
-    val migrated = defaults.map { base ->
-        fun legacyValue(key: String): Any? {
-            val wrapper = legacyValues?.optJSONObject(key) ?: return null
-            return wrapper.opt("value")
+internal fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> =
+    BackupStorageCoordinator.withExclusive {
+        val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+        val defaults = defaultAndroidRoutineItems()
+        appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
+            return@withExclusive decodeRoutineItems(raw, defaults)
         }
-        val minutes = (legacyPrefs.all["minutes_${base.id}"] as? Number)?.toInt()
-            ?: (legacyValue("minutes_${base.id}") as? Number)?.toInt()
-            ?: base.minutes
-        val enabled = (legacyPrefs.all["enabled_${base.id}"] as? Boolean)
-            ?: (legacyValue("enabled_${base.id}") as? Boolean)
-            ?: base.enabled
-        val end = (legacyPrefs.all["end_${base.id}"] as? Number)?.toLong()
-            ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
-        val paused = (legacyPrefs.all["paused_${base.id}"] as? Number)?.toLong()
-            ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
-        val duration = (legacyPrefs.all["duration_${base.id}"] as? String)
-            ?: (legacyValue("duration_${base.id}") as? String)
-            ?: minutes.toString()
-        base.copy(
-            minutes = minutes.coerceIn(1, 10080),
-            enabled = enabled,
-            endsAtMs = end?.takeIf { it >= 0L },
-            pausedRemainingMs = paused?.takeIf { it >= 0L },
-            durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
-        )
+
+        // Migration and its durable write share the same lock as backup import/export.
+        // If an import is active, this waits; after it completes, the restored routine
+        // snapshot is read instead of writing stale legacy values over it.
+        val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
+        val legacySnapshot = appPrefs.getString("legacy_routine_preferences_v1", null)
+        val legacyValues = legacySnapshot?.let(::JSONObject) ?: JSONObject("{}")
+        val legacyAll = legacyPrefs.all
+        val migrated = defaults.map { base ->
+            fun legacyValue(key: String): Any? {
+                val wrapper = legacyValues?.optJSONObject(key) ?: return null
+                return wrapper.opt("value")
+            }
+            val minutes = (legacyAll["minutes_${base.id}"] as? Number)?.toInt()
+                ?: (legacyValue("minutes_${base.id}") as? Number)?.toInt()
+                ?: base.minutes
+            val enabled = (legacyAll["enabled_${base.id}"] as? Boolean)
+                ?: (legacyValue("enabled_${base.id}") as? Boolean)
+                ?: base.enabled
+            val end = (legacyAll["end_${base.id}"] as? Number)?.toLong()
+                ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
+            val paused = (legacyAll["paused_${base.id}"] as? Number)?.toLong()
+                ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
+            val duration = (legacyAll["duration_${base.id}"] as? String)
+                ?: (legacyValue("duration_${base.id}") as? String)
+                ?: minutes.toString()
+            base.copy(
+                minutes = minutes.coerceIn(1, 10080),
+                enabled = enabled,
+                endsAtMs = end?.takeIf { it >= 0L },
+                pausedRemainingMs = paused?.takeIf { it >= 0L },
+                durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
+            )
+        }
+        check(appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()) {
+            "Impossible d’enregistrer la migration des routines."
+        }
+        migrated
     }
-    check(appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()) {
-        "Impossible d’enregistrer la migration des routines."
-    }
-    return migrated
-}
 
 private data class AndroidQueuedUri(
     val id: String,
