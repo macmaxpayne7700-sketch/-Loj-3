@@ -24,6 +24,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.security.MessageDigest
 import java.lang.reflect.Modifier
 import java.util.concurrent.CountDownLatch
@@ -45,6 +47,15 @@ class PlayerProfileBackupArchiveTest {
             .edit().clear().commit()
     }
 
+
+    @Test
+    fun physicalArchiveStreamLimitRejectsTrailingPadding() {
+        val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)), 4)
+        val buffer = ByteArray(8)
+        assertEquals(4, limited.read(buffer))
+        val failure = runCatching { limited.read() }
+        assertTrue(failure.exceptionOrNull() is IOException)
+    }
 
     @Test
     fun backupArchiveOperationsAreSerializedOnTheSameMonitor() {
