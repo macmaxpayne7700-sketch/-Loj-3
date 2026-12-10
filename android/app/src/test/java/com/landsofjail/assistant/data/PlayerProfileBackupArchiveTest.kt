@@ -54,6 +54,15 @@ class PlayerProfileBackupArchiveTest {
             ),
             SavedPlayerProfile(id = "profile-alt", name = "Compte secondaire")
         )
+        context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+            .edit()
+            .putString("alliance_workspace", """{"ownProfile":{"playerName":"Joueur legacy"}}""")
+            .putString("auth_token", "never-export-this")
+            .commit()
+        context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("minutes_g1", 45)
+            .commit()
         prefs.edit()
             .putString("player_profiles_v1", json.encodeToString(profiles))
             .putString("active_profile_id", "profile-alt")
@@ -82,6 +91,11 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, imported.images)
         assertEquals("keep-local-only", prefs.getString("auth_token", null))
         assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        val legacyAccount = prefs.getString("legacy_account_preferences_v1", "").orEmpty()
+        val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
+        assertTrue(legacyAccount.contains("alliance_workspace"))
+        assertFalse(legacyAccount.contains("never-export-this"))
+        assertTrue(legacyRoutine.contains("minutes_g1"))
 
         val restored = json.decodeFromString<List<SavedPlayerProfile>>(
             prefs.getString("player_profiles_v1", "[]")!!
@@ -90,6 +104,29 @@ class PlayerProfileBackupArchiveTest {
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
         assertArrayEquals(imageBytes, restoredBytes)
+    }
+
+    @Test
+    fun legacyFlatPreferencesMigrateIntoTheCurrentPlayerProfile() {
+        val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val oldAnalyses = listOf(
+            ScreenshotAnalysis(id = "legacy-analysis", resumeCapture = "Historique conservé")
+        )
+        legacy.edit()
+            .putString("analyses", json.encodeToString(oldAnalyses))
+            .putString("heroes", "[]")
+            .putString("resources", "[]")
+            .putString("current_power", "null")
+            .putString("alliance_workspace", """{"ownProfile":{"playerName":"Ancien joueur"}}""")
+            .putString("vip_level", "VIP 8")
+            .commit()
+
+        val migrated = LegacyProfileMigration.migrateIfNeeded(context, emptyList(), json)
+
+        assertEquals(1, migrated.size)
+        assertEquals("Ancien joueur", migrated.single().name)
+        assertEquals("legacy-analysis", migrated.single().analyses.single().id)
+        assertEquals("VIP 8", legacy.getString("vip_level", null))
     }
 
     @Test
