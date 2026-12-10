@@ -139,7 +139,8 @@ class PlayerProfileBackupArchiveTest {
         )
         assertEquals(2, imported.profiles)
         assertEquals(1, imported.images)
-        assertEquals("keep-local-only", prefs.getString("auth_token", null))        assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        assertEquals("keep-local-only", prefs.getString("auth_token", null))
+        assertEquals("profile-alt", prefs.getString("active_profile_id", null))
         val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
             prefs.getString("gorilla_damage_log_v1", "[]")!!
         )
@@ -278,7 +279,8 @@ class PlayerProfileBackupArchiveTest {
                     )
                 )
             )
-        )        val raw = json.encodeToString(profiles)
+        )
+        val raw = json.encodeToString(profiles)
         prefs.edit()
             .putString("player_profiles_v1", raw)
             .putString("active_profile_id", "profile-main")
