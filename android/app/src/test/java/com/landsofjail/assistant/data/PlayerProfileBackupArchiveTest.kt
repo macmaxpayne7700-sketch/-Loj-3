@@ -338,6 +338,9 @@ class PlayerProfileBackupArchiveTest {
         val retained = File(folder, "a".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val orphan = File(folder, "b".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(4, 5, 6)) }
         val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) }
+        val interruptedExport = File(context.cacheDir, "loj-profile-backup-interrupted.zip").apply {
+            writeBytes(byteArrayOf(10, 11, 12))
+        }
         val profiles = listOf(
             SavedPlayerProfile(
                 id = "profile-main",
@@ -354,10 +357,11 @@ class PlayerProfileBackupArchiveTest {
 
         val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
 
-        assertEquals(2, deleted)
+        assertEquals(3, deleted)
         assertTrue(retained.exists())
         assertFalse(orphan.exists())
         assertFalse(interruptedTemporary.exists())
+        assertFalse(interruptedExport.exists())
     }
 
     @Test
