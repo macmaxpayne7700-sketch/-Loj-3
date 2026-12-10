@@ -40,11 +40,14 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
@@ -271,6 +274,7 @@ fun LandsOfJailAssistantApp(
     var packageFilter by remember { mutableStateOf(UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD) }
     var alwaysKeepOverlay by remember { mutableStateOf(true) }
     var showProfilesMenu by remember { mutableStateOf(false) }
+    var showBackupMenu by remember { mutableStateOf(false) }
     var showCreateProfileDialog by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
 
@@ -344,6 +348,32 @@ fun LandsOfJailAssistantApp(
         forticladLabProgress = target.forticladLabProgress
         gorillaRuns = target.gorillaRuns
         adviceResult = null
+        currentTab = AssistantTab.TABLEAU
+    }
+
+    fun reloadProfilesAfterBackupRestore() {
+        val restored = runCatching {
+            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+        }.getOrElse { throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", it) }
+        val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+        val active = restored.firstOrNull { it.id == restoredActiveId }
+            ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
+        savedProfiles = restored
+        activeProfileId = restoredActiveId
+        currentLang = AppLanguage.entries.firstOrNull { it.code == active.languageCode } ?: AppLanguage.FR
+        playerRole = PlayerRole.entries.firstOrNull { it.name == active.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+        analyses = active.analyses
+        heroes = active.heroes
+        robots = active.robots
+        resources = active.resources
+        currentPower = active.currentPower
+        forticladLevel = active.forticladLevel.coerceIn(0, 8)
+        forticladBuildings = active.forticladBuildings
+        forticladLabProgress = active.forticladLabProgress
+        gorillaRuns = active.gorillaRuns
+        adviceResult = null
+        pendingReview = null
         currentTab = AssistantTab.TABLEAU
     }
 
@@ -597,6 +627,60 @@ fun LandsOfJailAssistantApp(
         if (uris.isNotEmpty()) enqueueUrisSequentially(uris)
     }
 
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { destination ->
+        if (destination != null) {
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        PlayerProfileBackupArchive.exportToUri(context, destination)
+                    }
+                }
+                result.onSuccess { report ->
+                    snackbarHostState.showSnackbar(
+                        "Sauvegarde créée : ${report.profiles} profil(s), ${report.images} image(s)."
+                    )
+                }.onFailure { failure ->
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Échec de la sauvegarde."
+                    )
+                }
+            }
+        }
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { source ->
+        if (source != null) {
+            scope.launch {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        PlayerProfileBackupArchive.importFromUri(context, source)
+                    }
+                }
+                result.onSuccess { report ->
+                    runCatching { reloadProfilesAfterBackupRestore() }
+                        .onSuccess {
+                            snackbarHostState.showSnackbar(
+                                "Restauration terminée : ${report.profiles} profil(s), ${report.images} image(s)."
+                            )
+                        }
+                        .onFailure { failure ->
+                            snackbarHostState.showSnackbar(
+                                failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé."
+                            )
+                        }
+                }.onFailure { failure ->
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Échec de la restauration."
+                    )
+                }
+            }
+        }
+    }
+
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = Color(0xFFF59E0B),
@@ -619,6 +703,30 @@ fun LandsOfJailAssistantApp(
                         )
                     },
                     actions = {
+                        Box {
+                            IconButton(onClick = { showBackupMenu = true }) {
+                                Icon(Icons.Outlined.MoreVert, contentDescription = "Sauvegarde et restauration")
+                            }
+                            DropdownMenu(
+                                expanded = showBackupMenu,
+                                onDismissRequest = { showBackupMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Exporter mes profils") },
+                                    onClick = {
+                                        showBackupMenu = false
+                                        backupExportLauncher.launch("landsofjail-backup.zip")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Importer une sauvegarde") },
+                                    onClick = {
+                                        showBackupMenu = false
+                                        backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                                    }
+                                )
+                            }
+                        }
                         TextButton(onClick = {
                             context.startActivity(
                                 Intent(context, ScreenCaptureConsentActivity::class.java).apply {
