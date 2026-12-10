@@ -139,8 +139,7 @@ class PlayerProfileBackupArchiveTest {
         )
         assertEquals(2, imported.profiles)
         assertEquals(1, imported.images)
-        assertEquals("keep-local-only", prefs.getString("auth_token", null))
-        assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        assertEquals("keep-local-only", prefs.getString("auth_token", null))        assertEquals("profile-alt", prefs.getString("active_profile_id", null))
         val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
             prefs.getString("gorilla_damage_log_v1", "[]")!!
         )
@@ -149,7 +148,8 @@ class PlayerProfileBackupArchiveTest {
         val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
         assertTrue(legacyAccount.contains("alliance_workspace"))
         assertFalse(legacyAccount.contains("never-export-this"))
-        assertTrue(legacyRoutine.contains("minutes_g1"))        val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
+        assertTrue(legacyRoutine.contains("minutes_g1"))
+        val restoredRoutines = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
         assertEquals(135, restoredRoutines.getJSONObject(0).getInt("minutes"))
         assertEquals(1_800_000_000_000L, restoredRoutines.getJSONObject(0).getLong("endsAtMs"))
 
@@ -278,8 +278,7 @@ class PlayerProfileBackupArchiveTest {
                     )
                 )
             )
-        )
-        val raw = json.encodeToString(profiles)
+        )        val raw = json.encodeToString(profiles)
         prefs.edit()
             .putString("player_profiles_v1", raw)
             .putString("active_profile_id", "profile-main")
@@ -301,7 +300,90 @@ class PlayerProfileBackupArchiveTest {
         val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
         val retained = File(folder, "a".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         val orphan = File(folder, "b".repeat(64) + ".bin").apply { writeBytes(byteArrayOf(4, 5, 6)) }
-        val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) 
+        val interruptedTemporary = File(folder, "c".repeat(64) + ".tmp").apply { writeBytes(byteArrayOf(7)) }
+        val profiles = listOf(
+            SavedPlayerProfile(
+                id = "profile-main",
+                name = "Profil conservé",
+                analyses = listOf(
+                    ScreenshotAnalysis(
+                        id = "analysis-retained",
+                        imageUriString = Uri.fromFile(retained).toString()
+                    )
+                )
+            )
+        )
+        prefs.edit().putString("player_profiles_v1", json.encodeToString(profiles)).commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(2, deleted)
+        assertTrue(retained.exists())
+        assertFalse(orphan.exists())
+        assertFalse(interruptedTemporary.exists())
+    }
+
+    @Test
+    fun startupCleanupDoesNotDeleteImagesWhenProfileDataIsUnreadable() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possiblyReferenced = File(folder, "d".repeat(64) + ".bin").apply {
+            writeBytes(byteArrayOf(8, 9))
+        }
+        prefs.edit().putString("player_profiles_v1", "{invalid-json").commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(0, deleted)
+        assertTrue(possiblyReferenced.exists())
+    }
+
+    @Test
+    fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString(
+                "player_profiles_v1",
+                json.encodeToString(listOf(SavedPlayerProfile(id = "profile-one", name = "Profil")))
+            )
+            .putString("active_profile_id", "missing-profile")
+            .commit()
+        val destination = File(context.cacheDir, "existing-backup.zip")
+        val originalBytes = byteArrayOf(9, 8, 7, 6)
+        destination.writeBytes(originalBytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
+
+    @Test
+    fun exportRejectsDuplicateProfileIdsBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val duplicateProfiles = listOf(
+            SavedPlayerProfile(id = "same-id", name = "Premier"),
+            SavedPlayerProfile(id = "same-id", name = "Second")
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(duplicateProfiles))
+            .putString("active_profile_id", "same-id")
+            .commit()
+        val destination = File(context.cacheDir, "existing-duplicate-backup.zip")
+        val originalBytes = byteArrayOf(4, 3, 2, 1)
+        destination.writeBytes(originalBytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+        }
+
+        assertTrue(result.isFailure)
+        assertArrayEquals(originalBytes, destination.readBytes())
+    }
+
+
     @Test
     fun onePreferencesMapSnapshotDoesNotMixAtomicProfileWrites() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
@@ -340,20 +422,3 @@ class PlayerProfileBackupArchiveTest {
     }
 
 }
-        val profiles = listOf(
-            SavedPlayerProfile(
-                id = "profile-main",
-                name = "Profil conservé",
-                analyses = listOf(
-                    ScreenshotAnalysis(
-                        id = "analysis-retained",
-                        imageUriString = Uri.fromFile(retained).toString()
-                    )
-                )
-            )
-        )
-        prefs.edit().putString("player_profiles_v1", json.encodeToString(profiles)).commit()
-
-        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
-
-        assertEquals(2, deleted)
