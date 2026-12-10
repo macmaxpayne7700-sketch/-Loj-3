@@ -263,6 +263,9 @@ object PlayerProfileBackupArchive {
                     createdFiles.remove(temporary)
                     createdFiles += destinationFile
                 } else {
+                    require(destinationFile.isFile && destinationFile.length() <= MAX_ENTRY_BYTES) {
+                        "Une capture locale existante dépasse la taille autorisée."
+                    }
                     require(sha256(destinationFile.readBytes()) == digest) {
                         "Une capture locale existante est endommagée."
                     }
