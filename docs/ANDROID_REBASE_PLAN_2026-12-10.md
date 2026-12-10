@@ -95,3 +95,12 @@ The main branch has a routine UI model, but the reviewed code currently initiali
 - Current `main` Android data package contains only `GeminiAssistantRepository.kt`; it has no `SupabaseAuthRepository`, no `game_account_profiles` client, and no direct Supabase sync implementation. The older branch's Supabase repository therefore cannot be copied as-is. Cloud sync remains blocked pending review of the current backend contract, authentication/session handling, database schema and RLS.
 - The current routine screen holds `routineItems` and custom minute values in Compose `remember` state only. There is no current `offline_routine` persistence path on `main`.
 - Legacy `offline_routine` preference values are preserved inside the backup metadata snapshot, but are not yet mapped into the current routine UI. The next routine task is to add durable current-model storage and a safe importer for the legacy timer fields, preserving absolute end times and paused remaining durations.
+
+
+### Release signing and upgrade version
+
+- The `main` workflow was debug-only, so it could not safely provide the signed update APK required for the existing installation.
+- Restored the stable keystore-based Release signing configuration in `android/app/build.gradle.kts`, using only the existing GitHub secrets and environment variables.
+- Reworked the manual-only workflow to validate the keystore and alias, run `testReleaseUnitTest`, build `assembleRelease`, verify the APK signature with `apksigner`, and publish only the signed Release artifact. If signing secrets are missing or invalid, the workflow stops instead of publishing a debug APK as an update.
+- Default local version is now `versionCode 2 / versionName 1.2.0`; the manual release workflow uses its run number as versionCode so each produced update is newer than the previous one.
+- This workflow has not been launched.
