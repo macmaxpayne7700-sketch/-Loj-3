@@ -358,9 +358,9 @@ class GameForegroundMonitorService : Service() {
             } finally {
                 if (temporaryFile.exists()) temporaryFile.delete()
             }
-            // Nettoyer les captures très anciennes (garder les 30 plus récentes).
-            dir.listFiles()?.filter { it.isFile && it.name.endsWith(".jpg") }
-                ?.sortedByDescending { it.lastModified() }?.drop(30)?.forEach { it.delete() }
+            // Ne pas supprimer automatiquement les anciennes captures :
+            // sans file durable, elles peuvent encore être en attente d'analyse
+            // ou de reprise après la mort du processus.
             Uri.fromFile(outFile).toString()
         } catch (_: Throwable) {
             ""
