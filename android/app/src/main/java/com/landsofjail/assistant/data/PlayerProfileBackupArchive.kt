@@ -350,6 +350,20 @@ object PlayerProfileBackupArchive {
         }
     }
 
+
+    /**
+     * Reject likely credentials regardless of separators or casing in the preference name.
+     * This is intentionally conservative: backup archives must never carry authentication material.
+     */
+    private fun isSensitivePreferenceKey(key: String): Boolean {
+        val normalized = key.lowercase().filter(Char::isLetterOrDigit)
+        return listOf(
+            "token", "password", "secret", "session", "auth",
+            "apikey", "credential", "bearer", "cookie",
+            "privatekey", "accesskey", "jwt"
+        ).any { normalized.contains(it) }
+    }
+
     /**
      * Preserve fields from the former app that have no direct equivalent in the
      * current model (alliance workspace, progression strings and offline routines).
@@ -361,8 +375,7 @@ object PlayerProfileBackupArchive {
     ): String {
         val result = JSONObject()
         prefs.all.toSortedMap().forEach { (key, value) ->
-            if (key in excludedKeys || listOf("token", "password", "secret", "session", "auth")
-                    .any { key.contains(it, ignoreCase = true) }) return@forEach
+            if (key in excludedKeys || isSensitivePreferenceKey(key)) return@forEach
             val wrapper = when (value) {
                 is String -> JSONObject().put("type", "string").put("value", value)
                 is Int -> JSONObject().put("type", "int").put("value", value)
@@ -385,8 +398,7 @@ object PlayerProfileBackupArchive {
     private fun validateLegacyPreferences(raw: String) {
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
-            require(key.isNotBlank() && listOf("token", "password", "secret", "session", "auth")
-                .none { key.contains(it, ignoreCase = true) }) {
+            require(key.isNotBlank() && !isSensitivePreferenceKey(key)) {
                 "Une préférence sensible ne peut pas être importée."
             }
             val wrapper = snapshot.optJSONObject(key) ?: error("Préférence historique invalide.")
