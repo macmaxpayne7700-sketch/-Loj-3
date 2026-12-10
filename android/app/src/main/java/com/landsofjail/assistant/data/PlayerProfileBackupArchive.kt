@@ -68,11 +68,15 @@ object PlayerProfileBackupArchive {
         val rawProfiles = prefs.getString(PROFILES_KEY, "[]") ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         require(profiles.isNotEmpty()) { "Aucun profil joueur à sauvegarder." }
+        require(profiles.all { it.id.isNotBlank() } && profiles.map { it.id }.distinct().size == profiles.size) {
+            "Les profils contiennent un identifiant vide ou en double. Export annulé."
+        }
 
         val rawGorilla = prefs.getString(GORILLA_KEY, "[]") ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
         val activeProfileId = prefs.getString(ACTIVE_PROFILE_KEY, "profile-main") ?: "profile-main"
         val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
+            ?: error("Le profil actif est absent de la liste. Export annulé pour éviter une sauvegarde incohérente.")
         val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
         val imageBytes = linkedMapOf<String, ImageBytes>()
         var totalImageBytes = 0L
@@ -142,13 +146,28 @@ object PlayerProfileBackupArchive {
             "La sauvegarde dépasse la taille maximale autorisée de 160 Mio."
         }
 
-        val output = app.contentResolver.openOutputStream(destination, "wt")
-            ?: error("Impossible d'écrire le fichier de sauvegarde.")
-        output.use { stream ->
-            ZipOutputStream(stream).use { zip ->
-                putEntry(zip, "manifest.json", manifestBytes)
-                entries.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
+        // Build and close the complete archive in private cache before touching the user-selected file.
+        val stagedArchive = File.createTempFile("loj-profile-backup-", ".zip", app.cacheDir)
+        try {
+            stagedArchive.outputStream().buffered().use { stream ->
+                ZipOutputStream(stream).use { zip ->
+                    putEntry(zip, "manifest.json", manifestBytes)
+                    entries.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
+                }
             }
+            require(stagedArchive.length() <= MAX_ARCHIVE_BYTES) {
+                "L'archive ZIP finale dépasse la limite de 160 Mio."
+            }
+
+            val output = app.contentResolver.openOutputStream(destination, "wt")
+                ?: error("Impossible d'écrire le fichier de sauvegarde.")
+            output.use { stream ->
+                stagedArchive.inputStream().buffered().use { input ->
+                    input.copyTo(stream)
+                }
+            }
+        } finally {
+            stagedArchive.delete()
         }
         return Report(profiles.size, imageBytes.values.map { it.entryName }.distinct().size, createdAt)
     }
