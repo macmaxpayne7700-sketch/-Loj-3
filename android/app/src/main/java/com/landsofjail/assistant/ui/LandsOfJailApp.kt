@@ -1752,8 +1752,22 @@ private fun GiftCodesScreenExtracted(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("La validité des codes communautaires doit être vérifiée dans le jeu.", style = MaterialTheme.typography.bodySmall)
-                Text("Dernière actualisation : " + snapshot.updatedAt.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall)
+                Text(when (language) {
+                    AppLanguage.FR -> "La validité des codes communautaires doit être vérifiée dans le jeu."
+                    AppLanguage.EN -> "Community codes must be checked in the game."
+                    AppLanguage.DE -> "Community-Codes müssen im Spiel überprüft werden."
+                    AppLanguage.TR -> "Topluluk kodları oyun içinde kontrol edilmelidir."
+                    AppLanguage.RU -> "Работоспособность кодов сообщества нужно проверить в игре."
+                    AppLanguage.ZH -> "社区兑换码需在游戏中验证。"
+                }, style = MaterialTheme.typography.bodySmall)
+                Text((when (language) {
+                    AppLanguage.FR -> "Dernière actualisation : "
+                    AppLanguage.EN -> "Last updated: "
+                    AppLanguage.DE -> "Zuletzt aktualisiert: "
+                    AppLanguage.TR -> "Son güncelleme: "
+                    AppLanguage.RU -> "Последнее обновление: "
+                    AppLanguage.ZH -> "最后更新："
+                }) + snapshot.updatedAt.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall)
                 Button(onClick = onRefresh, enabled = !refreshing) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(labels[1])
                 }
@@ -1766,8 +1780,17 @@ private fun GiftCodesScreenExtracted(
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
-                    Text("Statut : " + entry.status + if (entry.expiresAt.isNotBlank()) " · Expire : " + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
-                    if (entry.source.isNotBlank()) Text("Source : " + entry.source, style = MaterialTheme.typography.labelSmall)
+                    val statusLabel = when (entry.status) {
+                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
+                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
+                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
+                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
+                        else -> entry.status
+                    }
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
+                    Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
                         Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
                     }
