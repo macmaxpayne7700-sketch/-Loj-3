@@ -12,10 +12,12 @@ Module Gradle : `:app` sous le dossier `android/`
 - Garder une seule campagne finale de validation après fermeture des chantiers.
 - Ne pas publier/remplacer l’APK de référence avant réussite des tests, de la compilation Release et de la vérification de signature.
 - Ne pas supprimer les anciens artefacts avant validation du nouvel APK sur appareil.
+- Campagne finale canonique : `.github/workflows/android-apk.yml` (`Compiler APK Android`), déclenchée manuellement sur `android/rebuild-from-main` ; elle exécute tests Release, lint, compilation Release signée et contrôles APK.
+- `.github/workflows/nightly-android-checks.yml` est un contrôle/debug manuel distinct : son APK debug ne remplace jamais l’APK Release et ce workflow ne doit pas être lancé en plus pendant la campagne finale, sauf diagnostic ciblé.
 
 ## État technique constaté à la préparation
 
-- 27 fichiers de tests unitaires présents dans `android/app/src/test`.
+- 28 fichiers de tests unitaires présents dans `android/app/src/test`.
 - Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
 - Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
 - Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
@@ -25,13 +27,14 @@ Module Gradle : `:app` sous le dossier `android/`
 - La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
 - Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
 
-### Inventaire des 27 fichiers de tests présents
+### Inventaire des 28 fichiers de tests présents
 
 - `SeasonalLauncherIconTest`
 - `CaptureInboxValueParserTest`
 - `CaptureTempFileCleanupTest`
 - `ScreenCaptureSourceCleanupTest`
 - `BackupStorageCoordinatorTest`
+- `CloudProfilePayloadValidatorTest`
 - `GiftCodeRepositoryTest`
 - `LegacyProfileMigrationTest`
 - `OnDeviceIdeaTranslatorTest`
