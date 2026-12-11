@@ -49,6 +49,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.coroutines.CompletableDeferred
 import java.io.File
+import java.io.FileOutputStream
 import java.time.Instant
 import java.util.UUID
 import org.json.JSONArray
@@ -471,7 +472,7 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
         val input = context.contentResolver.openInputStream(source)
             ?: error("Impossible de lire la capture sélectionnée.")
         input.use { sourceStream ->
-            destination.outputStream().use { output ->
+            FileOutputStream(destination).use { output ->
                 val buffer = ByteArray(8192)
                 var total = 0L
                 while (true) {
@@ -483,7 +484,12 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
                     }
                     output.write(buffer, 0, count)
                 }
+                require(total > 0L) { "La capture sélectionnée est vide." }
+                output.fd.sync()
             }
+        }
+        require(destination.isFile && destination.length() > 0L) {
+            "La capture n’a pas été enregistrée correctement."
         }
         return Uri.fromFile(destination)
     } catch (failure: Throwable) {
@@ -649,11 +655,13 @@ fun LandsOfJailAssistantApp(
     }
     var isQueueRunning by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    fun replaceAnalysisQueue(next: List<AndroidQueuedUri>) {
-        analysisQueue = next
+    fun replaceAnalysisQueue(next: List<AndroidQueuedUri>): Boolean {
         if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
             errorMessage = "Impossible d’enregistrer la file de captures. Vérifie l’espace disponible."
+            return false
         }
+        analysisQueue = next
+        return true
     }
     val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
     var giftCodeSnapshot by remember { mutableStateOf(runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }.getOrElse { GiftCodeRepository.initialSnapshot() }) }
@@ -1074,7 +1082,12 @@ fun LandsOfJailAssistantApp(
                 }
                 val staged = stagingResult.first
                 stagingResult.second.firstOrNull()?.let { errorMessage = it }
-                if (staged.isNotEmpty()) replaceAnalysisQueue(analysisQueue + staged)
+                if (staged.isNotEmpty() && !replaceAnalysisQueue(analysisQueue + staged)) {
+                    withContext(Dispatchers.IO) {
+                        staged.forEach { item -> runCatching { File(item.uri.path.orEmpty()).delete() } }
+                    }
+                    return@launch
+                }
             }
             if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@launch
 
@@ -1083,9 +1096,9 @@ fun LandsOfJailAssistantApp(
             try {
                 while (true) {
                     val nextItem = analysisQueue.firstOrNull { it.status == "waiting" } ?: break
-                    replaceAnalysisQueue(analysisQueue.map {
+                    if (!replaceAnalysisQueue(analysisQueue.map {
                         if (it.id == nextItem.id) it.copy(status = "analyzing", progress = 15) else it
-                    })
+                    })) break
                     val result = runCatching {
                         analyzeSingleUriInternal(nextItem.uri) { pct ->
                             replaceAnalysisQueue(analysisQueue.map {
@@ -1554,8 +1567,7 @@ fun LandsOfJailAssistantApp(
                                             summary = null
                                         ) else item
                                     }
-                                    replaceAnalysisQueue(retry)
-                                    enqueueUrisSequentially(emptyList())
+                                    if (replaceAnalysisQueue(retry)) enqueueUrisSequentially(emptyList())
                                 }) {
                                     Text(
                                         when (currentLang) {
