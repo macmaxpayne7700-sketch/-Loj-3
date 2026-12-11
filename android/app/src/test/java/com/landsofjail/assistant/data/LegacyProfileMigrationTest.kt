@@ -1,0 +1,88 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import com.landsofjail.assistant.model.AlliancePlayerProfile
+import com.landsofjail.assistant.model.AllianceWorkspace
+import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.PowerMetric
+import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LegacyProfileMigrationTest {
+    @Test
+    fun allianceWorkspaceDoesNotPreventOtherLegacyFieldsFromMigrating() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+
+        val workspace = AllianceWorkspace(
+            server = "311",
+            allianceName = "YRo",
+            ownProfile = AlliancePlayerProfile(playerName = "Joueur")
+        )
+        val heroes = listOf(HeroRecord(nom = "Héros test", niveauTexte = "80"))
+        val resources = listOf(ResourceRecord(nom = "Nourriture", quantiteTexte = "1.2M"))
+        val power = PowerMetric(puissanceTotaleTexte = "25M")
+
+        legacyPrefs.edit()
+            .putString("alliance_workspace", Json.encodeToString(workspace))
+            .putString("heroes", Json.encodeToString(heroes))
+            .putString("resources", Json.encodeToString(resources))
+            .putString("current_power", Json.encodeToString(power))
+            .commit()
+
+        val existing = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(existing),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(1, migrated.size)
+        assertEquals("profile-main", migrated.single().id)
+        assertEquals(workspace, migrated.single().allianceWorkspace)
+        assertEquals(heroes, migrated.single().heroes)
+        assertEquals(resources, migrated.single().resources)
+        assertEquals(power, migrated.single().currentPower)
+    }
+
+    @Test
+    fun populatedCurrentProfileIsNotOverwrittenByLegacyGameData() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+
+        val existingHero = HeroRecord(nom = "Héros actuel", niveauTexte = "90")
+        val oldHero = HeroRecord(nom = "Ancien héros", niveauTexte = "50")
+        legacyPrefs.edit().putString("heroes", Json.encodeToString(listOf(oldHero))).commit()
+
+        val current = SavedPlayerProfile(
+            id = "profile-main",
+            name = "Profil",
+            heroes = listOf(existingHero)
+        )
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(current),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(listOf(current), migrated)
+        assertFalse(migrated.single().heroes.contains(oldHero))
+    }
+}
