@@ -47,13 +47,21 @@ private fun loadProgressionProfile(context: Context, profileId: String): Progres
     require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
     val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
     val key = "progression_profile_$profileId"
+    val migratedKey = "progression_profile_migrated_$profileId"
     val legacyPrefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
     val encoded = BackupStorageCoordinator.withExclusive {
-        prefs.getString(key, null) ?: legacyPrefs.getString("profile", null)?.also { legacy ->
-            check(prefs.edit().putString(key, legacy).commit()) {
-                "Impossible de migrer les données du Coach."
+        prefs.getString(key, null) ?: if (prefs.getBoolean(migratedKey, false)) {
+            null
+        } else {
+            legacyPrefs.getString("profile", null)?.also { legacy ->
+                check(ProgressionProfileCodec.decodeOrNull(legacy, profileId) != null) {
+                    "Données du Coach historiques invalides."
+                }
+                check(prefs.edit().putString(key, legacy).putBoolean(migratedKey, true).commit()) {
+                    "Impossible de migrer les données du Coach."
+                }
+                legacyPrefs.edit().remove("profile").commit()
             }
-            legacyPrefs.edit().remove("profile").commit()
         }
     }
     return ProgressionProfileCodec.decodeOrDefault(encoded, profileId)
@@ -63,8 +71,10 @@ private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerP
     require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
     val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
     BackupStorageCoordinator.withExclusive {
-        check(prefs.edit().putString("progression_profile_${profile.profileId}",
-            ProgressionProfileCodec.encode(profile)).commit()) {
+        check(prefs.edit()
+            .putString("progression_profile_${profile.profileId}", ProgressionProfileCodec.encode(profile))
+            .putBoolean("progression_profile_migrated_${profile.profileId}", true)
+            .commit()) {
             "Impossible d'enregistrer le Coach."
         }
     }
