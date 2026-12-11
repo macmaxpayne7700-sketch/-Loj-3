@@ -65,13 +65,50 @@ internal fun ResourcesScreenExtracted(
     }
     var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
     var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
-    val svsChecklistLabels = listOf(
-        "Entraîner et soigner les troupes avant le combat",
-        "Garder les accélérations pour les jours de points",
-        "Préparer les ressources et les missions quotidiennes",
-        "Vérifier les héros et les formations de rallye",
-        "Activer les bonus avant les phases de combat"
-    )
+    val svsChecklistLabels = when (currentLang) {
+        AppLanguage.FR -> listOf(
+            "Entraîner et soigner les troupes avant le combat",
+            "Garder les accélérations pour les jours de points",
+            "Préparer les ressources et les missions quotidiennes",
+            "Vérifier les héros et les formations de rallye",
+            "Activer les bonus avant les phases de combat"
+        )
+        AppLanguage.TR -> listOf(
+            "Savaştan önce birlikleri eğit ve iyileştir",
+            "Hızlandırmaları puan günleri için sakla",
+            "Kaynakları ve günlük görevleri hazırla",
+            "Kahramanları ve baskın dizilimlerini kontrol et",
+            "Savaş aşamalarından önce bonusları etkinleştir"
+        )
+        AppLanguage.RU -> listOf(
+            "Обучить и вылечить войска до боя",
+            "Сохранить ускорения для дней начисления очков",
+            "Подготовить ресурсы и ежедневные задания",
+            "Проверить героев и построения для rally",
+            "Активировать бонусы перед боевыми этапами"
+        )
+        AppLanguage.ZH -> listOf(
+            "战斗前训练并治疗部队",
+            "将加速道具留到积分日使用",
+            "准备资源和每日任务",
+            "检查英雄和集结阵容",
+            "在战斗阶段前激活增益"
+        )
+        AppLanguage.DE -> listOf(
+            "Truppen vor dem Kampf ausbilden und heilen",
+            "Beschleunigungen für Punkttage aufbewahren",
+            "Ressourcen und tägliche Aufgaben vorbereiten",
+            "Helden und Rallye-Aufstellungen prüfen",
+            "Boni vor den Kampfphasen aktivieren"
+        )
+        AppLanguage.EN -> listOf(
+            "Train and heal troops before the battle",
+            "Save speedups for point-scoring days",
+            "Prepare resources and daily missions",
+            "Check heroes and rally formations",
+            "Activate bonuses before combat phases"
+        )
+    }
     var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
         if (backupRestoreGeneration > 0) {
@@ -666,8 +703,8 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Préparation SvS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil.", style = MaterialTheme.typography.bodySmall)
+                            Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device." }, style = MaterialTheme.typography.bodySmall)
                             svsChecklistLabels.forEachIndexed { index, label ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
@@ -687,13 +724,13 @@ internal fun ResourcesScreenExtracted(
                                     Text(label, modifier = Modifier.weight(1f))
                                 }
                             }
-                            Text("${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés"; AppLanguage.TR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} hazırlık tamamlandı"; AppLanguage.RU -> "Выполнено: ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} из ${svsChecklistLabels.size}"; AppLanguage.ZH -> "已完成 ${svsPreparationChecks.take(svsChecklistLabels.size).count { it]} / ${svsChecklistLabels.size} 项准备"; AppLanguage.DE -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} Vorbereitungen erledigt"; AppLanguage.EN -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparations completed" }, fontWeight = FontWeight.SemiBold)
                             OutlinedButton(
                                 onClick = {
                                     onSvsPreparationChecksChange(List(svsChecklistLabels.size) { false })
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Réinitialiser la préparation") }
+                            ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation" }) }
                         }
                     }
                 }
