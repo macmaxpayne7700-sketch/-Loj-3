@@ -60,6 +60,46 @@ class LegacyProfileMigrationTest {
     }
 
     @Test
+    fun existingAllianceWorkspaceIsPreservedWhileLegacyHeroesMigrate() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+
+        val currentWorkspace = AllianceWorkspace(
+            server = "311",
+            allianceName = "YRo",
+            ownProfile = AlliancePlayerProfile(playerName = "Nom actuel")
+        )
+        val oldWorkspace = AllianceWorkspace(
+            server = "999",
+            allianceName = "Ancienne alliance",
+            ownProfile = AlliancePlayerProfile(playerName = "Ancien nom")
+        )
+        val oldHeroes = listOf(HeroRecord(nom = "Héros historique", niveauTexte = "70"))
+        legacyPrefs.edit()
+            .putString("alliance_workspace", Json.encodeToString(oldWorkspace))
+            .putString("heroes", Json.encodeToString(oldHeroes))
+            .commit()
+
+        val current = SavedPlayerProfile(
+            id = "profile-main",
+            name = "Profil",
+            allianceWorkspace = currentWorkspace
+        )
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(current),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(1, migrated.size)
+        assertEquals(currentWorkspace, migrated.single().allianceWorkspace)
+        assertEquals(oldHeroes, migrated.single().heroes)
+    }
+
+    @Test
     fun populatedCurrentProfileIsNotOverwrittenByLegacyGameData() {
         val context = RuntimeEnvironment.getApplication()
         val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
