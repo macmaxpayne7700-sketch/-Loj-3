@@ -1330,23 +1330,62 @@ fun LandsOfJailAssistantApp(
     LaunchedEffect(activeProfileId, capturedScreenPayload) {
         val pendingKey = "pending_screen_captures_$activeProfileId"
         val legacyPendingKey = "pending_screen_capture_$activeProfileId"
-        fun readPendingUris(raw: String?): List<String> {
-            if (raw.isNullOrBlank()) return emptyList()
-            return runCatching {
-                if (raw.trimStart().startsWith("[")) {
-                    val json = org.json.JSONArray(raw)
-                    (0 until json.length()).mapNotNull { index ->
-                        json.optString(index).takeIf { it.isNotBlank() }
+        val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
+        fun quarantinePendingValue(key: String, value: Any) {
+            if (analysisQueuePreferences.contains(quarantineKey)) return
+            val backup = org.json.JSONObject()
+                .put("key", key)
+                .put("original_type", value.javaClass.name)
+                .put("original_value", value.toString())
+                .toString()
+            check(
+                analysisQueuePreferences.edit().putString(quarantineKey, backup).commit()
+            ) { "Impossible de préserver une file de captures illisible." }
+        }
+        fun isValidCaptureUri(value: String): Boolean =
+            value.isNotBlank() && runCatching { Uri.parse(value).scheme == "file" }.getOrDefault(false)
+
+        fun readPendingUris(key: String): List<String> {
+            val stored = analysisQueuePreferences.all[key] ?: return emptyList()
+            if (stored !is String) {
+                quarantinePendingValue(key, stored)
+                errorMessage = errorMessage ?: "La file des captures contient un type invalide ; sa valeur d’origine est préservée."
+                return emptyList()
+            }
+            if (stored.isBlank()) return emptyList()
+            return try {
+                val values = if (stored.trimStart().startsWith("[")) {
+                    val json = org.json.JSONArray(stored)
+                    buildList {
+                        for (index in 0 until json.length()) {
+                            val value = json.get(index)
+                            if (value is String && isValidCaptureUri(value)) add(value)
+                            else quarantinePendingValue(key, stored)
+                        }
                     }
-                } else listOf(raw)
-            }.getOrElse {
-                errorMessage = errorMessage ?: "La liste des captures en attente est illisible ; la donnée d’origine est conservée."
+                } else {
+                    if (isValidCaptureUri(stored)) listOf(stored) else emptyList()
+                }
+                if (!stored.trimStart().startsWith("[") && !isValidCaptureUri(stored)) {
+                    quarantinePendingValue(key, stored)
+                }
+                values.distinct()
+            } catch (_: Exception) {
+                quarantinePendingValue(key, stored)
+                errorMessage = errorMessage ?: "La liste des captures en attente est illisible ; sa valeur d’origine est préservée."
                 emptyList()
             }
         }
+        fun readLegacyPendingUri(): String? {
+            val stored = analysisQueuePreferences.all[legacyPendingKey] ?: return null
+            if (stored is String && isValidCaptureUri(stored)) return stored
+            quarantinePendingValue(legacyPendingKey, stored)
+            errorMessage = errorMessage ?: "L’ancienne capture en attente est invalide ; sa valeur d’origine est préservée."
+            return null
+        }
 
-        val persistedUris = readPendingUris(analysisQueuePreferences.getString(pendingKey, null))
-        val legacyUri = analysisQueuePreferences.getString(legacyPendingKey, null)
+        val persistedUris = readPendingUris(pendingKey)
+        val legacyUri = readLegacyPendingUri()
         // A payload is staged only while its originating profile is active. If the
         // user switched profiles during the system consent flow, leave its durable
         // inbox untouched until that profile is selected again.
@@ -1374,12 +1413,12 @@ fun LandsOfJailAssistantApp(
 
                 // Remove only this URI from the latest inbox value, preserving captures
                 // appended by the service while this batch was being staged.
-                val latestUris = readPendingUris(analysisQueuePreferences.getString(pendingKey, null))
+                val latestUris = readPendingUris(pendingKey)
                 val remainingUris = latestUris.filterNot { it == capturedUri }
                 val editor = analysisQueuePreferences.edit()
                 if (remainingUris.isEmpty()) editor.remove(pendingKey)
                 else editor.putString(pendingKey, org.json.JSONArray(remainingUris).toString())
-                if (analysisQueuePreferences.getString(legacyPendingKey, null) == capturedUri) {
+                if (analysisQueuePreferences.all[legacyPendingKey] == capturedUri) {
                     editor.remove(legacyPendingKey)
                 }
                 if (editor.commit()) {
