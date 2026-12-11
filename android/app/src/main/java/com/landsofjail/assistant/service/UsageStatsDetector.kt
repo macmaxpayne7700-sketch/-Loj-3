@@ -14,9 +14,7 @@ object UsageStatsDetector {
 
     private val foregroundStateLock = Any()
     private var lastQueriedAt = 0L
-    private var lastEventTimestamp = 0L
-    private var lastForegroundPackage: String? = null
-    private var lastEventWasForeground = false
+    private val foregroundEventState = UsageForegroundEventState()
 
     // Vrai identifiant Google Play de Lands of Jail (Just Game Technology)
     const val DEFAULT_GAME_PACKAGE_KEYWORD = "com.justgame.jails"
@@ -92,17 +90,17 @@ object UsageStatsDetector {
                             (type == UsageEvents.Event.MOVE_TO_BACKGROUND)
                     }
 
-                if ((isForegroundEvent || isBackgroundEvent) &&
-                    event.timeStamp >= lastEventTimestamp
-                ) {
-                    lastEventTimestamp = event.timeStamp
-                    lastForegroundPackage = event.packageName
-                    lastEventWasForeground = isForegroundEvent
+                if (isForegroundEvent || isBackgroundEvent) {
+                    foregroundEventState.record(
+                        event.packageName,
+                        event.timeStamp,
+                        isForegroundEvent
+                    )
                 }
             }
 
             lastQueriedAt = endTime
-            lastForegroundPackage.takeIf { lastEventWasForeground }
+            foregroundEventState.currentPackage()
         }
     }
 
