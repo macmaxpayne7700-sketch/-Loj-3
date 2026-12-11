@@ -339,6 +339,58 @@ private data class AndroidQueuedUri(
     val summary: String? = null
 )
 
+private fun loadPersistedAnalysisQueue(
+    context: android.content.Context,
+    preferences: android.content.SharedPreferences,
+    profileId: String
+): List<AndroidQueuedUri> {
+    val raw = preferences.getString("queue_$profileId", "[]") ?: "[]"
+    val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
+    val entries = JSONArray(raw)
+    return buildList {
+        for (index in 0 until entries.length()) {
+            val item = entries.optJSONObject(index) ?: continue
+            val uri = runCatching { Uri.parse(item.optString("uri")) }.getOrNull() ?: continue
+            if (uri.scheme != "file" || uri.path.isNullOrBlank()) continue
+            val file = runCatching { File(uri.path!!).canonicalFile }.getOrNull() ?: continue
+            if (!file.path.startsWith(captureDir.path + File.separator) || !file.isFile) continue
+            val storedStatus = item.optString("status", "waiting")
+            val status = if (storedStatus == "analyzing") "waiting" else storedStatus
+            if (status !in setOf("waiting", "done", "skipped", "error")) continue
+            add(
+                AndroidQueuedUri(
+                    id = item.optString("id").takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
+                    uri = Uri.fromFile(file),
+                    label = item.optString("label").ifBlank { file.name },
+                    progress = if (status == "done" || status == "skipped") 100 else 0,
+                    status = status,
+                    summary = item.optString("summary").takeIf { it.isNotBlank() }
+                )
+            )
+        }
+    }
+}
+
+private fun persistAnalysisQueue(
+    preferences: android.content.SharedPreferences,
+    profileId: String,
+    queue: List<AndroidQueuedUri>
+): Boolean {
+    val json = JSONArray()
+    queue.forEach { item ->
+        json.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("uri", item.uri.toString())
+                .put("label", item.label)
+                .put("progress", item.progress)
+                .put("status", item.status)
+                .put("summary", item.summary ?: "")
+        )
+    }
+    return preferences.edit().putString("queue_$profileId", json.toString()).commit()
+}
+
 internal data class WardenLevelReq(
     val level: Int,
     val prereqs: String,
@@ -559,11 +611,22 @@ fun LandsOfJailAssistantApp(
     var allianceWorkspace by remember { mutableStateOf(initialProfile?.allianceWorkspace ?: AllianceWorkspace()) }
     var cloudAllianceId by remember { mutableStateOf(initialProfile?.cloudAllianceId.orEmpty()) }
 
+    val analysisQueuePreferences = remember(context) {
+        context.getSharedPreferences("capture_analysis_queue_v1", android.content.Context.MODE_PRIVATE)
+    }
     var isAnalyzing by remember { mutableStateOf(false) }
     var singleAnalysisPercent by remember { mutableIntStateOf(0) }
-    var analysisQueue by remember { mutableStateOf<List<AndroidQueuedUri>>(emptyList()) }
+    var analysisQueue by remember(activeProfileId) {
+        mutableStateOf(loadPersistedAnalysisQueue(context, analysisQueuePreferences, activeProfileId))
+    }
     var isQueueRunning by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    fun replaceAnalysisQueue(next: List<AndroidQueuedUri>) {
+        analysisQueue = next
+        if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
+            errorMessage = "Impossible d’enregistrer la file de captures. Vérifie l’espace disponible."
+        }
+    }
     val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
     var giftCodeSnapshot by remember { mutableStateOf(runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }.getOrElse { GiftCodeRepository.initialSnapshot() }) }
     var giftCodesRefreshing by remember { mutableStateOf(false) }
@@ -624,7 +687,7 @@ fun LandsOfJailAssistantApp(
 
     fun switchGameProfile(target: SavedPlayerProfile) {
         // Keep analysis results attached to the profile that started the analysis.
-        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+        if (isAnalyzing || isQueueRunning || analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
             return
         }
@@ -815,10 +878,10 @@ fun LandsOfJailAssistantApp(
 
     suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
         onProgress(15)
-        val stableImageUri = withContext(Dispatchers.IO) {
-            copyScreenshotToPrivateStorage(context, uri)
-        }
-        val remote = repository.analyzeSharedScreenshot(context, uri, playerRole, null)
+        // Queue entries are copied into app-private storage before they are persisted.
+        // Reuse that durable file rather than creating a second copy for every retry.
+        val stableImageUri = uri
+        val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
             .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
         return remote.getOrElse {
@@ -872,39 +935,48 @@ fun LandsOfJailAssistantApp(
     }
 
     fun enqueueUrisSequentially(uris: List<Uri>) {
-        if (uris.isEmpty()) return
-        val baseIndex = analysisQueue.size
-        val added = uris.mapIndexed { idx, uri ->
-            AndroidQueuedUri(
-                id = "${System.currentTimeMillis()}-${baseIndex + idx}",
-                uri = uri,
-                label = uri.lastPathSegment ?: "Capture #${baseIndex + idx + 1}",
-                progress = 0,
-                status = "waiting"
-            )
-        }
-        analysisQueue = analysisQueue + added
-        if (isQueueRunning) return
-
+        if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return
         scope.launch {
+            if (uris.isNotEmpty()) {
+                val staged = withContext(Dispatchers.IO) {
+                    uris.mapIndexedNotNull { index, source ->
+                        runCatching {
+                            val privateUri = copyScreenshotToPrivateStorage(context, source)
+                            AndroidQueuedUri(
+                                id = UUID.randomUUID().toString(),
+                                uri = privateUri,
+                                label = source.lastPathSegment ?: "Capture #${index + 1}",
+                                progress = 0,
+                                status = "waiting"
+                            )
+                        }.getOrElse { failure ->
+                            errorMessage = failure.message ?: "Impossible de conserver une capture."
+                            null
+                        }
+                    }
+                }
+                if (staged.isNotEmpty()) replaceAnalysisQueue(analysisQueue + staged)
+            }
+            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@launch
+
             isQueueRunning = true
             isAnalyzing = true
             errorMessage = null
             try {
                 while (true) {
                     val nextItem = analysisQueue.firstOrNull { it.status == "waiting" } ?: break
-                    analysisQueue = analysisQueue.map {
+                    replaceAnalysisQueue(analysisQueue.map {
                         if (it.id == nextItem.id) it.copy(status = "analyzing", progress = 15) else it
-                    }
+                    })
                     val result = runCatching {
                         analyzeSingleUriInternal(nextItem.uri) { pct ->
-                            analysisQueue = analysisQueue.map {
+                            replaceAnalysisQueue(analysisQueue.map {
                                 if (it.id == nextItem.id) it.copy(progress = pct) else it
-                            }
+                            })
                         }
                     }
                     result.onSuccess { analysis ->
-                        // Chaque capture importée passe par la même vérification que l'analyse d'écran.
+                        // A process death during review resets this item to waiting on next launch.
                         val reviewCompletion = CompletableDeferred<Boolean>()
                         pendingReviewCompletion = reviewCompletion
                         pendingReview = analysis
@@ -913,41 +985,42 @@ fun LandsOfJailAssistantApp(
                         currentTab = AssistantTab.TABLEAU
                         val approved = reviewCompletion.await()
                         pendingReviewCompletion = null
-                        analysisQueue = analysisQueue.map {
+                        replaceAnalysisQueue(analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
                                     status = if (approved) "done" else "skipped",
                                     progress = 100,
                                     summary = if (approved) analysis.resumeCapture else "Capture ignorée par l'utilisateur"
                                 )
-                            } else {
-                                it
-                            }
-                        }
+                            } else it
+                        })
                     }.onFailure { err ->
-                        analysisQueue = analysisQueue.map {
+                        replaceAnalysisQueue(analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
                                     status = "error",
                                     progress = 0,
                                     summary = err.message ?: "Erreur"
                                 )
-                            } else {
-                                it
-                            }
-                        }
+                            } else it
+                        })
                     }
                 }
                 val doneCount = analysisQueue.count { it.status == "done" }
                 if (doneCount > 0) {
                     currentTab = AssistantTab.TABLEAU
-                    snackbarHostState.showSnackbar("File terminée (100 %) : $doneCount capture(s) analysée(s)")
+                    snackbarHostState.showSnackbar("File terminée : $doneCount capture(s) analysée(s)")
                 }
             } finally {
                 isQueueRunning = false
                 isAnalyzing = false
             }
         }
+    }
+
+    LaunchedEffect(activeProfileId) {
+        // Resume waiting work restored from the previous process for this player profile.
+        enqueueUrisSequentially(emptyList())
     }
 
     LaunchedEffect(capturedScreenPayload) {
@@ -1407,7 +1480,7 @@ fun LandsOfJailAssistantApp(
                                 modifier = Modifier.fillMaxWidth()
                             )
                             if (!isQueueRunning) {
-                                TextButton(onClick = { analysisQueue = emptyList() }) {
+                                TextButton(onClick = { replaceAnalysisQueue(emptyList()) }) {
                                     Text("Fermer la file (100 %)")
                                 }
                             }
