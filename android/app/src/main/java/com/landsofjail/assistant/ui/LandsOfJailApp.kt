@@ -1214,7 +1214,7 @@ fun LandsOfJailAssistantApp(
             analysisQueueStagingMutex.withLock staging@{
             isQueueStaging = true
             try {
-            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@withLock
+            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@staging
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
                 val alreadyStaged = analysisQueue.mapNotNull { it.sourceUriString }.toSet()
@@ -1563,7 +1563,7 @@ fun LandsOfJailAssistantApp(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text("Exporter mes profils") },
-                                    enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    enabled = !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
                                         if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
@@ -1689,7 +1689,7 @@ fun LandsOfJailAssistantApp(
                             TextButton(
                                 enabled = newProfileName.isNotBlank() && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
-                                    if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                    if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                         scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
                                         return@TextButton
                                     }
