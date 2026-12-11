@@ -16,7 +16,9 @@ import com.landsofjail.assistant.model.PlayerRole
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import com.landsofjail.assistant.model.TacticalAdviceResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -29,8 +31,12 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Response
+import java.io.IOException
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
@@ -72,8 +78,29 @@ class GeminiAssistantRepository(
                 ?: error("Impossible de lire la capture partagée.")
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
             analyzeBase64Screenshot(base64, mimeType, imageUri.toString(), playerRole, note)
+        }.onFailure { failure ->
+            if (failure is CancellationException) throw failure
         }
     }
+
+    private suspend fun executeCancellable(request: Request): Response =
+        suspendCancellableCoroutine { continuation ->
+            val call = client.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, error: IOException) {
+                    continuation.resumeWith(Result.failure(error))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    if (continuation.isActive) {
+                        continuation.resumeWith(Result.success(response))
+                    } else {
+                        response.close()
+                    }
+                }
+            })
+        }
 
     suspend fun analyzeBase64Screenshot(
         imageBase64: String,
@@ -94,7 +121,7 @@ class GeminiAssistantRepository(
             .post(payload.toString().toRequestBody("application/json".toMediaType()))
             .build()
 
-        client.newCall(request).execute().use { response ->
+        executeCancellable(request).use { response ->
             val body = response.body?.string() ?: error("Réponse vide du serveur.")
             if (!response.isSuccessful || !body.trimStart().startsWith("{")) {
                 error("Analyse OCR locale utilisée.")
