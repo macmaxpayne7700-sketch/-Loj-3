@@ -16,7 +16,10 @@ internal object CaptureInboxValueParser {
         if (value.isBlank()) return CaptureInboxParseResult(emptyList(), false)
 
         fun validFileUri(candidate: String): Boolean =
-            candidate.isNotBlank() && runCatching { URI(candidate).scheme == "file" }.getOrDefault(false)
+            candidate.isNotBlank() && runCatching {
+                val uri = URI(candidate)
+                uri.isAbsolute && uri.scheme == "file" && !uri.path.isNullOrBlank()
+            }.getOrDefault(false)
 
         if (!value.trimStart().startsWith("[")) {
             return if (validFileUri(value)) CaptureInboxParseResult(listOf(value), false)
