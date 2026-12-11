@@ -44,12 +44,13 @@ internal fun AllianceScreenRestored(
     heroes: List<com.landsofjail.assistant.model.HeroRecord>,
     robots: List<com.landsofjail.assistant.model.RobotRecord>,
     currentPowerText: String,
+    linkedAllianceId: String,
+    onLinkedAllianceIdChange: (String) -> Unit,
     onSaveWorkspace: (AllianceWorkspace) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cloud = remember(context) { SupabaseAuthRepository(context) }
-    val prefs = remember(context) { context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE) }
     var server by remember(workspace.server) { mutableStateOf(workspace.server) }
     var alliance by remember(workspace.allianceName) { mutableStateOf(workspace.allianceName) }
     var player by remember(workspace.ownProfile.playerName) { mutableStateOf(workspace.ownProfile.playerName) }
@@ -58,14 +59,7 @@ internal fun AllianceScreenRestored(
     var memberPower by remember { mutableStateOf("") }
     var memberRank by remember { mutableStateOf(AllianceRank.R1) }
     var expanded by remember { mutableStateOf(false) }
-    var linkedAllianceId by remember {
-        mutableStateOf(
-            prefs.getString("cloud_alliance_id", "").orEmpty().ifBlank {
-                context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                    .getString("restored_cloud_alliance_id", "").orEmpty()
-            }
-        )
-    }
+
     var inviteInput by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
@@ -109,7 +103,6 @@ internal fun AllianceScreenRestored(
         memberNotifications = emptyList()
         if (allianceId.isNotBlank()) {
             // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
-            prefs.edit().putString("cloud_alliance_id", allianceId).apply()
             cloud.fetchMyAllianceRank(allianceId)
                 .onSuccess {
                     cloudRank = it
@@ -193,8 +186,7 @@ internal fun AllianceScreenRestored(
                             scope.launch {
                                 cloudBusy = true
                                 cloud.createAlliance(server, alliance).onSuccess { newId ->
-                                    linkedAllianceId = newId
-                                    prefs.edit().putString("cloud_alliance_id", newId).apply()
+                                    onLinkedAllianceIdChange(newId)
                                     cloudStatus = "Alliance créée. Ton compte est R5."
                                 }.onFailure { cloudStatus = it.message ?: "Création impossible." }
                                 cloudBusy = false
@@ -252,7 +244,7 @@ internal fun AllianceScreenRestored(
                             onClick = {
                                 scope.launch {
                                     cloudBusy = true
-                                    val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                                    val allianceId = linkedAllianceId
                                     cloud.postAllianceAnnouncement(allianceId, announcementTitle, announcementBody, announcementCategory, announcementPinned)
                                         .onSuccess {
                                             actionStatus = "Annonce publiée."
