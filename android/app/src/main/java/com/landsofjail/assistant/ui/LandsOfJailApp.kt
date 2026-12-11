@@ -52,7 +52,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, HISTORIQUE;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, HISTORIQUE, PARAMETRES;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -102,6 +102,14 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "记录"
             AppLanguage.DE -> "Verlauf"
             AppLanguage.EN -> "History"
+        }
+        PARAMETRES -> when (lang) {
+            AppLanguage.FR -> "Paramètres"
+            AppLanguage.TR -> "Ayarlar"
+            AppLanguage.RU -> "Настройки"
+            AppLanguage.ZH -> "设置"
+            AppLanguage.DE -> "Einstellungen"
+            AppLanguage.EN -> "Settings"
         }
     }
 }
@@ -1082,6 +1090,7 @@ fun LandsOfJailAssistantApp(
                             AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
                             AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
                             AssistantTab.HISTORIQUE -> Icons.Outlined.History
+                            AssistantTab.PARAMETRES -> Icons.Outlined.Settings
                         }
                         NavigationBarItem(
                             selected = currentTab == tab,
