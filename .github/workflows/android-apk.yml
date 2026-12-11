@@ -76,7 +76,9 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE=${{ 1900 + github.run_number }} -PVERSION_NAME=1.2.${{ github.run_number }}
+        run: |
+          VERSION_CODE=$((1900 + GITHUB_RUN_NUMBER))
+          gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.$GITHUB_RUN_NUMBER"
 
       - name: Vérifier la signature APK
         working-directory: android
