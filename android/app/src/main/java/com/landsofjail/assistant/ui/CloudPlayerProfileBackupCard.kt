@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
@@ -263,11 +264,12 @@ internal fun CloudPlayerProfileBackupCard(
                             codec.decodeFromString<SavedPlayerProfile>(raw)
                         }
                         decoded.onSuccess { profile ->
+                            val payloadProblem = CloudProfilePayloadValidator.validate(profile)
                             if (profile.id != cloud.profileId ||
                                 profile.name.trim() != cloud.profileName.trim() ||
-                                profile.id.isBlank()
+                                profile.id.isBlank() || payloadProblem != null
                             ) {
-                                message = say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
+                                message = payloadProblem ?: say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
                                 isError = true
                             } else {
                                 onRestoreProfile(profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }))
