@@ -221,12 +221,12 @@ internal fun ResourcesScreenExtracted(
         when (subTab) {
             ResourceSubTab.INVENTAIRE -> {
                 val inventoryLabels = when (currentLang) {
-                    AppLanguage.FR -> listOf("Puissance actuelle", "Non capturée", "Aucune ressource capturée pour l’instant. Utilisez « Calcul Bâtiments » ou « Calcul Héros » ci-dessus pour calculer vos prochains paliers.", "Incertain")
-                    AppLanguage.TR -> listOf("Mevcut güç", "Yakalanmadı", "Henüz kaynak yakalanmadı. Sonraki seviyeleri hesaplamak için yukarıdaki « Bina Hesabı » veya « Kahraman Hesabı » seçeneklerini kullanın.", "Belirsiz")
-                    AppLanguage.RU -> listOf("Текущая сила", "Не получено", "Ресурсы пока не распознаны. Используйте выше расчёт зданий или героев, чтобы рассчитать следующие уровни.", "Неточно")
-                    AppLanguage.ZH -> listOf("当前战力", "未识别", "尚未识别资源。请使用上方的建筑计算或英雄计算来规划下一阶段。", "不确定")
-                    AppLanguage.DE -> listOf("Aktuelle Stärke", "Nicht erfasst", "Noch keine Ressourcen erfasst. Nutze oben die Gebäude- oder Heldenberechnung für die nächsten Stufen.", "Unsicher")
-                    AppLanguage.EN -> listOf("Current power", "Not captured", "No resources captured yet. Use Building Calculator or Hero Calculator above to plan your next upgrades.", "Uncertain")
+                    AppLanguage.FR -> listOf("Puissance actuelle", "Non capturée", "Aucune ressource capturée pour l’instant. Utilisez « Calcul Bâtiments » ou « Calcul Héros » ci-dessus pour calculer vos prochains paliers.", "Incertain", "affichage tronqué")
+                    AppLanguage.TR -> listOf("Mevcut güç", "Yakalanmadı", "Henüz kaynak yakalanmadı. Sonraki seviyeleri hesaplamak için yukarıdaki « Bina Hesabı » veya « Kahraman Hesabı » seçeneklerini kullanın.", "Belirsiz", "görüntü kısaltıldı")
+                    AppLanguage.RU -> listOf("Текущая сила", "Не получено", "Ресурсы пока не распознаны. Используйте выше расчёт зданий или героев, чтобы рассчитать следующие уровни.", "Неточно", "отображение обрезано")
+                    AppLanguage.ZH -> listOf("当前战力", "未识别", "尚未识别资源。请使用上方的建筑计算或英雄计算来规划下一阶段。", "不确定", "显示内容已截断")
+                    AppLanguage.DE -> listOf("Aktuelle Stärke", "Nicht erfasst", "Noch keine Ressourcen erfasst. Nutze oben die Gebäude- oder Heldenberechnung für die nächsten Stufen.", "Unsicher", "Anzeige gekürzt")
+                    AppLanguage.EN -> listOf("Current power", "Not captured", "No resources captured yet. Use Building Calculator or Hero Calculator above to plan your next upgrades.", "Uncertain", "display truncated")
                 }
                 item {
                     Text(
@@ -264,7 +264,7 @@ internal fun ResourcesScreenExtracted(
                                     Text("${res.nom} : ${res.quantiteTexte}", fontWeight = FontWeight.Medium)
                                     if (res.incertain) {
                                     Text(
-                                        "${inventoryLabels[3]} : ${res.raisonIncertitude ?: "affichage tronqué"}",
+                                        "${inventoryLabels[3]} : ${res.raisonIncertitude ?: inventoryLabels[4]}",
                                         color = Color(0xFFFBBF24),
                                         style = MaterialTheme.typography.bodySmall
                                     )
