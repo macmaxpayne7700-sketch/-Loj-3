@@ -513,9 +513,18 @@ fun LandsOfJailAssistantApp(
             try {
                 val refreshed = withContext(Dispatchers.IO) { GiftCodeRepository.refresh(giftCodeSnapshot) }
                 giftCodeSnapshot = refreshed
-                giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(refreshed)).apply()
+                giftCodePrefs.edit()
+                    .putString("snapshot", gorillaJson.encodeToString(refreshed))
+                    .putLong("last_check_at", System.currentTimeMillis())
+                    .apply()
             } catch (error: Exception) { errorMessage = error.message ?: "Actualisation des codes impossible." }
             finally { giftCodesRefreshing = false }
+        }
+    }
+    LaunchedEffect(Unit) {
+        val lastCheck = giftCodePrefs.getLong("last_check_at", 0L)
+        if (GiftCodeRepository.shouldAutoRefresh(lastCheck, System.currentTimeMillis())) {
+            refreshGiftCodes()
         }
     }
     var selectedAdviceMode by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
