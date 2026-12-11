@@ -185,7 +185,6 @@ object PlayerProfileBackupArchive {
             prefs,
             prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
         )
-        val legacyAccountPrefs = app.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         val cloudAllianceId = runCatching {
             legacyAccountPrefs.getString("cloud_alliance_id", null)
         }.getOrNull()?.trim()?.takeIf {
