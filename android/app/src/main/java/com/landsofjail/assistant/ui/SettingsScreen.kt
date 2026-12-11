@@ -82,7 +82,7 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
-        item { SupabaseAccountCard(language = currentLang, onChangeLanguage = onChangeLang) }
+        item { SupabaseAccountCard(language = currentLang) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
