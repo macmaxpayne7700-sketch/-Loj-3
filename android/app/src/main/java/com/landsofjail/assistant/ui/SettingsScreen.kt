@@ -51,6 +51,16 @@ internal fun SettingsScreenExtracted(
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile) -> Unit
 ) {
+    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
+        when (currentLang) {
+            AppLanguage.FR -> fr
+            AppLanguage.EN -> en
+            AppLanguage.DE -> de
+            AppLanguage.TR -> tr
+            AppLanguage.RU -> ru
+            AppLanguage.ZH -> zh
+        }
+
     var languageMenuExpanded by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -58,7 +68,7 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Language, contentDescription = null)
-                        Text("Langue", style = MaterialTheme.typography.titleMedium)
+                        Text(t("Langue", "Language", "Sprache", "Dil", "Язык", "语言"), style = MaterialTheme.typography.titleMedium)
                     }
                     androidx.compose.foundation.layout.Box {
                         androidx.compose.material3.OutlinedButton(
@@ -92,14 +102,14 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Security, contentDescription = null)
-                        Text("Autorisations Android", style = MaterialTheme.typography.titleMedium)
+                        Text(t("Autorisations Android", "Android permissions", "Android-Berechtigungen", "Android izinleri", "Разрешения Android", "Android 权限"), style = MaterialTheme.typography.titleMedium)
                     }
-                    Text("Accès aux données d’utilisation : ${if (hasUsagePermission) "Activé" else "À autoriser"}")
-                    Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir les paramètres d’utilisation") }
-                    Text("Affichage par-dessus les autres applications : ${if (hasOverlayPermission) "Activé" else "À autoriser"}")
-                    Button(onClick = onOpenOverlaySettings, modifier = Modifier.fillMaxWidth()) { Text("Autoriser l’affichage superposé") }
+                    Text(t("Accès aux données d’utilisation", "Usage access", "Nutzungszugriff", "Kullanım erişimi", "Доступ к статистике использования", "使用情况访问") + " : " + if (hasUsagePermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
+                    Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text(t("Ouvrir les paramètres d’utilisation", "Open usage settings", "Nutzungseinstellungen öffnen", "Kullanım ayarlarını aç", "Открыть настройки доступа", "打开使用情况设置")) }
+                    Text(t("Affichage par-dessus les autres applications", "Display over other apps", "Über anderen Apps anzeigen", "Diğer uygulamaların üzerinde göster", "Поверх других приложений", "显示在其他应用上层") + " : " + if (hasOverlayPermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
+                    Button(onClick = onOpenOverlaySettings, modifier = Modifier.fillMaxWidth()) { Text(t("Autoriser l’affichage superposé", "Allow overlay display", "Overlay-Anzeige erlauben", "Üstte gösterime izin ver", "Разрешить отображение поверх окон", "允许悬浮显示")) }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Garder la fenêtre flottante active", modifier = Modifier.weight(1f))
+                        Text(t("Garder la fenêtre flottante active", "Keep floating window active", "Schwebendes Fenster aktiv halten", "Yüzen pencereyi etkin tut", "Оставлять плавающее окно активным", "保持悬浮窗口启用"), modifier = Modifier.weight(1f))
                         Switch(checked = alwaysKeepOverlay, onCheckedChange = onToggleAlwaysKeepOverlay)
                     }
                 }
@@ -110,13 +120,13 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Tune, contentDescription = null)
-                        Text("Détection du jeu", style = MaterialTheme.typography.titleMedium)
+                        Text(t("Détection du jeu", "Game detection", "Spielerkennung", "Oyun algılama", "Обнаружение игры", "游戏检测"), style = MaterialTheme.typography.titleMedium)
                     }
                     OutlinedTextField(
                         value = packageFilter,
                         onValueChange = onPackageFilterChange,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Nom du paquet Android du jeu") },
+                        label = { Text(t("Nom du paquet Android du jeu", "Game Android package name", "Android-Paketname des Spiels", "Oyunun Android paket adı", "Имя пакета Android игры", "游戏 Android 包名")) },
                         singleLine = true
                     )
                 }
