@@ -12,6 +12,12 @@ import android.provider.Settings
 
 object UsageStatsDetector {
 
+    private val foregroundStateLock = Any()
+    private var lastQueriedAt = 0L
+    private var lastEventTimestamp = 0L
+    private var lastForegroundPackage: String? = null
+    private var lastEventWasForeground = false
+
     // Vrai identifiant Google Play de Lands of Jail (Just Game Technology)
     const val DEFAULT_GAME_PACKAGE_KEYWORD = "com.justgame.jails"
 
@@ -52,44 +58,52 @@ object UsageStatsDetector {
     }
 
     /**
-     * Retourne le dernier package dont l'activité est réellement au premier plan.
-     * Une transition vers l'arrière-plan annule le dernier événement de reprise :
-     * queryUsageStats.lastTimeUsed ne permet pas, à lui seul, de prouver qu'une
-     * application est encore au premier plan.
+     * Suit les transitions de premier plan sans rescanner l'historique complet à
+     * chaque interrogation. Le premier appel récupère 24 h d'événements ; les
+     * suivants ne relisent qu'une petite fenêtre de chevauchement.
      */
     fun getRecentForegroundPackage(context: Context, windowMs: Long = 86_400_000L): String? {
         if (!hasUsageStatsPermission(context)) return null
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val endTime = System.currentTimeMillis()
-        val startTime = endTime - windowMs.coerceAtLeast(1L)
-        val events = usm.queryEvents(startTime, endTime)
-        val event = UsageEvents.Event()
-        var latestPackage: String? = null
-        var latestTimestamp = 0L
-        var latestIsForeground = false
 
-        while (events.hasNextEvent()) {
-            events.getNextEvent(event)
-            val (isForegroundEvent, isBackgroundEvent) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) to
-                    (event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
-                        event.eventType == UsageEvents.Event.ACTIVITY_STOPPED)
+        return synchronized(foregroundStateLock) {
+            val firstRead = lastQueriedAt == 0L
+            val startTime = if (firstRead) {
+                endTime - windowMs.coerceAtLeast(1L)
             } else {
-                @Suppress("DEPRECATION")
-                val type = event.eventType
-                @Suppress("DEPRECATION")
-                (type == UsageEvents.Event.MOVE_TO_FOREGROUND) to
-                    (type == UsageEvents.Event.MOVE_TO_BACKGROUND)
+                (lastQueriedAt - 2_000L).coerceAtLeast(endTime - 86_400_000L)
+            }
+            val events = usm.queryEvents(startTime, endTime)
+            val event = UsageEvents.Event()
+
+            while (events.hasNextEvent()) {
+                events.getNextEvent(event)
+                val (isForegroundEvent, isBackgroundEvent) =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) to
+                            (event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
+                                event.eventType == UsageEvents.Event.ACTIVITY_STOPPED)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        val type = event.eventType
+                        @Suppress("DEPRECATION")
+                        (type == UsageEvents.Event.MOVE_TO_FOREGROUND) to
+                            (type == UsageEvents.Event.MOVE_TO_BACKGROUND)
+                    }
+
+                if ((isForegroundEvent || isBackgroundEvent) &&
+                    event.timeStamp >= lastEventTimestamp
+                ) {
+                    lastEventTimestamp = event.timeStamp
+                    lastForegroundPackage = event.packageName
+                    lastEventWasForeground = isForegroundEvent
+                }
             }
 
-            if ((isForegroundEvent || isBackgroundEvent) && event.timeStamp >= latestTimestamp) {
-                latestTimestamp = event.timeStamp
-                latestPackage = event.packageName
-                latestIsForeground = isForegroundEvent
-            }
+            lastQueriedAt = endTime
+            lastForegroundPackage.takeIf { lastEventWasForeground }
         }
-
-        return latestPackage?.takeIf { latestIsForeground }
     }
 
     fun isLandsOfJailPackage(packageName: String?, targetFilter: String): Boolean {
