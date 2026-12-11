@@ -208,18 +208,10 @@ object LandsOfJailOcrParser {
             power = power?.copy(niveauPrisonOuQG = wardenLevel)
         }
 
-        val detectedCategory = when {
-            lowerFull.contains("trial cage") || lowerFull.contains("cage") -> "trial_cage"
-            lowerFull.contains("crystal clash") || lowerFull.contains("ironhold") -> "crystal_clash"
-            lowerFull.contains("sandsea") || lowerFull.contains("conquête de sable") -> "sandsea_conquest"
-            lowerFull.contains("supreme honor") || lowerFull.contains("svs") -> "svs"
-            lowerFull.contains("turmoil") -> "turmoil_surge"
-            lowerFull.contains("gold hunter") -> "gold_hunter"
-            heroes.isNotEmpty() || lowerFull.contains("hero") || lowerFull.contains("héros") -> "heros"
-            resources.isNotEmpty() || lowerFull.contains("warehouse") || lowerFull.contains("entrepôt") -> "ressources"
-            power != null -> "profil"
-            else -> "ocr_local"
-        }
+        // Use the full multilingual screen classifier rather than the old
+        // six-category fallback, so the category saved with a capture matches
+        // the OCR dictionaries for robots, equipment, labs, alliance, events, etc.
+        val detectedCategory = ScreenRecognitionEngine.analyze(rawText).category
 
         if (lines.isEmpty()) {
             uncertain.add(
