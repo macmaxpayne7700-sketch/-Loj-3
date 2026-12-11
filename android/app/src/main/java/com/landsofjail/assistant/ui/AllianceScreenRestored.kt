@@ -423,6 +423,15 @@ internal fun AllianceScreenRestored(
                                     Column(Modifier.weight(1f)) {
                                         Text(verifiedMember.playerName)
                                         Text("${verification.confirmationCount}/2 confirmations · ${if (verification.verified) "Vérifié" else "En attente"}", style = MaterialTheme.typography.bodySmall)
+                                        verification.profileUpdatedAt?.takeIf { it.isNotBlank() }?.let { updatedAt ->
+                                            Text(
+                                                "Profil mis à jour : " + formatAllianceVerificationTimestamp(
+                                                    updatedAt,
+                                                    locale = java.util.Locale.forLanguageTag(currentLang.code)
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
                                     }
                                     TextButton(enabled = !cloudBusy && !verification.verified, onClick = {
                                         scope.launch {
