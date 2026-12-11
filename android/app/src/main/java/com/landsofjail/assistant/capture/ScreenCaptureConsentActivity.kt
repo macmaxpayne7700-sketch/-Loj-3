@@ -53,6 +53,7 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
         }
     }
 
+    private var requestedProfileId: String = "profile-main"
     private lateinit var projectionManager: MediaProjectionManager
 
     private val projectionLauncher = registerForActivityResult(
@@ -62,7 +63,8 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
             GameForegroundMonitorService.runSingleCapture(
                 context = applicationContext,
                 resultCode = result.resultCode,
-                resultData = result.data!!
+                resultData = result.data!!,
+                profileId = requestedProfileId
             )
         }
         finish()
@@ -70,6 +72,9 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        requestedProfileId = getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+            .getString("active_profile_id", "profile-main")
+            ?.takeIf { it.isNotBlank() } ?: "profile-main"
         projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
     }
