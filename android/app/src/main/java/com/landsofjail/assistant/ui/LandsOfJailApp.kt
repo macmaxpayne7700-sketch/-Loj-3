@@ -472,7 +472,30 @@ fun LandsOfJailAssistantApp(
                     .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
                 migratedProfiles
             } else migrated
-            Triple(profilesWithProgress, activeId, false)
+            val cloudMigrationKey = "profile_cloud_alliance_migrated_v1"
+            val profilesWithCloudLink = if (
+                !profilePreferences.getBoolean(cloudMigrationKey, false) && profilesWithProgress.isNotEmpty()
+            ) {
+                val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+                val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
+                val legacyCloudId = accountPrefs.getString("cloud_alliance_id", "").orEmpty().trim()
+                val cloudId = restoredCloudId.ifBlank { legacyCloudId }
+                    .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
+                    .orEmpty()
+                val withLink = profilesWithProgress.map { profile ->
+                    if (profile.id == activeId && profile.cloudAllianceId.isBlank() && cloudId.isNotBlank()) {
+                        profile.copy(cloudAllianceId = cloudId)
+                    } else profile
+                }
+                check(profilePreferences.edit()
+                    .putBoolean(cloudMigrationKey, true)
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(withLink))
+                    .remove("restored_cloud_alliance_id")
+                    .commit()) { "Impossible de migrer le lien cloud de l’alliance." }
+                accountPrefs.edit().remove("cloud_alliance_id").commit()
+                withLink
+            } else profilesWithProgress
+            Triple(profilesWithCloudLink, activeId, false)
         }.getOrElse {
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
         }
@@ -534,6 +557,7 @@ fun LandsOfJailAssistantApp(
     var forticladBuildings by remember { mutableStateOf(initialProfile?.forticladBuildings ?: emptyMap()) }
     var forticladLabProgress by remember { mutableStateOf(initialProfile?.forticladLabProgress ?: emptyMap()) }
     var allianceWorkspace by remember { mutableStateOf(initialProfile?.allianceWorkspace ?: AllianceWorkspace()) }
+    var cloudAllianceId by remember { mutableStateOf(initialProfile?.cloudAllianceId.orEmpty()) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
     var singleAnalysisPercent by remember { mutableIntStateOf(0) }
@@ -591,6 +615,7 @@ fun LandsOfJailAssistantApp(
         gorillaRuns = gorillaRuns,
         eventRecords = eventRecords,
         allianceWorkspace = allianceWorkspace,
+        cloudAllianceId = cloudAllianceId,
         svsPreparationChecks = svsPreparationChecks,
         objectivePower = objectivePower,
         objectiveTroops = objectiveTroops,
@@ -624,6 +649,7 @@ fun LandsOfJailAssistantApp(
         objectiveTroops = target.objectiveTroops
         objectiveResources = target.objectiveResources
         allianceWorkspace = target.allianceWorkspace
+        cloudAllianceId = target.cloudAllianceId
         adviceResult = null
         currentTab = AssistantTab.TABLEAU
     }
@@ -683,6 +709,7 @@ fun LandsOfJailAssistantApp(
         }.getOrElse { throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", it) }
         gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
         allianceWorkspace = active.allianceWorkspace
+        cloudAllianceId = active.cloudAllianceId
         profileStorageLoadFailed = false
         adviceResult = null
         pendingReview = null
