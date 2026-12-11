@@ -582,7 +582,31 @@ fun LandsOfJailAssistantApp(
             robots = (robots + result.robots).associateBy { it.nom.trim().lowercase() }.values.toList()
         }
         if (result.ressources.isNotEmpty()) {
-            val merged = (resources + result.ressources).associateBy { it.nom.lowercase() }
+            fun resourceKey(rawName: String): String {
+                val normalized = java.text.Normalizer.normalize(rawName.lowercase(), java.text.Normalizer.Form.NFD)
+                    .replace(Regex("\\p{Mn}+"), "")
+                    .replace(Regex("\\([^)]*\\)"), "")
+                    .replace(Regex("[^a-z0-9]+"), "")
+                return when {
+                    "nourriture" in normalized || "food" in normalized -> "food"
+                    "bois" in normalized || "wood" in normalized -> "wood"
+                    "acier" in normalized || "steel" in normalized -> "steel"
+                    "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
+                    "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
+                    else -> normalized
+                }
+            }
+            val merged = linkedMapOf<String, ResourceRecord>()
+            (resources + result.ressources).forEach { candidate ->
+                val key = resourceKey(candidate.nom)
+                val previous = merged[key]
+                merged[key] = when {
+                    previous == null -> candidate
+                    previous.incertain && !candidate.incertain -> candidate
+                    !previous.incertain && candidate.incertain -> previous
+                    else -> candidate
+                }
+            }
             resources = merged.values.toList()
         }
     }
