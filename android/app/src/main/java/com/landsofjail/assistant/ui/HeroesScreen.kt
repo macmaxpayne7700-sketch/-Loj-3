@@ -49,6 +49,15 @@ internal fun HeroesScreenExtracted(
     var editPower by remember { mutableStateOf("") }
     var editRole by remember { mutableStateOf("") }
 
+    val labels = when (language) {
+        AppLanguage.FR -> listOf("Catalogue des héros", labels[1], "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler")
+        AppLanguage.EN -> listOf("Hero catalog", "Online catalog unavailable: previously saved heroes remain accessible.", "No heroes available. Analyze a screenshot of your hero page to get started.", "To obtain", "HERO IN YOUR PROFILE", "HERO NOT YET UNLOCKED", "Level", "Not reported", "Stars", "Power", "Not reported", "Role", "Check", "some data is uncertain", "Your hero's skills", "Level, stars and power will be filled in after you analyze your in-game hero page.", "Max power at 5★", "Best for", "Hero skills", "Open wiki page", "Edit manually", "Close", "Name", "Stars", "Power", "Role", "Save", "Cancel")
+        AppLanguage.DE -> listOf("Heldenkatalog", "Online-Katalog nicht verfügbar: bereits gespeicherte Helden bleiben zugänglich.", "Keine Helden verfügbar. Analysiere einen Screenshot deiner Heldenseite, um zu beginnen.", "Zu erhalten", "HELD IN DEINEM PROFIL", "HELD NOCH NICHT FREIGESCHALTET", "Level", "Nicht angegeben", "Sterne", "Stärke", "Nicht angegeben", "Rolle", "Prüfen", "einige Daten sind unsicher", "Fähigkeiten deines Helden", "Level, Sterne und Stärke werden nach der Analyse deiner Heldenseite im Spiel eingetragen.", "Maximale Stärke bei 5★", "Ideal für", "Heldenfähigkeiten", "Wiki-Seite öffnen", "Manuell bearbeiten", "Schließen", "Name", "Sterne", "Stärke", "Rolle", "Speichern", "Abbrechen")
+        AppLanguage.RU -> listOf("Каталог героев", "Онлайн-каталог недоступен: сохранённые герои остаются доступны.", "Герои не найдены. Для начала проанализируйте снимок страницы героя в игре.", "Получить", "ГЕРОЙ В ВАШЕМ ПРОФИЛЕ", "ГЕРОЙ ЕЩЁ НЕ ОТКРЫТ", "Уровень", "Не указано", "Звёзды", "Мощь", "Не указано", "Роль", "Проверить", "некоторые данные неточны", "Навыки вашего героя", "Уровень, звёзды и мощь появятся после анализа страницы героя в игре.", "Макс. мощь при 5★", "Лучше всего для", "Навыки героя", "Открыть страницу вики", "Изменить вручную", "Закрыть", "Имя", "Звёзды", "Мощь", "Роль", "Сохранить", "Отмена")
+        AppLanguage.TR -> listOf("Kahraman kataloğu", "Çevrimiçi katalog kullanılamıyor: kayıtlı kahramanlara erişilebilir.", "Kullanılabilir kahraman yok. Başlamak için oyun içindeki kahraman sayfanın ekran görüntüsünü analiz et.", "Elde et", "PROFİLİNDEKİ KAHRAMAN", "HENÜZ AÇILMAMIŞ KAHRAMAN", "Seviye", "Belirtilmedi", "Yıldız", "Güç", "Belirtilmedi", "Rol", "Kontrol et", "bazı veriler kesin değil", "Kahramanının yetenekleri", "Seviye, yıldız ve güç oyun içi kahraman sayfanı analiz ettiğinde doldurulacak.", "5★ maksimum güç", "Şunlar için ideal", "Kahraman yetenekleri", "Wiki sayfasını aç", "Elle düzenle", "Kapat", "Ad", "Yıldız", "Güç", "Rol", "Kaydet", "İptal")
+        AppLanguage.ZH -> listOf("英雄目录", "在线目录不可用：已保存的英雄仍可访问。", "没有可用英雄。请先分析游戏内英雄页面截图。", "待获取", "已拥有英雄", "尚未解锁英雄", "等级", "未填写", "星级", "战力", "未填写", "定位", "请核实", "部分数据不确定", "英雄技能", "分析游戏内英雄页面后，将填写等级、星级和战力。", "5★最高战力", "适合用途", "英雄技能", "打开维基页面", "手动编辑", "关闭", "名称", "星级", "战力", "定位", "保存", "取消")
+    }
+
     LaunchedEffect(language, repository) {
         isLoadingCatalog = true
         repository.fetchHeroCatalog(language)
@@ -105,7 +114,7 @@ internal fun HeroesScreenExtracted(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("Catalogue des héros", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
                     "${heroes.size} héros dans ton profil · ${if (catalog.isNotEmpty()) catalog.size else visibleEntries.size} affichés",
                     style = MaterialTheme.typography.bodySmall,
@@ -127,7 +136,7 @@ internal fun HeroesScreenExtracted(
 
         if (visibleEntries.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.")
+                Text(labels[2])
             }
         } else {
             LazyVerticalGrid(
@@ -183,7 +192,7 @@ internal fun HeroesScreenExtracted(
                                             .background(Color(0xAA080D16))
                                             .padding(horizontal = 6.dp, vertical = 3.dp)
                                     ) {
-                                        Text("À obtenir", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                                        Text(labels[3], color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                             }
@@ -249,7 +258,7 @@ internal fun HeroesScreenExtracted(
                         Text(detailsError.orEmpty(), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                     }
                     Text(
-                        if (owned != null) "HÉROS DANS TON PROFIL" else "HÉROS NON ENCORE DÉBLOQUÉ",
+                        if (owned != null) labels[4] else labels[5],
                         color = if (owned != null) Color(0xFF6EE7B7) else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
@@ -258,33 +267,33 @@ internal fun HeroesScreenExtracted(
                     val troop = selectedDetails?.typeTroupe ?: entry.typeTroupe
                     Text(listOfNotNull(rarity, troop, selectedDetails?.saison).joinToString(" · "))
                     if (owned != null) {
-                        Text("Niveau : ${owned.niveauTexte}")
-                        Text("Étoiles : ${owned.etoiles ?: "Non renseigné"}")
-                        Text("Puissance : ${owned.puissanceHero ?: "Non renseignée"}")
-                        Text("Rôle : ${owned.roleHero ?: troop ?: "Non renseigné"}")
+                        Text("${labels[6]} : ${owned.niveauTexte}")
+                        Text("${labels[8]} : ${owned.etoiles ?: labels[7]}")
+                        Text("${labels[9]} : ${owned.puissanceHero ?: labels[10]}")
+                        Text("${labels[11]} : ${owned.roleHero ?: troop ?: labels[7]}")
                         if (owned.incertain) {
                             Text(
-                                "À vérifier : ${owned.raisonIncertitude ?: "certaines données sont incertaines"}",
+                                "${labels[12]} : ${owned.raisonIncertitude ?: labels[13]}",
                                 color = Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                         if (owned.competences.isNotEmpty()) {
-                            Text("Compétences de ton héros", fontWeight = FontWeight.Bold)
+                            Text(labels[14], fontWeight = FontWeight.Bold)
                             owned.competences.forEach { skill ->
                                 Text("${skill.nom} · ${skill.niveau}", fontWeight = FontWeight.SemiBold)
                                 skill.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
                     } else {
-                        Text("Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.")
+                        Text(labels[15])
                     }
-                    selectedDetails?.puissanceMax5Etoiles?.let { Text("Puissance max à 5★ : $it") }
+                    selectedDetails?.puissanceMax5Etoiles?.let { Text("${labels[16]} : $it") }
                     selectedDetails?.resumeBio?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                    selectedDetails?.idealPour?.let { Text("Idéal pour : $it", style = MaterialTheme.typography.bodySmall) }
+                    selectedDetails?.idealPour?.let { Text("${labels[17]} : $it", style = MaterialTheme.typography.bodySmall) }
                     val skills = selectedDetails?.competences.orEmpty()
                     if (skills.isNotEmpty()) {
-                        Text("Compétences du héros", fontWeight = FontWeight.Bold)
+                        Text(labels[18], fontWeight = FontWeight.Bold)
                         skills.forEach { skill ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (!skill.iconUrl.isNullOrBlank()) {
@@ -305,7 +314,7 @@ internal fun HeroesScreenExtracted(
                     if (!selectedDetails?.wikiUrl.isNullOrBlank()) {
                         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
                         TextButton(onClick = { uriHandler.openUri(selectedDetails!!.wikiUrl) }) {
-                            Text("Ouvrir la fiche wiki")
+                            Text(labels[19])
                         }
                     }
                 }
@@ -321,9 +330,9 @@ internal fun HeroesScreenExtracted(
                             editPower = owned.puissanceHero.orEmpty()
                             editRole = owned.roleHero.orEmpty()
                             selectedHero = null
-                        }) { Text("Modifier manuellement") }
+                        }) { Text(labels[20]) }
                     }
-                    TextButton(onClick = { selectedHero = null }) { Text("Fermer") }
+                    TextButton(onClick = { selectedHero = null }) { Text(labels[21]) }
                 }
             }
         )
@@ -338,11 +347,11 @@ internal fun HeroesScreenExtracted(
                     modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(editName, { editName = it }, label = { Text("Nom") }, singleLine = true)
-                    OutlinedTextField(editLevel, { editLevel = it }, label = { Text("Niveau") }, singleLine = true)
-                    OutlinedTextField(editStars, { editStars = it }, label = { Text("Étoiles") }, singleLine = true)
-                    OutlinedTextField(editPower, { editPower = it }, label = { Text("Puissance") }, singleLine = true)
-                    OutlinedTextField(editRole, { editRole = it }, label = { Text("Rôle") }, singleLine = true)
+                    OutlinedTextField(editName, { editName = it }, label = { Text(labels[22]) }, singleLine = true)
+                    OutlinedTextField(editLevel, { editLevel = it }, label = { Text(labels[6]) }, singleLine = true)
+                    OutlinedTextField(editStars, { editStars = it }, label = { Text(labels[23]) }, singleLine = true)
+                    OutlinedTextField(editPower, { editPower = it }, label = { Text(labels[24]) }, singleLine = true)
+                    OutlinedTextField(editRole, { editRole = it }, label = { Text(labels[25]) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -361,9 +370,9 @@ internal fun HeroesScreenExtracted(
                     )
                     onHeroUpdate(original.nom, updated)
                     editingHero = null
-                }) { Text("Enregistrer") }
+                }) { Text(labels[26]) }
             },
-            dismissButton = { TextButton(onClick = { editingHero = null }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { editingHero = null }) { Text(labels[27]) } }
         )
     }
 }
