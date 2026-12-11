@@ -251,17 +251,6 @@ class GameForegroundMonitorService : Service() {
 
         mediaProjection = projection
         val mainHandler = Handler(Looper.getMainLooper())
-        projection.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() {
-                releaseProjection()
-            }
-        }, mainHandler)
-
-        val metrics = resources.displayMetrics
-        val width = metrics.widthPixels.coerceAtLeast(1)
-        val height = metrics.heightPixels.coerceAtLeast(1)
-        val density = metrics.densityDpi
-
         var handled = false
         val timeoutRunnable = Runnable {
             if (!handled) {
@@ -271,6 +260,25 @@ class GameForegroundMonitorService : Service() {
                 finishCaptureFlow(wasMonitoring)
             }
         }
+        projection.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                // The system can revoke projection independently (for example from
+                // the privacy chip). Finish immediately instead of waiting for timeout.
+                if (!handled) {
+                    handled = true
+                    mainHandler.removeCallbacks(timeoutRunnable)
+                    isCapturingNow = false
+                    releaseProjection()
+                    finishCaptureFlow(wasMonitoring)
+                }
+            }
+        }, mainHandler)
+
+        val metrics = resources.displayMetrics
+        val width = metrics.widthPixels.coerceAtLeast(1)
+        val height = metrics.heightPixels.coerceAtLeast(1)
+        val density = metrics.densityDpi
+
         mainHandler.postDelayed(timeoutRunnable, 3500L)
 
         // Attendre ~380ms que la fenêtre système d'autorisation se ferme complètement avant de capturer
