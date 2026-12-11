@@ -830,7 +830,7 @@ fun LandsOfJailAssistantApp(
             onProgress(65)
             val ocrRaw = if (bitmap != null) {
                 try {
-                    LandsOfJailOcrParser.recognizeBitmap(bitmap)
+                    LandsOfJailOcrParser.recognizeBitmap(context, bitmap, currentLang.code)
                 } finally {
                     // This bitmap was decoded locally for this analysis and is not shared
                     // with the capture service; release it as soon as ML Kit has finished.
@@ -958,7 +958,7 @@ fun LandsOfJailAssistantApp(
             try {
                 // A MediaProjection OCR failure must remain an analysis failure, not look like
                 // a successful empty OCR result. The durable capture queue will own retry/recovery.
-                val ocrRaw = LandsOfJailOcrParser.recognizeBitmap(capturedScreenPayload.bitmap)
+                val ocrRaw = LandsOfJailOcrParser.recognizeBitmap(context, capturedScreenPayload.bitmap, currentLang.code)
                 singleAnalysisPercent = 50
                 val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
                 val localImageUri = capturedScreenPayload.imageFileUri
