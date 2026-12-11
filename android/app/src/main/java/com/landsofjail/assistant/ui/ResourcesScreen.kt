@@ -65,6 +65,15 @@ internal fun ResourcesScreenExtracted(
     }
     var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
     var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
+    val eventJournalLabels = when (currentLang) {
+        AppLanguage.FR -> listOf("Journal personnel des événements", "Conserve tes scores, dégâts, classements et compositions pour comparer tes performances entre les sessions.", "Date (ex. 11/12/2026)", "Score / dégâts / classement", "Composition, ratio, remarques", "Enregistrer le résultat", "Aucun résultat enregistré.", "Supprimer l’entrée")
+        AppLanguage.EN -> listOf("Personal event log", "Keep your scores, damage, rankings and lineups to compare performance between sessions.", "Date (e.g. 12/11/2026)", "Score / damage / ranking", "Lineup, ratio, notes", "Save result", "No results saved.", "Delete entry")
+        AppLanguage.DE -> listOf("Persönliches Ereignisprotokoll", "Speichere Punkte, Schaden, Ranglisten und Aufstellungen, um deine Leistungen zwischen Sitzungen zu vergleichen.", "Datum (z. B. 11.12.2026)", "Punkte / Schaden / Rang", "Aufstellung, Verhältnis, Notizen", "Ergebnis speichern", "Keine Ergebnisse gespeichert.", "Eintrag löschen")
+        AppLanguage.RU -> listOf("Личный журнал событий", "Сохраняйте очки, урон, рейтинги и составы, чтобы сравнивать результаты разных сессий.", "Дата (например, 11.12.2026)", "Очки / урон / рейтинг", "Состав, соотношение, заметки", "Сохранить результат", "Результатов пока нет.", "Удалить запись")
+        AppLanguage.TR -> listOf("Kişisel etkinlik günlüğü", "Oturumlar arasındaki performansını karşılaştırmak için puanlarını, hasarını, sıralamanı ve dizilimlerini kaydet.", "Tarih (örn. 11.12.2026)", "Puan / hasar / sıralama", "Dizilim, oran, notlar", "Sonucu kaydet", "Henüz kayıtlı sonuç yok.", "Kaydı sil")
+        AppLanguage.ZH -> listOf("个人活动记录", "保存分数、伤害、排名和阵容，以便比较不同场次的表现。", "日期（例如 2026/12/11）", "分数 / 伤害 / 排名", "阵容、比例、备注", "保存结果", "暂无已保存结果。", "删除记录")
+    }
+
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
             "Entraîner et soigner les troupes avant le combat",
@@ -485,8 +494,8 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Journal personnel des événements", fontWeight = FontWeight.Bold)
-                            Text("Conserve tes scores, dégâts, classements et compositions pour comparer tes performances entre les sessions.", style = MaterialTheme.typography.bodySmall)
+                            Text(eventJournalLabels[0], fontWeight = FontWeight.Bold)
+                            Text(eventJournalLabels[1], style = MaterialTheme.typography.bodySmall)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(AdviceMode.entries) { event ->
                                     FilterChip(
@@ -496,9 +505,9 @@ internal fun ResourcesScreenExtracted(
                                     )
                                 }
                             }
-                            OutlinedTextField(value = eventDateInput, onValueChange = { eventDateInput = it }, label = { Text("Date (ex. 11/12/2026)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = eventScoreInput, onValueChange = { eventScoreInput = it }, label = { Text("Score / dégâts / classement") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            OutlinedTextField(value = eventNotesInput, onValueChange = { eventNotesInput = it }, label = { Text("Composition, ratio, remarques") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = eventDateInput, onValueChange = { eventDateInput = it }, label = { Text(eventJournalLabels[2]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = eventScoreInput, onValueChange = { eventScoreInput = it }, label = { Text(eventJournalLabels[3]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = eventNotesInput, onValueChange = { eventNotesInput = it }, label = { Text(eventJournalLabels[4]) }, minLines = 3, modifier = Modifier.fillMaxWidth())
                             Button(
                                 enabled = eventDateInput.isNotBlank() || eventScoreInput.isNotBlank() || eventNotesInput.isNotBlank(),
                                 onClick = {
@@ -520,12 +529,12 @@ internal fun ResourcesScreenExtracted(
                                     eventNotesInput = ""
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Enregistrer le résultat") }
+                            ) { Text(eventJournalLabels[5]) }
                         }
                     }
                 }
                 if (eventRecords.isEmpty()) {
-                    item { Text("Aucun résultat enregistré.", style = MaterialTheme.typography.bodySmall) }
+                    item { Text(eventJournalLabels[6], style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(eventRecords.sortedByDescending { it.updatedAtIso }, key = { it.id }) { record ->
                         Card(modifier = Modifier.fillMaxWidth()) {
@@ -533,7 +542,7 @@ internal fun ResourcesScreenExtracted(
                                 Text(record.eventName, fontWeight = FontWeight.SemiBold)
                                 Text(listOf(record.date, record.score).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                                 if (record.notes.isNotBlank()) Text(record.notes, style = MaterialTheme.typography.bodySmall)
-                                TextButton(onClick = { onSaveEventRecords(eventRecords.filterNot { it.id == record.id }) }) { Text("Supprimer l’entrée") }
+                                TextButton(onClick = { onSaveEventRecords(eventRecords.filterNot { it.id == record.id }) }) { Text(eventJournalLabels[7]) }
                             }
                         }
                     }
