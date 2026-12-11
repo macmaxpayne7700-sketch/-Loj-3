@@ -188,4 +188,46 @@ class CaptureAnalysisQueueStoreTest {
         assertTrue(quarantined.contains("java.lang.Integer"))
         assertTrue(quarantined.contains("42"))
     }
+    @Test
+    fun firstQueueQuarantineIsPreservedWhenAnotherCorruptionAppears() {
+        val firstCorruption = "{first-invalid-json"
+        val laterCorruption = "{later-invalid-json"
+        preferences.edit().putString("queue_profile-main", firstCorruption).commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(
+            firstCorruption,
+            preferences.getString("queue_corrupt_backup_profile-main", null)
+        )
+
+        preferences.edit().putString("queue_profile-main", laterCorruption).commit()
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+
+        assertEquals(
+            firstCorruption,
+            preferences.getString("queue_corrupt_backup_profile-main", null)
+        )
+        assertEquals(
+            laterCorruption,
+            preferences.getString("queue_profile-main", null)
+        )
+    }
+
+    @Test
+    fun unsupportedQueueStatusIsQuarantinedInsteadOfSilentlyResumed() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val image = File(captureDir, "unsupported-status.jpg").apply { writeBytes(byteArrayOf(7, 8, 9)) }
+        val raw = """[{"id":"unknown-status","uri":"${Uri.fromFile(image)}","status":"processing"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertTrue(restored.isEmpty())
+        assertEquals(
+            raw,
+            preferences.getString("queue_corrupt_backup_profile-main", null)
+        )
+        assertEquals(raw, preferences.getString("queue_profile-main", null))
+    }
+
 }
