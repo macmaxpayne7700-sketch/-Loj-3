@@ -155,6 +155,28 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun sharedScreenshotsAreConsumedOnlyWhenEverySourceIsDurablyQueued() {
+        val first = Uri.parse("content://share/first")
+        val second = Uri.parse("content://share/second")
+        val queued = listOf(
+            AndroidQueuedUri(
+                id = "first",
+                uri = Uri.parse("file:///data/first.jpg"),
+                label = "First",
+                sourceUriString = first.toString()
+            )
+        )
+
+        assertTrue(!areSharedScreenshotUrisDurablyQueued(listOf(first, second), queued))
+        assertTrue(areSharedScreenshotUrisDurablyQueued(listOf(first), queued))
+    }
+
+    @Test
+    fun emptySharedScreenshotBatchIsAlreadyDurable() {
+        assertTrue(areSharedScreenshotUrisDurablyQueued(emptyList(), emptyList()))
+    }
+
+    @Test
     fun queuePreferenceWithUnexpectedTypeIsRejectedWithoutOverwritingIt() {
         preferences.edit().putInt("queue_profile-main", 42).commit()
 
