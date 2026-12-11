@@ -156,6 +156,8 @@ class GameForegroundMonitorService : Service() {
                     _isRunning.value = false
                     _detectedGameForeground.value = false
                     removeFloatingAnalyzeBar()
+                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                        .cancel(NOTIF_ANALYZE_PROMPT_ID)
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     Toast.makeText(
                         this,
@@ -437,6 +439,18 @@ class GameForegroundMonitorService : Service() {
         monitorJob = serviceScope.launch {
             var wasGameInForeground = false
             while (isActive) {
+                // Android lets the user revoke Usage Access while this service is
+                // already running. Do not leave a foreground detector polling forever
+                // with no ability to observe the game.
+                if (!UsageStatsDetector.hasUsageStatsPermission(applicationContext)) {
+                    Toast.makeText(
+                        this@GameForegroundMonitorService,
+                        "Accès aux données d'utilisation révoqué : détection arrêtée.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    stopMonitoringAndSelf()
+                    break
+                }
                 val fgPkg = withContext(Dispatchers.IO) {
                     UsageStatsDetector.getRecentForegroundPackage(applicationContext)
                 }
