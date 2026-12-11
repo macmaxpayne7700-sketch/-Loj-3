@@ -410,6 +410,36 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun importingArchiveWithoutLegacyAllianceIdClearsDestinationTabletId() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+            .edit().clear().commit()
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .remove("restored_cloud_alliance_id")
+            .commit()
+
+        val archive = File(context.cacheDir, "backup-without-legacy-alliance.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        prefs.edit()
+            .putString("restored_cloud_alliance_id", "31111111-2222-4333-8444-555555555555")
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals(null, prefs.getString("restored_cloud_alliance_id", null))
+        val restored = json.decodeFromString<List<SavedPlayerProfile>>(
+            prefs.getString("player_profiles_v1", "[]")!!
+        )
+        assertEquals("", restored.single().cloudAllianceId)
+    }
+
+    @Test
     fun modifiedArchivePayloadIsRejectedBeforeReplacingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
