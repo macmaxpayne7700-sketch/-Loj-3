@@ -326,9 +326,7 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                         .put("original_type", storedRoutine.javaClass.name)
                         .put("original_value", storedRoutine.toString())
                         .toString()
-                    check(check(appPrefs.edit().putString(backupKey, rawType).commit()) {
-                    "Impossible de préserver le type inattendu de l’ancienne sauvegarde des routines."
-                }) {
+                    check(appPrefs.edit().putString(backupKey, rawType).commit()) {
                         "Impossible de préserver le type inattendu des routines."
                     }
                 }
