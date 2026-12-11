@@ -112,6 +112,9 @@ Ces vérifications ne sont pas couvertes par les 27 fichiers unitaires :
 ### Captures et OCR
 - Tester l’accès Usage Access accordé, refusé puis révoqué.
 - Tester l’autorisation MediaProjection, l’annulation et une capture valide.
+- Pendant une capture, révoquer MediaProjection depuis l’indicateur de confidentialité Android : le service doit libérer immédiatement projection, écran virtuel et ImageReader, puis terminer proprement le flux sans attendre le délai de sécurité.
+- Déclencher deux demandes de capture presque simultanées : une seule session doit être créée et une seule capture publiée.
+- Arrêter la détection pendant une capture, puis vérifier l’absence de notification persistante, de barre flottante ou de ressource MediaProjection résiduelle.
 - Tester le partage d’une image et de plusieurs images.
 - Tester la reprise après fermeture avec éléments en attente.
 - Vérifier que les URI invalides/corrompues sont mises en quarantaine sans effacer les entrées valides.
