@@ -70,20 +70,16 @@ object UsageStatsDetector {
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val isForegroundEvent: Boolean
-            val isBackgroundEvent: Boolean
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                isForegroundEvent = event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
-                isBackgroundEvent = event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
-                    event.eventType == UsageEvents.Event.ACTIVITY_STOPPED
+            val (isForegroundEvent, isBackgroundEvent) = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) to
+                    (event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
+                        event.eventType == UsageEvents.Event.ACTIVITY_STOPPED)
             } else {
                 @Suppress("DEPRECATION")
                 val type = event.eventType
                 @Suppress("DEPRECATION")
-                run {
-                    isForegroundEvent = type == UsageEvents.Event.MOVE_TO_FOREGROUND
-                    isBackgroundEvent = type == UsageEvents.Event.MOVE_TO_BACKGROUND
-                }
+                (type == UsageEvents.Event.MOVE_TO_FOREGROUND) to
+                    (type == UsageEvents.Event.MOVE_TO_BACKGROUND)
             }
 
             if ((isForegroundEvent || isBackgroundEvent) && event.timeStamp >= latestTimestamp) {
