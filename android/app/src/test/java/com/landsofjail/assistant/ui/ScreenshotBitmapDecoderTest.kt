@@ -33,6 +33,6 @@ class ScreenshotBitmapDecoderTest {
     }
 
     private fun assertTruePowerOfTwo(value: Int) {
-        assertTrue(value > 0 && value and (value - 1) == 0)
+        assertTrue(value > 0 && (value and (value - 1)) == 0)
     }
 }
