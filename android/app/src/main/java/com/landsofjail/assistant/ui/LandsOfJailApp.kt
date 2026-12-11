@@ -31,6 +31,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.GiftCodeRepository
+import com.landsofjail.assistant.data.GiftCodeSnapshot
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
@@ -52,7 +54,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, HISTORIQUE, PARAMETRES;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, HISTORIQUE, PARAMETRES;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -94,6 +96,14 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "活动"
             AppLanguage.DE -> "Events"
             AppLanguage.EN -> "Events"
+        }
+        CODES -> when (lang) {
+            AppLanguage.FR -> "Codes"
+            AppLanguage.TR -> "Kodlar"
+            AppLanguage.RU -> "Коды"
+            AppLanguage.ZH -> "兑换码"
+            AppLanguage.DE -> "Codes"
+            AppLanguage.EN -> "Codes"
         }
         HISTORIQUE -> when (lang) {
             AppLanguage.FR -> "Historique"
@@ -474,6 +484,21 @@ fun LandsOfJailAssistantApp(
     var analysisQueue by remember { mutableStateOf<List<AndroidQueuedUri>>(emptyList()) }
     var isQueueRunning by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
+    var giftCodeSnapshot by remember { mutableStateOf(runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }.getOrElse { GiftCodeRepository.initialSnapshot() }) }
+    var giftCodesRefreshing by remember { mutableStateOf(false) }
+    fun refreshGiftCodes() {
+        if (giftCodesRefreshing) return
+        scope.launch {
+            giftCodesRefreshing = true
+            try {
+                val refreshed = withContext(Dispatchers.IO) { GiftCodeRepository.refresh(giftCodeSnapshot) }
+                giftCodeSnapshot = refreshed
+                giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(refreshed)).apply()
+            } catch (error: Exception) { errorMessage = error.message ?: "Actualisation des codes impossible." }
+            finally { giftCodesRefreshing = false }
+        }
+    }
     var selectedAdviceMode by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
     var selectedEventPosition by remember { mutableStateOf("joiner") }
     var selectedGorilla by remember { mutableStateOf("") }
@@ -1089,6 +1114,7 @@ fun LandsOfJailAssistantApp(
                             AssistantTab.ROBOTS -> Icons.Outlined.SmartToy
                             AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
                             AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
+                            AssistantTab.CODES -> Icons.Outlined.CardGiftcard
                             AssistantTab.HISTORIQUE -> Icons.Outlined.History
                             AssistantTab.PARAMETRES -> Icons.Outlined.Settings
                         }
@@ -1342,6 +1368,10 @@ fun LandsOfJailAssistantApp(
                             }
                         }
                     )
+                    AssistantTab.CODES -> GiftCodesScreenExtracted(currentLang, giftCodeSnapshot, giftCodesRefreshing, ::refreshGiftCodes) { code, used ->
+                        giftCodeSnapshot = GiftCodeRepository.markAsUsed(giftCodeSnapshot, code, used)
+                        giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(giftCodeSnapshot)).apply()
+                    }
                     AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
@@ -1532,6 +1562,51 @@ internal fun LanguageSelectorRow(
                 onClick = { onChangeLang(lang) },
                 label = { Text(lang.label, fontSize = 11.sp, maxLines = 1) }
             )
+        }
+    }
+}
+
+@Composable
+private fun GiftCodesScreenExtracted(
+    language: AppLanguage,
+    snapshot: GiftCodeSnapshot,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onToggleUsed: (String, Boolean) -> Unit
+) {
+    val labels = when (language) {
+        AppLanguage.FR -> listOf("Codes cadeaux Land of Jail", "Actualiser", "Déjà utilisé", "Marquer comme utilisé", "Aucun code répertorié.")
+        AppLanguage.EN -> listOf("Land of Jail gift codes", "Refresh", "Already used", "Mark as used", "No codes listed.")
+        AppLanguage.DE -> listOf("Land of Jail Geschenkcodes", "Aktualisieren", "Bereits verwendet", "Als verwendet markieren", "Keine Codes gelistet.")
+        AppLanguage.TR -> listOf("Land of Jail hediye kodları", "Yenile", "Kullanıldı", "Kullanıldı olarak işaretle", "Kod bulunamadı.")
+        AppLanguage.RU -> listOf("Подарочные коды Land of Jail", "Обновить", "Уже использован", "Отметить использованным", "Коды не найдены.")
+        AppLanguage.ZH -> listOf("Land of Jail 礼包码", "刷新", "已使用", "标记为已使用", "暂无代码。")
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("La validité des codes communautaires doit être vérifiée dans le jeu.", style = MaterialTheme.typography.bodySmall)
+                Text("Dernière actualisation : " + snapshot.updatedAt.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall)
+                Button(onClick = onRefresh, enabled = !refreshing) {
+                    if (refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(labels[1])
+                }
+                snapshot.sourceErrors.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        if (snapshot.entries.isEmpty()) Text(labels[4], Modifier.padding(12.dp))
+        else snapshot.entries.forEach { entry ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
+                    Text("Statut : " + entry.status + if (entry.expiresAt.isNotBlank()) " · Expire : " + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
+                    if (entry.source.isNotBlank()) Text("Source : " + entry.source, style = MaterialTheme.typography.labelSmall)
+                    TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
+                        Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
+                    }
+                }
+            }
         }
     }
 }
