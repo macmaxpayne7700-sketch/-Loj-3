@@ -48,6 +48,7 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit
 ) {
+    var languageMenuExpanded by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -56,12 +57,26 @@ internal fun SettingsScreenExtracted(
                         androidx.compose.material3.Icon(Icons.Outlined.Language, contentDescription = null)
                         Text("Langue", style = MaterialTheme.typography.titleMedium)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppLanguage.entries.forEach { lang ->
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = { onChangeLang(lang) },
-                                enabled = lang != currentLang
-                            ) { Text(lang.code.uppercase()) }
+                    androidx.compose.foundation.layout.Box {
+                        androidx.compose.material3.OutlinedButton(
+                            onClick = { languageMenuExpanded = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("${currentLang.label}  ▾")
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = languageMenuExpanded,
+                            onDismissRequest = { languageMenuExpanded = false }
+                        ) {
+                            AppLanguage.entries.forEach { lang ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(lang.label) },
+                                    onClick = {
+                                        languageMenuExpanded = false
+                                        if (lang != currentLang) onChangeLang(lang)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
