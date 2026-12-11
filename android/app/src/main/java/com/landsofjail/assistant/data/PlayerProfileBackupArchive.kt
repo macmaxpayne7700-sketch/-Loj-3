@@ -183,7 +183,7 @@ object PlayerProfileBackupArchive {
         val routineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
         val localProgressSnapshot = encodeLegacyPreferences(
             prefs,
-            prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
+            preferenceSnapshot.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
         )
         val cloudAllianceId = runCatching {
             legacyAccountPrefs.getString("cloud_alliance_id", null)
@@ -202,7 +202,9 @@ object PlayerProfileBackupArchive {
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
             routineItemsJson = routineItemsSnapshot,
-            localProgressPreferencesJson = localProgressSnapshot.takeIf { it != "{}" },
+            // Include an empty snapshot too: importing a source with no legacy SvS
+            // values must clear stale destination-device values rather than retain them.
+            localProgressPreferencesJson = localProgressSnapshot,
             cloudAllianceId = cloudAllianceId
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
