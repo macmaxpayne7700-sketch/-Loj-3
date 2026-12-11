@@ -694,12 +694,14 @@ fun LandsOfJailAssistantApp(
                 profile.copy(cloudAllianceId = restoredCloudId)
             } else profile
         }
-        if (restoredWithCloudLink != restoredFromArchive) {
+        if (restoredCloudId.isNotBlank()) {
             check(profilePreferences.edit()
                 .putString("player_profiles_v1", gorillaJson.encodeToString(restoredWithCloudLink))
                 .remove("restored_cloud_alliance_id")
                 .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
-            accountPrefs.edit().remove("cloud_alliance_id").commit()
+            check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
+                "Impossible de nettoyer l’ancien lien cloud global."
+            }
         }
         val active = restoredWithCloudLink.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
