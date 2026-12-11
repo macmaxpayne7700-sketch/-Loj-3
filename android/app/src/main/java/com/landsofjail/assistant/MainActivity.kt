@@ -136,18 +136,49 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun loadPendingSharedUris(): List<Uri> {
-        val raw = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
-            .getString(SHARE_INBOX_KEY, null) ?: return emptyList()
-        return runCatching {
+        val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+        val stored = prefs.all[SHARE_INBOX_KEY] ?: return emptyList()
+        val raw = stored as? String
+        if (raw == null) {
+            val quarantine = org.json.JSONObject()
+                .put("original_type", stored.javaClass.name)
+                .put("original_value", stored.toString())
+                .toString()
+            check(
+                prefs.edit()
+                    .putString(SHARE_INBOX_CORRUPT_KEY, quarantine)
+                    .remove(SHARE_INBOX_KEY)
+                    .commit()
+            ) { "Impossible de préserver l'ancienne boîte de réception des captures." }
+            return emptyList()
+        }
+
+        return try {
             val json = org.json.JSONArray(raw)
-            (0 until json.length()).mapNotNull { index ->
-                json.optString(index).takeIf { it.isNotBlank() }?.let(Uri::parse)
-            }.distinct()
-        }.getOrElse { emptyList() }
+            val uris = ArrayList<Uri>(json.length())
+            for (index in 0 until json.length()) {
+                val value = json.get(index)
+                require(value is String && value.isNotBlank()) {
+                    "Entrée invalide dans la boîte de réception des captures."
+                }
+                uris += Uri.parse(value)
+            }
+            uris.distinct()
+        } catch (failure: Exception) {
+            // Preserve the original batch before allowing a future share to replace it.
+            check(
+                prefs.edit()
+                    .putString(SHARE_INBOX_CORRUPT_KEY, raw)
+                    .remove(SHARE_INBOX_KEY)
+                    .commit()
+            ) { "Impossible de préserver la boîte de réception des captures endommagée." }
+            emptyList()
+        }
     }
 
     companion object {
         private const val SHARE_INBOX_PREFS = "pending_shared_screenshot_inbox_v1"
         private const val SHARE_INBOX_KEY = "pending_uris"
+        private const val SHARE_INBOX_CORRUPT_KEY = "pending_uris_corrupt_backup_v1"
     }
 }
