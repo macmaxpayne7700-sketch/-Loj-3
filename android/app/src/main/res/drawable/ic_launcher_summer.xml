@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#101827" android:pathData="M54,3A51,51 0,1 0,54 105A51,51 0,1 0,54 3Z"/>
+    <path android:fillColor="#D6A64B" android:pathData="M54,8A46,46 0,1 0,54 100A46,46 0,1 0,54 8Z"/>
+    <path android:fillColor="#17263A" android:pathData="M54,12A42,42 0,1 0,54 96A42,42 0,1 0,54 12Z"/>
+    <path android:fillColor="#B9C4D0" android:pathData="M30,39L20,15L43,28L54,24L65,28L88,15L78,40L80,54L70,75L54,93L38,75L28,54Z"/>
+    <path android:fillColor="#E8EDF2" android:pathData="M31,42L25,24L43,34L54,30L65,34L83,24L77,43L73,59L61,78L54,85L47,78L35,59Z"/>
+    <path android:fillColor="#17263A" android:pathData="M34,49L48,45L45,56L35,57Z M74,49L60,45L63,56L73,57Z"/>
+    <path android:fillColor="#53C9F4" android:pathData="M37,50L46,49L43,54L37,54Z M71,50L62,49L65,54L71,54Z"/>
+    <path android:fillColor="#17263A" android:pathData="M47,61L54,57L61,61L58,69L54,72L50,69Z"/>
+    <path android:fillColor="#F4F0E8" android:pathData="M54,72L61,68L66,74L60,82L54,88L48,82L42,74L47,68Z"/>
+    <path android:fillColor="#D6A64B" android:pathData="M23,33L17,18L34,27L29,30Z M85,33L91,18L74,27L79,30Z"/>
+    <!-- Petit soleil d'été en médaillon, placé hors du visage du loup -->
+    <path android:fillColor="#FFC83D" android:pathData="M88,67L91,74L98,76L92,81L94,89L87,85L81,90L82,82L75,78L83,75Z"/>
+    <path android:fillColor="#17263A" android:pathData="M87,74A6,6 0,1 0,87 86A6,6 0,1 0,87 74Z"/>
+</vector>
