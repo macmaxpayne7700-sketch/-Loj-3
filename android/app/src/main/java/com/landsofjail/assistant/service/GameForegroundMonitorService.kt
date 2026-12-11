@@ -34,6 +34,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.CaptureTempFileCleanup
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -447,31 +448,12 @@ class GameForegroundMonitorService : Service() {
         return nonBlack == 0
     }
 
-    /**
-     * A process killed between temp-file creation and rename can leave a .tmp file.
-     * Only old temporary files are eligible: finalized .jpg files may still be
-     * referenced by the durable per-profile inbox and must never be swept here.
-     */
-    private fun cleanupAbandonedCaptureTempFiles(dir: File) {
-        val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
-        dir.listFiles()
-            ?.asSequence()
-            ?.filter { file ->
-                file.isFile &&
-                    file.extension == "tmp" &&
-                    file.name.startsWith("capture_") &&
-                    file.lastModified() in 1L until cutoff &&
-                    runCatching { file.canonicalFile.parentFile == dir.canonicalFile }.getOrDefault(false)
-            }
-            ?.forEach { file -> runCatching { file.delete() } }
-    }
-
     private fun saveCaptureToInternalFile(jpegBytes: ByteArray): String {
         require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
         val dir = File(filesDir, "captures").apply {
             check(isDirectory || mkdirs()) { "Impossible de créer le dossier des captures." }
         }
-        cleanupAbandonedCaptureTempFiles(dir)
+        CaptureTempFileCleanup.deleteAbandoned(dir)
         // Écrire d'abord dans un fichier temporaire pour ne jamais exposer un JPEG partiel.
         val temporaryFile = File.createTempFile("capture_", ".tmp", dir)
         val outFile = File(
