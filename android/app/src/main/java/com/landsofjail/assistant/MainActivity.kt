@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SeasonalLauncherIcon.refresh(this)
         // Recover storage left behind by a process death during a previous ZIP import.
         // Run file scanning and cleanup off the main thread to keep startup responsive.
         lifecycleScope.launch(Dispatchers.IO) {
@@ -63,6 +64,11 @@ class MainActivity : ComponentActivity() {
                 onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() }
             )
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SeasonalLauncherIcon.refresh(this)
     }
 
     override fun onNewIntent(intent: Intent) {
