@@ -31,7 +31,8 @@ import kotlinx.coroutines.launch
 internal fun HeroesScreenExtracted(
     heroes: List<HeroRecord>,
     repository: GeminiAssistantRepository,
-    language: AppLanguage
+    language: AppLanguage,
+    onHeroUpdate: (String, HeroRecord) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf<List<HeroCatalogEntry>>(emptyList()) }
@@ -41,6 +42,12 @@ internal fun HeroesScreenExtracted(
     var selectedDetails by remember { mutableStateOf<HeroWikiDetails?>(null) }
     var isLoadingDetails by remember { mutableStateOf(false) }
     var detailsError by remember { mutableStateOf<String?>(null) }
+    var editingHero by remember { mutableStateOf<HeroRecord?>(null) }
+    var editName by remember { mutableStateOf("") }
+    var editLevel by remember { mutableStateOf("") }
+    var editStars by remember { mutableStateOf("") }
+    var editPower by remember { mutableStateOf("") }
+    var editRole by remember { mutableStateOf("") }
 
     LaunchedEffect(language, repository) {
         isLoadingCatalog = true
@@ -304,8 +311,59 @@ internal fun HeroesScreenExtracted(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { selectedHero = null }) { Text("Fermer") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (owned != null) {
+                        TextButton(onClick = {
+                            editingHero = owned
+                            editName = owned.nom
+                            editLevel = owned.niveau?.toString().orEmpty()
+                            editStars = owned.etoiles.orEmpty()
+                            editPower = owned.puissanceHero.orEmpty()
+                            editRole = owned.roleHero.orEmpty()
+                            selectedHero = null
+                        }) { Text("Modifier manuellement") }
+                    }
+                    TextButton(onClick = { selectedHero = null }) { Text("Fermer") }
+                }
             }
+        )
+    }
+
+    editingHero?.let { original ->
+        AlertDialog(
+            onDismissRequest = { editingHero = null },
+            title = { Text("Modifier ${original.nom}") },
+            text = {
+                Column(
+                    modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(editName, { editName = it }, label = { Text("Nom") }, singleLine = true)
+                    OutlinedTextField(editLevel, { editLevel = it }, label = { Text("Niveau") }, singleLine = true)
+                    OutlinedTextField(editStars, { editStars = it }, label = { Text("Étoiles") }, singleLine = true)
+                    OutlinedTextField(editPower, { editPower = it }, label = { Text("Puissance") }, singleLine = true)
+                    OutlinedTextField(editRole, { editRole = it }, label = { Text("Rôle") }, singleLine = true)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val parsedLevel = editLevel.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
+                    if (editLevel.isNotBlank() && (parsedLevel == null || parsedLevel !in 1..999)) return@TextButton
+                    val updated = original.copy(
+                        nom = editName.trim().ifBlank { original.nom },
+                        niveau = parsedLevel ?: original.niveau,
+                        niveauTexte = parsedLevel?.let { "Niv. $it" } ?: original.niveauTexte,
+                        etoiles = editStars.trim().ifBlank { original.etoiles },
+                        puissanceHero = editPower.trim().ifBlank { original.puissanceHero },
+                        roleHero = editRole.trim().ifBlank { original.roleHero },
+                        incertain = false,
+                        raisonIncertitude = null
+                    )
+                    onHeroUpdate(original.nom, updated)
+                    editingHero = null
+                }) { Text("Enregistrer") }
+            },
+            dismissButton = { TextButton(onClick = { editingHero = null }) { Text("Annuler") } }
         )
     }
 }
