@@ -1,0 +1,68 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Context
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class CaptureAnalysisQueueStoreTest {
+    private lateinit var context: Context
+    private lateinit var preferences: android.content.SharedPreferences
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        preferences = context.getSharedPreferences("capture_analysis_queue_test", Context.MODE_PRIVATE)
+        preferences.edit().clear().commit()
+    }
+
+    @Test
+    fun interruptedAnalysisIsRestoredAsWaitingFromPrivateFile() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val image = File(captureDir, "resume.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val original = AndroidQueuedUri(
+            id = "capture-1",
+            uri = Uri.fromFile(image),
+            label = "Capture à reprendre",
+            progress = 55,
+            status = "analyzing"
+        )
+
+        assertTrue(persistAnalysisQueue(preferences, "profile-main", listOf(original)))
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertEquals(1, restored.size)
+        assertEquals("capture-1", restored.single().id)
+        assertEquals(Uri.fromFile(image), restored.single().uri)
+        assertEquals("waiting", restored.single().status)
+        assertEquals(0, restored.single().progress)
+    }
+
+    @Test
+    fun queueDoesNotRestoreFilesOutsidePrivateCaptureDirectory() {
+        val external = File(context.cacheDir, "not-owned.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val item = AndroidQueuedUri(
+            id = "external",
+            uri = Uri.fromFile(external),
+            label = "External",
+            status = "waiting"
+        )
+
+        assertTrue(persistAnalysisQueue(preferences, "profile-main", listOf(item)))
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+    }
+
+    @Test
+    fun malformedQueuePreferencesAreIgnoredSafely() {
+        preferences.edit().putString("queue_profile-main", "{not-json").commit()
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+    }
+}
