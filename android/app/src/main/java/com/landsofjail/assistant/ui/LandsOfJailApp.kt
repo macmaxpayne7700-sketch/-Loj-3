@@ -488,6 +488,7 @@ fun LandsOfJailAssistantApp(
     var forticladLevel by remember { mutableIntStateOf(initialProfile?.forticladLevel ?: 0) }
     var forticladBuildings by remember { mutableStateOf(initialProfile?.forticladBuildings ?: emptyMap()) }
     var forticladLabProgress by remember { mutableStateOf(initialProfile?.forticladLabProgress ?: emptyMap()) }
+    var allianceWorkspace by remember { mutableStateOf(initialProfile?.allianceWorkspace ?: AllianceWorkspace()) }
 
     var isAnalyzing by remember { mutableStateOf(false) }
     var singleAnalysisPercent by remember { mutableIntStateOf(0) }
@@ -533,7 +534,8 @@ fun LandsOfJailAssistantApp(
         forticladLevel = forticladLevel,
         forticladBuildings = forticladBuildings,
         forticladLabProgress = forticladLabProgress,
-        gorillaRuns = gorillaRuns
+        gorillaRuns = gorillaRuns,
+        allianceWorkspace = allianceWorkspace
     )
 
     fun switchGameProfile(target: SavedPlayerProfile) {
@@ -557,6 +559,7 @@ fun LandsOfJailAssistantApp(
         forticladBuildings = target.forticladBuildings
         forticladLabProgress = target.forticladLabProgress
         gorillaRuns = target.gorillaRuns
+        allianceWorkspace = target.allianceWorkspace
         adviceResult = null
         currentTab = AssistantTab.TABLEAU
     }
@@ -586,13 +589,14 @@ fun LandsOfJailAssistantApp(
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
         }.getOrElse { throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", it) }
         gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
+        allianceWorkspace = active.allianceWorkspace
         profileStorageLoadFailed = false
         adviceResult = null
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
     }
 
-    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, allianceWorkspace, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
         runCatching {
