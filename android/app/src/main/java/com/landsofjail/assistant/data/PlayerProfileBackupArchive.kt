@@ -228,12 +228,23 @@ object PlayerProfileBackupArchive {
                 "L'archive ZIP finale dépasse la limite de 160 Mio."
             }
 
+            val expectedArchive = digestStream(stagedArchive.inputStream())
             val output = app.contentResolver.openOutputStream(destination, "wt")
                 ?: error("Impossible d'écrire le fichier de sauvegarde.")
             output.use { stream ->
                 stagedArchive.inputStream().buffered().use { input ->
                     input.copyTo(stream)
+                    stream.flush()
                 }
+            }
+
+            // Do not report a successful export until the SAF provider can read back
+            // exactly the bytes that were staged in the private cache.
+            val writtenStream = app.contentResolver.openInputStream(destination)
+                ?: error("Impossible de relire la sauvegarde après écriture.")
+            val writtenArchive = digestStream(writtenStream)
+            require(writtenArchive == expectedArchive) {
+                "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
             }
         } finally {
             stagedArchive.delete()
@@ -655,6 +666,25 @@ object PlayerProfileBackupArchive {
             stagedInput.delete()
         }
         return result
+    }
+
+    private fun digestStream(input: InputStream): Pair<Long, String> {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        input.use { stream ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = stream.read(buffer)
+                if (count < 0) break
+                total += count
+                require(total <= MAX_ARCHIVE_BYTES) {
+                    "La sauvegarde relue dépasse la limite de 160 Mio."
+                }
+                digest.update(buffer, 0, count)
+            }
+        }
+        val hash = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        return total to hash
     }
 
     private fun sha256(bytes: ByteArray): String =
