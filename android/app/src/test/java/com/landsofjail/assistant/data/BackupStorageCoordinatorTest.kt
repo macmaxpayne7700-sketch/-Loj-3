@@ -31,6 +31,24 @@ class BackupStorageCoordinatorTest {
     }
 
     @Test
+    fun autosaveQueuedDuringImportIsInvalidatedBeforeLockRelease() {
+        val queuedBeforeImport = BackupStorageCoordinator.nextProfileGeneration()
+
+        BackupStorageCoordinator.withExclusive {
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            assertFalse(BackupStorageCoordinator.isLatestProfileGeneration(queuedBeforeImport))
+
+            // Models a UI autosave scheduling while import owns the storage lock.
+            val queuedDuringImport = BackupStorageCoordinator.nextProfileGeneration()
+            assertTrue(BackupStorageCoordinator.isLatestProfileGeneration(queuedDuringImport))
+
+            // The import's finally block invalidates that queued write before unlock.
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            assertFalse(BackupStorageCoordinator.isLatestProfileGeneration(queuedDuringImport))
+        }
+    }
+
+    @Test
     fun exclusiveStorageOperationsAreSerialized() {
         val firstEntered = CountDownLatch(1)
         val secondAttempting = CountDownLatch(1)
