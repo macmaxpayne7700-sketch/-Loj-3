@@ -269,13 +269,13 @@ internal fun AllianceScreenRestored(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
-                    Text("\${pendingRequests.size} demande(s) en attente")
+                    Text("${pendingRequests.size} demande(s) en attente")
                     if (!canManage) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
                     pendingRequests.forEach { request ->
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(request.playerName)
-                                Text("Rang demandé : \${request.requestedRank}", style = MaterialTheme.typography.bodySmall)
+                                Text("Rang demandé : ${request.requestedRank}", style = MaterialTheme.typography.bodySmall)
                             }
                             if (canManage) {
                                 TextButton(enabled = !cloudBusy, onClick = {
