@@ -58,7 +58,14 @@ internal fun AllianceScreenRestored(
     var memberPower by remember { mutableStateOf("") }
     var memberRank by remember { mutableStateOf(AllianceRank.R1) }
     var expanded by remember { mutableStateOf(false) }
-    var linkedAllianceId by remember { mutableStateOf(prefs.getString("cloud_alliance_id", "").orEmpty()) }
+    var linkedAllianceId by remember {
+        mutableStateOf(
+            prefs.getString("cloud_alliance_id", "").orEmpty().ifBlank {
+                context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                    .getString("restored_cloud_alliance_id", "").orEmpty()
+            }
+        )
+    }
     var inviteInput by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
@@ -93,6 +100,8 @@ internal fun AllianceScreenRestored(
     LaunchedEffect(linkedAllianceId) {
         val allianceId = linkedAllianceId
         if (allianceId.isNotBlank()) {
+            // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
+            prefs.edit().putString("cloud_alliance_id", allianceId).apply()
             cloud.fetchMyAllianceRank(allianceId).onSuccess {
                 cloudRank = it
                 canManage = it == "R4" || it == "R5"
