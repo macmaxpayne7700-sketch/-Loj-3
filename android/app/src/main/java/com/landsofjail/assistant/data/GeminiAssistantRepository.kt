@@ -56,7 +56,18 @@ class GeminiAssistantRepository(
         note: String?
     ): Result<ScreenshotAnalysis> = withContext(Dispatchers.IO) {
         runCatching {
-            val mimeType = context.contentResolver.getType(imageUri) ?: "image/png"
+            val mimeType = context.contentResolver.getType(imageUri)
+                ?: when (imageUri.lastPathSegment?.substringAfterLast('.', "")?.lowercase()) {
+                    "jpg", "jpeg" -> "image/jpeg"
+                    "png" -> "image/png"
+                    "webp" -> "image/webp"
+                    "heic" -> "image/heic"
+                    "heif" -> "image/heif"
+                    "gif" -> "image/gif"
+                    "bmp" -> "image/bmp"
+                    "avif" -> "image/avif"
+                    else -> "image/jpeg"
+                }
             val bytes = context.contentResolver.openInputStream(imageUri)?.use { it.readBytes() }
                 ?: error("Impossible de lire la capture partagée.")
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
