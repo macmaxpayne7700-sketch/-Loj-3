@@ -46,6 +46,18 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun malformedLegacyRoutineSnapshotIsQuarantinedDuringMigration() {
+        val raw = "{broken-legacy"
+        preferences.edit().putString("legacy_routine_preferences_v1", raw).commit()
+
+        val restored = loadAndroidRoutineItems(context)
+
+        assertEquals(defaultAndroidRoutineItems(), restored)
+        assertEquals(raw, preferences.getString("legacy_routine_preferences_corrupt_backup_v1", null))
+        assertTrue(preferences.contains(ROUTINE_STATE_KEY))
+    }
+
+    @Test
     fun routinePreferenceWithUnexpectedTypeIsQuarantined() {
         preferences.edit().putInt(ROUTINE_STATE_KEY, 42).commit()
 
