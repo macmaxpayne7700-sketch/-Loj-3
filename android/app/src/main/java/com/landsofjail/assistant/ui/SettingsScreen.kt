@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.SavedPlayerProfile
 
 @Composable
 internal fun SettingsScreenExtracted(
@@ -46,7 +47,9 @@ internal fun SettingsScreenExtracted(
     packageFilter: String,
     onPackageFilterChange: (String) -> Unit,
     onOpenUsageSettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit
+    onOpenOverlaySettings: () -> Unit,
+    cloudProfiles: List<SavedPlayerProfile>,
+    onRestoreCloudProfile: (SavedPlayerProfile) -> Unit
 ) {
     var languageMenuExpanded by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -83,6 +86,7 @@ internal fun SettingsScreenExtracted(
             }
         }
         item { SupabaseAccountCard(language = currentLang) }
+        item { CloudPlayerProfileBackupCard(language = currentLang, localProfiles = cloudProfiles, onRestoreProfile = onRestoreCloudProfile) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
