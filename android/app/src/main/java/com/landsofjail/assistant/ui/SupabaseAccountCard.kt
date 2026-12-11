@@ -1,0 +1,285 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.AllianceRank
+import com.landsofjail.assistant.model.AllianceWorkspace
+import kotlinx.coroutines.launch
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+private fun localizedAppText(source: String): String = source
+private fun localizedFailureMessage(language: AppLanguage, failure: Throwable?, frenchFallback: String): String =
+    if (language == AppLanguage.FR) frenchFallback else failure?.message ?: frenchFallback
+private fun localizedUiText(
+    language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String
+): String = when (language) {
+    AppLanguage.FR -> fr
+    AppLanguage.EN -> en
+    AppLanguage.DE -> de
+    AppLanguage.TR -> tr
+    AppLanguage.RU -> ru
+    AppLanguage.ZH -> zh
+}
+
+@Composable
+internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLanguage) -> Unit) {
+    val currentLang = language
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auth = remember(context) { SupabaseAuthRepository(context) }
+    val profilePrefs = remember(context) { context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE) }
+    val profileJson = remember { Json { ignoreUnknownKeys = true } }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var session by remember { mutableStateOf(auth.currentSession()) }
+    var createAccount by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+    val savedAllianceAtStart = remember {
+        runCatching {
+            profileJson.decodeFromString<AllianceWorkspace>(
+                profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
+            )
+        }.getOrDefault(AllianceWorkspace())
+    }
+    var signupPlayerName by remember { mutableStateOf(savedAllianceAtStart.ownProfile.playerName) }
+    var signupServer by remember { mutableStateOf(savedAllianceAtStart.server) }
+    var signupAllianceTag by remember { mutableStateOf(savedAllianceAtStart.allianceName) }
+    var signupRank by remember { mutableStateOf(savedAllianceAtStart.ownProfile.rank) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(localizedAppText(localizedAppText("Compte & sauvegarde cloud")), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                localizedAppText("Connecte ton compte pour synchroniser ton profil de joueur et tes héros dans l'espace cloud sécurisé."),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFB8C3D1)
+            )
+            if (session != null) {
+                Text(localizedAppText(localizedAppText("Session enregistrée : ${session?.email.orEmpty()}")), color = Color(0xFF86EFAC), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    localizedAppText("Les jetons sont chiffrés avec Android Keystore. La synchronisation du profil se lance depuis le formulaire joueur ci-dessous."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFFBBF24)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                auth.refreshSession()
+                                    .onSuccess { session = it; message = localizedUiText(currentLang, "Session actualisée.", "Session refreshed.", "Sitzung aktualisiert.", "Oturum yenilendi.", "Сеанс обновлён.", "会话已刷新。", "Sessione aggiornata."); isError = false }
+                                    .onFailure { message = localizedFailureMessage(currentLang, it, "Actualisation impossible."); isError = true }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(localizedAppText(localizedAppText("Actualiser"))) }
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                auth.signOut()
+                                    .onSuccess { session = null; message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata."); isError = false }
+                                    .onFailure { message = localizedFailureMessage(currentLang, it, "Déconnexion impossible."); isError = true }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy,
+                        modifier = Modifier.weight(1f)
+                    ) { Text(localizedAppText(localizedAppText("Déconnexion"))) }
+                }
+            } else {
+                Text(localizedUiText(currentLang, "Langue de l’application", "App language", "App-Sprache", "Uygulama dili", "Язык приложения", "应用语言", "Lingua dell’app"), style = MaterialTheme.typography.labelLarge)
+                LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLanguage)
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it.trim() },
+                    label = { Text(localizedAppText(localizedAppText("Adresse e-mail"))) },
+                    singleLine = true,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(localizedAppText(localizedAppText("Mot de passe (8 caractères minimum)"))) },
+                    singleLine = true,
+                    enabled = !busy,
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (createAccount) {
+                    HorizontalDivider(color = Color(0xFF334155))
+                    Text(localizedAppText(localizedAppText("Profil joueur et alliance")), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(localizedAppText(localizedAppText("Ces informations sont enregistrées pendant la création du compte. Tu n'auras pas à refaire une inscription dans l'espace Alliance.")), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8C3D1))
+                    OutlinedTextField(
+                        value = signupPlayerName,
+                        onValueChange = { signupPlayerName = it.take(40) },
+                        label = { Text(localizedAppText(localizedAppText("Pseudo dans Land of Jail"))) },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = signupServer,
+                        onValueChange = { signupServer = it.filter(Char::isDigit).take(6) },
+                        label = { Text(localizedAppText(localizedAppText("Serveur (ex. 311)"))) },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = signupAllianceTag,
+                        onValueChange = { signupAllianceTag = it.take(12) },
+                        label = { Text(localizedAppText(localizedAppText("Tag de l'alliance"))) },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(localizedAppText(localizedAppText("Ton rang actuel")), style = MaterialTheme.typography.labelLarge)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        items(AllianceRank.entries) { rank ->
+                            FilterChip(
+                                selected = signupRank == rank,
+                                onClick = { signupRank = rank },
+                                enabled = !busy,
+                                label = { Text(rank.name) }
+                            )
+                        }
+                    }
+                    Text(localizedAppText(localizedAppText("Choisis R5 uniquement si tu crées un nouvel espace d'alliance. Pour rejoindre une alliance existante, indique ton rang actuel : ta demande sera transmise aux responsables.")), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { createAccount = !createAccount; message = null }, enabled = !busy) {
+                        Text(if (createAccount) localizedAppText(localizedAppText("J'ai déjà un compte")) else localizedAppText(localizedAppText("Créer un compte")))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                message = null
+                                if (createAccount) {
+                                    val player = savedAllianceAtStart.ownProfile.copy(
+                                        id = savedAllianceAtStart.ownProfile.id.ifBlank { UUID.randomUUID().toString() },
+                                        playerName = signupPlayerName.trim(),
+                                        server = signupServer.trim(),
+                                        allianceName = signupAllianceTag.trim(),
+                                        rank = signupRank,
+                                        updatedAtIso = Instant.now().toString()
+                                    )
+                                    val signupWorkspace = savedAllianceAtStart.copy(
+                                        server = signupServer.trim(),
+                                        allianceName = signupAllianceTag.trim(),
+                                        ownProfile = player
+                                    )
+                                    profilePrefs.edit()
+                                        .putString("alliance_workspace", profileJson.encodeToString(signupWorkspace))
+                                        .apply()
+                                }
+                                val result = if (createAccount) auth.signUp(email, password) else auth.signIn(email, password)
+                                result.onSuccess { outcome ->
+                                    session = outcome.session ?: auth.currentSession()
+                                    message = outcome.message
+                                    isError = false
+                                    val activeSession = session
+                                    val savedAlliance = runCatching {
+                                        profileJson.decodeFromString<AllianceWorkspace>(
+                                            profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
+                                        )
+                                    }.getOrDefault(AllianceWorkspace())
+                                    if (activeSession != null &&
+                                        profilePrefs.getString("cloud_alliance_id", "").isNullOrBlank() &&
+                                        savedAlliance.ownProfile.playerName.isNotBlank() &&
+                                        savedAlliance.server.isNotBlank() &&
+                                        savedAlliance.allianceName.isNotBlank()
+                                    ) {
+                                        val isInitialR5 = savedAlliance.ownProfile.rank == AllianceRank.R5
+                                        val registration = if (isInitialR5) {
+                                            auth.createAlliance(savedAlliance.server, savedAlliance.allianceName)
+                                        } else {
+                                            auth.submitAllianceJoinRequest(
+                                                savedAlliance.server,
+                                                savedAlliance.allianceName,
+                                                savedAlliance.ownProfile.playerName,
+                                                savedAlliance.ownProfile.rank.name
+                                            )
+                                        }
+                                        registration.onSuccess { id ->
+                                            if (isInitialR5) {
+                                                profilePrefs.edit().putString("cloud_alliance_id", id).apply()
+                                                message = localizedUiText(currentLang, "Compte connecté. Espace créé : tu es directement R5.", "Account connected. Workspace created: you are now R5.", "Konto verbunden. Bereich erstellt: Du bist jetzt R5.", "Hesap bağlandı. Alan oluşturuldu: artık R5'sin.", "Аккаунт подключён. Пространство создано: теперь вы R5.", "账户已连接。空间已创建：你现在是 R5。", "Account collegato. Spazio creato: ora sei R5.")
+                                            } else {
+                                                message = localizedUiText(currentLang, "Compte connecté. Demande envoyée aux R4/R5 de ${savedAlliance.allianceName}.", "Account connected. Request sent to the R4/R5 officers of ${savedAlliance.allianceName}.", "Konto verbunden. Anfrage an die R4/R5-Offiziere von ${savedAlliance.allianceName} gesendet.", "Hesap bağlandı. ${savedAlliance.allianceName} ittifakının R4/R5 yetkililerine istek gönderildi.", "Аккаунт подключён. Запрос отправлен офицерам R4/R5 альянса ${savedAlliance.allianceName}.", "账户已连接。申请已发送给 ${savedAlliance.allianceName} 联盟的 R4/R5 管理员。", "Account collegato. Richiesta inviata agli ufficiali R4/R5 di ${savedAlliance.allianceName}.")
+                                            }
+                                        }.onFailure {
+                                            message = localizedUiText(currentLang, "Compte connecté. Profil conservé ; inscription d'alliance impossible. Vérifie le serveur et le tag.", "Account connected. Profile saved; alliance registration failed. Check the server and alliance tag.", "Konto verbunden. Profil gespeichert; die Allianzregistrierung ist fehlgeschlagen. Prüfe Server und Tag.", "Hesap bağlandı. Profil kaydedildi; ittifak kaydı başarısız. Sunucuyu ve etiketi kontrol et.", "Аккаунт подключён. Профиль сохранён; не удалось зарегистрировать альянс. Проверьте сервер и тег.", "账户已连接。档案已保存；联盟注册失败。请检查服务器和标签。", "Account collegato. Profilo salvato; registrazione dell'alleanza non riuscita. Controlla server e tag.")
+                                            isError = true
+                                        }
+                                    }
+                                }.onFailure {
+                                    message = localizedFailureMessage(currentLang, it, "Une erreur est survenue.")
+                                    isError = true
+                                }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy && email.isNotBlank() && password.length >= 8 &&
+                            (!createAccount || (signupPlayerName.isNotBlank() && signupServer.isNotBlank() && signupAllianceTag.isNotBlank()))
+                    ) {
+                        if (busy) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text(if (createAccount) localizedAppText(localizedAppText("S'inscrire")) else localizedAppText(localizedAppText("Se connecter")))
+                        }
+                    }
+                }
+                if (email.contains("@")) {
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                busy = true
+                                message = null
+                                auth.resendSignupConfirmation(email)
+                                    .onSuccess { message = it; isError = false }
+                                    .onFailure { message = localizedFailureMessage(currentLang, it, "Renvoi impossible."); isError = true }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy
+                    ) {
+                        Text(localizedAppText(localizedAppText("Renvoyer l'e-mail de confirmation")))
+                    }
+                }
+            }
+            message?.let {
+                Text(
+                    it,
+                    color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
