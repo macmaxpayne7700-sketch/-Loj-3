@@ -503,7 +503,7 @@ object PlayerProfileBackupArchive {
                 editor.remove("routine_items_v1")
             }
             payload.localProgressPreferencesJson?.let {
-                applyLocalProgressPreferences(editor, it, prefs.all.keys)
+                applyLocalProgressPreferences(editor, it, previousSnapshot.keys)
             }
             // Never let an identifier left by the destination tablet leak into an imported profile.
             editor.remove("restored_cloud_alliance_id")
