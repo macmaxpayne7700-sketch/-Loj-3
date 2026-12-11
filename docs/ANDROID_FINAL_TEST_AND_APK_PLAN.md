@@ -25,6 +25,45 @@ Module Gradle : `:app` sous le dossier `android/`
 - La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
 - Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
 
+### Inventaire des 27 fichiers de tests présents
+
+- `SeasonalLauncherIconTest`
+- `CaptureInboxValueParserTest`
+- `CaptureTempFileCleanupTest`
+- `ScreenCaptureSourceCleanupTest`
+- `BackupStorageCoordinatorTest`
+- `GiftCodeRepositoryTest`
+- `LegacyProfileMigrationTest`
+- `OnDeviceIdeaTranslatorTest`
+- `PlayerProfileBackupArchiveTest`
+- `ForticladCostCatalogTest`
+- `ProgressionCatalogTest`
+- `ProgressionCoachTest`
+- `ProgressionPlayerProfileTest`
+- `ResearchCatalogTest`
+- `ResearchPlannerTest`
+- `RobotRecordMergeTest`
+- `SvSScoreCalculatorTest`
+- `TroopTrainingCatalogTest`
+- `OcrCategoryRoutingTest`
+- `OcrLanguageRoutingTest`
+- `OcrNumericParsingTest`
+- `RobotPortraitMatcherTest`
+- `ScreenRecognitionEngineTest`
+- `AllianceVerificationTimestampTest`
+- `CaptureAnalysisQueueStoreTest`
+- `RoutineStateRecoveryTest`
+- `ScreenshotBitmapDecoderTest`
+
+### Lacunes à traiter avant la campagne finale
+
+- Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
+- Ajouter des tests de non-régression sur les parcours qui auront été modifiés dans les prochains lots ; ne pas recopier des tests qui couvrent déjà la même règle.
+- Les autorisations Usage Access et MediaProjection, le comportement du service Android, les notifications, les overlays et l’installation/mise à jour exigent des essais sur appareil ; aucun `androidTest` n’existe actuellement.
+- Le transfert téléphone → tablette et la restauration des images doivent être validés sur deux appareils physiques avec une archive réelle de sauvegarde.
+- Le build dépend d’un téléchargement réseau du modèle OCR russe épinglé et de la vérification de son empreinte ; le runner final doit avoir accès à GitHub raw.
+- Les secrets de signature ne sont pas lisibles par l’audit ; seul le contrôle de pré-vol du workflow final pourra établir qu’ils sont présents et utilisables.
+
 ## Campagne automatisée finale
 
 À lancer uniquement quand tous les chantiers de code sont clos et relus :
