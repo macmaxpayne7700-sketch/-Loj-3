@@ -125,6 +125,10 @@ internal fun CloudPlayerProfileBackupCard(
                                     val cloudSafe = profile.copy(
                                         analyses = profile.analyses.map { it.copy(imageUriString = "") }
                                     )
+                                    require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                                        CloudProfilePayloadValidator.validate(cloudSafe)
+                                            ?: "Le profil « ${profile.name} » contient des données hors limites."
+                                    }
                                     val stateJson = codec.encodeToString(cloudSafe)
                                     require(stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
                                         "Le profil « ${profile.name} » dépasse la limite cloud de 750 Ko. Aucun envoi cloud n'a été commencé."
