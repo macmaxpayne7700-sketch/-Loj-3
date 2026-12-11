@@ -441,12 +441,14 @@ fun LandsOfJailAssistantApp(
                 "Le profil actif enregistré ne correspond à aucun profil disponible."
             }
             val migrationKey = "profile_progress_migrated_v1"
-            val profilesWithProgress = if (!profilePreferences.getBoolean(migrationKey, false)) {
+            val profilesWithProgress = if (
+                !profilePreferences.getBoolean(migrationKey, false) && migrated.isNotEmpty()
+            ) {
                 val legacyChecks = (0..4).map { profilePreferences.getBoolean("svs_prep_check_$it", false) }
                 val legacyPower = profilePreferences.getString("goal_power", "") ?: ""
                 val legacyTroops = profilePreferences.getString("goal_troops", "") ?: ""
                 val legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
-                migrated.map { profile ->
+                val migratedProfiles = migrated.map { profile ->
                     if (profile.id == activeId &&
                         profile.svsPreparationChecks.all { !it } &&
                         profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
@@ -458,11 +460,12 @@ fun LandsOfJailAssistantApp(
                         objectiveResources = legacyResources
                     ) else profile
                 }
+                check(profilePreferences.edit()
+                    .putBoolean(migrationKey, true)
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
+                    .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
+                migratedProfiles
             } else migrated
-            check(profilePreferences.edit()
-                .putBoolean(migrationKey, true)
-                .putString("player_profiles_v1", gorillaJson.encodeToString(profilesWithProgress))
-                .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
             Triple(profilesWithProgress, activeId, false)
         }.getOrElse {
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
