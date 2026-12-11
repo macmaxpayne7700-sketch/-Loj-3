@@ -267,6 +267,115 @@ data class RobotRecord(
     val raisonIncertitude: String? = null
 )
 
+/**
+ * Canonical identity for known robot name variants and OCR punctuation/case
+ * differences. Unknown names remain distinct after Unicode normalization.
+ */
+fun canonicalRobotIdentity(name: String): String {
+    val normalized = java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .lowercase()
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .trim()
+        .replace(Regex("\\s+"), " ")
+    if (normalized.isBlank()) return ""
+    return when (normalized) {
+        "hercules alpha" -> "hercules α"
+        "chat fantome" -> "phantom cat"
+        else -> normalized
+    }
+}
+
+/**
+ * Merge OCR robot observations without replacing already trusted profile
+ * values. Since this model has no per-field provenance, non-empty values from
+ * a non-uncertain saved record are treated as user-confirmed and take priority.
+ */
+fun mergeRobotRecords(
+    existing: List<RobotRecord>,
+    incoming: List<RobotRecord>
+): List<RobotRecord> {
+    fun chooseValue(
+        oldValue: String?,
+        oldUncertain: Boolean,
+        newValue: String?,
+        newUncertain: Boolean
+    ): Pair<String?, Boolean> {
+        val old = oldValue?.trim()?.takeIf { it.isNotEmpty() }
+        val fresh = newValue?.trim()?.takeIf { it.isNotEmpty() }
+        return when {
+            old != null && !oldUncertain -> old to false
+            fresh != null && !newUncertain -> fresh to false
+            old != null -> old to oldUncertain
+            fresh != null -> fresh to newUncertain
+            else -> null to false
+        }
+    }
+
+    fun mergeSkills(oldSkills: List<RobotSkill>, newSkills: List<RobotSkill>): List<RobotSkill> {
+        val byName = linkedMapOf<String, RobotSkill>()
+        fun add(skill: RobotSkill) {
+            val key = canonicalRobotIdentity(skill.nom)
+            if (key.isBlank()) return
+            val previous = byName[key]
+            if (previous == null) {
+                byName[key] = skill
+                return
+            }
+            val oldKnown = previous.niveau.isNotBlank() &&
+                !previous.niveau.equals("inconnu", true) && !previous.incertain
+            val newKnown = skill.niveau.isNotBlank() &&
+                !skill.niveau.equals("inconnu", true) && !skill.incertain
+            val selected = when {
+                oldKnown -> previous
+                newKnown -> skill
+                previous.niveau.isNotBlank() && !previous.niveau.equals("inconnu", true) -> previous
+                else -> skill
+            }
+            byName[key] = selected.copy(
+                description = selected.description ?: previous.description ?: skill.description,
+                incertain = selected.incertain,
+                raisonIncertitude = if (selected.incertain) {
+                    selected.raisonIncertitude ?: previous.raisonIncertitude ?: skill.raisonIncertitude
+                } else null
+            )
+        }
+        oldSkills.forEach(::add)
+        newSkills.forEach(::add)
+        return byName.values.toList()
+    }
+
+    val merged = linkedMapOf<String, RobotRecord>()
+    fun add(record: RobotRecord) {
+        val key = canonicalRobotIdentity(record.nom)
+        if (key.isBlank()) return
+        val previous = merged[key]
+        if (previous == null) {
+            merged[key] = record.copy(nom = record.nom.trim())
+            return
+        }
+        val (level, levelUncertain) = chooseValue(previous.niveau, previous.incertain, record.niveau, record.incertain)
+        val (power, powerUncertain) = chooseValue(previous.puissance, previous.incertain, record.puissance, record.incertain)
+        val (rarity, rarityUncertain) = chooseValue(previous.rarete, previous.incertain, record.rarete, record.incertain)
+        val skills = mergeSkills(previous.competences, record.competences)
+        val uncertain = levelUncertain || powerUncertain || rarityUncertain || skills.any { it.incertain }
+        merged[key] = previous.copy(
+            niveau = level,
+            puissance = power,
+            rarete = rarity,
+            competences = skills,
+            incertain = uncertain,
+            raisonIncertitude = if (uncertain) {
+                previous.raisonIncertitude ?: record.raisonIncertitude
+            } else null
+        )
+    }
+
+    existing.forEach(::add)
+    incoming.forEach(::add)
+    return merged.values.sortedBy { it.nom.lowercase() }
+}
+
 @Serializable
 data class ResourceRecord(
     val nom: String,
