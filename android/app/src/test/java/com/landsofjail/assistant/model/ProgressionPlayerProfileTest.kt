@@ -47,7 +47,14 @@ class ProgressionPlayerProfileTest {
         val restored = ProgressionProfileCodec.decodeOrDefault(
             ProgressionProfileCodec.encode(profile), "main"
         )
-        assertEquals(profile, restored)
+        // Decoding also migrates legacy level/stock records into provenance observations.
+        assertEquals(profile.copy(calculatorObservations = restored.calculatorObservations), restored)
+        assertTrue(restored.calculatorObservations.any {
+            it.fieldKey == "progression:level:warden_office" && it.value == "16"
+        })
+        assertTrue(restored.calculatorObservations.any {
+            it.fieldKey == "progression:stock:wood" && it.value == "500"
+        })
         assertEquals("warden_office", restored.primaryObjective?.targetId)
         assertEquals(16, restored.confirmedLevel("warden_office"))
         assertNull(restored.confirmedLevel("main_lab"))
