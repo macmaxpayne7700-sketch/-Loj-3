@@ -106,6 +106,32 @@ internal fun CloudPlayerProfileBackupCard(
                             busy = true
                             message = null
                             val result = runCatching {
+                                require(localProfiles.size in 1..100) {
+                                    "La sauvegarde cloud accepte de 1 à 100 profils."
+                                }
+                                require(localProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
+                                    "Un identifiant de profil est invalide. Aucun envoi cloud n'a été commencé."
+                                }
+                                require(localProfiles.map { it.id }.distinct().size == localProfiles.size) {
+                                    "Des identifiants de profil sont en double. Aucun envoi cloud n'a été commencé."
+                                }
+                                require(localProfiles.all { it.name.trim().length in 1..32 }) {
+                                    "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
+                                }
+                                // Validate the complete batch locally before the first remote write.
+                                val cloudPayloads = localProfiles.map { profile ->
+                                    val cloudSafe = profile.copy(
+                                        analyses = profile.analyses.map { it.copy(imageUriString = "") }
+                                    )
+                                    val stateJson = codec.encodeToString(cloudSafe)
+                                    require(stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                                        "Le profil « ${profile.name} » dépasse la limite cloud de 750 Ko. Aucun envoi cloud n'a été commencé."
+                                    }
+                                    require(codec.parseToJsonElement(stateJson) is kotlinx.serialization.json.JsonObject) {
+                                        "Le profil « ${profile.name} » a un format invalide. Aucun envoi cloud n'a été commencé."
+                                    }
+                                    Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
+                                }
                                 withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
                                         check(prefs.edit()
@@ -113,14 +139,11 @@ internal fun CloudPlayerProfileBackupCard(
                                             .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
                                     }
                                 }
-                                localProfiles.forEach { profile ->
-                                    val cloudSafe = profile.copy(
-                                        analyses = profile.analyses.map { it.copy(imageUriString = "") }
-                                    )
+                                cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
-                                        profileId = cloudSafe.id,
-                                        profileName = cloudSafe.name.trim(),
-                                        stateJson = codec.encodeToString(cloudSafe)
+                                        profileId = profileId,
+                                        profileName = profileName,
+                                        stateJson = stateJson
                                     ).getOrThrow()
                                 }
                                 auth.fetchGameAccountProfiles().getOrThrow()
