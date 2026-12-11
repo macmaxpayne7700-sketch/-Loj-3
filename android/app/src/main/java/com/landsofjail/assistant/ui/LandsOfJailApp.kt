@@ -704,7 +704,8 @@ fun LandsOfJailAssistantApp(
         }
         val active = restoredWithCloudLink.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
-        savedProfiles = restored
+        // Keep the in-memory profile list aligned with the legacy cloud-link migration above.
+        savedProfiles = restoredWithCloudLink
         activeProfileId = restoredActiveId
         currentLang = AppLanguage.entries.firstOrNull { it.code == active.languageCode } ?: AppLanguage.FR
         playerRole = PlayerRole.entries.firstOrNull { it.name == active.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
