@@ -1334,7 +1334,19 @@ fun LandsOfJailAssistantApp(
         if (sharedScreenshotUris.isNotEmpty()) {
             // Stage every incoming URI before releasing the temporary share permission.
             enqueueUrisSequentially(sharedScreenshotUris).join()
-            onConsumeSharedUris()
+            // Verify the persisted queue, not Compose state: staging or commit may fail.
+            val persistedSources = loadPersistedAnalysisQueue(
+                context,
+                analysisQueuePreferences,
+                activeProfileId
+            ).mapNotNull { it.sourceUriString }.toSet()
+            val allSourcesDurable = sharedScreenshotUris.all { it.toString() in persistedSources }
+            if (allSourcesDurable) {
+                onConsumeSharedUris()
+            } else {
+                errorMessage = errorMessage
+                    ?: "Certaines captures partagées n’ont pas été enregistrées. Elles restent affichées pour réessayer."
+            }
         }
     }
 
