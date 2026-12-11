@@ -29,6 +29,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
@@ -145,6 +146,26 @@ class GameForegroundMonitorService : Service() {
                 return if (_isRunning.value) START_STICKY else START_NOT_STICKY
             }
             ACTION_START, null -> {
+                // UsageStats access is a special user-granted permission. Starting a
+                // foreground service without it leaves a permanent notification while
+                // the detector can never identify the game; also re-check after process
+                // recreation or when the user revokes access in Android Settings.
+                if (!UsageStatsDetector.hasUsageStatsPermission(this)) {
+                    monitorJob?.cancel()
+                    monitorJob = null
+                    _isRunning.value = false
+                    _detectedGameForeground.value = false
+                    removeFloatingAnalyzeBar()
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    Toast.makeText(
+                        this,
+                        "Activez « Accès aux données d'utilisation » pour utiliser la détection du jeu.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
+
                 targetFilter = intent?.getStringExtra(EXTRA_PACKAGE_FILTER)
                     ?: UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
                 alwaysShowFloating = intent?.getBooleanExtra(EXTRA_ALWAYS_SHOW_FLOATING, true) ?: true
