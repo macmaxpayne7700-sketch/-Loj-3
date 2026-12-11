@@ -330,7 +330,7 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         migrated
     }
 
-private data class AndroidQueuedUri(
+internal data class AndroidQueuedUri(
     val id: String,
     val uri: Uri,
     val label: String,
@@ -339,7 +339,7 @@ private data class AndroidQueuedUri(
     val summary: String? = null
 )
 
-private fun loadPersistedAnalysisQueue(
+internal fun loadPersistedAnalysisQueue(
     context: android.content.Context,
     preferences: android.content.SharedPreferences,
     profileId: String
@@ -371,7 +371,7 @@ private fun loadPersistedAnalysisQueue(
     }
 }
 
-private fun persistAnalysisQueue(
+internal fun persistAnalysisQueue(
     preferences: android.content.SharedPreferences,
     profileId: String,
     queue: List<AndroidQueuedUri>
