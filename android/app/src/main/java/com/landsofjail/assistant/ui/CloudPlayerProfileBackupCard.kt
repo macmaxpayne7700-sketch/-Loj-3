@@ -135,6 +135,10 @@ internal fun CloudPlayerProfileBackupCard(
                                 }
                                 withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
+                                        // The cloud upload snapshot is authoritative for this write.
+                                        // Invalidate autosaves queued from an older in-memory snapshot
+                                        // before persisting it, while generation allocation is locked.
+                                        BackupStorageCoordinator.invalidatePendingAutosaves()
                                         check(prefs.edit()
                                             .putString("player_profiles_v1", codec.encodeToString(localProfiles))
                                             .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
