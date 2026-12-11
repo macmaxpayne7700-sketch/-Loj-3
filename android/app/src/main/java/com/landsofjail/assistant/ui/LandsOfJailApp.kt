@@ -33,6 +33,7 @@ import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.GiftCodeRepository
 import com.landsofjail.assistant.data.GiftCodeSnapshot
+import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
@@ -406,6 +407,7 @@ fun LandsOfJailAssistantApp(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val authRepository = remember(context) { SupabaseAuthRepository(context) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -1383,7 +1385,8 @@ fun LandsOfJailAssistantApp(
                         packageFilter = packageFilter,
                         onPackageFilterChange = { packageFilter = it },
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
-                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) }
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
+                        auth = authRepository
                     )
                 }
 
