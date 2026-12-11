@@ -17,7 +17,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ## État technique constaté à la préparation
 
-- 28 fichiers de tests unitaires présents dans `android/app/src/test`.
+- 29 fichiers de tests unitaires présents dans `android/app/src/test`.
 - Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
 - Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
 - Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
@@ -27,7 +27,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
 - Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
 
-### Inventaire des 28 fichiers de tests présents
+### Inventaire des 29 fichiers de tests présents
 
 - `SeasonalLauncherIconTest`
 - `CaptureInboxValueParserTest`
@@ -57,6 +57,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `CaptureAnalysisQueueStoreTest`
 - `RoutineStateRecoveryTest`
 - `ScreenshotBitmapDecoderTest`
+- `UsageForegroundEventStateTest`
 
 ### Lacunes à traiter avant la campagne finale
 
@@ -111,6 +112,7 @@ Ces vérifications ne sont pas couvertes par les 27 fichiers unitaires :
 
 ### Captures et OCR
 - Tester l’accès Usage Access accordé, refusé puis révoqué.
+- Laisser le jeu au premier plan plusieurs minutes, passer au lanceur puis à une autre application : la détection et la notification du jeu doivent s’arrêter sans conserver l’ancien package. Revenir au jeu doit réactiver la détection.
 - Tester l’autorisation MediaProjection, l’annulation et une capture valide.
 - Pendant une capture, révoquer MediaProjection depuis l’indicateur de confidentialité Android : le service doit libérer immédiatement projection, écran virtuel et ImageReader, puis terminer proprement le flux sans attendre le délai de sécurité.
 - Déclencher deux demandes de capture presque simultanées : une seule session doit être créée et une seule capture publiée.
