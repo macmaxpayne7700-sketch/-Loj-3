@@ -105,7 +105,8 @@ object PlayerProfileBackupArchive {
         val legacyAccountPreferencesJson: String? = null,
         val legacyRoutinePreferencesJson: String? = null,
         val routineItemsJson: String? = null,
-        val localProgressPreferencesJson: String? = null
+        val localProgressPreferencesJson: String? = null,
+        val cloudAllianceId: String? = null
     )
 
     data class Report(
@@ -184,6 +185,12 @@ object PlayerProfileBackupArchive {
             prefs,
             prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
         )
+        val legacyAccountPrefs = app.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val cloudAllianceId = runCatching {
+            legacyAccountPrefs.getString("cloud_alliance_id", null)
+        }.getOrNull()?.trim()?.takeIf {
+            it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))
+        }
         routineItemsSnapshot?.let(::validateRoutineItems)
         legacyAccountSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
         legacyRoutineSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
@@ -196,7 +203,8 @@ object PlayerProfileBackupArchive {
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
             routineItemsJson = routineItemsSnapshot,
-            localProgressPreferencesJson = localProgressSnapshot.takeIf { it != "{}" }
+            localProgressPreferencesJson = localProgressSnapshot.takeIf { it != "{}" },
+            cloudAllianceId = cloudAllianceId
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
@@ -384,6 +392,7 @@ object PlayerProfileBackupArchive {
                 prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
             )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
+            val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
@@ -403,6 +412,12 @@ object PlayerProfileBackupArchive {
             }
             payload.localProgressPreferencesJson?.let {
                 applyLocalProgressPreferences(editor, it)
+            }
+            payload.cloudAllianceId?.let {
+                require(it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) {
+                    "Identifiant d’alliance invalide dans la sauvegarde."
+                }
+                editor.putString("restored_cloud_alliance_id", it)
             }
 
             if (!editor.commit()) {
@@ -426,6 +441,10 @@ object PlayerProfileBackupArchive {
                 }
                 if (payload.localProgressPreferencesJson != null) {
                     applyLocalProgressPreferences(rollback, previousLocalProgress)
+                }
+                if (payload.cloudAllianceId != null) {
+                    if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
+                    else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
                 }
                 val rollbackSucceeded = rollback.commit()
                 if (!rollbackSucceeded) {
