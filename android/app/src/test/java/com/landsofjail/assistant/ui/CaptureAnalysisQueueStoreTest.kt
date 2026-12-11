@@ -3,6 +3,8 @@ package com.landsofjail.assistant.ui
 import android.content.Context
 import android.net.Uri
 import java.io.File
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -21,6 +23,56 @@ class CaptureAnalysisQueueStoreTest {
         context = RuntimeEnvironment.getApplication()
         preferences = context.getSharedPreferences("capture_analysis_queue_test", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
+    }
+
+    @Test
+    fun captureCopyHandlesStreamsThatReturnZeroBeforeData() {
+        val bytes = byteArrayOf(4, 5, 6, 7)
+        val source = object : InputStream() {
+            private var index = 0
+            private var firstBulkRead = true
+            override fun read(): Int = if (index < bytes.size) bytes[index++].toInt() and 0xff else -1
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                if (index >= bytes.size) return -1
+                val count = minOf(length, bytes.size - index)
+                bytes.copyInto(buffer, offset, index, index + count)
+                index += count
+                return count
+            }
+        }
+        val output = ByteArrayOutputStream()
+
+        val copied = copyCaptureStreamBounded(source, output, maxBytes = 4)
+
+        assertEquals(4L, copied)
+        assertTrue(bytes.contentEquals(output.toByteArray()))
+    }
+
+    @Test
+    fun captureCopyRejectsDataBeyondConfiguredLimit() {
+        val source = byteArrayOf(1, 2, 3).inputStream()
+        val output = ByteArrayOutputStream()
+
+        try {
+            copyCaptureStreamBounded(source, output, maxBytes = 2)
+            throw AssertionError("Expected the capture size limit to reject the stream.")
+        } catch (_: IllegalArgumentException) {
+            assertEquals(2, output.size())
+        }
+    }
+
+    @Test
+    fun captureCopyRejectsEmptyStreams() {
+        try {
+            copyCaptureStreamBounded(byteArrayOf().inputStream(), ByteArrayOutputStream())
+            throw AssertionError("Expected an empty capture to be rejected.")
+        } catch (_: IllegalArgumentException) {
+            assertTrue(true)
+        }
     }
 
     @Test
