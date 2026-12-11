@@ -386,6 +386,7 @@ internal fun loadPersistedAnalysisQueue(
         JSONArray()
     }
     var containsInvalidEntry = false
+    val seenIds = mutableSetOf<String>()
     val recovered = buildList {
         for (index in 0 until entries.length()) {
             val item = entries.optJSONObject(index)
@@ -403,6 +404,12 @@ internal fun loadPersistedAnalysisQueue(
                 containsInvalidEntry = true
                 continue
             }
+            val storedId = item.optString("id").takeIf { it.isNotBlank() }
+            val queueId = storedId ?: UUID.randomUUID().toString()
+            if (!seenIds.add(queueId)) {
+                containsInvalidEntry = true
+                continue
+            }
             val storedStatus = item.optString("status", "waiting")
             val status = if (storedStatus == "analyzing") "waiting" else storedStatus
             if (status !in setOf("waiting", "done", "skipped", "error")) {
@@ -411,7 +418,7 @@ internal fun loadPersistedAnalysisQueue(
             }
             add(
                 AndroidQueuedUri(
-                    id = item.optString("id").takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
+                    id = queueId,
                     uri = Uri.fromFile(file),
                     label = item.optString("label").ifBlank { file.name },
                     progress = if (status == "done" || status == "skipped") 100 else 0,
