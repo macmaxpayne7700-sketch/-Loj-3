@@ -217,18 +217,18 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(localizedAppText(localizedAppText("Proposer une amélioration")), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(localizedUiText(currentLang, "Proposer une amélioration", "Suggest an improvement", "Verbesserung vorschlagen", "İyileştirme öner", "Предложить улучшение", "提出改进建议", "Proponi un miglioramento"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text(
-                        localizedAppText("Partage une idée, signale un bug ou propose une amélioration. Tu pourras suivre la réponse du développeur ici."),
+                        localizedUiText(currentLang, "Partage une idée, signale un bug ou propose une amélioration. Tu pourras suivre la réponse du développeur ici.", "Share an idea, report a bug, or suggest an improvement. You can track the developer’s reply here.", "Teile eine Idee, melde einen Fehler oder schlage eine Verbesserung vor. Hier kannst du die Antwort des Entwicklers verfolgen.", "Fikrini paylaş, hata bildir veya iyileştirme öner. Geliştiricinin yanıtını buradan takip edebilirsin.", "Поделитесь идеей, сообщите об ошибке или предложите улучшение. Здесь можно следить за ответом разработчика.", "分享想法、报告错误或提出改进建议。你可以在这里查看开发者的回复。", "Condividi un’idea, segnala un bug o proponi un miglioramento. Qui potrai seguire la risposta dello sviluppatore."),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFFB8C3D1)
                     )
                     if (session == null) {
-                        Text(localizedAppText(localizedAppText("Connecte-toi à ton compte pour envoyer une proposition.")), color = Color(0xFFFBBF24))
+                        Text(localizedUiText(currentLang, "Connecte-toi à ton compte pour envoyer une proposition.", "Sign in to submit a suggestion.", "Melde dich an, um einen Vorschlag einzureichen.", "Öneri göndermek için hesabına giriş yap.", "Войдите в аккаунт, чтобы отправить предложение.", "登录账号后即可提交建议。", "Accedi al tuo account per inviare un suggerimento."), color = Color(0xFFFBBF24))
                     } else {
                         OutlinedTextField(
                             value = title, onValueChange = { title = it.take(120) },
-                            label = { Text(localizedAppText(localizedAppText("Titre de la proposition"))) },
+                            label = { Text(localizedUiText(currentLang, "Titre de la proposition", "Suggestion title", "Vorschlagstitel", "Öneri başlığı", "Заголовок предложения", "建议标题", "Titolo del suggerimento")) },
                             supportingText = { Text(localizedAppText(localizedAppText("${title.length}/120"))) },
                             singleLine = true, modifier = Modifier.fillMaxWidth()
                         )
@@ -245,7 +245,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                         }
                         OutlinedTextField(
                             value = description, onValueChange = { description = it.take(4000) },
-                            label = { Text(localizedAppText(localizedAppText("Décris ton idée ou le problème"))) },
+                            label = { Text(localizedUiText(currentLang, "Décris ton idée ou le problème", "Describe your idea or the issue", "Beschreibe deine Idee oder das Problem", "Fikrini veya sorunu açıkla", "Опишите идею или проблему", "描述你的想法或遇到的问题", "Descrivi la tua idea o il problema")) },
                             supportingText = { Text(localizedAppText(localizedAppText("${description.length}/4000 — ajoute des exemples si possible."))) },
                             minLines = 4, modifier = Modifier.fillMaxWidth()
                         )
@@ -254,7 +254,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                             enabled = !sending,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (selectedPhoto == null) "Joindre une photo (JPEG, PNG, WebP · 5 Mo max.)" else "Modifier la photo jointe")
+                            Text(if (selectedPhoto == null) localizedUiText(currentLang, "Joindre une photo (JPEG, PNG, WebP · 5 Mo max.)", "Attach a photo (JPEG, PNG, WebP · 5 MB max.)", "Foto anhängen (JPEG, PNG, WebP · max. 5 MB)", "Fotoğraf ekle (JPEG, PNG, WebP · en fazla 5 MB)", "Прикрепить фото (JPEG, PNG, WebP · до 5 МБ)", "附加照片（JPEG、PNG、WebP，最大 5 MB）", "Allega una foto (JPEG, PNG, WebP · max 5 MB)") else localizedUiText(currentLang, "Modifier la photo jointe", "Change attached photo", "Angehängtes Foto ändern", "Ekli fotoğrafı değiştir", "Изменить прикреплённое фото", "更换附加照片", "Modifica la foto allegata"))
                         }
                         selectedPhoto?.let { uri ->
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -264,8 +264,8 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                     modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
                                     contentScale = ContentScale.Crop
                                 )
-                                Text("Photo sélectionnée", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                                TextButton(onClick = { selectedPhoto = null }, enabled = !sending) { Text("Retirer") }
+                                Text(localizedUiText(currentLang, "Photo sélectionnée", "Photo selected", "Foto ausgewählt", "Fotoğraf seçildi", "Фото выбрано", "已选择照片", "Foto selezionata"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { selectedPhoto = null }, enabled = !sending) { Text(localizedUiText(currentLang, "Retirer", "Remove", "Entfernen", "Kaldır", "Удалить", "移除", "Rimuovi")) }
                             }
                         }
                         Button(
@@ -376,7 +376,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             if (sending) CircularProgressIndicator(modifier = Modifier.size(17.dp), strokeWidth = 2.dp)
-                            else Text(localizedAppText(localizedAppText("Envoyer ma proposition")))
+                            else Text(localizedUiText(currentLang, "Envoyer ma proposition", "Submit suggestion", "Vorschlag senden", "Öneriyi gönder", "Отправить предложение", "提交建议", "Invia suggerimento"))
                         }
                     }
                     if (pendingPhotoRequestId != null && pendingPhotoMime != null && pendingPhotoBytes != null) {
