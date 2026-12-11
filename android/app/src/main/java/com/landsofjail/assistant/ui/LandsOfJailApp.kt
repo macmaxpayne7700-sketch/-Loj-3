@@ -355,23 +355,34 @@ internal fun loadPersistedAnalysisQueue(
 ): List<AndroidQueuedUri> {
     val queueKey = "queue_$profileId"
     val storedQueue = preferences.all[queueKey]
-    val raw = when (storedQueue) {
-        null -> "[]"
-        is String -> storedQueue
-        else -> error("La file de captures du profil est illisible ; aucune donnée ne sera remplacée.")
-    }
     val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
-    val entries = try {
-        JSONArray(raw)
-    } catch (failure: org.json.JSONException) {
-        // Preserve the original bytes before treating a malformed queue as empty.
-        // Never overwrite an earlier quarantine copy from the same profile.
-        val quarantineKey = "queue_corrupt_backup_$profileId"
+    val quarantineKey = "queue_corrupt_backup_$profileId"
+    fun quarantine(value: String) {
+        // Keep the first recoverable copy; a later startup must not overwrite it.
         if (!preferences.contains(quarantineKey)) {
-            check(preferences.edit().putString(quarantineKey, raw).commit()) {
+            check(preferences.edit().putString(quarantineKey, value).commit()) {
                 "Impossible de préserver la file de captures endommagée."
             }
         }
+    }
+    val raw = when (storedQueue) {
+        null -> "[]"
+        is String -> storedQueue
+        else -> {
+            quarantine(
+                JSONObject()
+                    .put("original_type", storedQueue.javaClass.name)
+                    .put("original_value", storedQueue.toString())
+                    .toString()
+            )
+            return emptyList()
+        }
+    }
+    val entries = try {
+        JSONArray(raw)
+    } catch (failure: org.json.JSONException) {
+        // Preserve the original JSON before treating a malformed queue as empty.
+        quarantine(raw)
         JSONArray()
     }
     return buildList {
