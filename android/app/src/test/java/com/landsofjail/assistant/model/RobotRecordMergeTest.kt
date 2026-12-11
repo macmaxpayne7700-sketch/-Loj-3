@@ -59,6 +59,18 @@ class RobotRecordMergeTest {
     }
 
     @Test
+    fun translatedRobotAliasDoesNotCreateDuplicateRecord() {
+        val saved = RobotRecord(nom = "Phantom Cat", niveau = "90")
+        val fresh = RobotRecord(nom = "Chat Fantôme", rarete = "Legendary")
+
+        val merged = mergeRobotRecords(listOf(saved), listOf(fresh))
+
+        assertEquals(1, merged.size)
+        assertEquals("Phantom Cat", merged.single().nom)
+        assertEquals("Legendary", merged.single().rarete)
+    }
+
+    @Test
     fun reliableSkillIsPreservedAndNewSkillIsAdded() {
         val saved = RobotRecord(
             nom = "Dauntless",
@@ -85,7 +97,7 @@ class RobotRecordMergeTest {
 
         assertEquals("30", merged.niveau)
         assertFalse(merged.incertain)
-        assertEquals(null, merged.raisonIncertitude)
+        assertTrue(merged.raisonIncertitude == null)
     }
 
     @Test
