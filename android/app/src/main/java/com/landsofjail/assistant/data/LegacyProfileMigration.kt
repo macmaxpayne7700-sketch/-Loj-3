@@ -37,26 +37,28 @@ object LegacyProfileMigration {
             AllianceWorkspace()
         )
 
-        if (allianceWorkspace != AllianceWorkspace()) {
+        val profilesWithWorkspace = if (allianceWorkspace != AllianceWorkspace()) {
             val profileNeedingWorkspace = currentProfiles.indexOfFirst {
                 it.allianceWorkspace == AllianceWorkspace()
             }
             if (profileNeedingWorkspace >= 0) {
-                return currentProfiles.mapIndexed { index, profile ->
+                currentProfiles.mapIndexed { index, profile ->
                     if (index == profileNeedingWorkspace) profile.copy(allianceWorkspace = allianceWorkspace)
                     else profile
                 }
-            }
-        }
+            } else currentProfiles
+        } else currentProfiles
 
-        if (currentProfiles.any { profile ->
+        // An existing Alliance workspace alone must not short-circuit migration of the
+        // other legacy fields (heroes, resources, power and analysis history).
+        if (profilesWithWorkspace.any { profile ->
                 profile.analyses.isNotEmpty() || profile.heroes.isNotEmpty() ||
                     profile.robots.isNotEmpty() || profile.resources.isNotEmpty() ||
                     profile.currentPower != null || profile.forticladLevel != 0 ||
                     profile.forticladBuildings.isNotEmpty() || profile.forticladLabProgress.isNotEmpty() ||
-                    profile.gorillaRuns.isNotEmpty() || profile.allianceWorkspace != AllianceWorkspace()
+                    profile.gorillaRuns.isNotEmpty()
             }
-        ) return currentProfiles
+        ) return profilesWithWorkspace
 
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val analyses = decode(json, safeGetString(legacy, "analyses", "[]"), emptyList<ScreenshotAnalysis>())
@@ -88,7 +90,7 @@ object LegacyProfileMigration {
             .takeIf { it.isNotBlank() } ?: "Compte principal"
 
         val migrated = SavedPlayerProfile(
-            id = currentProfiles.firstOrNull()?.id ?: "profile-main",
+            id = profilesWithWorkspace.firstOrNull()?.id ?: "profile-main",
             name = profileName,
             analyses = combinedAnalyses,
             heroes = heroes,
@@ -98,7 +100,7 @@ object LegacyProfileMigration {
             gorillaRuns = gorillaRuns,
             allianceWorkspace = allianceWorkspace
         )
-        return listOf(migrated) + currentProfiles.drop(1)
+        return listOf(migrated) + profilesWithWorkspace.drop(1)
     }
 
     private fun safeGetString(
