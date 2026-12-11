@@ -1,0 +1,93 @@
+package com.landsofjail.assistant.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.landsofjail.assistant.model.AppLanguage
+
+@Composable
+internal fun SettingsScreenExtracted(
+    currentLang: AppLanguage,
+    onChangeLang: (AppLanguage) -> Unit,
+    hasUsagePermission: Boolean,
+    hasOverlayPermission: Boolean,
+    alwaysKeepOverlay: Boolean,
+    onToggleAlwaysKeepOverlay: (Boolean) -> Unit,
+    packageFilter: String,
+    onPackageFilterChange: (String) -> Unit,
+    onOpenUsageSettings: () -> Unit,
+    onOpenOverlaySettings: () -> Unit
+) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Icon(Icons.Outlined.Language, contentDescription = null)
+                        Text("Langue", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppLanguage.entries.forEach { lang ->
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = { onChangeLang(lang) },
+                                enabled = lang != currentLang
+                            ) { Text(lang.code.uppercase()) }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Icon(Icons.Outlined.Security, contentDescription = null)
+                        Text("Autorisations Android", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text("Accès aux données d’utilisation : ${if (hasUsagePermission) "Activé" else "À autoriser"}")
+                    Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text("Ouvrir les paramètres d’utilisation") }
+                    Text("Affichage par-dessus les autres applications : ${if (hasOverlayPermission) "Activé" else "À autoriser"}")
+                    Button(onClick = onOpenOverlaySettings, modifier = Modifier.fillMaxWidth()) { Text("Autoriser l’affichage superposé") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Garder la fenêtre flottante active", modifier = Modifier.weight(1f))
+                        Switch(checked = alwaysKeepOverlay, onCheckedChange = onToggleAlwaysKeepOverlay)
+                    }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Icon(Icons.Outlined.Tune, contentDescription = null)
+                        Text("Détection du jeu", style = MaterialTheme.typography.titleMedium)
+                    }
+                    OutlinedTextField(
+                        value = packageFilter,
+                        onValueChange = onPackageFilterChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nom du paquet Android du jeu") },
+                        singleLine = true
+                    )
+                }
+            }
+        }
+    }
+}
