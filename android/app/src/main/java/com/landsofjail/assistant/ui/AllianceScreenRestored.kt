@@ -93,7 +93,11 @@ internal fun AllianceScreenRestored(
     LaunchedEffect(linkedAllianceId) {
         val allianceId = linkedAllianceId
         if (allianceId.isNotBlank()) {
-            cloud.fetchMyAllianceRank(allianceId).onSuccess { canManage = it == "R4" || it == "R5" }
+            cloud.fetchMyAllianceRank(allianceId).onSuccess {
+                cloudRank = it
+                canManage = it == "R4" || it == "R5"
+            }
+            cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
             cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
             cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
