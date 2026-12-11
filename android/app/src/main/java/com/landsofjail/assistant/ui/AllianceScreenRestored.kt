@@ -85,7 +85,7 @@ internal fun AllianceScreenRestored(
             allianceName = alliance.trim(),
             rank = rank,
             powerText = currentPowerText,
-            heroSkillSummary = heroes.joinToString("\\n") { it.nom },
+            heroSkillSummary = heroes.joinToString("\n") { it.nom },
             robotSummary = robots.joinToString(", ") { it.nom }
         )
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
