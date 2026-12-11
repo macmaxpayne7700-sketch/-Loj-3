@@ -1347,7 +1347,14 @@ fun LandsOfJailAssistantApp(
 
         val persistedUris = readPendingUris(analysisQueuePreferences.getString(pendingKey, null))
         val legacyUri = analysisQueuePreferences.getString(legacyPendingKey, null)
-        val latestPayloadUri = capturedScreenPayload?.imageFileUri?.takeIf { it.isNotBlank() }
+        // A payload is staged only while its originating profile is active. If the
+        // user switched profiles during the system consent flow, leave its durable
+        // inbox untouched until that profile is selected again.
+        val payloadBelongsToActiveProfile = capturedScreenPayload?.profileId == activeProfileId
+        val latestPayloadUri = capturedScreenPayload
+            ?.takeIf { payloadBelongsToActiveProfile }
+            ?.imageFileUri
+            ?.takeIf { it.isNotBlank() }
         val pendingUris = (persistedUris + listOfNotNull(legacyUri, latestPayloadUri)).distinct()
 
         if (pendingUris.isNotEmpty()) {
@@ -1382,7 +1389,7 @@ fun LandsOfJailAssistantApp(
                     break
                 }
             }
-            if (capturedScreenPayload != null) {
+            if (payloadBelongsToActiveProfile && capturedScreenPayload != null) {
                 onConsumeCapturedScreen()
             }
         } else {
