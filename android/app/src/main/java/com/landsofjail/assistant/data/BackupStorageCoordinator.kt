@@ -26,8 +26,12 @@ object BackupStorageCoordinator {
     fun isLatestRoutineGeneration(generation: Long): Boolean =
         routineGeneration.get() == generation
 
-    /** Invalidate queued writes before an import obtains the exclusive storage lock. */
-    fun invalidatePendingAutosaves() {
+    /**
+     * Invalidate queued writes under the same lock used to allocate generations.
+     * This makes invalidation atomic with respect to a new autosave generation:
+     * no save can obtain a generation between invalidation and a protected restore.
+     */
+    fun invalidatePendingAutosaves() = withExclusive {
         profileGeneration.incrementAndGet()
         routineGeneration.incrementAndGet()
     }
