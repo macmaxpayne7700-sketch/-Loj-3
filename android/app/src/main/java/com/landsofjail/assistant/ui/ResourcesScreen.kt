@@ -31,6 +31,14 @@ internal fun ResourcesScreenExtracted(
     forticladLabProgress: Map<String, ForticladLabProgress>,
     eventRecords: List<EventProgressRecord>,
     onSaveEventRecords: (List<EventProgressRecord>) -> Unit,
+    svsPreparationChecks: List<Boolean>,
+    onSvsPreparationChecksChange: (List<Boolean>) -> Unit,
+    objectivePower: String,
+    onObjectivePowerChange: (String) -> Unit,
+    objectiveTroops: String,
+    onObjectiveTroopsChange: (String) -> Unit,
+    objectiveResources: String,
+    onObjectiveResourcesChange: (String) -> Unit,
     backupRestoreGeneration: Int,
     pauseRoutineAutosave: Boolean,
     onForticladLevelChange: (Int) -> Unit,
@@ -64,23 +72,6 @@ internal fun ResourcesScreenExtracted(
         "Vérifier les héros et les formations de rallye",
         "Activer les bonus avant les phases de combat"
     )
-    var svsChecklist by remember(routineContext) {
-        mutableStateOf(
-            svsChecklistLabels.mapIndexed { index, _ ->
-                routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                    .getBoolean("svs_prep_check_$index", false)
-            }
-        )
-    }
-    var objectivePower by remember(routineContext) {
-        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_power", "") ?: "")
-    }
-    var objectiveTroops by remember(routineContext) {
-        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_troops", "") ?: "")
-    }
-    var objectiveResources by remember(routineContext) {
-        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_resources", "") ?: "")
-    }
     var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
         if (backupRestoreGeneration > 0) {
@@ -92,17 +83,6 @@ internal fun ResourcesScreenExtracted(
                 .onFailure {
                     routineLoadFailed = true
                 }
-            // Refresh SvS checklist and goals from the just-restored preference snapshot too.
-            val restoredProgress = routineContext.getSharedPreferences(
-                "loj_assistant",
-                android.content.Context.MODE_PRIVATE
-            )
-            svsChecklist = svsChecklistLabels.mapIndexed { index, _ ->
-                restoredProgress.getBoolean("svs_prep_check_$index", false)
-            }
-            objectivePower = restoredProgress.getString("goal_power", "") ?: ""
-            objectiveTroops = restoredProgress.getString("goal_troops", "") ?: ""
-            objectiveResources = restoredProgress.getString("goal_resources", "") ?: ""
             routineLoadedRestoreGeneration = backupRestoreGeneration
         }
     }
@@ -691,22 +671,20 @@ internal fun ResourcesScreenExtracted(
                             svsChecklistLabels.forEachIndexed { index, label ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
-                                        checked = svsChecklist[index],
+                                        checked = svsPreparationChecks.getOrElse(index) { false },
                                         onCheckedChange = { checked ->
-                                            svsChecklist = svsChecklist.toMutableList().also { it[index] = checked }
-                                            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                                                .edit().putBoolean("svs_prep_check_$index", checked).apply()
+                                            onSvsPreparationChecksChange(
+                                                svsPreparationChecks.toMutableList().also { it[index] = checked }
+                                            )
                                         }
                                     )
                                     Text(label, modifier = Modifier.weight(1f))
                                 }
                             }
-                            Text("${svsChecklist.count { it }} / ${svsChecklist.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
+                            Text("${svsPreparationChecks.count { it }} / ${svsChecklistLabels.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
                             OutlinedButton(
                                 onClick = {
-                                    svsChecklist = List(svsChecklistLabels.size) { false }
-                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
-                                        .edit().apply { svsChecklistLabels.indices.forEach { putBoolean("svs_prep_check_$it", false) } }.apply()
+                                    onSvsPreparationChecksChange(List(svsChecklistLabels.size) { false })
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("Réinitialiser la préparation") }
@@ -723,30 +701,21 @@ internal fun ResourcesScreenExtracted(
                             Text("Définis tes objectifs personnels. Ils restent enregistrés sur cet appareil.", style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(
                                 value = objectivePower,
-                                onValueChange = {
-                                    objectivePower = it
-                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_power", it).apply()
-                                },
+                                onValueChange = onObjectivePowerChange,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Objectif de puissance") },
                                 singleLine = true
                             )
                             OutlinedTextField(
                                 value = objectiveTroops,
-                                onValueChange = {
-                                    objectiveTroops = it
-                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_troops", it).apply()
-                                },
+                                onValueChange = onObjectiveTroopsChange,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Objectif de troupes") },
                                 singleLine = true
                             )
                             OutlinedTextField(
                                 value = objectiveResources,
-                                onValueChange = {
-                                    objectiveResources = it
-                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_resources", it).apply()
-                                },
+                                onValueChange = onObjectiveResourcesChange,
                                 modifier = Modifier.fillMaxWidth(),
                                 label = { Text("Objectif de ressources") },
                                 singleLine = true
