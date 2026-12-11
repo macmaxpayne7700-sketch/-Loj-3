@@ -652,8 +652,9 @@ fun LandsOfJailAssistantApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
     val scope = rememberCoroutineScope()
-    // Serializes queue staging and processing across simultaneous share/capture events.
-    val analysisQueueMutex = remember { Mutex() }
+    // Stage new shares independently from the long-running OCR/review worker.
+    val analysisQueueStagingMutex = remember { Mutex() }
+    val analysisQueueProcessingMutex = remember { Mutex() }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profilePreferences = remember {
@@ -1209,7 +1210,7 @@ fun LandsOfJailAssistantApp(
 
     fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
         return scope.launch {
-            analysisQueueMutex.withLock {
+            analysisQueueStagingMutex.withLock {
             if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@withLock
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
@@ -1244,6 +1245,8 @@ fun LandsOfJailAssistantApp(
                     return@withLock
                 }
             }
+            }
+            analysisQueueProcessingMutex.withLock {
             if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@withLock
 
             isQueueRunning = true
@@ -1304,6 +1307,7 @@ fun LandsOfJailAssistantApp(
             } finally {
                 isQueueRunning = false
                 isAnalyzing = false
+            }
             }
             }
         }
