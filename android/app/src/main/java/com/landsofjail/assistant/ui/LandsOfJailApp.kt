@@ -55,7 +55,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, HISTORIQUE, PARAMETRES;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, HISTORIQUE, PARAMETRES, ALLIANCE;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -129,6 +129,14 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "设置"
             AppLanguage.DE -> "Einstellungen"
             AppLanguage.EN -> "Settings"
+        }
+        ALLIANCE -> when (lang) {
+            AppLanguage.FR -> "Alliance"
+            AppLanguage.TR -> "İttifak"
+            AppLanguage.RU -> "Альянс"
+            AppLanguage.ZH -> "联盟"
+            AppLanguage.DE -> "Allianz"
+            AppLanguage.EN -> "Alliance"
         }
     }
 }
@@ -1132,6 +1140,7 @@ fun LandsOfJailAssistantApp(
                             AssistantTab.IDEES -> Icons.Outlined.Lightbulb
                             AssistantTab.HISTORIQUE -> Icons.Outlined.History
                             AssistantTab.PARAMETRES -> Icons.Outlined.Settings
+                            AssistantTab.ALLIANCE -> Icons.Outlined.Groups
                         }
                         NavigationBarItem(
                             selected = currentTab == tab,
@@ -1388,6 +1397,14 @@ fun LandsOfJailAssistantApp(
                         giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(giftCodeSnapshot)).apply()
                     }
                     AssistantTab.IDEES -> ImprovementRequestsScreen(currentLang, authRepository)
+                    AssistantTab.ALLIANCE -> AllianceScreenRestored(
+                        language = currentLang,
+                        workspace = allianceWorkspace,
+                        heroes = heroes,
+                        robots = robots,
+                        currentPowerText = currentPower?.puissanceTotaleTexte.orEmpty(),
+                        onSaveWorkspace = { allianceWorkspace = it }
+                    )
                     AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
