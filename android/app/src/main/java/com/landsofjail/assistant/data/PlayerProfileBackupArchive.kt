@@ -412,6 +412,8 @@ object PlayerProfileBackupArchive {
             payload.localProgressPreferencesJson?.let {
                 applyLocalProgressPreferences(editor, it)
             }
+            // Never let an identifier left by the destination tablet leak into an imported profile.
+            editor.remove("restored_cloud_alliance_id")
             payload.cloudAllianceId?.let {
                 require(it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) {
                     "Identifiant d’alliance invalide dans la sauvegarde."
@@ -441,10 +443,8 @@ object PlayerProfileBackupArchive {
                 if (payload.localProgressPreferencesJson != null) {
                     applyLocalProgressPreferences(rollback, previousLocalProgress)
                 }
-                if (payload.cloudAllianceId != null) {
-                    if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
-                    else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
-                }
+                if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
+                else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
                 val rollbackSucceeded = rollback.commit()
                 if (!rollbackSucceeded) {
                     // The durable profile state is uncertain: keep newly restored images.
