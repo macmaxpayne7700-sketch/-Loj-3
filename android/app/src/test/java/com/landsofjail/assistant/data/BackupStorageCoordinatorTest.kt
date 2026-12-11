@@ -31,21 +31,27 @@ class BackupStorageCoordinatorTest {
     }
 
     @Test
-    fun autosaveQueuedDuringImportIsInvalidatedBeforeLockRelease() {
-        val queuedBeforeImport = BackupStorageCoordinator.nextProfileGeneration()
+    fun autosaveGenerationCannotBeAllocatedWhileImportHoldsStorageLock() {
+        val attempting = CountDownLatch(1)
+        val completed = CountDownLatch(1)
+        var generated = 0L
+        var worker: Thread? = null
 
         BackupStorageCoordinator.withExclusive {
+            worker = thread(start = true) {
+                attempting.countDown()
+                generated = BackupStorageCoordinator.nextProfileGeneration()
+                completed.countDown()
+            }
+            assertTrue(attempting.await(3, TimeUnit.SECONDS))
+            // The generation request must wait until the import releases the shared lock.
+            assertFalse(completed.await(100, TimeUnit.MILLISECONDS))
             BackupStorageCoordinator.invalidatePendingAutosaves()
-            assertFalse(BackupStorageCoordinator.isLatestProfileGeneration(queuedBeforeImport))
-
-            // Models a UI autosave scheduling while import owns the storage lock.
-            val queuedDuringImport = BackupStorageCoordinator.nextProfileGeneration()
-            assertTrue(BackupStorageCoordinator.isLatestProfileGeneration(queuedDuringImport))
-
-            // The import's finally block invalidates that queued write before unlock.
-            BackupStorageCoordinator.invalidatePendingAutosaves()
-            assertFalse(BackupStorageCoordinator.isLatestProfileGeneration(queuedDuringImport))
         }
+
+        assertTrue(completed.await(3, TimeUnit.SECONDS))
+        worker?.join(3000)
+        assertTrue(BackupStorageCoordinator.isLatestProfileGeneration(generated))
     }
 
     @Test
