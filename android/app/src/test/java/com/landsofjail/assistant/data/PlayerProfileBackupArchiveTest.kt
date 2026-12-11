@@ -248,6 +248,38 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun importingArchiveWithoutLegacyProgressClearsDestinationProgressPreferences() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "source-without-legacy-progress.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        prefs.edit()
+            .putString("goal_power", "999M")
+            .putString("goal_troops", "888M")
+            .putString("goal_resources", "777M")
+            .putBoolean("svs_prep_check_0", true)
+            .putBoolean("svs_prep_check_4", true)
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals(null, prefs.getString("goal_power", null))
+        assertEquals(null, prefs.getString("goal_troops", null))
+        assertEquals(null, prefs.getString("goal_resources", null))
+        assertFalse(prefs.getBoolean("svs_prep_check_0", false))
+        assertFalse(prefs.getBoolean("svs_prep_check_4", false))
+    }
+
+    @Test
     fun legacyPreferenceImportRejectsCredentialLikeKeys() {
         val validator = PlayerProfileBackupArchive::class.java.getDeclaredMethod(
             "validateLegacyPreferences", String::class.java
