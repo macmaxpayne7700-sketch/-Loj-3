@@ -402,7 +402,7 @@ class GameForegroundMonitorService : Service() {
                         // full-resolution bitmap or Base64 copy in the UI state.
                         if (!cropped.isRecycled) cropped.recycle()
                         ScreenCaptureConsentActivity.publishCapture(
-                            CapturedScreenPayload(imageFileUri = savedUri)
+                            CapturedScreenPayload(imageFileUri = savedUri, profileId = activeProfileId)
                         )
                         published = true
                     } finally {
@@ -460,7 +460,7 @@ class GameForegroundMonitorService : Service() {
                 file.isFile &&
                     file.extension == "tmp" &&
                     file.name.startsWith("capture_") &&
-                    file.lastModified() in 1 until cutoff &&
+                    file.lastModified() in 1L until cutoff &&
                     runCatching { file.canonicalFile.parentFile == dir.canonicalFile }.getOrDefault(false)
             }
             ?.forEach { file -> runCatching { file.delete() } }
