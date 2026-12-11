@@ -83,6 +83,15 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.TR -> listOf("Müdür Ofisi", "9. seviyeden itibaren altın kural: İletişim Merkezi'ni şu seviyede tutun:", "Seviye", "Ön koşullar", "Yiyecek", "Odun", "Çelik", "Yakıt", "Kaynak: doğrulanmış Wiki / lojxlab", "Kaynak: Tahmin (oyunda doğrulayın)")
         AppLanguage.ZH -> listOf("典狱长办公室", "9级起的重要规则：通讯中心保持在此等级：", "等级", "前置条件", "食物", "木材", "钢材", "燃料", "来源：已核实 Wiki / lojxlab", "来源：估算值（请在游戏中确认）")
     }
+
+    val forticladLabLabels = when (currentLang) {
+        AppLanguage.FR -> listOf("Laboratoire Forticlad · Hyperalliage", "Calcul séparé des noyaux Forticlad des sept bâtiments. Progression enregistrée dans le profil du compte sélectionné.", "Porte-boucliers", "Bombardiers", "Tireurs", "Reste pour", "Coût complet : 48 150 par type · 144 450 pour les trois types.", "Palier 1 · Capacité d’expédition (5 niveaux)", "Niveaux terminés / 5", "Palier 2 · Quatre recherches indépendantes (10 niveaux chacune)", "Technologie", "Palier 3 · Capacité de ralliement (12 niveaux)", "Niveaux terminés / 12", "Palier 4 · Déblocage Bastion", "4 500 Hyperalliage · déblocage unique", "Palier 5 · Soins et entraînement (2 recherches / 10 niveaux)", "Recherche", "Coût restant pour ce type", "Reste cumulé pour les trois types", "Jusqu’au déblocage Bastion (paliers 1 à 4) : 25 730 Hyperalliage au total.", "Source communautaire : LOJ XLab · barème à confirmer dans le laboratoire en jeu.")
+        AppLanguage.EN -> listOf("Forticlad Laboratory · Hyperalloy", "Separate calculator for the Forticlad cores of the seven buildings. Progress is saved in the selected account profile.", "Shieldbearers", "Bombers", "Shooters", "Remaining for", "Full cost: 48,150 per troop type · 144,450 for all three.", "Tier 1 · Deployment Capacity (5 levels)", "Levels completed / 5", "Tier 2 · Four independent researches (10 levels each)", "Technology", "Tier 3 · Rally Capacity (12 levels)", "Levels completed / 12", "Tier 4 · Bastion unlock", "4,500 Hyperalloy · one-time unlock", "Tier 5 · Healing and Training (2 researches / 10 levels)", "Research", "Remaining cost for this type", "Combined remaining for all three types", "Up to Bastion unlock (tiers 1–4): 25,730 Hyperalloy total.", "Community source: LOJ XLab · confirm values in the in-game laboratory.")
+        AppLanguage.DE -> listOf("Forticlad-Labor · Hyperlegierung", "Separater Rechner für die Forticlad-Kerne der sieben Gebäude. Der Fortschritt wird im ausgewählten Kontoprofil gespeichert.", "Schildträger", "Bomber", "Schützen", "Verbleibend für", "Gesamtkosten: 48.150 je Truppentyp · 144.450 für alle drei.", "Stufe 1 · Einsatzkapazität (5 Level)", "Abgeschlossene Level / 5", "Stufe 2 · Vier unabhängige Forschungen (je 10 Level)", "Technologie", "Stufe 3 · Rallye-Kapazität (12 Level)", "Abgeschlossene Level / 12", "Stufe 4 · Bastion freischalten", "4.500 Hyperlegierung · einmalige Freischaltung", "Stufe 5 · Heilung und Ausbildung (2 Forschungen / 10 Level)", "Forschung", "Verbleibende Kosten für diesen Typ", "Verbleibend für alle drei Typen", "Bis zur Bastion-Freischaltung (Stufen 1–4): insgesamt 25.730 Hyperlegierung.", "Community-Quelle: LOJ XLab · Werte im Spiel prüfen.")
+        AppLanguage.RU -> listOf("Лаборатория Forticlad · гиперсплав", "Отдельный калькулятор ядер Forticlad для семи зданий. Прогресс сохраняется в профиле выбранного аккаунта.", "Щитоносцы", "Бомбардировщики", "Стрелки", "Осталось для", "Полная стоимость: 48 150 на тип войск · 144 450 за все три.", "Этап 1 · Вместимость отправки (5 уровней)", "Завершено уровней / 5", "Этап 2 · Четыре независимых исследования (по 10 уровней)", "Технология", "Этап 3 · Вместимость ралли (12 уровней)", "Завершено уровней / 12", "Этап 4 · Открытие Бастиона", "4 500 гиперсплава · однократное открытие", "Этап 5 · Лечение и обучение (2 исследования / 10 уровней)", "Исследование", "Осталось для этого типа", "Осталось для всех трёх типов", "До открытия Бастиона (этапы 1–4): всего 25 730 гиперсплава.", "Источник сообщества: LOJ XLab · проверьте значения в игре.")
+        AppLanguage.TR -> listOf("Forticlad Laboratuvarı · Hiperalaşım", "Yedi binanın Forticlad çekirdekleri için ayrı hesaplayıcı. İlerleme seçili hesap profiline kaydedilir.", "Kalkanlılar", "Bombacılar", "Nişancılar", "Kalan", "Tam maliyet: birlik türü başına 48.150 · üçü için 144.450.", "Kademe 1 · Sevk Kapasitesi (5 seviye)", "Tamamlanan seviyeler / 5", "Kademe 2 · Dört bağımsız araştırma (her biri 10 seviye)", "Teknoloji", "Kademe 3 · Ralli Kapasitesi (12 seviye)", "Tamamlanan seviyeler / 12", "Kademe 4 · Bastion kilidini aç", "4.500 Hiperalaşım · tek seferlik açılış", "Kademe 5 · İyileştirme ve Eğitim (2 araştırma / 10 seviye)", "Araştırma", "Bu tür için kalan maliyet", "Üç türün toplam kalan maliyeti", "Bastion açılana kadar (1–4. kademeler): toplam 25.730 Hiperalaşım.", "Topluluk kaynağı: LOJ XLab · değerleri oyundaki laboratuvarda doğrulayın.")
+        AppLanguage.ZH -> listOf("Forticlad实验室 · 超合金", "七座建筑的Forticlad核心独立计算器。进度保存在当前选定的账号档案中。", "盾卫", "轰炸兵", "射手", "剩余需求", "总成本：每种兵种48,150 · 三种共144,450。", "阶段1 · 派遣容量（5级）", "已完成等级 / 5", "阶段2 · 四项独立研究（每项10级）", "科技", "阶段3 · 集结容量（12级）", "已完成等级 / 12", "阶段4 · 解锁堡垒", "4,500超合金 · 一次性解锁", "阶段5 · 治疗与训练（2项研究 / 10级）", "研究", "该兵种剩余成本", "三种兵种合计剩余", "解锁堡垒前（阶段1至4）：共需25,730超合金。", "社区来源：LOJ XLab · 请在游戏实验室中确认数值。")
+    }
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
             "Entraîner et soigner les troupes avant le combat",
@@ -388,7 +397,7 @@ internal fun ResourcesScreenExtracted(
             }
 
             ResourceSubTab.FORTICLAD_LAB -> {
-                val troopLabels = listOf("shieldbearer" to "Porte-boucliers", "bomber" to "Bombardiers", "shooter" to "Tireurs")
+                val troopLabels = listOf("shieldbearer" to forticladLabLabels[2], "bomber" to forticladLabLabels[3], "shooter" to forticladLabLabels[4])
                 val labProgress = forticladLabProgress[selectedLabTroop] ?: ForticladLabProgress()
                 val remaining = remainingLabCost(labProgress)
                 val allRemaining = troopLabels.sumOf { (id, _) ->
@@ -400,39 +409,39 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Laboratoire Forticlad · Hyperalliage", fontWeight = FontWeight.Bold)
-                            Text("Calcul séparé des noyaux Forticlad des sept bâtiments. Progression enregistrée dans le profil du compte sélectionné.", style = MaterialTheme.typography.bodySmall)
+                            Text(forticladLabLabels[0], fontWeight = FontWeight.Bold)
+                            Text(forticladLabLabels[1], style = MaterialTheme.typography.bodySmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 troopLabels.forEach { (id, label) ->
                                     FilterChip(selected = selectedLabTroop == id, onClick = { selectedLabTroop = id }, label = { Text(label, maxLines = 1) })
                                 }
                             }
-                            Text("Reste pour ${troopLabels.first { it.first == selectedLabTroop }.second} : ${"%,d".format(remaining)} Hyperalliage", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
-                            Text("Coût complet : 48 150 par type · 144 450 pour les trois types.", style = MaterialTheme.typography.bodySmall)
-                            Text("Palier 1 · Capacité d’expédition (5 niveaux)", fontWeight = FontWeight.SemiBold)
-                            OutlinedTextField(value = labProgress.tier1.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier1 = (it.toIntOrNull() ?: 0).coerceIn(0, 5))) }, label = { Text("Niveaux terminés / 5") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            Text("Palier 2 · Quatre recherches indépendantes (10 niveaux chacune)", fontWeight = FontWeight.SemiBold)
+                            Text("${forticladLabLabels[5]} ${troopLabels.first { it.first == selectedLabTroop }.second} : ${"%,d".format(remaining)} Hyperalloy", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+                            Text(forticladLabLabels[6], style = MaterialTheme.typography.bodySmall)
+                            Text(forticladLabLabels[7], fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(value = labProgress.tier1.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier1 = (it.toIntOrNull() ?: 0).coerceIn(0, 5))) }, label = { Text(forticladLabLabels[8]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Text(forticladLabLabels[9], fontWeight = FontWeight.SemiBold)
                             labProgress.tier2.forEachIndexed { index, level ->
-                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier2 = labProgress.tier2.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("Technologie ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier2 = labProgress.tier2.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("${forticladLabLabels[10]} ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
-                            Text("Palier 3 · Capacité de ralliement (12 niveaux)", fontWeight = FontWeight.SemiBold)
-                            OutlinedTextField(value = labProgress.tier3.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier3 = (it.toIntOrNull() ?: 0).coerceIn(0, 12))) }, label = { Text("Niveaux terminés / 12") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            Text(forticladLabLabels[11], fontWeight = FontWeight.SemiBold)
+                            OutlinedTextField(value = labProgress.tier3.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier3 = (it.toIntOrNull() ?: 0).coerceIn(0, 12))) }, label = { Text(forticladLabLabels[12]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = labProgress.tier4, onCheckedChange = { saveLabProgress(labProgress.copy(tier4 = it)) })
                                 Column {
-                                    Text("Palier 4 · Déblocage Bastion")
-                                    Text("4 500 Hyperalliage · déblocage unique", style = MaterialTheme.typography.bodySmall)
+                                    Text(forticladLabLabels[13])
+                                    Text(forticladLabLabels[14], style = MaterialTheme.typography.bodySmall)
                                 }
                             }
-                            Text("Palier 5 · Soins et entraînement (2 recherches / 10 niveaux)", fontWeight = FontWeight.SemiBold)
+                            Text(forticladLabLabels[15], fontWeight = FontWeight.SemiBold)
                             labProgress.tier5.forEachIndexed { index, level ->
-                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier5 = labProgress.tier5.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("Recherche ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(value = level.toString(), onValueChange = { value -> saveLabProgress(labProgress.copy(tier5 = labProgress.tier5.toMutableList().also { it[index] = (value.toIntOrNull() ?: 0).coerceIn(0, 10) })) }, label = { Text("${forticladLabLabels[16]} ${index + 1} / 10") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             }
                             Divider()
-                            Text("Coût restant pour ce type : ${"%,d".format(remaining)} Hyperalliage", fontWeight = FontWeight.Bold)
-                            Text("Reste cumulé pour les trois types : ${"%,d".format(allRemaining)} Hyperalliage", style = MaterialTheme.typography.bodySmall)
-                            Text("Jusqu’au déblocage Bastion (paliers 1 à 4) : 25 730 Hyperalliage au total.", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
-                            Text("Source communautaire : LOJ XLab · barème à confirmer dans le laboratoire en jeu.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${forticladLabLabels[17]} : ${"%,d".format(remaining)} Hyperalloy", fontWeight = FontWeight.Bold)
+                            Text("${forticladLabLabels[18]} : ${"%,d".format(allRemaining)} Hyperalloy", style = MaterialTheme.typography.bodySmall)
+                            Text(forticladLabLabels[19], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                            Text(forticladLabLabels[20], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
