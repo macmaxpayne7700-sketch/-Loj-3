@@ -84,6 +84,17 @@ internal fun ResourcesScreenExtracted(
                 .onFailure {
                     routineLoadFailed = true
                 }
+            // Refresh SvS checklist and goals from the just-restored preference snapshot too.
+            val restoredProgress = routineContext.getSharedPreferences(
+                "loj_assistant",
+                android.content.Context.MODE_PRIVATE
+            )
+            svsChecklist = svsChecklistLabels.mapIndexed { index, _ ->
+                restoredProgress.getBoolean("svs_prep_check_$index", false)
+            }
+            objectivePower = restoredProgress.getString("goal_power", "") ?: ""
+            objectiveTroops = restoredProgress.getString("goal_troops", "") ?: ""
+            objectiveResources = restoredProgress.getString("goal_resources", "") ?: ""
             routineLoadedRestoreGeneration = backupRestoreGeneration
         }
     }
