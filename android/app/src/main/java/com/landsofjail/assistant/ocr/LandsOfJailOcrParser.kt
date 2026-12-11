@@ -97,7 +97,6 @@ object LandsOfJailOcrParser {
      */
     fun parseLocalOcrText(rawText: String): LocalOcrExtraction {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
-        val lowerFull = rawText.lowercase()
         val uncertain = mutableListOf<UncertainItem>()
         val resources = mutableListOf<ResourceRecord>()
         val heroes = mutableListOf<HeroRecord>()
