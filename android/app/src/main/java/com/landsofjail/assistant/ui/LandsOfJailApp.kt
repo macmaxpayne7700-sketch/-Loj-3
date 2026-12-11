@@ -1266,6 +1266,10 @@ fun LandsOfJailAssistantApp(
                             } else it
                         })
                     }.onFailure { err ->
+                        // Cancellation means the owning lifecycle/job is stopping, not
+                        // that the screenshot analysis failed. Leave the persisted item
+                        // as "analyzing": startup recovery will safely return it to waiting.
+                        if (err is kotlinx.coroutines.CancellationException) throw err
                         replaceAnalysisQueue(analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
