@@ -606,7 +606,9 @@ fun LandsOfJailAssistantApp(
                     .putString("player_profiles_v1", gorillaJson.encodeToString(withLink))
                     .remove("restored_cloud_alliance_id")
                     .commit()) { "Impossible de migrer le lien cloud de l’alliance." }
-                accountPrefs.edit().remove("cloud_alliance_id").commit()
+                check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
+                    "Impossible de nettoyer l’ancien identifiant cloud après sa migration."
+                }
                 withLink
             } else profilesWithProgress
             Triple(profilesWithCloudLink, activeId, false)
