@@ -1415,22 +1415,25 @@ fun LandsOfJailAssistantApp(
                 }
                 return@rememberLauncherForActivityResult
             }
-            // Reserve export synchronously before launching IO. Any later capture waits on
-            // backupExportMutex and is durably staged after this ZIP snapshot is complete.
+            // Acquire the mutex synchronously before launching IO. This closes the
+            // scheduling gap in which a new capture could otherwise stage first.
+            if (!backupExportMutex.tryLock()) {
+                scope.launch { snackbarHostState.showSnackbar("Une sauvegarde est déjà en cours.") }
+                return@rememberLauncherForActivityResult
+            }
             isBackupExporting = true
             scope.launch {
                 val result = try {
                     runCatching {
-                        backupExportMutex.withLock {
-                            withContext(Dispatchers.IO) {
-                                BackupStorageCoordinator.withExclusive {
-                                    PlayerProfileBackupArchive.exportToUri(context, destination)
-                                }
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                PlayerProfileBackupArchive.exportToUri(context, destination)
                             }
                         }
                     }
                 } finally {
                     isBackupExporting = false
+                    backupExportMutex.unlock()
                 }
                 result.onSuccess { report ->
                     snackbarHostState.showSnackbar(
