@@ -1328,38 +1328,65 @@ fun LandsOfJailAssistantApp(
         }
     }
     LaunchedEffect(activeProfileId, capturedScreenPayload) {
-        val pendingKey = "pending_screen_capture_$activeProfileId"
-        val persistedCapture = analysisQueuePreferences.getString(pendingKey, null)
-        val capturedUri = capturedScreenPayload?.imageFileUri?.takeIf { it.isNotBlank() }
-            ?: persistedCapture?.takeIf { it.isNotBlank() }
+        val pendingKey = "pending_screen_captures_$activeProfileId"
+        val legacyPendingKey = "pending_screen_capture_$activeProfileId"
+        fun readPendingUris(raw: String?): List<String> {
+            if (raw.isNullOrBlank()) return emptyList()
+            return runCatching {
+                if (raw.trimStart().startsWith("[")) {
+                    val json = org.json.JSONArray(raw)
+                    (0 until json.length()).mapNotNull { index ->
+                        json.optString(index).takeIf { it.isNotBlank() }
+                    }
+                } else listOf(raw)
+            }.getOrElse {
+                errorMessage = errorMessage ?: "La liste des captures en attente est illisible ; la donnée d’origine est conservée."
+                emptyList()
+            }
+        }
 
-        if (capturedUri != null) {
-            // MediaProjection writes this marker before publishing its in-memory bitmap.
-            // If Android kills the process, this path is enough to reconstruct the queue item.
-            enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
-            // Confirm from disk, not Compose state: replaceAnalysisQueue can report
-            // an in-memory item even when SharedPreferences.commit() failed.
-            val staged = loadPersistedAnalysisQueue(
-                context,
-                analysisQueuePreferences,
-                activeProfileId
-            ).any { it.sourceUriString == capturedUri }
-            if (staged) {
-                // The queue now owns a separate, durable copy under analysis-captures.
-                // Remove the one-shot service source only after that copy is confirmed.
-                if (analysisQueuePreferences.edit().remove(pendingKey).commit()) {
+        val persistedUris = readPendingUris(analysisQueuePreferences.getString(pendingKey, null))
+        val legacyUri = analysisQueuePreferences.getString(legacyPendingKey, null)
+        val latestPayloadUri = capturedScreenPayload?.imageFileUri?.takeIf { it.isNotBlank() }
+        val pendingUris = (persistedUris + listOfNotNull(legacyUri, latestPayloadUri)).distinct()
+
+        if (pendingUris.isNotEmpty()) {
+            for (capturedUri in pendingUris) {
+                // The service appends every capture to a durable per-profile inbox.
+                // Drain one at a time; a failed stage leaves its source and marker intact.
+                enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
+                val staged = loadPersistedAnalysisQueue(
+                    context,
+                    analysisQueuePreferences,
+                    activeProfileId
+                ).any { it.sourceUriString == capturedUri }
+                if (!staged) {
+                    errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
+                    break
+                }
+
+                // Remove only this URI from the latest inbox value, preserving captures
+                // appended by the service while this batch was being staged.
+                val latestUris = readPendingUris(analysisQueuePreferences.getString(pendingKey, null))
+                val remainingUris = latestUris.filterNot { it == capturedUri }
+                val editor = analysisQueuePreferences.edit()
+                if (remainingUris.isEmpty()) editor.remove(pendingKey)
+                else editor.putString(pendingKey, org.json.JSONArray(remainingUris).toString())
+                if (analysisQueuePreferences.getString(legacyPendingKey, null) == capturedUri) {
+                    editor.remove(legacyPendingKey)
+                }
+                if (editor.commit()) {
                     ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, capturedUri)
                 } else {
                     errorMessage = errorMessage ?: "La capture est dans la file, mais son marqueur de reprise n’a pas pu être effacé."
+                    break
                 }
-            } else {
-                errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
             }
             if (capturedScreenPayload != null) {
                 onConsumeCapturedScreen()
             }
         } else {
-            // Resume items left in the queue by a previous process.
+            // Resume items left in the analysis queue by a previous process.
             enqueueUrisSequentially(emptyList()).join()
         }
     }
