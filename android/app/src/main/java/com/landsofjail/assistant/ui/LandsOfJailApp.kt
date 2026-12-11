@@ -492,6 +492,7 @@ fun LandsOfJailAssistantApp(
     var reviewHeroes by remember { mutableStateOf<List<HeroRecord>>(emptyList()) }
     var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
+    var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
     var currentPower by remember { mutableStateOf(initialProfile?.currentPower) }
     var forticladLevel by remember { mutableIntStateOf(initialProfile?.forticladLevel ?: 0) }
     var forticladBuildings by remember { mutableStateOf(initialProfile?.forticladBuildings ?: emptyMap()) }
@@ -552,6 +553,7 @@ fun LandsOfJailAssistantApp(
         forticladBuildings = forticladBuildings,
         forticladLabProgress = forticladLabProgress,
         gorillaRuns = gorillaRuns,
+        eventRecords = eventRecords,
         allianceWorkspace = allianceWorkspace
     )
 
@@ -576,6 +578,7 @@ fun LandsOfJailAssistantApp(
         forticladBuildings = target.forticladBuildings
         forticladLabProgress = target.forticladLabProgress
         gorillaRuns = target.gorillaRuns
+        eventRecords = target.eventRecords
         allianceWorkspace = target.allianceWorkspace
         adviceResult = null
         currentTab = AssistantTab.TABLEAU
@@ -601,6 +604,7 @@ fun LandsOfJailAssistantApp(
         forticladLevel = active.forticladLevel.coerceIn(0, 8)
         forticladBuildings = active.forticladBuildings
         forticladLabProgress = active.forticladLabProgress
+        eventRecords = active.eventRecords
         val restoredGorillaRuns = runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
@@ -613,7 +617,7 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, allianceWorkspace, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
         runCatching {
@@ -1363,7 +1367,7 @@ fun LandsOfJailAssistantApp(
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { oldName, updated -> heroes = heroes.map { if (it.nom == oldName) updated else it } }
                     AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
-                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
