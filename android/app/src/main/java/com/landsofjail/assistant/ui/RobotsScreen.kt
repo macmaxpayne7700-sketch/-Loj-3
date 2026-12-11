@@ -30,6 +30,14 @@ internal fun RobotsScreenExtracted(
     var power by remember { mutableStateOf("") }
     var rarity by remember { mutableStateOf("") }
     var skills by remember { mutableStateOf("") }
+    val labels = when (language) {
+        AppLanguage.FR -> listOf("Mes robots", "robot(s) enregistré(s)", "Ajouter", "Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", "Modifier", "Supprimer", "Données à vérifier", "Ajouter un robot", "Modifier le robot", "Nom", "Niveau", "Puissance", "Rareté", "Compétences (une par ligne : Nom: niveau)", "Enregistrer", "Annuler", "Inconnu")
+        AppLanguage.TR -> listOf("Robotlarım", "kayıtlı robot", "Ekle", "Kayıtlı robot yok. Elle ekle veya ekran görüntüsü içe aktar.", "Düzenle", "Sil", "Veriler kontrol edilmeli", "Robot ekle", "Robotu düzenle", "Ad", "Seviye", "Güç", "Nadirlik", "Beceriler (her satıra bir tane: Ad: seviye)", "Kaydet", "İptal", "Bilinmiyor")
+        AppLanguage.RU -> listOf("Мои роботы", "робот(ов) сохранено", "Добавить", "Нет сохранённых роботов. Добавьте вручную или импортируйте снимок.", "Изменить", "Удалить", "Проверьте данные", "Добавить робота", "Изменить робота", "Имя", "Уровень", "Сила", "Редкость", "Навыки (по одному в строке: имя: уровень)", "Сохранить", "Отмена", "Неизвестно")
+        AppLanguage.ZH -> listOf("我的机器人", "个已保存机器人", "添加", "尚无已保存的机器人。可手动添加或导入截图。", "编辑", "删除", "请检查数据", "添加机器人", "编辑机器人", "名称", "等级", "战力", "稀有度", "技能（每行一项：名称: 等级）", "保存", "取消", "未知")
+        AppLanguage.DE -> listOf("Meine Roboter", "gespeicherte(r) Roboter", "Hinzufügen", "Keine Roboter gespeichert. Füge einen manuell hinzu oder importiere einen Screenshot.", "Bearbeiten", "Löschen", "Daten prüfen", "Roboter hinzufügen", "Roboter bearbeiten", "Name", "Stufe", "Stärke", "Seltenheit", "Fähigkeiten (eine pro Zeile: Name: Stufe)", "Speichern", "Abbrechen", "Unbekannt")
+        AppLanguage.EN -> listOf("My robots", "robot(s) saved", "Add", "No robots saved. Add one manually or import a screenshot.", "Edit", "Delete", "Data needs checking", "Add robot", "Edit robot", "Name", "Level", "Power", "Rarity", "Skills (one per line: Name: level)", "Save", "Cancel", "Unknown")
+    }
 
     fun openEditor(index: Int) {
         editingIndex = index
@@ -45,18 +53,18 @@ internal fun RobotsScreenExtracted(
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Mes robots", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${robots.size} robot(s) enregistré(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("${robots.size} ${labels[1]}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             FilledTonalButton(onClick = { openEditor(-1) }) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Ajouter")
+                Text(labels[2])
             }
         }
         if (robots.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
-                Text("Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", Modifier.padding(18.dp))
+                Text(labels[3], Modifier.padding(18.dp))
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -69,13 +77,13 @@ internal fun RobotsScreenExtracted(
                                     Text(robot.nom, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(listOfNotNull(robot.rarete, robot.niveau?.takeIf { it.isNotBlank() }?.let { "Niv. $it" }, robot.puissance?.takeIf { it.isNotBlank() }?.let { "Puissance $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(onClick = { openEditor(index) }) { Icon(Icons.Outlined.Edit, contentDescription = "Modifier") }
-                                IconButton(onClick = { onRobotsChange(robots.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Outlined.Delete, contentDescription = "Supprimer") }
+                                IconButton(onClick = { openEditor(index) }) { Icon(Icons.Outlined.Edit, contentDescription = labels[4]) }
+                                IconButton(onClick = { onRobotsChange(robots.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Outlined.Delete, contentDescription = labels[5]) }
                             }
                             robot.competences.forEach { skill ->
                                 Text("• ${skill.nom} — ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
                             }
-                            if (robot.incertain) Text(robot.raisonIncertitude ?: "Données à vérifier", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
+                            if (robot.incertain) Text(robot.raisonIncertitude ?: labels[6], color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -86,28 +94,28 @@ internal fun RobotsScreenExtracted(
     if (showEditor) {
         AlertDialog(
             onDismissRequest = { showEditor = false },
-            title = { Text(if (editingIndex < 0) "Ajouter un robot" else "Modifier le robot") },
+            title = { Text(if (editingIndex < 0) labels[7] else labels[8]) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(name, { name = it }, label = { Text("Nom") }, singleLine = true)
-                    OutlinedTextField(level, { level = it }, label = { Text("Niveau") }, singleLine = true)
-                    OutlinedTextField(power, { power = it }, label = { Text("Puissance") }, singleLine = true)
-                    OutlinedTextField(rarity, { rarity = it }, label = { Text("Rareté") }, singleLine = true)
-                    OutlinedTextField(skills, { skills = it }, label = { Text("Compétences (une par ligne : Nom: niveau)") }, minLines = 2)
+                    OutlinedTextField(name, { name = it }, label = { Text(labels[9]) }, singleLine = true)
+                    OutlinedTextField(level, { level = it }, label = { Text(labels[10]) }, singleLine = true)
+                    OutlinedTextField(power, { power = it }, label = { Text(labels[11]) }, singleLine = true)
+                    OutlinedTextField(rarity, { rarity = it }, label = { Text(labels[12]) }, singleLine = true)
+                    OutlinedTextField(skills, { skills = it }, label = { Text(labels[13]) }, minLines = 2)
                 }
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
                     val parsedSkills = skills.lines().mapNotNull { line ->
                         val parts = line.split(":", limit = 2)
-                        parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { RobotSkill(nom = it, niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { "Inconnu" }) }
+                        parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { RobotSkill(nom = it, niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] }) }
                     }
                     val item = RobotRecord(nom = name.trim(), niveau = level.trim().ifBlank { null }, puissance = power.trim().ifBlank { null }, rarete = rarity.trim().ifBlank { null }, competences = parsedSkills, incertain = false)
                     onRobotsChange(if (editingIndex < 0) robots + item else robots.mapIndexed { i, old -> if (i == editingIndex) item else old })
                     showEditor = false
-                }) { Text("Enregistrer") }
+                }) { Text(labels[14]) }
             },
-            dismissButton = { TextButton(onClick = { showEditor = false }) { Text("Annuler") } }
+            dismissButton = { TextButton(onClick = { showEditor = false }) { Text(labels[15]) } }
         )
     }
 }
