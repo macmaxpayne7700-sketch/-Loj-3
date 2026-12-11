@@ -318,15 +318,9 @@ internal fun ResourcesScreenExtracted(
             }
 
             ResourceSubTab.FORTICLAD -> {
-                val buildingCosts = listOf(
-                    Triple("warden_office", forticladBuildingNames[0], listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48,510 to 72,630 to 168)),
-                    Triple("shield_barracks", forticladBuildingNames[1], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22,230 to 32,290 to 75)),
-                    Triple("bomber_barracks", forticladBuildingNames[2], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22,230 to 32,290 to 75)),
-                    Triple("shooter_barracks", forticladBuildingNames[3], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22,230 to 32,290 to 75)),
-                    Triple("communication_center", forticladBuildingNames[4], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12,130 to 17,160 to 41)),
-                    Triple("command_center", forticladBuildingNames[5], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12,100 to 14,130 to 34)),
-                    Triple("medical_station", forticladBuildingNames[6], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12,100 to 14,130 to 34))
-                )
+                val buildingCosts = ForticladCostCatalog.buildings.mapIndexed { index, building ->
+                    Triple(building.buildingId, forticladBuildingNames[index], building.stages)
+                }
                 val computed = buildingCosts.map { (id, name, costs) ->
                     val progress = forticladBuildings[id] ?: ForticladBuildingProgress(
                         level = forticladLevel.coerceIn(0, 10),
