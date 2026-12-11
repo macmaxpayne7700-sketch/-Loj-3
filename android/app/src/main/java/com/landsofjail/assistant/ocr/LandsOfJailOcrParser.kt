@@ -23,6 +23,9 @@ data class LocalOcrExtraction(
     val uncertainItems: List<UncertainItem>
 )
 
+internal fun normalizeOcrLanguageCode(languageCode: String): String =
+    languageCode.trim().substringBefore('-').uppercase()
+
 object LandsOfJailOcrParser {
 
     private val KNOWN_HEROES = listOf(
@@ -42,7 +45,7 @@ object LandsOfJailOcrParser {
         bitmap: Bitmap,
         languageCode: String
     ): String {
-        val language = languageCode.trim().substringBefore("-").uppercase()
+        val language = normalizeOcrLanguageCode(languageCode)
         val mlKitText = recognizeWithMlKit(bitmap, language)
         if (language != "RU") return mlKitText
 
