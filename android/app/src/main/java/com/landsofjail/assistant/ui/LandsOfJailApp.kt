@@ -1231,7 +1231,7 @@ fun LandsOfJailAssistantApp(
                         onOpenHistory = { currentTab = AssistantTab.HISTORIQUE },
                         onPickImage = { imagePicker.launch(arrayOf("image/*")) }
                     )
-                    AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang)
+                    AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { oldName, updated -> heroes = heroes.map { if (it.nom == oldName) updated else it } }
                     AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
                     AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
