@@ -441,7 +441,24 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
     if (!directory.exists() && !directory.mkdirs()) {
         error("Impossible de créer le dossier des captures.")
     }
-    val destination = File(directory, "${UUID.randomUUID()}.img")
+    val mimeType = runCatching { context.contentResolver.getType(source) }.getOrNull()?.lowercase()
+    val sourceExtension = source.lastPathSegment
+        ?.substringAfterLast('.', "")
+        ?.lowercase()
+    val extension = when (mimeType) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        "image/heic" -> "heic"
+        "image/heif" -> "heif"
+        "image/gif" -> "gif"
+        "image/bmp" -> "bmp"
+        "image/avif" -> "avif"
+        else -> sourceExtension?.takeIf {
+            it in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif")
+        } ?: "img"
+    }
+    val destination = File(directory, "${UUID.randomUUID()}.$extension")
     try {
         val input = context.contentResolver.openInputStream(source)
             ?: error("Impossible de lire la capture sélectionnée.")
