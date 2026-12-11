@@ -81,13 +81,13 @@ internal fun CloudPlayerProfileBackupCard(
             )
             Text(
                 say(
-                    "Important : les images des captures ne sont pas envoyées par cette sauvegarde cloud. Utilise Exporter la sauvegarde ZIP pour transférer aussi les captures.",
-                    "Important: screenshot images are not uploaded by this cloud backup. Use ZIP export to transfer screenshots too.",
-                    "Wichtig: Screenshot-Bilder werden nicht hochgeladen. Für Bilder den ZIP-Export verwenden.",
-                    "Önemli: ekran görüntüleri buluta yüklenmez. Görseller için ZIP yedeğini kullan.",
-                    "Важно: изображения снимков не загружаются. Для переноса снимков используй ZIP-экспорт.",
-                    "注意：截图图片不会上传。要传输截图，请使用 ZIP 备份。",
-                    "Importante: le immagini degli screenshot non vengono caricate. Usa l'esportazione ZIP."
+                    "Important : les images des captures et les routines partagées ne sont pas envoyées par cette sauvegarde cloud. Utilise Exporter la sauvegarde ZIP pour transférer aussi ces données.",
+                    "Important: screenshot images and shared routines are not uploaded by this cloud backup. Use ZIP export to transfer those too.",
+                    "Wichtig: Screenshot-Bilder und gemeinsame Routinen werden nicht hochgeladen. Für diese Daten den ZIP-Export verwenden.",
+                    "Önemli: ekran görüntüleri ve ortak rutinler buluta yüklenmez. Bunlar için ZIP yedeğini kullan.",
+                    "Важно: изображения снимков и общие процедуры не загружаются. Для их переноса используй ZIP-экспорт.",
+                    "注意：截图图片和共享例程不会上传。要传输这些数据，请使用 ZIP 备份。",
+                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFFBBF24)
