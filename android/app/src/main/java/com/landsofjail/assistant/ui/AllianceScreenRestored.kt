@@ -74,6 +74,7 @@ internal fun AllianceScreenRestored(
     var announcementBody by remember { mutableStateOf("") }
     var announcementCategory by remember { mutableStateOf("general") }
     var announcementPinned by remember { mutableStateOf(false) }
+    var announcementSendToAll by remember { mutableStateOf(false) }
     var canManage by remember { mutableStateOf(false) }
     var actionStatus by remember { mutableStateOf("") }
 
@@ -239,17 +240,29 @@ internal fun AllianceScreenRestored(
                             Checkbox(announcementPinned, { announcementPinned = it })
                             Text("Épingler l’annonce")
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Checkbox(announcementSendToAll, { announcementSendToAll = it })
+                            Text("Créer une notification pour toute l’alliance")
+                        }
                         Button(enabled = !cloudBusy && announcementTitle.isNotBlank() && announcementBody.isNotBlank(),
                             onClick = {
                                 scope.launch {
                                     cloudBusy = true
                                     val allianceId = linkedAllianceId
-                                    cloud.postAllianceAnnouncement(allianceId, announcementTitle, announcementBody, announcementCategory, announcementPinned)
-                                        .onSuccess {
-                                            actionStatus = "Annonce publiée."
-                                            announcementTitle = ""; announcementBody = ""
-                                            cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
-                                        }.onFailure { actionStatus = it.message ?: "Publication impossible." }
+                                    val sendPush = announcementSendToAll
+                                    cloud.postAllianceAnnouncement(
+                                        allianceId, announcementTitle, announcementBody,
+                                        announcementCategory, announcementPinned, sendPush
+                                    ).onSuccess { messageId ->
+                                        announcementTitle = ""; announcementBody = ""
+                                        actionStatus = if (sendPush) "Annonce publiée. Envoi des notifications push…" else "Annonce publiée."
+                                        if (sendPush) {
+                                            cloud.sendAlliancePush(messageId)
+                                                .onSuccess { actionStatus = "Annonce publiée et notifications push envoyées." }
+                                                .onFailure { actionStatus = "Annonce publiée, mais notifications push non envoyées : ${it.message ?: "service non configuré"}" }
+                                        }
+                                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                    }.onFailure { actionStatus = it.message ?: "Publication impossible." }
                                     cloudBusy = false
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’annonce") }
