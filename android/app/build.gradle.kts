@@ -1,3 +1,6 @@
+import java.net.URL
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -82,7 +85,75 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Offline translation used by the Ideas feature; models are downloaded on demand.
     implementation("com.google.mlkit:translate:17.0.3")
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
+    implementation("com.google.mlkit:text-recognition-korean:16.0.1")
+
+    // Local Cyrillic OCR fallback for Russian game screenshots (no cloud/API key).
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+
+    // Offline, on-device translation for multilingual alliance and idea messages.
+    implementation("com.google.mlkit:translate:17.0.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+}
+
+
+// Download the official, pinned fast Russian LSTM model at build time.
+// The APK contains the model, so OCR works offline after installation.
+val russianTessdataDir = layout.buildDirectory.dir("generated/russianTessdata")
+android.sourceSets.getByName("main").assets.srcDir(russianTessdataDir)
+
+val downloadRussianTessdata by tasks.registering {
+    val modelFile = russianTessdataDir.map { it.file("tessdata/rus.traineddata") }
+    outputs.files(modelFile, russianTessdataDir.map { it.file("tessdata/LICENSE.txt") })
+    doLast {
+        val target = modelFile.get().asFile
+        target.parentFile.mkdirs()
+        if (!target.isFile || target.length() != 3_861_738L) {
+            val temporary = target.resolveSibling(target.name + ".download")
+            val url = URL(
+                "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/rus.traineddata"
+            )
+            val connection = url.openConnection()
+            connection.connectTimeout = 20_000
+            connection.readTimeout = 60_000
+            connection.getInputStream().use { input ->
+                temporary.outputStream().use { output -> input.copyTo(output) }
+            }
+            check(temporary.renameTo(target)) { "Unable to install generated Russian OCR asset" }
+        }
+        val bytes = target.readBytes()
+        val digest = MessageDigest.getInstance("SHA-1")
+        digest.update("blob ${bytes.size}\u0000".toByteArray(Charsets.UTF_8))
+        val gitBlobSha1 = digest.digest(bytes).joinToString("") { "%02x".format(it) }
+        check(bytes.size == 3_861_738 && gitBlobSha1 == "b146cb2263acbc6383f8e92ea0ce759537687bb8") {
+            "Russian OCR model failed pinned Git blob integrity verification"
+        }
+        val license = target.resolveSibling("LICENSE.txt")
+        if (!license.isFile || license.length() != 11_358L) {
+            val temporaryLicense = license.resolveSibling(license.name + ".download")
+            val licenseConnection = URL(
+                "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE"
+            ).openConnection()
+            licenseConnection.connectTimeout = 20_000
+            licenseConnection.readTimeout = 30_000
+            licenseConnection.getInputStream().use { input ->
+                temporaryLicense.outputStream().use { output -> input.copyTo(output) }
+            }
+            check(temporaryLicense.renameTo(license)) { "Unable to install Russian OCR model license" }
+        }
+        val licenseBytes = license.readBytes()
+        val licenseDigest = MessageDigest.getInstance("SHA-1")
+        licenseDigest.update("blob ${licenseBytes.size}\u0000".toByteArray(Charsets.UTF_8))
+        val licenseGitBlobSha1 = licenseDigest.digest(licenseBytes).joinToString("") { "%02x".format(it) }
+        check(licenseBytes.size == 11_358 && licenseGitBlobSha1 == "d645695673349e3947e8e5ae42332d0ac3164cd7") {
+            "Russian OCR model license failed pinned Git blob integrity verification"
+        }
+    }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(downloadRussianTessdata)
 }
