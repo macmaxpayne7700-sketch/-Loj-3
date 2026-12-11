@@ -1153,7 +1153,9 @@ fun LandsOfJailAssistantApp(
         val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
             .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
-        return remote.getOrElse {
+        return remote.getOrElse { remoteFailure ->
+            // A cancelled remote request must not trigger a second, local OCR pass.
+            if (remoteFailure is kotlinx.coroutines.CancellationException) throw remoteFailure
             val bitmap = runCatching {
                 decodeScreenshotBitmap(context, stableImageUri)
             }.getOrNull()
