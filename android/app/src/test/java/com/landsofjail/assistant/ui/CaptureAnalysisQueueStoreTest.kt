@@ -32,7 +32,8 @@ class CaptureAnalysisQueueStoreTest {
             uri = Uri.fromFile(image),
             label = "Capture à reprendre",
             progress = 55,
-            status = "analyzing"
+            status = "analyzing",
+            sourceUriString = "content://picker/original-capture"
         )
 
         assertTrue(persistAnalysisQueue(preferences, "profile-main", listOf(original)))
@@ -43,6 +44,7 @@ class CaptureAnalysisQueueStoreTest {
         assertEquals(Uri.fromFile(image), restored.single().uri)
         assertEquals("waiting", restored.single().status)
         assertEquals(0, restored.single().progress)
+        assertEquals("content://picker/original-capture", restored.single().sourceUriString)
     }
 
     @Test
