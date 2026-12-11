@@ -47,17 +47,8 @@ object LegacyProfileMigration {
             }
         } else currentProfiles
 
-        // An existing Alliance workspace alone must not short-circuit migration of the
-        // other legacy fields (heroes, resources, power and analysis history).
-        if (profilesWithWorkspace.any { profile ->
-                profile.analyses.isNotEmpty() || profile.heroes.isNotEmpty() ||
-                    profile.robots.isNotEmpty() || profile.resources.isNotEmpty() ||
-                    profile.currentPower != null || profile.forticladLevel != 0 ||
-                    profile.forticladBuildings.isNotEmpty() || profile.forticladLabProgress.isNotEmpty() ||
-                    profile.gorillaRuns.isNotEmpty()
-            }
-        ) return profilesWithWorkspace
-
+        // Merge legacy fields independently into the first profile. A partially populated
+        // current profile must not prevent unrelated legacy fields from being recovered.
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val analyses = decode(json, safeGetString(legacy, "analyses", "[]"), emptyList<ScreenshotAnalysis>())
         val pending = decode(
@@ -84,21 +75,24 @@ object LegacyProfileMigration {
             gorillaRuns.isNotEmpty() || allianceWorkspace != AllianceWorkspace()
         if (!hasLegacyData) return currentProfiles
 
-        val targetWorkspace = profilesWithWorkspace.firstOrNull()?.allianceWorkspace ?: allianceWorkspace
-        val profileName = targetWorkspace.ownProfile.playerName
-            .takeIf { it.isNotBlank() }
-            ?: profilesWithWorkspace.firstOrNull()?.name
+        val existing = profilesWithWorkspace.firstOrNull()
+        val targetWorkspace = existing?.allianceWorkspace
+            ?.takeIf { it != AllianceWorkspace() }
+            ?: allianceWorkspace
+        val profileName = existing?.name
+            ?: targetWorkspace.ownProfile.playerName.takeIf { it.isNotBlank() }
             ?: "Compte principal"
 
-        val migrated = SavedPlayerProfile(
-            id = profilesWithWorkspace.firstOrNull()?.id ?: "profile-main",
-            name = profileName,
-            analyses = combinedAnalyses,
-            heroes = heroes,
-            robots = robots,
-            resources = resources,
-            currentPower = power,
-            gorillaRuns = gorillaRuns,
+        val migrated = (existing ?: SavedPlayerProfile(
+            id = "profile-main",
+            name = profileName
+        )).copy(
+            analyses = existing?.analyses?.takeIf { it.isNotEmpty() } ?: combinedAnalyses,
+            heroes = existing?.heroes?.takeIf { it.isNotEmpty() } ?: heroes,
+            robots = existing?.robots?.takeIf { it.isNotEmpty() } ?: robots,
+            resources = existing?.resources?.takeIf { it.isNotEmpty() } ?: resources,
+            currentPower = existing?.currentPower ?: power,
+            gorillaRuns = existing?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: gorillaRuns,
             allianceWorkspace = targetWorkspace
         )
         return listOf(migrated) + profilesWithWorkspace.drop(1)
