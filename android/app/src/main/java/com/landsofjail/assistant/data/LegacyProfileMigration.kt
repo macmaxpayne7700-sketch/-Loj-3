@@ -37,16 +37,14 @@ object LegacyProfileMigration {
             AllianceWorkspace()
         )
 
-        val profilesWithWorkspace = if (allianceWorkspace != AllianceWorkspace()) {
-            val profileNeedingWorkspace = currentProfiles.indexOfFirst {
-                it.allianceWorkspace == AllianceWorkspace()
+        val profilesWithWorkspace = if (
+            allianceWorkspace != AllianceWorkspace() &&
+            currentProfiles.none { it.allianceWorkspace != AllianceWorkspace() } &&
+            currentProfiles.isNotEmpty()
+        ) {
+            currentProfiles.mapIndexed { index, profile ->
+                if (index == 0) profile.copy(allianceWorkspace = allianceWorkspace) else profile
             }
-            if (profileNeedingWorkspace >= 0) {
-                currentProfiles.mapIndexed { index, profile ->
-                    if (index == profileNeedingWorkspace) profile.copy(allianceWorkspace = allianceWorkspace)
-                    else profile
-                }
-            } else currentProfiles
         } else currentProfiles
 
         // An existing Alliance workspace alone must not short-circuit migration of the
@@ -86,8 +84,11 @@ object LegacyProfileMigration {
             gorillaRuns.isNotEmpty() || allianceWorkspace != AllianceWorkspace()
         if (!hasLegacyData) return currentProfiles
 
-        val profileName = allianceWorkspace.ownProfile.playerName
-            .takeIf { it.isNotBlank() } ?: "Compte principal"
+        val targetWorkspace = profilesWithWorkspace.firstOrNull()?.allianceWorkspace ?: allianceWorkspace
+        val profileName = targetWorkspace.ownProfile.playerName
+            .takeIf { it.isNotBlank() }
+            ?: profilesWithWorkspace.firstOrNull()?.name
+            ?: "Compte principal"
 
         val migrated = SavedPlayerProfile(
             id = profilesWithWorkspace.firstOrNull()?.id ?: "profile-main",
@@ -98,7 +99,7 @@ object LegacyProfileMigration {
             resources = resources,
             currentPower = power,
             gorillaRuns = gorillaRuns,
-            allianceWorkspace = allianceWorkspace
+            allianceWorkspace = targetWorkspace
         )
         return listOf(migrated) + profilesWithWorkspace.drop(1)
     }
