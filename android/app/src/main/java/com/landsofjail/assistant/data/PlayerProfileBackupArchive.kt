@@ -284,7 +284,17 @@ object PlayerProfileBackupArchive {
      * the three player-data preference keys. Other preferences and local secrets survive.
      */
     fun importFromUri(context: Context, source: Uri): Report =
-        BackupStorageCoordinator.withExclusive { importFromUriLocked(context, source) }
+        BackupStorageCoordinator.withExclusive {
+            // Invalidate autosaves already queued before import, then invalidate again
+            // before releasing the lock so writes queued while import was running
+            // cannot overwrite the freshly restored profile snapshot.
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            try {
+                importFromUriLocked(context, source)
+            } finally {
+                BackupStorageCoordinator.invalidatePendingAutosaves()
+            }
+        }
 
     private fun importFromUriLocked(context: Context, source: Uri): Report {
         val app = context.applicationContext
