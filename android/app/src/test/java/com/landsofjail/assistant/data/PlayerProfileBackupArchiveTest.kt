@@ -140,6 +140,25 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun physicalArchiveStreamLimitCannotBeBypassedWithSkip() {
+        val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)), 4)
+        assertEquals(4L, limited.skip(4))
+        val failure = runCatching { limited.skip(1) }
+        assertTrue(failure.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun physicalArchiveStreamDoesNotAllowMarkResetToDesynchronizeLimit() {
+        val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)), 4)
+        assertFalse(limited.markSupported())
+        limited.mark(4)
+        assertEquals(4, limited.read(ByteArray(4)))
+        val failure = runCatching { limited.reset() }
+        assertTrue(failure.exceptionOrNull() is IOException)
+        assertTrue(runCatching { limited.read() }.exceptionOrNull() is IOException)
+    }
+
+    @Test
     fun boundedPhysicalReadChecksBytesAfterZipParserWouldStop() {
         val source = ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5))
         val limited = MaxBytesInputStream(source, 4)
