@@ -353,9 +353,27 @@ internal fun loadPersistedAnalysisQueue(
     preferences: android.content.SharedPreferences,
     profileId: String
 ): List<AndroidQueuedUri> {
-    val raw = preferences.getString("queue_$profileId", "[]") ?: "[]"
+    val queueKey = "queue_$profileId"
+    val storedQueue = preferences.all[queueKey]
+    val raw = when (storedQueue) {
+        null -> "[]"
+        is String -> storedQueue
+        else -> error("La file de captures du profil est illisible ; aucune donnée ne sera remplacée.")
+    }
     val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
-    val entries = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
+    val entries = try {
+        JSONArray(raw)
+    } catch (failure: org.json.JSONException) {
+        // Preserve the original bytes before treating a malformed queue as empty.
+        // Never overwrite an earlier quarantine copy from the same profile.
+        val quarantineKey = "queue_corrupt_backup_$profileId"
+        if (!preferences.contains(quarantineKey)) {
+            check(preferences.edit().putString(quarantineKey, raw).commit()) {
+                "Impossible de préserver la file de captures endommagée."
+            }
+        }
+        JSONArray()
+    }
     return buildList {
         for (index in 0 until entries.length()) {
             val item = entries.optJSONObject(index) ?: continue
