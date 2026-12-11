@@ -934,9 +934,9 @@ fun LandsOfJailAssistantApp(
         }
     }
 
-    fun enqueueUrisSequentially(uris: List<Uri>) {
-        if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return
-        scope.launch {
+    fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
+        return scope.launch {
+            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@launch
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
                 val stagingResult = withContext(Dispatchers.IO) {
@@ -1101,7 +1101,8 @@ fun LandsOfJailAssistantApp(
                 // This avoids silently consuming a capture whose direct OCR path failed.
                 val recoverableUri = capturedScreenPayload.imageFileUri
                 if (recoverableUri.isNotBlank()) {
-                    enqueueUrisSequentially(listOf(Uri.parse(recoverableUri)))
+                    // Do not clear the one-shot capture until its private queue copy is durable.
+                    enqueueUrisSequentially(listOf(Uri.parse(recoverableUri))).join()
                     onConsumeCapturedScreen()
                 }
             } finally {
@@ -1115,7 +1116,8 @@ fun LandsOfJailAssistantApp(
 
     LaunchedEffect(sharedScreenshotUris) {
         if (sharedScreenshotUris.isNotEmpty()) {
-            enqueueUrisSequentially(sharedScreenshotUris)
+            // Stage every incoming URI before releasing the temporary share permission.
+            enqueueUrisSequentially(sharedScreenshotUris).join()
             onConsumeSharedUris()
         }
     }
