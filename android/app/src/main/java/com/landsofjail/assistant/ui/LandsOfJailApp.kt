@@ -876,7 +876,9 @@ fun LandsOfJailAssistantApp(
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
             return
         }
-        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null ||
+        if (isAnalyzing || isQueueRunning ||
+            analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
         ) {
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
