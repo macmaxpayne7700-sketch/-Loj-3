@@ -48,6 +48,7 @@ internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLa
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
     val savedAllianceAtStart = remember {
         runCatching {
             profileJson.decodeFromString<AllianceWorkspace>(
@@ -96,15 +97,7 @@ internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLa
                         modifier = Modifier.weight(1f)
                     ) { Text(localizedAppText(localizedAppText("Actualiser"))) }
                     OutlinedButton(
-                        onClick = {
-                            scope.launch {
-                                busy = true
-                                auth.signOut()
-                                    .onSuccess { session = null; message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata."); isError = false }
-                                    .onFailure { message = localizedFailureMessage(currentLang, it, "Déconnexion impossible."); isError = true }
-                                busy = false
-                            }
-                        },
+                        onClick = { confirmSignOut = true },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
                     ) { Text(localizedAppText(localizedAppText("Déconnexion"))) }
@@ -281,5 +274,39 @@ internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLa
                 )
             }
         }
+    }
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmSignOut = false },
+            title = { Text(localizedUiText(currentLang, "Confirmer la déconnexion", "Confirm sign out", "Abmeldung bestätigen", "Çıkışı onayla", "Подтвердите выход", "确认退出登录", "Conferma disconnessione")) },
+            text = { Text(localizedUiText(currentLang, "La déconnexion ne supprime pas tes données de jeu enregistrées sur cet appareil. Veux-tu continuer ?", "Signing out does not delete game data saved on this device. Continue?", "Beim Abmelden werden lokal gespeicherte Spieldaten nicht gelöscht. Fortfahren?", "Çıkış yapmak bu cihazdaki oyun verilerini silmez. Devam edilsin mi?", "Выход не удаляет игровые данные на устройстве. Продолжить?", "退出登录不会删除设备上的游戏数据。继续吗？", "La disconnessione non elimina i dati di gioco sul dispositivo. Continuare?")) },
+            confirmButton = {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            auth.signOut()
+                                .onSuccess {
+                                    session = null
+                                    message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata.")
+                                    isError = false
+                                }
+                                .onFailure {
+                                    message = localizedFailureMessage(currentLang, it, "Déconnexion impossible.")
+                                    isError = true
+                                }
+                            busy = false
+                            confirmSignOut = false
+                        }
+                    }
+                ) { Text(localizedUiText(currentLang, "Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma")) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { confirmSignOut = false }) {
+                    Text(localizedUiText(currentLang, "Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla"))
+                }
+            }
+        )
     }
 }
