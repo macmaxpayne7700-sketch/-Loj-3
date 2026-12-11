@@ -1,0 +1,44 @@
+package com.landsofjail.assistant.capture
+
+import android.content.Context
+import android.net.Uri
+import java.io.File
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class ScreenCaptureSourceCleanupTest {
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+    }
+
+    @Test
+    fun deletesOnlyCaptureSourceOwnedByAppAfterStaging() {
+        val captureDirectory = File(context.filesDir, "captures").apply { mkdirs() }
+        val source = File(captureDirectory, "staged.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        assertTrue(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, Uri.fromFile(source).toString()))
+        assertFalse(source.exists())
+    }
+
+    @Test
+    fun refusesToDeleteFilesOutsideCaptureDirectory() {
+        val external = File(context.cacheDir, "do-not-delete.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
+
+        assertFalse(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, Uri.fromFile(external).toString()))
+        assertTrue(external.exists())
+    }
+
+    @Test
+    fun refusesNonFileUris() {
+        assertFalse(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, "content://picker/capture.jpg"))
+    }
+}
