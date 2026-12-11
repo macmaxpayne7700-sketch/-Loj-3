@@ -2,6 +2,9 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
+import com.landsofjail.assistant.model.AlliancePlayerProfile
+import com.landsofjail.assistant.model.AllianceRank
+import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
@@ -49,6 +52,14 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun profilesWrittenBeforeAllianceWorkspaceFieldStillDecode() {
+        val legacyProfile = """{"id":"legacy","name":"Ancien profil","heroes":[],"robots":[],"resources":[]}"""
+        val decoded = json.decodeFromString<SavedPlayerProfile>(legacyProfile)
+        assertEquals("legacy", decoded.id)
+        assertEquals(AllianceWorkspace(), decoded.allianceWorkspace)
+    }
+
+    @Test
     fun physicalArchiveStreamLimitRejectsTrailingPadding() {
         val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)), 4)
         val buffer = ByteArray(8)
@@ -78,6 +89,12 @@ class PlayerProfileBackupArchiveTest {
             SavedPlayerProfile(
                 id = "profile-main",
                 name = "Compte principal",
+                allianceWorkspace = AllianceWorkspace(
+                    server = "311",
+                    allianceName = "YRo",
+                    ownProfile = AlliancePlayerProfile(playerName = "Joueur source", rank = AllianceRank.R5),
+                    members = listOf(AlliancePlayerProfile(id = "member-1", playerName = "Membre source"))
+                ),
                 analyses = listOf(
                     ScreenshotAnalysis(
                         id = "analysis-1",
@@ -174,6 +191,10 @@ class PlayerProfileBackupArchiveTest {
             prefs.getString("player_profiles_v1", "[]")!!
         )
         assertEquals(listOf("profile-main", "profile-alt"), restored.map { it.id })
+        assertEquals("311", restored.first().allianceWorkspace.server)
+        assertEquals("YRo", restored.first().allianceWorkspace.allianceName)
+        assertEquals(AllianceRank.R5, restored.first().allianceWorkspace.ownProfile.rank)
+        assertEquals("Membre source", restored.first().allianceWorkspace.members.single().playerName)
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
         assertArrayEquals(imageBytes, restoredBytes)
@@ -228,7 +249,17 @@ class PlayerProfileBackupArchiveTest {
             .putString("heroes", json.encodeToString(listOf(HeroRecord(nom = "Héros legacy", niveauTexte = "80"))))
             .putString("resources", json.encodeToString(listOf(ResourceRecord(nom = "Vivres", quantiteTexte = "1M"))))
             .putString("current_power", json.encodeToString(PowerMetric(puissanceTotaleTexte = "12M")))
-            .putString("alliance_workspace", """{"ownProfile":{"playerName":"Ancien joueur"}}""")
+            .putString(
+                "alliance_workspace",
+                json.encodeToString(
+                    AllianceWorkspace(
+                        server = "311",
+                        allianceName = "YRo",
+                        ownProfile = AlliancePlayerProfile(playerName = "Ancien joueur", rank = AllianceRank.R5),
+                        members = listOf(AlliancePlayerProfile(playerName = "Membre historique"))
+                    )
+                )
+            )
             .putString("vip_level", "VIP 8")
             .commit()
 
@@ -236,6 +267,10 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(1, migrated.size)
         assertEquals("Ancien joueur", migrated.single().name)
+        assertEquals("311", migrated.single().allianceWorkspace.server)
+        assertEquals("YRo", migrated.single().allianceWorkspace.allianceName)
+        assertEquals(AllianceRank.R5, migrated.single().allianceWorkspace.ownProfile.rank)
+        assertEquals("Membre historique", migrated.single().allianceWorkspace.members.single().playerName)
         assertEquals(2, migrated.single().analyses.size)
         assertEquals("legacy-analysis", migrated.single().analyses.first().id)
         assertEquals("Héros legacy", migrated.single().heroes.single().nom)
