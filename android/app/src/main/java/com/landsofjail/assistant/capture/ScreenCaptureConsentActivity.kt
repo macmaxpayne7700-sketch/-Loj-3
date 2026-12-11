@@ -2,7 +2,6 @@ package com.landsofjail.assistant.capture
 
 import android.app.Activity
 import android.content.Context
-import android.graphics.Bitmap
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -12,10 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class CapturedScreenPayload(
-    val bitmap: Bitmap,
-    val base64Jpeg: String,
-    val capturedAtMillis: Long,
-    val imageFileUri: String = ""
+    val imageFileUri: String
 )
 
 /**
