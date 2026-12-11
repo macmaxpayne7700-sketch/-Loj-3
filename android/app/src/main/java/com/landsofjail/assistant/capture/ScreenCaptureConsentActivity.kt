@@ -2,11 +2,13 @@ package com.landsofjail.assistant.capture
 
 import android.app.Activity
 import android.content.Context
+import android.net.Uri
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.landsofjail.assistant.service.GameForegroundMonitorService
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -31,6 +33,23 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
 
         fun consumeCapture() {
             _pendingCapture.value = null
+        }
+
+        /**
+         * Deletes only the temporary MediaProjection source after the durable
+         * analysis queue has copied it into analysis-captures. A failed staging
+         * operation must keep the source so it can be retried after process death.
+         */
+        internal fun deleteStagedCaptureSource(context: Context, uriText: String): Boolean {
+            val ownedFile = runCatching {
+                val uri = Uri.parse(uriText)
+                if (uri.scheme != "file") return false
+                val path = uri.path ?: return false
+                val file = File(path).canonicalFile
+                val captureDirectory = File(context.filesDir, "captures").canonicalFile
+                file.takeIf { it.parentFile == captureDirectory && it.isFile }
+            }.getOrNull() ?: return false
+            return runCatching { ownedFile.delete() }.getOrDefault(false)
         }
     }
 
