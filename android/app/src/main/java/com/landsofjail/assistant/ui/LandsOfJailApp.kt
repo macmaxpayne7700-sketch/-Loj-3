@@ -681,6 +681,13 @@ fun LandsOfJailAssistantApp(
         }
     }
     LaunchedEffect(Unit) {
+        try {
+            withContext(Dispatchers.IO) {
+                PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+            }
+        } catch (failure: Exception) {
+            errorMessage = failure.message ?: "Nettoyage des sauvegardes temporaires impossible."
+        }
         val lastCheck = giftCodePrefs.getLong("last_check_at", 0L)
         if (GiftCodeRepository.shouldAutoRefresh(lastCheck, System.currentTimeMillis())) {
             refreshGiftCodes()
