@@ -1757,7 +1757,7 @@ fun LandsOfJailAssistantApp(
                                 progress = { pct / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            if (!isQueueRunning && failed > 0) {
+                            if (!isQueueStaging && !isQueueRunning && failed > 0) {
                                 TextButton(onClick = {
                                     val retry = analysisQueue.map { item ->
                                         if (item.status == "error") item.copy(
@@ -1780,7 +1780,7 @@ fun LandsOfJailAssistantApp(
                                     )
                                 }
                             }
-                            if (!isQueueRunning && waiting == 0 && failed == 0) {
+                            if (!isQueueStaging && !isQueueRunning && waiting == 0 && failed == 0) {
                                 TextButton(onClick = { replaceAnalysisQueue(emptyList()) }) {
                                     Text(
                                         when (currentLang) {
