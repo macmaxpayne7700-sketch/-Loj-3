@@ -1,0 +1,168 @@
+package com.landsofjail.assistant.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.model.AlliancePlayerProfile
+import com.landsofjail.assistant.model.AllianceRank
+import com.landsofjail.assistant.model.AllianceWorkspace
+import com.landsofjail.assistant.model.AppLanguage
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun AllianceScreenRestored(
+    language: AppLanguage,
+    workspace: AllianceWorkspace,
+    heroes: List<com.landsofjail.assistant.model.HeroRecord>,
+    robots: List<com.landsofjail.assistant.model.RobotRecord>,
+    currentPowerText: String,
+    onSaveWorkspace: (AllianceWorkspace) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cloud = remember(context) { SupabaseAuthRepository(context) }
+    val prefs = remember(context) { context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE) }
+    var server by remember(workspace.server) { mutableStateOf(workspace.server) }
+    var alliance by remember(workspace.allianceName) { mutableStateOf(workspace.allianceName) }
+    var player by remember(workspace.ownProfile.playerName) { mutableStateOf(workspace.ownProfile.playerName) }
+    var rank by remember(workspace.ownProfile.rank) { mutableStateOf(workspace.ownProfile.rank) }
+    var memberName by remember { mutableStateOf("") }
+    var memberPower by remember { mutableStateOf("") }
+    var memberRank by remember { mutableStateOf(AllianceRank.R1) }
+    var expanded by remember { mutableStateOf(false) }
+    var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
+    var cloudBusy by remember { mutableStateOf(false) }
+    var cloudRank by remember { mutableStateOf<String?>(null) }
+    var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
+
+    fun persist(members: List<AlliancePlayerProfile> = workspace.members) {
+        val own = AlliancePlayerProfile(
+            id = workspace.ownProfile.id,
+            playerName = player.trim(),
+            server = server.trim(),
+            allianceName = alliance.trim(),
+            rank = rank,
+            powerText = currentPowerText,
+            heroSkillSummary = heroes.joinToString("\\n") { it.nom },
+            robotSummary = robots.joinToString(", ") { it.nom }
+        )
+        onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("ESPACE ALLIANCE", style = MaterialTheme.typography.titleLarge)
+                    OutlinedTextField(server, { server = it }, label = { Text("Serveur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(alliance, { alliance = it }, label = { Text("Nom de l’alliance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(player, { player = it }, label = { Text("Ton pseudo") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { expanded = true }) { Text("Rang : ${rank.name} ▾") }
+                        DropdownMenu(expanded, { expanded = false }) {
+                            AllianceRank.entries.forEach { value ->
+                                DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { rank = value; expanded = false })
+                            }
+                        }
+                    }
+                    Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance") }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Roster local · ${workspace.members.size} membre(s)", style = MaterialTheme.typography.titleMedium)
+                    OutlinedTextField(memberName, { memberName = it }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(memberPower, { memberPower = it }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    var memberMenu by remember { mutableStateOf(false) }
+                    TextButton(onClick = { memberMenu = true }) { Text("Rang à attribuer : ${memberRank.name} ▾") }
+                    DropdownMenu(memberMenu, { memberMenu = false }) {
+                        AllianceRank.entries.forEach { value -> DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { memberRank = value; memberMenu = false }) }
+                    }
+                    Button(onClick = {
+                        if (memberName.isNotBlank()) {
+                            val updated = workspace.members + AlliancePlayerProfile(
+                                id = "local-${System.currentTimeMillis()}",
+                                playerName = memberName.trim(), server = server.trim(),
+                                allianceName = alliance.trim(), rank = memberRank, powerText = memberPower.trim()
+                            )
+                            persist(updated)
+                            memberName = ""; memberPower = ""
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Ajouter au roster") }
+                }
+            }
+        }
+        items(workspace.members, key = { it.id }) { member ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(member.playerName, style = MaterialTheme.typography.titleMedium)
+                    Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
+                    Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Synchronisation cloud", style = MaterialTheme.typography.titleMedium)
+                    Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(
+                        enabled = !cloudBusy,
+                        onClick = {
+                            scope.launch {
+                                cloudBusy = true
+                                val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                                if (allianceId.isBlank()) {
+                                    cloudStatus = "Aucune alliance cloud liée. Le roster local reste disponible."
+                                } else {
+                                    cloud.fetchMyAllianceRank(allianceId).onSuccess { cloudRank = it }
+                                        .onFailure { cloudStatus = it.message ?: "Lecture du rang cloud impossible." }
+                                    cloud.fetchAllianceRoster(allianceId).onSuccess { fetched ->
+                                        cloudMembers = fetched
+                                        cloudStatus = "${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées."
+                                    }.onFailure { cloudStatus = it.message ?: "Lecture du roster cloud impossible." }
+                                }
+                                cloudBusy = false
+                            }
+                        }
+                    ) { Text(if (cloudBusy) "Synchronisation…" else "Actualiser depuis le cloud") }
+                    cloudRank?.let { Text("Rang cloud confirmé : $it") }
+                    cloudMembers.forEach { member ->
+                        Text("${member.playerName} · ${member.rank.name} · ${member.powerText}")
+                    }
+                }
+            }
+        }
+    }
+}
