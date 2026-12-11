@@ -54,6 +54,7 @@ class GameForegroundMonitorService : Service() {
         const val EXTRA_ALWAYS_SHOW_FLOATING = "extra_always_show_floating"
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
+        const val EXTRA_CAPTURE_PROFILE_ID = "extra_capture_profile_id"
 
         private const val CHANNEL_MONITOR_ID = "loj_monitor_channel"
         private const val CHANNEL_PROMPT_ID = "loj_prompt_channel"
@@ -90,11 +91,17 @@ class GameForegroundMonitorService : Service() {
             context.startService(intent)
         }
 
-        fun runSingleCapture(context: Context, resultCode: Int, resultData: Intent) {
+        fun runSingleCapture(
+            context: Context,
+            resultCode: Int,
+            resultData: Intent,
+            profileId: String
+        ) {
             val intent = Intent(context, GameForegroundMonitorService::class.java).apply {
                 action = ACTION_CAPTURE_WITH_PROJECTION
                 putExtra(EXTRA_RESULT_CODE, resultCode)
                 putExtra(EXTRA_RESULT_DATA, resultData)
+                putExtra(EXTRA_CAPTURE_PROFILE_ID, profileId)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -141,7 +148,9 @@ class GameForegroundMonitorService : Service() {
                     intent.getParcelableExtra(EXTRA_RESULT_DATA)
                 }
                 if (resultCode == Activity.RESULT_OK && resultData != null) {
-                    promoteAndCaptureSingleFrame(resultCode, resultData)
+                    val profileId = intent.getStringExtra(EXTRA_CAPTURE_PROFILE_ID)
+                        ?.takeIf { it.isNotBlank() } ?: "profile-main"
+                    promoteAndCaptureSingleFrame(resultCode, resultData, profileId)
                 }
                 return if (_isRunning.value) START_STICKY else START_NOT_STICKY
             }
@@ -194,7 +203,11 @@ class GameForegroundMonitorService : Service() {
         )
     }
 
-    private fun promoteAndCaptureSingleFrame(resultCode: Int, resultData: Intent) {
+    private fun promoteAndCaptureSingleFrame(
+        resultCode: Int,
+        resultData: Intent,
+        captureProfileId: String
+    ) {
         val wasMonitoring = _isRunning.value
         isCapturingNow = true
         // Masquer la barre flottante pendant la capture pour obtenir un écran propre
@@ -311,9 +324,9 @@ class GameForegroundMonitorService : Service() {
                         // elle serait impossible à restaurer après fermeture du processus.
                         val savedUri = saveCaptureToInternalFile(jpegBytes)
                         require(savedUri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
-                        val activeProfileId = getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-                            .getString("active_profile_id", "profile-main")
-                            ?.takeIf { it.isNotBlank() } ?: "profile-main"
+                        // Keep the capture attached to the profile selected when the
+                        // user opened the system consent prompt, even if the UI changes later.
+                        val activeProfileId = captureProfileId
                         val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
                         val pendingKey = "pending_screen_captures_$activeProfileId"
                         val legacyKey = "pending_screen_capture_$activeProfileId"
