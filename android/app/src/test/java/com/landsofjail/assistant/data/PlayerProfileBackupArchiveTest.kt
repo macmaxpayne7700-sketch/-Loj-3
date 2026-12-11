@@ -140,6 +140,25 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zeroBytePhysicalArchiveLimitAcceptsOnlyAnEmptySource() {
+        val empty = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf()), 0)
+        assertEquals(-1, empty.read())
+
+        val nonEmpty = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1)), 0)
+        assertTrue(runCatching { nonEmpty.read() }.exceptionOrNull() is IOException)
+    }
+
+    @Test
+    fun boundedArchiveStreamRejectsInvalidBufferRanges() {
+        val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 3)
+        val buffer = ByteArray(3)
+        assertTrue(runCatching { limited.read(buffer, -1, 1) }.exceptionOrNull() is IndexOutOfBoundsException)
+        assertTrue(runCatching { limited.read(buffer, 1, 3) }.exceptionOrNull() is IndexOutOfBoundsException)
+        assertEquals(3, limited.read(buffer, 0, 3))
+        assertArrayEquals(byteArrayOf(1, 2, 3), buffer)
+    }
+
+    @Test
     fun physicalArchiveStreamLimitCannotBeBypassedWithSkip() {
         val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)), 4)
         assertEquals(4L, limited.skip(4))
