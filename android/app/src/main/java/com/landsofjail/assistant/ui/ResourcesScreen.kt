@@ -737,30 +737,38 @@ internal fun ResourcesScreenExtracted(
             }
 
             ResourceSubTab.OBJECTIFS -> {
+                val objectiveLabels = when (currentLang) {
+                    AppLanguage.FR -> listOf("Mes objectifs", "Définis tes objectifs personnels. Ils restent enregistrés sur cet appareil.", "Objectif de puissance", "Objectif de troupes", "Objectif de ressources")
+                    AppLanguage.TR -> listOf("Hedeflerim", "Kişisel hedeflerini belirle. Bu cihazda kaydedilirler.", "Güç hedefi", "Birlik hedefi", "Kaynak hedefi")
+                    AppLanguage.RU -> listOf("Мои цели", "Задайте личные цели. Они сохраняются на этом устройстве.", "Цель по силе", "Цель по войскам", "Цель по ресурсам")
+                    AppLanguage.ZH -> listOf("我的目标", "设定个人目标。目标保存在此设备上。", "战力目标", "部队目标", "资源目标")
+                    AppLanguage.DE -> listOf("Meine Ziele", "Lege persönliche Ziele fest. Sie werden auf diesem Gerät gespeichert.", "Kraftziel", "Truppenziel", "Ressourcenziel")
+                    AppLanguage.EN -> listOf("My goals", "Set your personal goals. They are saved on this device.", "Power goal", "Troop goal", "Resource goal")
+                }
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Mes objectifs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text("Définis tes objectifs personnels. Ils restent enregistrés sur cet appareil.", style = MaterialTheme.typography.bodySmall)
+                            Text(objectiveLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(objectiveLabels[1], style = MaterialTheme.typography.bodySmall)
                             OutlinedTextField(
                                 value = objectivePower,
                                 onValueChange = onObjectivePowerChange,
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Objectif de puissance") },
+                                label = { Text(objectiveLabels[2]) },
                                 singleLine = true
                             )
                             OutlinedTextField(
                                 value = objectiveTroops,
                                 onValueChange = onObjectiveTroopsChange,
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Objectif de troupes") },
+                                label = { Text(objectiveLabels[3]) },
                                 singleLine = true
                             )
                             OutlinedTextField(
                                 value = objectiveResources,
                                 onValueChange = onObjectiveResourcesChange,
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Objectif de ressources") },
+                                label = { Text(objectiveLabels[4]) },
                                 singleLine = true
                             )
                         }
