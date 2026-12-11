@@ -408,6 +408,14 @@ internal data class AndroidQueuedUri(
     val sourceUriString: String? = null
 )
 
+internal fun areSharedScreenshotUrisDurablyQueued(
+    sharedUris: List<Uri>,
+    queuedItems: List<AndroidQueuedUri>
+): Boolean {
+    val durableSources = queuedItems.mapNotNull { it.sourceUriString }.toSet()
+    return sharedUris.all { it.toString() in durableSources }
+}
+
 internal fun loadPersistedAnalysisQueue(
     context: android.content.Context,
     preferences: android.content.SharedPreferences,
@@ -1335,12 +1343,12 @@ fun LandsOfJailAssistantApp(
             // Stage every incoming URI before releasing the temporary share permission.
             enqueueUrisSequentially(sharedScreenshotUris).join()
             // Verify the persisted queue, not Compose state: staging or commit may fail.
-            val persistedSources = loadPersistedAnalysisQueue(
+            val persistedQueue = loadPersistedAnalysisQueue(
                 context,
                 analysisQueuePreferences,
                 activeProfileId
-            ).mapNotNull { it.sourceUriString }.toSet()
-            val allSourcesDurable = sharedScreenshotUris.all { it.toString() in persistedSources }
+            )
+            val allSourcesDurable = areSharedScreenshotUrisDurablyQueued(sharedScreenshotUris, persistedQueue)
             if (allSourcesDurable) {
                 onConsumeSharedUris()
             } else {
