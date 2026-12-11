@@ -316,21 +316,54 @@ class GameForegroundMonitorService : Service() {
                             ?.takeIf { it.isNotBlank() } ?: "profile-main"
                         val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
                         val pendingKey = "pending_screen_captures_$activeProfileId"
-                        val existingRaw = queuePreferences.getString(pendingKey, null)
-                        val pendingUris = existingRaw?.let { raw ->
-                            runCatching {
-                                if (raw.trimStart().startsWith("[")) {
-                                    val json = org.json.JSONArray(raw)
-                                    (0 until json.length()).mapNotNull { index ->
-                                        json.optString(index).takeIf { it.isNotBlank() }
+                        val legacyKey = "pending_screen_capture_$activeProfileId"
+                        val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
+
+                        fun quarantinePendingValue(label: String, value: Any?) {
+                            if (value == null || queuePreferences.contains(quarantineKey)) return
+                            val backup = org.json.JSONObject()
+                                .put("key", label)
+                                .put("original_type", value.javaClass.name)
+                                .put("original_value", value.toString())
+                                .toString()
+                            check(queuePreferences.edit().putString(quarantineKey, backup).commit()) {
+                                "Impossible de préserver l'ancienne file des captures d'écran."
+                            }
+                        }
+
+                        val storedPending = queuePreferences.all[pendingKey]
+                        val pendingUris = when (storedPending) {
+                            null -> emptyList()
+                            is String -> try {
+                                val json = org.json.JSONArray(storedPending)
+                                buildList {
+                                    for (index in 0 until json.length()) {
+                                        val value = json.get(index)
+                                        if (value is String && value.startsWith("file:")) {
+                                            add(value)
+                                        } else {
+                                            quarantinePendingValue(pendingKey, storedPending)
+                                        }
                                     }
-                                } else listOf(raw)
-                            }.getOrElse { listOf(raw) }
-                        }.orEmpty()
-                        val legacyPendingUri = queuePreferences.getString(
-                            "pending_screen_capture_$activeProfileId",
-                            null
-                        )
+                                }
+                            } catch (_: Exception) {
+                                quarantinePendingValue(pendingKey, storedPending)
+                                emptyList()
+                            }
+                            else -> {
+                                quarantinePendingValue(pendingKey, storedPending)
+                                emptyList()
+                            }
+                        }
+                        val storedLegacy = queuePreferences.all[legacyKey]
+                        val legacyPendingUri = when (storedLegacy) {
+                            is String -> storedLegacy.takeIf { it.startsWith("file:") }
+                            null -> null
+                            else -> {
+                                quarantinePendingValue(legacyKey, storedLegacy)
+                                null
+                            }
+                        }
                         val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
                         check(
                             queuePreferences.edit()
@@ -338,7 +371,7 @@ class GameForegroundMonitorService : Service() {
                                     pendingKey,
                                     org.json.JSONArray(mergedPendingUris).toString()
                                 )
-                                .remove("pending_screen_capture_$activeProfileId")
+                                .remove(legacyKey)
                                 .commit()
                         ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
 
