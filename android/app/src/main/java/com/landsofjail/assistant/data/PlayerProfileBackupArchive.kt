@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -398,7 +399,13 @@ object PlayerProfileBackupArchive {
                 if (!destinationFile.exists()) {
                     val temporary = File(imageFolder, "$digest.tmp")
                     createdFiles += temporary
-                    temporary.writeBytes(bytes)
+                    // Flush image contents to durable storage before publishing the file
+                    // reference in SharedPreferences. A process/device interruption must not
+                    // leave a committed profile pointing at an unwritten cache page.
+                    FileOutputStream(temporary).use { output ->
+                        output.write(bytes)
+                        output.fd.sync()
+                    }
                     require(sha256(temporary.readBytes()) == digest) {
                         "Vérification de la capture restaurée impossible."
                     }
