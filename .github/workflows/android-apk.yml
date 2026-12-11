@@ -99,14 +99,17 @@ jobs:
       - name: Vérifier la signature APK
         working-directory: android
         run: |
-          APK="app/build/outputs/apk/release/app-release.apk"
+          OUTPUT_DIR="app/build/outputs/apk/release"
+          APK="$OUTPUT_DIR/app-release.apk"
           APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
+          AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
+          ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.0/zipalign"
           test -s "$APK"
-          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee app-release-signature.txt
-          "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
-          aapt dump badging "$APK" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:' > app-release-metadata.txt
-          sha256sum "$APK" | tee app-release.apk.sha256
-          cat app-release-signature.txt >> app-release-metadata.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$OUTPUT_DIR/app-release-signature.txt"
+          "$ZIPALIGN" -c -v 4 "$APK"
+          "$AAPT" dump badging "$APK" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:' > "$OUTPUT_DIR/app-release-metadata.txt"
+          sha256sum "$APK" | tee "$OUTPUT_DIR/app-release.apk.sha256"
+          cat "$OUTPUT_DIR/app-release-signature.txt" >> "$OUTPUT_DIR/app-release-metadata.txt"
 
       - name: Publier l'APK Release signé et ses preuves
         uses: actions/upload-artifact@v4
