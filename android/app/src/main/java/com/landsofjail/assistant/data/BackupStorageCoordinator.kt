@@ -31,8 +31,10 @@ object BackupStorageCoordinator {
      * This makes invalidation atomic with respect to a new autosave generation:
      * no save can obtain a generation between invalidation and a protected restore.
      */
-    fun invalidatePendingAutosaves() = withExclusive {
-        profileGeneration.incrementAndGet()
-        routineGeneration.incrementAndGet()
+    fun invalidatePendingAutosaves() {
+        withExclusive {
+            profileGeneration.incrementAndGet()
+            routineGeneration.incrementAndGet()
+        }
     }
 }
