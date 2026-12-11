@@ -119,6 +119,7 @@ class GameForegroundMonitorService : Service() {
     private var alwaysShowFloating: Boolean = true
     private var lastKnownForegroundPkg: String? = null
     private var isCapturingNow: Boolean = false
+    private var isStopping: Boolean = false
 
     private var floatingContainer: LinearLayout? = null
     private var windowManager: WindowManager? = null
@@ -264,7 +265,7 @@ class GameForegroundMonitorService : Service() {
             override fun onStop() {
                 // The system can revoke projection independently (for example from
                 // the privacy chip). Finish immediately instead of waiting for timeout.
-                if (!handled) {
+                if (!handled && !isStopping) {
                     handled = true
                     mainHandler.removeCallbacks(timeoutRunnable)
                     isCapturingNow = false
@@ -733,6 +734,8 @@ class GameForegroundMonitorService : Service() {
     }
 
     private fun stopMonitoringAndSelf() {
+        isStopping = true
+        isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
         removeFloatingAnalyzeBar()
@@ -745,6 +748,8 @@ class GameForegroundMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        isStopping = true
+        isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
         removeFloatingAnalyzeBar()
