@@ -61,7 +61,7 @@ class CaptureAnalysisQueueStoreTest {
             copyCaptureStreamBounded(source, output, maxBytes = 2)
             throw AssertionError("Expected the capture size limit to reject the stream.")
         } catch (_: IllegalArgumentException) {
-            assertEquals(2, output.size())
+            assertEquals(0, output.size())
         }
     }
 
