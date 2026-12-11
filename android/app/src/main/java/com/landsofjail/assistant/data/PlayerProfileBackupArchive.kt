@@ -180,13 +180,13 @@ object PlayerProfileBackupArchive {
             ?.takeIf { it.isNotBlank() }
             ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
 
+        val storedRoutineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
+
         // A new-format backup with no routine data means an empty schedule, not
         // "leave the destination tablet's old schedule untouched". Preserve null
         // only when legacy routine preferences exist and must be migrated on import.
         val routineItemsSnapshot = storedRoutineItemsSnapshot
             ?: if (legacyRoutineSnapshot == "{}") "[]" else null
-
-        val storedRoutineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
         val localProgressSnapshot = encodeLegacyPreferences(
             prefs,
             preferenceSnapshot.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
