@@ -47,6 +47,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
@@ -650,6 +652,8 @@ fun LandsOfJailAssistantApp(
     val lifecycleOwner = LocalLifecycleOwner.current
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
     val scope = rememberCoroutineScope()
+    // Serializes queue staging and processing across simultaneous share/capture events.
+    val analysisQueueMutex = remember { Mutex() }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profilePreferences = remember {
@@ -1205,7 +1209,8 @@ fun LandsOfJailAssistantApp(
 
     fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
         return scope.launch {
-            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@launch
+            analysisQueueMutex.withLock {
+            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@withLock
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
                 val alreadyStaged = analysisQueue.mapNotNull { it.sourceUriString }.toSet()
@@ -1236,10 +1241,10 @@ fun LandsOfJailAssistantApp(
                     withContext(Dispatchers.IO) {
                         staged.forEach { item -> runCatching { File(item.uri.path.orEmpty()).delete() } }
                     }
-                    return@launch
+                    return@withLock
                 }
             }
-            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@launch
+            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@withLock
 
             isQueueRunning = true
             isAnalyzing = true
@@ -1300,9 +1305,9 @@ fun LandsOfJailAssistantApp(
                 isQueueRunning = false
                 isAnalyzing = false
             }
+            }
         }
     }
-
     LaunchedEffect(activeProfileId, capturedScreenPayload) {
         val pendingKey = "pending_screen_capture_$activeProfileId"
         val persistedCapture = analysisQueuePreferences.getString(pendingKey, null)
