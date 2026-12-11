@@ -125,14 +125,31 @@ internal fun ResourcesScreenExtracted(
                 } else {
                     items(resources) { res ->
                         Card(modifier = Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(14.dp)) {
-                                Text("${res.nom} : ${res.quantiteTexte}", fontWeight = FontWeight.Medium)
-                                if (res.incertain) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                val normalizedName = res.nom.lowercase()
+                                val resourceIcon = when {
+                                    "food" in normalizedName || "nourriture" in normalizedName -> "🍖"
+                                    "wood" in normalizedName || "bois" in normalizedName -> "🪵"
+                                    "steel" in normalizedName || "acier" in normalizedName -> "⚙️"
+                                    "fuel" in normalizedName || "gasoline" in normalizedName || "essence" in normalizedName -> "⛽"
+                                    "diamond" in normalizedName || "gem" in normalizedName || "diamant" in normalizedName -> "💎"
+                                    "gold" in normalizedName || "or" == normalizedName -> "🪙"
+                                    else -> "📦"
+                                }
+                                Text(resourceIcon, style = MaterialTheme.typography.headlineSmall)
+                                Column(Modifier.weight(1f)) {
+                                    Text("${res.nom} : ${res.quantiteTexte}", fontWeight = FontWeight.Medium)
+                                    if (res.incertain) {
                                     Text(
                                         "Incertain : ${res.raisonIncertitude ?: "affichage tronqué"}",
                                         color = Color(0xFFFBBF24),
                                         style = MaterialTheme.typography.bodySmall
                                     )
+                                    }
                                 }
                             }
                         }
