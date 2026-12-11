@@ -1343,6 +1343,18 @@ fun LandsOfJailAssistantApp(
                         }
                     )
                     AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
+                    AssistantTab.PARAMETRES -> SettingsScreenExtracted(
+                        currentLang = currentLang,
+                        onChangeLang = { currentLang = it },
+                        hasUsagePermission = hasUsagePermission,
+                        hasOverlayPermission = hasOverlayPermission,
+                        alwaysKeepOverlay = alwaysKeepOverlay,
+                        onToggleAlwaysKeepOverlay = { alwaysKeepOverlay = it },
+                        packageFilter = packageFilter,
+                        onPackageFilterChange = { packageFilter = it },
+                        onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) }
+                    )
                 }
 
                 pendingReview?.let { review ->
