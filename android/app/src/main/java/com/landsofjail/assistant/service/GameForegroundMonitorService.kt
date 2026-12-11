@@ -315,9 +315,26 @@ class GameForegroundMonitorService : Service() {
                             .getString("active_profile_id", "profile-main")
                             ?.takeIf { it.isNotBlank() } ?: "profile-main"
                         val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
+                        val pendingKey = "pending_screen_captures_$activeProfileId"
+                        val existingRaw = queuePreferences.getString(pendingKey, null)
+                        val pendingUris = existingRaw?.let { raw ->
+                            runCatching {
+                                if (raw.trimStart().startsWith("[")) {
+                                    val json = org.json.JSONArray(raw)
+                                    (0 until json.length()).mapNotNull { index ->
+                                        json.optString(index).takeIf { it.isNotBlank() }
+                                    }
+                                } else listOf(raw)
+                            }.getOrElse { listOf(raw) }
+                        }.orEmpty()
+                        val mergedPendingUris = (pendingUris + savedUri).distinct()
                         check(
                             queuePreferences.edit()
-                                .putString("pending_screen_capture_$activeProfileId", savedUri)
+                                .putString(
+                                    pendingKey,
+                                    org.json.JSONArray(mergedPendingUris).toString()
+                                )
+                                .remove("pending_screen_capture_$activeProfileId")
                                 .commit()
                         ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
 
