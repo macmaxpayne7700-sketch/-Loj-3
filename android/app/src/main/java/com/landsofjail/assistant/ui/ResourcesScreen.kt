@@ -108,6 +108,14 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.TR -> listOf("Forticlad hesaplayıcı · FC 1–8", "LOJ XLab / GuideLOJ tablolarına göre kademe ve bina maliyetleri. Her seviyede 5 kademe bulunur.", "Mevcut seviye", "Tamamlanan kademeler", "FC hedefi", "Gerekli", "Stok", "algılanmadı", "Eksik", "Forticlad Laboratuvarı ayrıdır: araştırmaları bu çekirdekleri değil Hiperalaşımı kullanır. Bunun için ayrı hesaplayıcı vardır.", "Topluluk kaynakları: GuideLOJ ve LOJ XLab · resmî olmayan değerler.")
         AppLanguage.ZH -> listOf("Forticlad计算器 · FC 1至FC 8", "根据LOJ XLab / GuideLOJ数据计算各建筑阶段成本。每级包含5个阶段。", "当前等级", "已完成阶段", "FC目标", "所需", "拥有", "未检测到", "缺少", "Forticlad实验室是独立系统：研究使用超合金，而非这些核心。实验室有单独的计算器。", "社区来源：GuideLOJ和LOJ XLab · 非官方数据。")
     }
+    val routineLabels = when (currentLang) {
+        AppLanguage.FR -> listOf(routineLabels[0], "Durée personnalisée (minutes)", "Lancer", "PRÊT / À COLLECTER", "PAUSE")
+        AppLanguage.EN -> listOf("Saved routines could not be read. No defaults will be saved, to protect your timers. Restore a valid ZIP backup to recover routines.", "Custom duration (minutes)", "Start", "READY / COLLECT", "PAUSED")
+        AppLanguage.DE -> listOf("Gespeicherte Routinen konnten nicht gelesen werden. Zum Schutz deiner Timer werden keine Standardwerte gespeichert. Stelle Routinen aus einer gültigen ZIP-Sicherung wieder her.", "Benutzerdefinierte Dauer (Minuten)", "Starten", "BEREIT / ABHOLEN", "PAUSIERT")
+        AppLanguage.RU -> listOf("Не удалось прочитать сохранённые циклы. Значения по умолчанию не будут сохранены, чтобы защитить таймеры. Восстановите циклы из действительной ZIP-копии.", "Своя длительность (минуты)", "Запустить", "ГОТОВО / ЗАБРАТЬ", "ПАУЗА")
+        AppLanguage.TR -> listOf("Kayıtlı rutinler okunamadı. Zamanlayıcılarını korumak için varsayılan değerler kaydedilmeyecek. Rutinleri geçerli bir ZIP yedeğinden geri yükle.", "Özel süre (dakika)", "Başlat", "HAZIR / TOPLA", "DURAKLATILDI")
+        AppLanguage.ZH -> listOf("无法读取已保存的计时任务。为保护计时器，不会保存默认值。请从有效的ZIP备份恢复计时任务。", "自定义时长（分钟）", "开始", "已就绪 / 可领取", "已暂停")
+    }
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
             "Entraîner et soigner les troupes avant le combat",
@@ -679,7 +687,7 @@ internal fun ResourcesScreenExtracted(
                                         }
                                     },
                                     modifier = Modifier.weight(1f),
-                                    label = { Text("Durée personnalisée (minutes)") },
+                                    label = { Text(routineLabels[1]) },
                                     singleLine = true
                                 )
                                 Button(
@@ -699,7 +707,7 @@ internal fun ResourcesScreenExtracted(
                                         }
                                     }
                                 ) {
-                                    Text("Lancer")
+                                    Text(routineLabels[2])
                                 }
                             }
                             Row(
@@ -708,10 +716,10 @@ internal fun ResourcesScreenExtracted(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val labelTime = when {
-                                    isDue -> "PRÊT / À COLLECTER"
+                                    isDue -> routineLabels[3]
                                     isPaused && rem != null -> {
                                         val sec = (rem / 1000L).coerceAtLeast(0L)
-                                        String.format("%02d:%02d:%02d · PAUSE", sec / 3600, (sec % 3600) / 60, sec % 60)
+                                        String.format("%02d:%02d:%02d · ${routineLabels[4]}", sec / 3600, (sec % 3600) / 60, sec % 60)
                                     }
                                     rem != null -> {
                                         val sec = (rem / 1000L).coerceAtLeast(0L)
