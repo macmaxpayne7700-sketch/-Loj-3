@@ -58,7 +58,7 @@ internal fun AllianceScreenRestored(
     var memberPower by remember { mutableStateOf("") }
     var memberRank by remember { mutableStateOf(AllianceRank.R1) }
     var expanded by remember { mutableStateOf(false) }
-    var linkedAllianceId by remember { mutableStateOf(linkedAllianceId) }
+    var linkedAllianceId by remember { mutableStateOf(prefs.getString("cloud_alliance_id", "").orEmpty()) }
     var inviteInput by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
     var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
