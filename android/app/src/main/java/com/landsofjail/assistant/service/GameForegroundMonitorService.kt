@@ -117,7 +117,6 @@ class GameForegroundMonitorService : Service() {
     private var monitorJob: Job? = null
     private var targetFilter: String = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
     private var alwaysShowFloating: Boolean = true
-    private var lastKnownForegroundPkg: String? = null
     private var isCapturingNow: Boolean = false
     private var isStopping: Boolean = false
 
@@ -524,10 +523,9 @@ class GameForegroundMonitorService : Service() {
                 val fgPkg = withContext(Dispatchers.IO) {
                     UsageStatsDetector.getRecentForegroundPackage(applicationContext)
                 }
-                if (!fgPkg.isNullOrBlank()) {
-                    lastKnownForegroundPkg = fgPkg
-                }
-                val effectivePkg = fgPkg ?: lastKnownForegroundPkg
+                // Ne jamais réutiliser un ancien package si UsageStats ne confirme
+                // plus le premier plan : cela pourrait laisser le jeu détecté en arrière-plan.
+                val effectivePkg = fgPkg
                 val isSelfForeground = effectivePkg == applicationContext.packageName
                 val isGameNow = UsageStatsDetector.isLandsOfJailPackage(effectivePkg, targetFilter)
                 _detectedGameForeground.value = isGameNow
