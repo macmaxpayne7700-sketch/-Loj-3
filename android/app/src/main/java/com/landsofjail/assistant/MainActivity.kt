@@ -144,12 +144,13 @@ class MainActivity : ComponentActivity() {
                 .put("original_type", stored.javaClass.name)
                 .put("original_value", stored.toString())
                 .toString()
-            check(
-                prefs.edit()
-                    .putString(SHARE_INBOX_CORRUPT_KEY, quarantine)
-                    .remove(SHARE_INBOX_KEY)
-                    .commit()
-            ) { "Impossible de préserver l'ancienne boîte de réception des captures." }
+            val editor = prefs.edit()
+            if (!prefs.contains(SHARE_INBOX_CORRUPT_KEY)) {
+                editor.putString(SHARE_INBOX_CORRUPT_KEY, quarantine)
+            }
+            check(editor.remove(SHARE_INBOX_KEY).commit()) {
+                "Impossible de préserver l'ancienne boîte de réception des captures."
+            }
             return emptyList()
         }
 
@@ -166,12 +167,13 @@ class MainActivity : ComponentActivity() {
             uris.distinct()
         } catch (failure: Exception) {
             // Preserve the original batch before allowing a future share to replace it.
-            check(
-                prefs.edit()
-                    .putString(SHARE_INBOX_CORRUPT_KEY, raw)
-                    .remove(SHARE_INBOX_KEY)
-                    .commit()
-            ) { "Impossible de préserver la boîte de réception des captures endommagée." }
+            val editor = prefs.edit()
+            if (!prefs.contains(SHARE_INBOX_CORRUPT_KEY)) {
+                editor.putString(SHARE_INBOX_CORRUPT_KEY, raw)
+            }
+            check(editor.remove(SHARE_INBOX_KEY).commit()) {
+                "Impossible de préserver la boîte de réception des captures endommagée."
+            }
             emptyList()
         }
     }
