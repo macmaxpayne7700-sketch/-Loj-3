@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
@@ -195,6 +196,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                                     message = outcome.message
                                     isError = false
                                     val activeSession = session
+                                    if (activeSession != null) FcmPushManager.syncToken(context)
                                     val savedAlliance = runCatching {
                                         profileJson.decodeFromString<AllianceWorkspace>(
                                             profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
