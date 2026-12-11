@@ -1287,6 +1287,20 @@ fun LandsOfJailAssistantApp(
         contract = ActivityResultContracts.OpenDocument()
     ) { source ->
         if (source != null) {
+            // The document picker may stay open while new analysis work arrives.
+            // Recheck on return before replacing profiles and their associated images.
+            if (isAnalyzing || isQueueRunning ||
+                analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+                pendingReview != null || pendingReviewCompletion != null ||
+                capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+            ) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Restauration annulée : termine ou ignore les analyses en attente, puis relance l’import."
+                    )
+                }
+                return@rememberLauncherForActivityResult
+            }
             // Pause both profile and routine autosaves before background import starts.
             pauseProfileAutosave = true
             BackupStorageCoordinator.invalidatePendingAutosaves()
