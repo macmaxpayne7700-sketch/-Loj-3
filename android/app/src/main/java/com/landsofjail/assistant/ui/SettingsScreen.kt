@@ -137,7 +137,6 @@ internal fun SettingsScreenExtracted(
             }
         }
     }
-}
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { if (!busy) confirmLogout = false },
@@ -152,7 +151,7 @@ internal fun SettingsScreenExtracted(
                             session = null
                             accountMessage = "Déconnexion effectuée."
                         }.onFailure {
-                            accountMessage = "Déconnexion impossible : \${it.message ?: "erreur inconnue"}"
+                            accountMessage = "Déconnexion impossible : ${it.message ?: "erreur inconnue"}"
                         }
                         busy = false
                     }
