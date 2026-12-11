@@ -653,6 +653,8 @@ fun LandsOfJailAssistantApp(
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
     val scope = rememberCoroutineScope()
     // Stage new shares independently from the long-running OCR/review worker.
+    // Serializes queue admission with ZIP export: new captures wait until the snapshot is complete.
+    val backupExportMutex = remember { Mutex() }
     val analysisQueueStagingMutex = remember { Mutex() }
     val analysisQueueProcessingMutex = remember { Mutex() }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -762,6 +764,7 @@ fun LandsOfJailAssistantApp(
     var showImportConfirm by remember { mutableStateOf(false) }
     // Prevent stale Compose state from overwriting a ZIP restore while the UI reloads.
     var pauseProfileAutosave by remember { mutableStateOf(false) }
+    var isBackupExporting by remember { mutableStateOf(false) }
     var backupRestoreGeneration by remember { mutableIntStateOf(0) }
     var showCreateProfileDialog by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
@@ -1217,6 +1220,7 @@ fun LandsOfJailAssistantApp(
         pendingQueueStaging += 1
         return scope.launch {
             try {
+            backupExportMutex.withLock {
             analysisQueueStagingMutex.withLock staging@{
             if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@staging
             if (uris.isNotEmpty()) errorMessage = null
@@ -1251,6 +1255,7 @@ fun LandsOfJailAssistantApp(
                     }
                     return@staging
                 }
+            }
             }
             }
             } finally {
@@ -1410,13 +1415,22 @@ fun LandsOfJailAssistantApp(
                 }
                 return@rememberLauncherForActivityResult
             }
+            // Reserve export synchronously before launching IO. Any later capture waits on
+            // backupExportMutex and is durably staged after this ZIP snapshot is complete.
+            isBackupExporting = true
             scope.launch {
-                val result = runCatching {
-                    withContext(Dispatchers.IO) {
-                        BackupStorageCoordinator.withExclusive {
-                            PlayerProfileBackupArchive.exportToUri(context, destination)
+                val result = try {
+                    runCatching {
+                        backupExportMutex.withLock {
+                            withContext(Dispatchers.IO) {
+                                BackupStorageCoordinator.withExclusive {
+                                    PlayerProfileBackupArchive.exportToUri(context, destination)
+                                }
+                            }
                         }
                     }
+                } finally {
+                    isBackupExporting = false
                 }
                 result.onSuccess { report ->
                     snackbarHostState.showSnackbar(
