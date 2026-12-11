@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.model.ProgressionProfileCodec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -85,6 +86,13 @@ object PlayerProfileBackupArchive {
     private val LOCAL_PROGRESS_PREFERENCE_KEYS = setOf(
         "goal_power", "goal_troops", "goal_resources"
     ) + (0..4).map { "svs_prep_check_$it" }
+    private val PROGRESSION_PREFERENCE_KEY = Regex("progression_profile_([A-Za-z0-9_-]{8,80})")
+
+    private fun isLocalProgressPreferenceKey(key: String): Boolean =
+        key in LOCAL_PROGRESS_PREFERENCE_KEYS || PROGRESSION_PREFERENCE_KEY.matches(key)
+
+    private fun localProgressPreferenceKeys(existing: Set<String>): Set<String> =
+        LOCAL_PROGRESS_PREFERENCE_KEYS + existing.filter { PROGRESSION_PREFERENCE_KEY.matches(it) }
 
     internal fun validateProfileCount(count: Int) {
         require(count in 1..MAX_PROFILES) {
@@ -127,13 +135,35 @@ object PlayerProfileBackupArchive {
         // SharedPreferences.getAll() returns one synchronized snapshot of the complete map.
         // Profile keys are committed together by the autosave Editor, so reading this map
         // once prevents an export from combining values from two autosave generations.
-        val preferenceSnapshot = prefs.all.toMap()
+        var preferenceSnapshot = prefs.all.toMap()
         val rawProfiles = preferenceSnapshot[PROFILES_KEY] as? String ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         validateProfileCount(profiles.size)
         require(profiles.all { it.id.isNotBlank() } && profiles.map { it.id }.distinct().size == profiles.size) {
             "Les profils contiennent un identifiant vide ou en double. Export annulé."
         }
+
+        // Migrate old per-profile Coach files before taking the archive snapshot.
+        profiles.forEach { profile ->
+            require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}"))) {
+                "Identifiant de profil invalide pour les données du Coach."
+            }
+            val key = "progression_profile_${profile.id}"
+            if (prefs.getString(key, null) == null) {
+                val legacy = app.getSharedPreferences(key, Context.MODE_PRIVATE)
+                val encoded = legacy.getString("profile", null)
+                if (!encoded.isNullOrBlank()) {
+                    require(ProgressionProfileCodec.decodeOrNull(encoded, profile.id) != null) {
+                        "Données du Coach invalides pour le profil ${profile.id}. Export annulé."
+                    }
+                    check(prefs.edit().putString(key, encoded).commit()) {
+                        "Impossible de migrer les données du Coach avant la sauvegarde."
+                    }
+                    legacy.edit().remove("profile").commit()
+                }
+            }
+        }
+        preferenceSnapshot = prefs.all.toMap()
 
         val rawGorilla = preferenceSnapshot[GORILLA_KEY] as? String ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
@@ -189,7 +219,7 @@ object PlayerProfileBackupArchive {
             ?: if (legacyRoutineSnapshot == "{}") "[]" else null
         val localProgressSnapshot = encodeLegacyPreferences(
             prefs,
-            preferenceSnapshot.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
+            preferenceSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
         )
         val cloudAllianceId = runCatching {
             legacyAccountPrefs.getString("cloud_alliance_id", null)
@@ -408,7 +438,7 @@ object PlayerProfileBackupArchive {
             val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
             val previousLocalProgress = encodeLegacyPreferences(
                 prefs,
-                prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
+                prefs.all.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
             )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
             val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
@@ -430,7 +460,7 @@ object PlayerProfileBackupArchive {
                 editor.remove("routine_items_v1")
             }
             payload.localProgressPreferencesJson?.let {
-                applyLocalProgressPreferences(editor, it)
+                applyLocalProgressPreferences(editor, it, prefs.all.keys)
             }
             // Never let an identifier left by the destination tablet leak into an imported profile.
             editor.remove("restored_cloud_alliance_id")
@@ -461,7 +491,7 @@ object PlayerProfileBackupArchive {
                     else rollback.putString("routine_items_v1", previousRoutineItems)
                 }
                 if (payload.localProgressPreferencesJson != null) {
-                    applyLocalProgressPreferences(rollback, previousLocalProgress)
+                    applyLocalProgressPreferences(rollback, previousLocalProgress, previousSnapshot.keys)
                 }
                 if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
                 else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
@@ -571,22 +601,31 @@ object PlayerProfileBackupArchive {
         validateLegacyPreferences(raw)
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
-            require(key in LOCAL_PROGRESS_PREFERENCE_KEYS) {
+            val progressionMatch = PROGRESSION_PREFERENCE_KEY.matchEntire(key)
+            require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null) {
                 "La sauvegarde contient une préférence de progression non autorisée."
             }
             val expectedType = if (key.startsWith("svs_prep_check_")) "boolean" else "string"
-            require(snapshot.getJSONObject(key).optString("type") == expectedType) {
+            val wrapper = snapshot.getJSONObject(key)
+            require(wrapper.optString("type") == expectedType) {
                 "Type de préférence de progression invalide."
+            }
+            if (progressionMatch != null) {
+                val profileId = progressionMatch.groupValues[1]
+                require(ProgressionProfileCodec.decodeOrNull(wrapper.optString("value"), profileId) != null) {
+                    "Données du Coach invalides dans la sauvegarde."
+                }
             }
         }
     }
 
     private fun applyLocalProgressPreferences(
         editor: android.content.SharedPreferences.Editor,
-        raw: String
+        raw: String,
+        existingKeys: Set<String>
     ) {
         validateLocalProgressPreferences(raw)
-        LOCAL_PROGRESS_PREFERENCE_KEYS.forEach(editor::remove)
+        localProgressPreferenceKeys(existingKeys).forEach(editor::remove)
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
             val wrapper = snapshot.getJSONObject(key)
