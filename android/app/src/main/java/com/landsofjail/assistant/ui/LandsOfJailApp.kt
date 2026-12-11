@@ -52,7 +52,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, RESSOURCES, CONSEILS, HISTORIQUE;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, HISTORIQUE;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -70,6 +70,14 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "英雄"
             AppLanguage.DE -> "Helden"
             AppLanguage.EN -> "Heroes"
+        }
+        ROBOTS -> when (lang) {
+            AppLanguage.FR -> "Robots"
+            AppLanguage.TR -> "Robotlar"
+            AppLanguage.RU -> "Роботы"
+            AppLanguage.ZH -> "机器人"
+            AppLanguage.DE -> "Roboter"
+            AppLanguage.EN -> "Robots"
         }
         RESSOURCES -> when (lang) {
             AppLanguage.FR -> "Ressources"
@@ -1009,6 +1017,7 @@ fun LandsOfJailAssistantApp(
                         val icon = when (tab) {
                             AssistantTab.TABLEAU -> Icons.Outlined.Dashboard
                             AssistantTab.HEROS -> Icons.Outlined.Groups
+                            AssistantTab.ROBOTS -> Icons.Outlined.SmartToy
                             AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
                             AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
                             AssistantTab.HISTORIQUE -> Icons.Outlined.History
@@ -1223,6 +1232,7 @@ fun LandsOfJailAssistantApp(
                         onPickImage = { imagePicker.launch(arrayOf("image/*")) }
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang)
+                    AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
                     AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
