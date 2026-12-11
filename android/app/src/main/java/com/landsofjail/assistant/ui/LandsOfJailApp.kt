@@ -346,7 +346,7 @@ private fun loadPersistedAnalysisQueue(
 ): List<AndroidQueuedUri> {
     val raw = preferences.getString("queue_$profileId", "[]") ?: "[]"
     val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
-    val entries = JSONArray(raw)
+    val entries = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
     return buildList {
         for (index in 0 until entries.length()) {
             val item = entries.optJSONObject(index) ?: continue
@@ -938,8 +938,9 @@ fun LandsOfJailAssistantApp(
         if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return
         scope.launch {
             if (uris.isNotEmpty()) {
-                val staged = withContext(Dispatchers.IO) {
-                    uris.mapIndexedNotNull { index, source ->
+                val stagingResult = withContext(Dispatchers.IO) {
+                    val failures = mutableListOf<String>()
+                    val staged = uris.mapIndexedNotNull { index, source ->
                         runCatching {
                             val privateUri = copyScreenshotToPrivateStorage(context, source)
                             AndroidQueuedUri(
@@ -950,11 +951,14 @@ fun LandsOfJailAssistantApp(
                                 status = "waiting"
                             )
                         }.getOrElse { failure ->
-                            errorMessage = failure.message ?: "Impossible de conserver une capture."
+                            failures += (failure.message ?: "Impossible de conserver une capture.")
                             null
                         }
                     }
+                    staged to failures
                 }
+                val staged = stagingResult.first
+                stagingResult.second.firstOrNull()?.let { errorMessage = it }
                 if (staged.isNotEmpty()) replaceAnalysisQueue(analysisQueue + staged)
             }
             if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@launch
