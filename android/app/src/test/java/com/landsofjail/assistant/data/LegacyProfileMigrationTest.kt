@@ -125,4 +125,41 @@ class LegacyProfileMigrationTest {
         assertEquals(listOf(current), migrated)
         assertFalse(migrated.single().heroes.contains(oldHero))
     }
+    @Test
+    fun partiallyPopulatedCurrentProfileReceivesOnlyMissingLegacyFields() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+
+        val currentHero = HeroRecord(nom = "Héros actuel", niveauTexte = "90")
+        val legacyHero = HeroRecord(nom = "Ancien héros", niveauTexte = "50")
+        val legacyResources = listOf(ResourceRecord(nom = "Nourriture", quantiteTexte = "2M"))
+        val legacyPower = PowerMetric(puissanceTotaleTexte = "30M")
+        legacyPrefs.edit()
+            .putString("heroes", Json.encodeToString(listOf(legacyHero)))
+            .putString("resources", Json.encodeToString(legacyResources))
+            .putString("current_power", Json.encodeToString(legacyPower))
+            .commit()
+
+        val current = SavedPlayerProfile(
+            id = "profile-existing",
+            name = "Profil existant",
+            heroes = listOf(currentHero)
+        )
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(current),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(1, migrated.size)
+        assertEquals("profile-existing", migrated.single().id)
+        assertEquals("Profil existant", migrated.single().name)
+        assertEquals(listOf(currentHero), migrated.single().heroes)
+        assertEquals(legacyResources, migrated.single().resources)
+        assertEquals(legacyPower, migrated.single().currentPower)
+    }
+
 }
