@@ -336,7 +336,8 @@ internal data class AndroidQueuedUri(
     val label: String,
     val progress: Int = 0,
     val status: String = "waiting",
-    val summary: String? = null
+    val summary: String? = null,
+    val sourceUriString: String? = null
 )
 
 internal fun loadPersistedAnalysisQueue(
@@ -364,7 +365,8 @@ internal fun loadPersistedAnalysisQueue(
                     label = item.optString("label").ifBlank { file.name },
                     progress = if (status == "done" || status == "skipped") 100 else 0,
                     status = status,
-                    summary = item.optString("summary").takeIf { it.isNotBlank() }
+                    summary = item.optString("summary").takeIf { it.isNotBlank() },
+                    sourceUriString = item.optString("source_uri").takeIf { it.isNotBlank() }
                 )
             )
         }
@@ -386,6 +388,7 @@ internal fun persistAnalysisQueue(
                 .put("progress", item.progress)
                 .put("status", item.status)
                 .put("summary", item.summary ?: "")
+                .put("source_uri", item.sourceUriString ?: "")
         )
     }
     return preferences.edit().putString("queue_$profileId", json.toString()).commit()
@@ -939,9 +942,11 @@ fun LandsOfJailAssistantApp(
             if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@launch
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
+                val alreadyStaged = analysisQueue.mapNotNull { it.sourceUriString }.toSet()
+                val uniqueSources = uris.distinctBy { it.toString() }.filterNot { it.toString() in alreadyStaged }
                 val stagingResult = withContext(Dispatchers.IO) {
                     val failures = mutableListOf<String>()
-                    val staged = uris.mapIndexedNotNull { index, source ->
+                    val staged = uniqueSources.mapIndexedNotNull { index, source ->
                         runCatching {
                             val privateUri = copyScreenshotToPrivateStorage(context, source)
                             AndroidQueuedUri(
@@ -949,7 +954,8 @@ fun LandsOfJailAssistantApp(
                                 uri = privateUri,
                                 label = source.lastPathSegment ?: "Capture #${index + 1}",
                                 progress = 0,
-                                status = "waiting"
+                                status = "waiting",
+                                sourceUriString = source.toString()
                             )
                         }.getOrElse { failure ->
                             failures += (failure.message ?: "Impossible de conserver une capture.")
@@ -1022,95 +1028,29 @@ fun LandsOfJailAssistantApp(
         }
     }
 
-    LaunchedEffect(activeProfileId) {
-        // Resume waiting work restored from the previous process for this player profile.
-        enqueueUrisSequentially(emptyList())
-    }
+    LaunchedEffect(activeProfileId, capturedScreenPayload) {
+        val pendingKey = "pending_screen_capture_$activeProfileId"
+        val persistedCapture = analysisQueuePreferences.getString(pendingKey, null)
+        val capturedUri = capturedScreenPayload?.imageFileUri?.takeIf { it.isNotBlank() }
+            ?: persistedCapture?.takeIf { it.isNotBlank() }
 
-    LaunchedEffect(capturedScreenPayload) {
-        if (capturedScreenPayload != null) {
-            isAnalyzing = true
-            singleAnalysisPercent = 20
-            errorMessage = null
-            try {
-                // A MediaProjection OCR failure must remain an analysis failure, not look like
-                // a successful empty OCR result. The durable capture queue will own retry/recovery.
-                val ocrRaw = LandsOfJailOcrParser.recognizeBitmap(context, capturedScreenPayload.bitmap, currentLang.code)
-                singleAnalysisPercent = 50
-                val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
-                val localImageUri = capturedScreenPayload.imageFileUri
-                val stableImageUri = if (localImageUri.isNotBlank()) {
-                    withContext(Dispatchers.IO) {
-                        copyScreenshotToPrivateStorage(context, Uri.parse(localImageUri)).toString()
-                    }
-                } else {
-                    ""
-                }
-
-                val result = runCatching {
-                    repository.analyzeBase64Screenshot(
-                        imageBase64 = capturedScreenPayload.base64Jpeg,
-                        mimeType = "image/jpeg",
-                        imageLabel = stableImageUri.ifBlank { "capture-ecran-autorisee.jpg" },
-                        playerRole = playerRole,
-                        note = "OCR local : ${ocrRaw.take(400)}"
-                    )
-                }.getOrElse {
-                    val foundParts = buildList {
-                        localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
-                        if (localExtraction.heroes.isNotEmpty()) {
-                            add("${localExtraction.heroes.size} héros (${localExtraction.heroes.take(3).joinToString { it.nom }})")
-                        }
-                        if (localExtraction.resources.isNotEmpty()) {
-                            add("${localExtraction.resources.size} ressource(s)")
-                        }
-                    }
-                    val summaryLine = if (foundParts.isNotEmpty()) {
-                        "${foundParts.joinToString(" · ")} — ${localExtraction.ocrSnippet}"
-                    } else {
-                        "Capture enregistrée · OCR : ${localExtraction.ocrSnippet}"
-                    }
-                    ScreenshotAnalysis(
-                        id = UUID.randomUUID().toString(),
-                        analyzedAtIso = Instant.now().toString(),
-                        imageUriString = stableImageUri,
-                        typeCapture = localExtraction.detectedCategory,
-                        resumeCapture = summaryLine,
-                        puissance = localExtraction.power,
-                        ressources = localExtraction.resources,
-                        heros = localExtraction.heroes,
-                        champsIncertains = localExtraction.uncertainItems
-                    )
-                }
-
-                singleAnalysisPercent = 100
-                pendingReview = result
-                reviewHeroes = result.heros
-                reviewRobots = result.robots
-                AdviceMode.entries.firstOrNull { it.apiId == result.typeCapture }?.let {
-                    selectedAdviceMode = it
-                }
-                currentTab = AssistantTab.TABLEAU
-                snackbarHostState.showSnackbar(
-                    "Analyse terminée : vérifie les héros avant l'enregistrement."
-                )
-                onConsumeCapturedScreen()
-            } catch (e: Throwable) {
-                errorMessage = e.message ?: "Erreur pendant l'analyse OCR."
-                // Keep the already persisted JPEG available for the ordinary import queue.
-                // This avoids silently consuming a capture whose direct OCR path failed.
-                val recoverableUri = capturedScreenPayload.imageFileUri
-                if (recoverableUri.isNotBlank()) {
-                    // Do not clear the one-shot capture until its private queue copy is durable.
-                    enqueueUrisSequentially(listOf(Uri.parse(recoverableUri))).join()
-                    onConsumeCapturedScreen()
-                }
-            } finally {
-                // On success the analysis is now represented by pendingReview; on failure
-                // the saved JPEG has been handed to the import queue above.
-                isAnalyzing = false
-                singleAnalysisPercent = 0
+        if (capturedUri != null) {
+            // MediaProjection writes this marker before publishing its in-memory bitmap.
+            // If Android kills the process, this path is enough to reconstruct the queue item.
+            enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
+            val staged = analysisQueue.any { it.sourceUriString == capturedUri }
+            if (staged) {
+                analysisQueuePreferences.edit().remove(pendingKey).commit()
+            } else {
+                errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
             }
+            if (capturedScreenPayload != null) {
+                if (!capturedScreenPayload.bitmap.isRecycled) capturedScreenPayload.bitmap.recycle()
+                onConsumeCapturedScreen()
+            }
+        } else {
+            // Resume items left in the queue by a previous process.
+            enqueueUrisSequentially(emptyList()).join()
         }
     }
 
