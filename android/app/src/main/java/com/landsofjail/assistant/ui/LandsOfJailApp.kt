@@ -1515,6 +1515,8 @@ fun LandsOfJailAssistantApp(
                         heroes = heroes,
                         robots = robots,
                         currentPowerText = currentPower?.puissanceTotaleTexte.orEmpty(),
+                        linkedAllianceId = cloudAllianceId,
+                        onLinkedAllianceIdChange = { cloudAllianceId = it },
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
                     AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
