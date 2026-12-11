@@ -248,6 +248,36 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun importingArchiveWithoutLegacyAccountDataClearsDestinationLegacySnapshot() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        accountPrefs.edit().clear().commit()
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .putString("gorilla_damage_log_v1", "[]")
+            .remove("legacy_account_preferences_v1")
+            .commit()
+
+        val archive = File(context.cacheDir, "source-without-legacy-account-data.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        prefs.edit()
+            .putString(
+                "legacy_account_preferences_v1",
+                """{"alliance_workspace":{"type":"string","value":"ancienne tablette"}}"""
+            )
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals("{}", prefs.getString("legacy_account_preferences_v1", null))
+    }
+
+    @Test
     fun importingArchiveWithoutRoutineDataClearsDestinationRoutineSchedule() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
