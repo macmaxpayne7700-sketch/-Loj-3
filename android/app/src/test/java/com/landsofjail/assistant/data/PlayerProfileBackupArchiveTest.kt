@@ -122,6 +122,7 @@ class PlayerProfileBackupArchiveTest {
         context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
             .edit()
             .putString("alliance_workspace", """{"ownProfile":{"playerName":"Joueur legacy"}}""")
+            .putString("cloud_alliance_id", "12345678-1234-1234-1234-123456789abc")
             .putString("auth_token", "never-export-this")
             .putString("api_key", "never-export-api-key")
             .putString("service_credential", "never-export-credential")
@@ -175,6 +176,10 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, imported.images)
         assertEquals("keep-local-only", prefs.getString("auth_token", null))
         assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        assertEquals(
+            "12345678-1234-1234-1234-123456789abc",
+            prefs.getString("restored_cloud_alliance_id", null)
+        )
         assertEquals("125M", prefs.getString("goal_power", null))
         assertEquals("80M", prefs.getString("goal_troops", null))
         assertEquals("900M", prefs.getString("goal_resources", null))
