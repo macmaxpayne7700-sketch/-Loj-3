@@ -49,6 +49,30 @@ internal fun ResourcesScreenExtracted(
     }
     var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
     var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
+    val svsChecklistLabels = listOf(
+        "Entraîner et soigner les troupes avant le combat",
+        "Garder les accélérations pour les jours de points",
+        "Préparer les ressources et les missions quotidiennes",
+        "Vérifier les héros et les formations de rallye",
+        "Activer les bonus avant les phases de combat"
+    )
+    var svsChecklist by remember(routineContext) {
+        mutableStateOf(
+            svsChecklistLabels.mapIndexed { index, _ ->
+                routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                    .getBoolean("svs_prep_check_$index", false)
+            }
+        )
+    }
+    var objectivePower by remember(routineContext) {
+        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_power", "") ?: "")
+    }
+    var objectiveTroops by remember(routineContext) {
+        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_troops", "") ?: "")
+    }
+    var objectiveResources by remember(routineContext) {
+        mutableStateOf(routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).getString("goal_resources", "") ?: "")
+    }
     var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
         if (backupRestoreGeneration > 0) {
@@ -576,6 +600,80 @@ internal fun ResourcesScreenExtracted(
                                     Text("Lancer ${task.minutes / 60}h")
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.PREPA_SVS -> {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Préparation SvS", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil.", style = MaterialTheme.typography.bodySmall)
+                            svsChecklistLabels.forEachIndexed { index, label ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked = svsChecklist[index],
+                                        onCheckedChange = { checked ->
+                                            svsChecklist = svsChecklist.toMutableList().also { it[index] = checked }
+                                            routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                                                .edit().putBoolean("svs_prep_check_$index", checked).apply()
+                                        }
+                                    )
+                                    Text(label, modifier = Modifier.weight(1f))
+                                }
+                            }
+                            Text("${svsChecklist.count { it }} / ${svsChecklist.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
+                            OutlinedButton(
+                                onClick = {
+                                    svsChecklist = List(svsChecklistLabels.size) { false }
+                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+                                        .edit().apply { svsChecklistLabels.indices.forEach { putBoolean("svs_prep_check_$it", false) } }.apply()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Réinitialiser la préparation") }
+                        }
+                    }
+                }
+            }
+
+            ResourceSubTab.OBJECTIFS -> {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Mes objectifs", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text("Définis tes objectifs personnels. Ils restent enregistrés sur cet appareil.", style = MaterialTheme.typography.bodySmall)
+                            OutlinedTextField(
+                                value = objectivePower,
+                                onValueChange = {
+                                    objectivePower = it
+                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_power", it).apply()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Objectif de puissance") },
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = objectiveTroops,
+                                onValueChange = {
+                                    objectiveTroops = it
+                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_troops", it).apply()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Objectif de troupes") },
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = objectiveResources,
+                                onValueChange = {
+                                    objectiveResources = it
+                                    routineContext.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE).edit().putString("goal_resources", it).apply()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("Objectif de ressources") },
+                                singleLine = true
+                            )
                         }
                     }
                 }
