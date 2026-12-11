@@ -55,7 +55,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, HISTORIQUE, PARAMETRES;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, HISTORIQUE, PARAMETRES;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -105,6 +105,14 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "兑换码"
             AppLanguage.DE -> "Codes"
             AppLanguage.EN -> "Codes"
+        }
+        IDEES -> when (lang) {
+            AppLanguage.FR -> "Idées"
+            AppLanguage.TR -> "Fikirler"
+            AppLanguage.RU -> "Идеи"
+            AppLanguage.ZH -> "建议"
+            AppLanguage.DE -> "Ideen"
+            AppLanguage.EN -> "Ideas"
         }
         HISTORIQUE -> when (lang) {
             AppLanguage.FR -> "Historique"
@@ -1117,6 +1125,7 @@ fun LandsOfJailAssistantApp(
                             AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
                             AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
                             AssistantTab.CODES -> Icons.Outlined.CardGiftcard
+                            AssistantTab.IDEES -> Icons.Outlined.Lightbulb
                             AssistantTab.HISTORIQUE -> Icons.Outlined.History
                             AssistantTab.PARAMETRES -> Icons.Outlined.Settings
                         }
@@ -1374,6 +1383,7 @@ fun LandsOfJailAssistantApp(
                         giftCodeSnapshot = GiftCodeRepository.markAsUsed(giftCodeSnapshot, code, used)
                         giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(giftCodeSnapshot)).apply()
                     }
+                    AssistantTab.IDEES -> ImprovementRequestsScreen(currentLang, authRepository)
                     AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
