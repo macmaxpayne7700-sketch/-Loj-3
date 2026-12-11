@@ -1,7 +1,6 @@
 package com.landsofjail.assistant.ui
 
 import android.content.Intent
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -1005,9 +1004,7 @@ fun LandsOfJailAssistantApp(
         onProgress(55)
         return remote.getOrElse {
             val bitmap = runCatching {
-                context.contentResolver.openInputStream(stableImageUri)?.use { stream ->
-                    BitmapFactory.decodeStream(stream)
-                }
+                decodeScreenshotBitmap(context, stableImageUri)
             }.getOrNull()
             onProgress(65)
             val ocrRaw = if (bitmap != null) {
