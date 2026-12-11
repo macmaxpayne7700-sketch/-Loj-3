@@ -366,7 +366,7 @@ internal fun ResourcesScreenExtracted(
                                             Text(if (progress.level == 0) forticladCostLabels[11] else "FC ${progress.level}", fontWeight = FontWeight.Medium)
                                             TextButton(onClick = {
                                                 val level = (progress.level + 1).coerceAtMost(10)
-                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(10))))
                                                 if (id == "warden_office") onForticladLevelChange(level)
                                             }, enabled = progress.level < 10) { Text("+") }
                                         }
