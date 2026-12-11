@@ -232,9 +232,23 @@ internal fun CloudPlayerProfileBackupCard(
                     enabled = !busy,
                     onClick = {
                         val raw = cloud.stateJson
-                        val decoded = runCatching { codec.decodeFromString<SavedPlayerProfile>(raw) }
+                        val decoded = runCatching {
+                            require(raw.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                                "Le données cloud dépassent la limite autorisée."
+                            }
+                            require(cloud.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) {
+                                "Identifiant cloud invalide."
+                            }
+                            require(cloud.profileName.trim().length in 1..32) {
+                                "Nom de profil cloud invalide."
+                            }
+                            codec.decodeFromString<SavedPlayerProfile>(raw)
+                        }
                         decoded.onSuccess { profile ->
-                            if (profile.id != cloud.profileId || profile.name != cloud.profileName) {
+                            if (profile.id != cloud.profileId ||
+                                profile.name.trim() != cloud.profileName.trim() ||
+                                profile.id.isBlank()
+                            ) {
                                 message = say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
                                 isError = true
                             } else {
