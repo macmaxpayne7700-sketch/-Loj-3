@@ -1,0 +1,94 @@
+# Android — préparation de la validation finale et de l’APK Release
+
+Branche de travail : `android/rebuild-from-main`  
+Branche protégée par la procédure : `main` (ne pas modifier pendant les chantiers)  
+Application : `com.landsofjail.assistant`  
+Module Gradle : `:app` sous le dossier `android/`
+
+## Règle de quota
+
+- Ne pas déclencher les workflows Actions pendant les travaux ordinaires.
+- Les workflows Android sont déclenchés manuellement uniquement.
+- Garder une seule campagne finale de validation après fermeture des chantiers.
+- Ne pas publier/remplacer l’APK de référence avant réussite des tests, de la compilation Release et de la vérification de signature.
+- Ne pas supprimer les anciens artefacts avant validation du nouvel APK sur appareil.
+
+## État technique constaté à la préparation
+
+- 27 fichiers de tests unitaires présents dans `android/app/src/test`.
+- Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
+- Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
+- Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
+- Gradle wrapper absent dans l’arborescence : les workflows installent Gradle 8.11.1 explicitement.
+- Le modèle OCR russe est téléchargé pendant `preBuild`, puis contrôlé par taille et empreinte Git blob SHA-1.
+- Firebase est facultatif à la compilation si `google-services.json` n’est pas présent.
+- La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
+- Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
+
+## Campagne automatisée finale
+
+À lancer uniquement quand tous les chantiers de code sont clos et relus :
+
+1. Vérifier que le commit testé est exactement le HEAD de `android/rebuild-from-main`.
+2. Installer Java 17, Android SDK 35, build-tools 35.0.0 et Gradle 8.11.1.
+3. Exécuter `gradle testReleaseUnitTest --no-daemon --stacktrace` : toutes les classes sous `src/test`, y compris les tests Robolectric.
+4. Exécuter `gradle lintRelease --no-daemon --stacktrace` et traiter les erreurs bloquantes.
+5. Compiler uniquement après succès des contrôles : `gradle assembleRelease --no-daemon --stacktrace`.
+6. Vérifier que l’APK existe et n’est pas vide.
+7. Vérifier la signature avec `apksigner verify --verbose --print-certs`.
+8. Vérifier l’alignement avec `zipalign -c -v 4`.
+9. Relever package, versionName, versionCode et empreinte SHA-256 de l’APK.
+10. Archiver l’APK, son empreinte, les rapports JUnit et les résultats de lint comme artefacts de cette campagne.
+11. Ne pas supprimer les artefacts précédents avant validation manuelle du nouvel APK.
+
+Le workflow Release doit rester `workflow_dispatch` uniquement et limité à cette branche. Aucune compilation ne doit être déclenchée par chaque commit.
+
+## Vérifications manuelles sur appareils
+
+Ces vérifications ne sont pas couvertes par les 27 fichiers unitaires :
+
+### Installation et mise à jour
+- Installer l’APK Release signé par-dessus la version stable existante, sans désinstallation.
+- Confirmer que Android accepte la mise à jour (même applicationId et même certificat).
+- Vérifier que le versionCode est strictement supérieur à celui de la version déjà installée.
+- Ouvrir l’application, fermer complètement puis relancer.
+
+### Profils et persistance
+- Vérifier la liste des profils, le profil actif et le changement de profil.
+- Vérifier héros, robots, ressources, progression, Forticlad, Gorilla, espace Alliance et données de routine.
+- Confirmer que les données d’un profil ne se mélangent pas avec celles d’un autre.
+- Vérifier que la fermeture/redémarrage ne fait pas disparaître les données.
+
+### Sauvegarde et transfert téléphone → tablette
+- Exporter une archive ZIP depuis une copie de sauvegarde du téléphone.
+- Vérifier que l’archive contient les profils, les données attendues, les analyses et les images référencées.
+- Importer sur la tablette sans désinstaller l’application.
+- Contrôler profils, profil actif, images, espace Alliance et routine.
+- Garder le téléphone et sa copie d’origine intacts jusqu’à validation complète sur tablette.
+- Ne pas considérer la synchronisation cloud actuelle comme substitut à l’archive complète.
+
+### Captures et OCR
+- Tester l’accès Usage Access accordé, refusé puis révoqué.
+- Tester l’autorisation MediaProjection, l’annulation et une capture valide.
+- Tester le partage d’une image et de plusieurs images.
+- Tester la reprise après fermeture avec éléments en attente.
+- Vérifier que les URI invalides/corrompues sont mises en quarantaine sans effacer les entrées valides.
+- Vérifier l’OCR local et distant, les langues prises en charge et l’annulation réseau.
+
+### Écrans métier
+- Parcourir tableau de bord, ressources, progression, héros, robots, Forticlad, SvS, Alliance et routine.
+- Vérifier les actions principales et les états vides/erreurs.
+- Vérifier affichage téléphone et tablette, portrait/paysage si pris en charge.
+
+## Conditions de livraison
+
+L’APK final n’est déclaré prêt que si :
+- tous les tests automatisés passent ;
+- lint ne présente aucune erreur bloquante non résolue ;
+- la Release se compile ;
+- la signature et l’alignement sont vérifiés ;
+- le certificat correspond à la signature stable attendue ;
+- le versionCode autorise une mise à jour de l’installation existante ;
+- les contrôles manuels téléphone/tablette et restauration sont concluants.
+
+En cas d’échec, conserver les rapports et l’APK stable précédent, corriger sur la branche de travail, puis relancer uniquement la campagne nécessaire. Ne jamais annoncer une validation appareil si elle n’a pas réellement été faite.
