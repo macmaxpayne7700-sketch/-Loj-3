@@ -1062,7 +1062,6 @@ fun LandsOfJailAssistantApp(
                 errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
             }
             if (capturedScreenPayload != null) {
-                if (!capturedScreenPayload.bitmap.isRecycled) capturedScreenPayload.bitmap.recycle()
                 onConsumeCapturedScreen()
             }
         } else {
