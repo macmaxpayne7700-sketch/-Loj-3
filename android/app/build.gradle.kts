@@ -80,6 +80,8 @@ dependencies {
 
     // OCR local sur l'appareil (ML Kit Text Recognition) après autorisation MediaProjection
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Offline translation used by the Ideas feature; models are downloaded on demand.
+    implementation("com.google.mlkit:translate:17.0.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
