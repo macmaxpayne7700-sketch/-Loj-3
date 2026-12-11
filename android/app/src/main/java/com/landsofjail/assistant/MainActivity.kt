@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
+import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
 
 class MainActivity : ComponentActivity() {
@@ -69,6 +70,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         SeasonalLauncherIcon.refresh(this)
+        // Register or refresh this installation after notification permission/account changes.
+        FcmPushManager.syncToken(this)
     }
 
     override fun onNewIntent(intent: Intent) {
