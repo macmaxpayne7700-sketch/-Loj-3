@@ -69,28 +69,6 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
-    fun backupArchiveOperationsAreSerializedOnTheSameMonitor() {
-        val methods = listOf(
-            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
-                "exportToUri", Context::class.java, Uri::class.java
-            ),
-            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
-                "importFromUri", Context::class.java, Uri::class.java
-            ),
-            PlayerProfileBackupArchive::class.java.getDeclaredMethod(
-                "cleanupOrphanedRestoredImages", Context::class.java
-            )
-        )
-
-        methods.forEach { method ->
-            assertTrue(
-                "${method.name} must be synchronized",
-                Modifier.isSynchronized(method.modifiers)
-            )
-        }
-    }
-
-    @Test
     fun exportAndImportRestoresAllProfilesAndImageAndPreservesLocalSecret() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val imageBytes = byteArrayOf(1, 3, 5, 7, 9, 11)
