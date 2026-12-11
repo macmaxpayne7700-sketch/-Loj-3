@@ -78,8 +78,9 @@ internal class MaxBytesInputStream(
 
     override fun mark(readlimit: Int) = Unit
 
-    override fun reset(): Nothing =
+    override fun reset() {
         throw IOException("Mark/reset is not supported by the bounded archive stream.")
+    }
 }
 
 /**
