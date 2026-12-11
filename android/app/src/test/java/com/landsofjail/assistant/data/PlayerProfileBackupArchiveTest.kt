@@ -836,7 +836,7 @@ class PlayerProfileBackupArchiveTest {
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .putString(
                 "routine_items_v1",
                 """[{"id":"g1","minutes":120,"enabled":true,"endsAtMs":1800000000000,"pausedRemainingMs":null,"durationInput":"120"}]"""
