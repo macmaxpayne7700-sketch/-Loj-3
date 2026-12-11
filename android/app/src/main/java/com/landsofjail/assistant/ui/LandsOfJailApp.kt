@@ -440,7 +440,30 @@ fun LandsOfJailAssistantApp(
             check(migrated.isEmpty() || migrated.any { it.id == activeId }) {
                 "Le profil actif enregistré ne correspond à aucun profil disponible."
             }
-            Triple(migrated, activeId, false)
+            val migrationKey = "profile_progress_migrated_v1"
+            val profilesWithProgress = if (!profilePreferences.getBoolean(migrationKey, false)) {
+                val legacyChecks = (0..4).map { profilePreferences.getBoolean("svs_prep_check_$it", false) }
+                val legacyPower = profilePreferences.getString("goal_power", "") ?: ""
+                val legacyTroops = profilePreferences.getString("goal_troops", "") ?: ""
+                val legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
+                migrated.map { profile ->
+                    if (profile.id == activeId &&
+                        profile.svsPreparationChecks.all { !it } &&
+                        profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
+                        profile.objectiveResources.isBlank()
+                    ) profile.copy(
+                        svsPreparationChecks = legacyChecks,
+                        objectivePower = legacyPower,
+                        objectiveTroops = legacyTroops,
+                        objectiveResources = legacyResources
+                    ) else profile
+                }
+            } else migrated
+            check(profilePreferences.edit()
+                .putBoolean(migrationKey, true)
+                .putString("player_profiles_v1", gorillaJson.encodeToString(profilesWithProgress))
+                .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
+            Triple(profilesWithProgress, activeId, false)
         }.getOrElse {
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
         }
@@ -493,6 +516,10 @@ fun LandsOfJailAssistantApp(
     var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
     var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
     var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
+    var svsPreparationChecks by remember { mutableStateOf(initialProfile?.svsPreparationChecks ?: List(5) { false }) }
+    var objectivePower by remember { mutableStateOf(initialProfile?.objectivePower ?: "") }
+    var objectiveTroops by remember { mutableStateOf(initialProfile?.objectiveTroops ?: "") }
+    var objectiveResources by remember { mutableStateOf(initialProfile?.objectiveResources ?: "") }
     var currentPower by remember { mutableStateOf(initialProfile?.currentPower) }
     var forticladLevel by remember { mutableIntStateOf(initialProfile?.forticladLevel ?: 0) }
     var forticladBuildings by remember { mutableStateOf(initialProfile?.forticladBuildings ?: emptyMap()) }
@@ -554,7 +581,11 @@ fun LandsOfJailAssistantApp(
         forticladLabProgress = forticladLabProgress,
         gorillaRuns = gorillaRuns,
         eventRecords = eventRecords,
-        allianceWorkspace = allianceWorkspace
+        allianceWorkspace = allianceWorkspace,
+        svsPreparationChecks = svsPreparationChecks,
+        objectivePower = objectivePower,
+        objectiveTroops = objectiveTroops,
+        objectiveResources = objectiveResources
     )
 
     fun switchGameProfile(target: SavedPlayerProfile) {
@@ -579,6 +610,10 @@ fun LandsOfJailAssistantApp(
         forticladLabProgress = target.forticladLabProgress
         gorillaRuns = target.gorillaRuns
         eventRecords = target.eventRecords
+        svsPreparationChecks = target.svsPreparationChecks
+        objectivePower = target.objectivePower
+        objectiveTroops = target.objectiveTroops
+        objectiveResources = target.objectiveResources
         allianceWorkspace = target.allianceWorkspace
         adviceResult = null
         currentTab = AssistantTab.TABLEAU
@@ -605,6 +640,10 @@ fun LandsOfJailAssistantApp(
         forticladBuildings = active.forticladBuildings
         forticladLabProgress = active.forticladLabProgress
         eventRecords = active.eventRecords
+        svsPreparationChecks = active.svsPreparationChecks
+        objectivePower = active.objectivePower
+        objectiveTroops = active.objectiveTroops
+        objectiveResources = active.objectiveResources
         val restoredGorillaRuns = runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
@@ -617,7 +656,7 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, svsPreparationChecks, objectivePower, objectiveTroops, objectiveResources, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
         runCatching {
@@ -1367,7 +1406,7 @@ fun LandsOfJailAssistantApp(
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { oldName, updated -> heroes = heroes.map { if (it.nom == oldName) updated else it } }
                     AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
-                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
