@@ -1245,6 +1245,7 @@ fun LandsOfJailAssistantApp(
                         onSelectRole = { playerRole = it },
                         currentPower = currentPower,
                         heroesCount = heroes.size,
+                        robotsCount = robots.size,
                         resourcesCount = resources.size,
                         analysesCount = analyses.size,
                         latestAnalysis = analyses.firstOrNull(),
