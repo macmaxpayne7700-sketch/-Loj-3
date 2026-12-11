@@ -6,6 +6,7 @@ import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.GorillaDamageRecord
+import com.landsofjail.assistant.model.EventProgressRecord
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
@@ -89,6 +90,17 @@ class PlayerProfileBackupArchiveTest {
             SavedPlayerProfile(
                 id = "profile-main",
                 name = "Compte principal",
+                eventRecords = listOf(
+                    EventProgressRecord(
+                        id = "event-1",
+                        eventId = "TRIAL_CAGE",
+                        eventName = "Trial Cage",
+                        date = "11/12/2026",
+                        score = "12.5M dégâts",
+                        notes = "ADA + Edwin",
+                        updatedAtIso = "2026-12-11T12:00:00Z"
+                    )
+                ),
                 allianceWorkspace = AllianceWorkspace(
                     server = "311",
                     allianceName = "YRo",
@@ -215,6 +227,8 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("YRo", restored.first().allianceWorkspace.allianceName)
         assertEquals(AllianceRank.R5, restored.first().allianceWorkspace.ownProfile.rank)
         assertEquals("Membre source", restored.first().allianceWorkspace.members.single().playerName)
+        assertEquals("12.5M dégâts", restored.first().eventRecords.single().score)
+        assertEquals("ADA + Edwin", restored.first().eventRecords.single().notes)
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
         assertArrayEquals(imageBytes, restoredBytes)
