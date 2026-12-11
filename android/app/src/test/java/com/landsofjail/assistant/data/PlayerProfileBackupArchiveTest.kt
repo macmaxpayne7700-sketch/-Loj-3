@@ -832,7 +832,7 @@ class PlayerProfileBackupArchiveTest {
     fun invalidRoutineTimestampIsRejectedBeforeReplacingExistingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
