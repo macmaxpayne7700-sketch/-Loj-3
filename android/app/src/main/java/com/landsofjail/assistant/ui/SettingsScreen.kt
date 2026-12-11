@@ -23,11 +23,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import com.landsofjail.assistant.data.SupabaseAuthRepository
-import kotlinx.coroutines.launch
 import com.landsofjail.assistant.model.AppLanguage
 
 @Composable
@@ -50,15 +46,8 @@ internal fun SettingsScreenExtracted(
     packageFilter: String,
     onPackageFilterChange: (String) -> Unit,
     onOpenUsageSettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit,
-    auth: SupabaseAuthRepository
+    onOpenOverlaySettings: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
-    var session by remember { mutableStateOf(auth.currentSession()) }
-    var busy by remember { mutableStateOf(false) }
-    var confirmLogout by remember { mutableStateOf(false) }
-    var accountMessage by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) { session = auth.currentSession() }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -78,29 +67,7 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
-        item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        androidx.compose.material3.Icon(Icons.Outlined.Logout, contentDescription = null)
-                        Text("Compte connecté", style = MaterialTheme.typography.titleMedium)
-                    }
-                    if (session != null) {
-                        Text("Connecté : ${session?.email.orEmpty()}")
-                        Text("La déconnexion ne supprime pas les profils ni les données de jeu enregistrés sur cet appareil.", style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { confirmLogout = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                            if (busy) CircularProgressIndicator(Modifier.width(18.dp), strokeWidth = 2.dp)
-                            else androidx.compose.material3.Icon(Icons.Outlined.Logout, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text("Se déconnecter")
-                        }
-                    } else {
-                        Text("Aucun compte connecté. La connexion et la création de compte seront disponibles dans l’espace Alliance.", style = MaterialTheme.typography.bodySmall)
-                    }
-                    accountMessage?.let { Text(it, color = MaterialTheme.colorScheme.secondary) }
-                }
-            }
-        }
+        item { SupabaseAccountCard(language = currentLang, onChangeLanguage = onChangeLang) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -136,28 +103,5 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
-    }
-    if (confirmLogout) {
-        AlertDialog(
-            onDismissRequest = { if (!busy) confirmLogout = false },
-            title = { Text("Confirmer la déconnexion") },
-            text = { Text("Veux-tu te déconnecter de ce compte ? Tes profils de jeu locaux seront conservés.") },
-            confirmButton = {
-                Button(enabled = !busy, onClick = {
-                    confirmLogout = false
-                    scope.launch {
-                        busy = true
-                        auth.signOut().onSuccess {
-                            session = null
-                            accountMessage = "Déconnexion effectuée."
-                        }.onFailure {
-                            accountMessage = "Déconnexion impossible : ${it.message ?: "erreur inconnue"}"
-                        }
-                        busy = false
-                    }
-                }) { Text("Confirmer") }
-            },
-            dismissButton = { TextButton(onClick = { confirmLogout = false }, enabled = !busy) { Text("Annuler") } }
-        )
     }
 }
