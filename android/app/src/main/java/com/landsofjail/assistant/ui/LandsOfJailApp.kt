@@ -385,16 +385,30 @@ internal fun loadPersistedAnalysisQueue(
         quarantine(raw)
         JSONArray()
     }
-    return buildList {
+    var containsInvalidEntry = false
+    val recovered = buildList {
         for (index in 0 until entries.length()) {
-            val item = entries.optJSONObject(index) ?: continue
-            val uri = runCatching { Uri.parse(item.optString("uri")) }.getOrNull() ?: continue
-            if (uri.scheme != "file" || uri.path.isNullOrBlank()) continue
-            val file = runCatching { File(uri.path!!).canonicalFile }.getOrNull() ?: continue
-            if (!file.path.startsWith(captureDir.path + File.separator) || !file.isFile) continue
+            val item = entries.optJSONObject(index)
+            if (item == null) {
+                containsInvalidEntry = true
+                continue
+            }
+            val uri = runCatching { Uri.parse(item.optString("uri")) }.getOrNull()
+            if (uri == null || uri.scheme != "file" || uri.path.isNullOrBlank()) {
+                containsInvalidEntry = true
+                continue
+            }
+            val file = runCatching { File(uri.path!!).canonicalFile }.getOrNull()
+            if (file == null || !file.path.startsWith(captureDir.path + File.separator) || !file.isFile) {
+                containsInvalidEntry = true
+                continue
+            }
             val storedStatus = item.optString("status", "waiting")
             val status = if (storedStatus == "analyzing") "waiting" else storedStatus
-            if (status !in setOf("waiting", "done", "skipped", "error")) continue
+            if (status !in setOf("waiting", "done", "skipped", "error")) {
+                containsInvalidEntry = true
+                continue
+            }
             add(
                 AndroidQueuedUri(
                     id = item.optString("id").takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString(),
@@ -408,6 +422,10 @@ internal fun loadPersistedAnalysisQueue(
             )
         }
     }
+    // A syntactically valid array can still contain broken records. Preserve the
+    // complete original before a later queue update serializes only recoverable rows.
+    if (containsInvalidEntry) quarantine(raw)
+    return recovered
 }
 
 internal fun persistAnalysisQueue(
