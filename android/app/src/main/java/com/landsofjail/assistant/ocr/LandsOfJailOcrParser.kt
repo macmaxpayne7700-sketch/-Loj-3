@@ -5,6 +5,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.landsofjail.assistant.model.*
+import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -26,6 +27,7 @@ object LandsOfJailOcrParser {
         "Victor", "Molly", "Clara", "Hector", "Rico", "Vesper"
     )
 
+    @OptIn(InternalCoroutinesApi::class)
     suspend fun recognizeBitmap(bitmap: Bitmap): String = suspendCancellableCoroutine { cont ->
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val closed = AtomicBoolean(false)
