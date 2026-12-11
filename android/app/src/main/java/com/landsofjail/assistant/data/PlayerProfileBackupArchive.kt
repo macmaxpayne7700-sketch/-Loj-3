@@ -205,8 +205,10 @@ object PlayerProfileBackupArchive {
             profiles = archivedProfiles,
             activeProfileId = activeProfileId,
             gorillaDamageLog = gorillaForBackup,
-            legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
-            legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
+            // Empty snapshots are meaningful: clear stale legacy state on the
+            // destination instead of silently retaining data from another device.
+            legacyAccountPreferencesJson = legacyAccountSnapshot,
+            legacyRoutinePreferencesJson = legacyRoutineSnapshot,
             routineItemsJson = routineItemsSnapshot,
             // Include an empty snapshot too: importing a source with no legacy SvS
             // values must clear stale destination-device values rather than retain them.
