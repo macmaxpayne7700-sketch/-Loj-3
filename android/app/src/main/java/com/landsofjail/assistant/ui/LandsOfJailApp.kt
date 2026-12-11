@@ -142,7 +142,7 @@ private enum class AssistantTab {
 }
 
 internal enum class ResourceSubTab {
-    INVENTAIRE, BATIMENTS, FORTICLAD, FORTICLAD_LAB, HEROS_OBJETS, ROUTINE, PREPA_SVS, OBJECTIFS;
+    INVENTAIRE, BATIMENTS, FORTICLAD, FORTICLAD_LAB, HEROS_OBJETS, ROUTINE, PREPA_SVS, OBJECTIFS, EVENEMENTS;
 
     fun labelFor(lang: AppLanguage): String = when (this) {
         INVENTAIRE -> when (lang) {
@@ -208,6 +208,14 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "目标"
             AppLanguage.DE -> "Ziele"
             AppLanguage.EN -> "Objectives"
+        }
+        EVENEMENTS -> when (lang) {
+            AppLanguage.FR -> "Journal événements"
+            AppLanguage.TR -> "Etkinlik günlüğü"
+            AppLanguage.RU -> "Журнал событий"
+            AppLanguage.ZH -> "活动记录"
+            AppLanguage.DE -> "Ereignisprotokoll"
+            AppLanguage.EN -> "Event journal"
         }
     }
 }
