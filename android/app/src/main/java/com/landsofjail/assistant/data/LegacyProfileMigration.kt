@@ -1,6 +1,7 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
+import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
@@ -10,7 +11,6 @@ import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
-import org.json.JSONObject
 
 /**
  * One-time, non-destructive bridge from the older flat preference model to the
@@ -31,12 +31,18 @@ object LegacyProfileMigration {
             return currentProfiles
         }
 
+        val allianceWorkspace = decode(
+            json,
+            safeGetString(context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE), "alliance_workspace", "{}"),
+            AllianceWorkspace()
+        )
+
         if (currentProfiles.any { profile ->
                 profile.analyses.isNotEmpty() || profile.heroes.isNotEmpty() ||
                     profile.robots.isNotEmpty() || profile.resources.isNotEmpty() ||
                     profile.currentPower != null || profile.forticladLevel != 0 ||
                     profile.forticladBuildings.isNotEmpty() || profile.forticladLabProgress.isNotEmpty() ||
-                    profile.gorillaRuns.isNotEmpty()
+                    profile.gorillaRuns.isNotEmpty() || profile.allianceWorkspace != AllianceWorkspace()
             }
         ) return currentProfiles
 
@@ -63,16 +69,11 @@ object LegacyProfileMigration {
 
         val hasLegacyData = combinedAnalyses.isNotEmpty() || heroes.isNotEmpty() ||
             resources.isNotEmpty() || power != null || robots.isNotEmpty() ||
-            gorillaRuns.isNotEmpty() || legacy.contains("alliance_workspace")
+            gorillaRuns.isNotEmpty() || allianceWorkspace != AllianceWorkspace()
         if (!hasLegacyData) return currentProfiles
 
-        val workspace = runCatching {
-            JSONObject(safeGetString(legacy, "alliance_workspace", "{}"))
-                .optJSONObject("ownProfile")
-                ?.optString("playerName")
-                .orEmpty()
-        }.getOrDefault("")
-        val profileName = workspace.takeIf { it.isNotBlank() } ?: "Compte principal"
+        val profileName = allianceWorkspace.ownProfile.playerName
+            .takeIf { it.isNotBlank() } ?: "Compte principal"
 
         val migrated = SavedPlayerProfile(
             id = currentProfiles.firstOrNull()?.id ?: "profile-main",
@@ -82,7 +83,8 @@ object LegacyProfileMigration {
             robots = robots,
             resources = resources,
             currentPower = power,
-            gorillaRuns = gorillaRuns
+            gorillaRuns = gorillaRuns,
+            allianceWorkspace = allianceWorkspace
         )
         return listOf(migrated) + currentProfiles.drop(1)
     }
