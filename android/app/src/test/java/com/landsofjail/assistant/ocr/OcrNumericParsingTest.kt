@@ -37,6 +37,12 @@ class OcrNumericParsingTest {
     }
 
     @Test
+    fun groupedResourceKeepsCompactSuffix() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText("Food 1,234K")
+        assertEquals(1_234_000.0, result.resources.single().quantiteNumerique!!, 0.0)
+    }
+
+    @Test
     fun rejectsMalformedNumericText() {
         assertNull(LandsOfJailOcrParser.parseCompactNumeric(""))
         assertNull(LandsOfJailOcrParser.parseCompactNumeric("12..4M"))
