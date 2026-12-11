@@ -1422,7 +1422,7 @@ fun LandsOfJailAssistantApp(
                 return@rememberLauncherForActivityResult
             }
             isBackupExporting = true
-            scope.launch {
+            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
                 val result = try {
                     runCatching {
                         withContext(Dispatchers.IO) {
