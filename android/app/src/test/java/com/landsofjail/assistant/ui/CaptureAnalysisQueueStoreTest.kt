@@ -2,7 +2,6 @@ package com.landsofjail.assistant.ui
 
 import android.content.Context
 import android.net.Uri
-import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
