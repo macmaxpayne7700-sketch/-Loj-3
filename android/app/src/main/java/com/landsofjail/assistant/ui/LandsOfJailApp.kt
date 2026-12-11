@@ -1451,7 +1451,7 @@ fun LandsOfJailAssistantApp(
         if (source != null) {
             // The document picker may stay open while new analysis work arrives.
             // Recheck on return before replacing profiles and their associated images.
-            if (isQueueStaging || isAnalyzing || isQueueRunning ||
+            if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
                 pendingReview != null || pendingReviewCompletion != null ||
                 capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
@@ -1522,9 +1522,9 @@ fun LandsOfJailAssistantApp(
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                        enabled = !isBackupExporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                         onClick = {
-                            if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                            if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
                                 return@TextButton
                             }
@@ -1581,10 +1581,10 @@ fun LandsOfJailAssistantApp(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text("Exporter mes profils") },
-                                    enabled = !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    enabled = !isBackupExporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
-                                        if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                        if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
@@ -1593,6 +1593,7 @@ fun LandsOfJailAssistantApp(
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Importer une sauvegarde") },
+                                    enabled = !isBackupExporting,
                                     onClick = {
                                         showBackupMenu = false
                                         showImportConfirm = true
@@ -1707,7 +1708,7 @@ fun LandsOfJailAssistantApp(
                             TextButton(
                                 enabled = newProfileName.isNotBlank() && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
-                                    if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                    if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                         scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
                                         return@TextButton
                                     }
