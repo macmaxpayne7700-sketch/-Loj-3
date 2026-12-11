@@ -1,7 +1,13 @@
 package com.landsofjail.assistant.ui
 
 import android.content.Context
+import android.content.pm.PackageManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Build
 import android.net.Uri
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -48,8 +54,32 @@ private fun localizedUiText(
 }
 
 private fun notifyImprovementUpdate(context: Context, title: String, status: String) {
-    // The app refreshes statuses in the Ideas screen; notifications are added in the
-    // notification integration tranche after permission/channel behavior is validated.
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+    ) return
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    val channelId = "app_improvement_updates"
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        manager.createNotificationChannel(
+            NotificationChannel(channelId, "Réponses aux propositions", NotificationManager.IMPORTANCE_DEFAULT)
+        )
+    }
+    val statusText = when (status) {
+        "accepted" -> "Ta proposition a été acceptée."
+        "rejected" -> "Ta proposition a été refusée."
+        "needs_info" -> "Le développeur demande des précisions."
+        "in_progress" -> "Ta proposition est en cours de développement."
+        "implemented" -> "L'amélioration est maintenant intégrée."
+        else -> "Le statut de ta proposition a changé."
+    }
+    val notification = NotificationCompat.Builder(context, channelId)
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
+        .setContentTitle("Réponse à : $title")
+        .setContentText(statusText)
+        .setAutoCancel(true)
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .build()
+    manager.notify((title + status).hashCode(), notification)
 }
 
 internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuthRepository) {
