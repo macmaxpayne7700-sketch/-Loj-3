@@ -334,12 +334,33 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         // If an import is active, this waits; after it completes, the restored routine
         // snapshot is read instead of writing stale legacy values over it.
         val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
-        val legacySnapshot = appPrefs.getString("legacy_routine_preferences_v1", null)
-        val legacyValues = legacySnapshot?.let(::JSONObject) ?: JSONObject("{}")
+        val legacyStored = appPrefs.all["legacy_routine_preferences_v1"]
+        val legacySnapshot = legacyStored as? String
+        val legacyValues = when {
+            legacyStored == null -> JSONObject("{}")
+            legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }.getOrElse {
+                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
+                if (!appPrefs.contains(backupKey)) {
+                    appPrefs.edit().putString(backupKey, legacySnapshot).commit()
+                }
+                JSONObject("{}")
+            }
+            else -> {
+                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
+                if (!appPrefs.contains(backupKey)) {
+                    val rawType = JSONObject()
+                        .put("original_type", legacyStored.javaClass.name)
+                        .put("original_value", legacyStored.toString())
+                        .toString()
+                    appPrefs.edit().putString(backupKey, rawType).commit()
+                }
+                JSONObject("{}")
+            }
+        }
         val legacyAll = legacyPrefs.all
         val migrated = defaults.map { base ->
             fun legacyValue(key: String): Any? {
-                val wrapper = legacyValues?.optJSONObject(key) ?: return null
+                val wrapper = legacyValues.optJSONObject(key) ?: return null
                 return wrapper.opt("value")
             }
             val minutes = (legacyAll["minutes_${base.id}"] as? Number)?.toInt()
