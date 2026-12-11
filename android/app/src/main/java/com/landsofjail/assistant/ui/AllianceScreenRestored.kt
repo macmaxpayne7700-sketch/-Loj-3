@@ -58,6 +58,9 @@ internal fun AllianceScreenRestored(
     var memberPower by remember { mutableStateOf("") }
     var memberRank by remember { mutableStateOf(AllianceRank.R1) }
     var expanded by remember { mutableStateOf(false) }
+    var linkedAllianceId by remember { mutableStateOf(linkedAllianceId) }
+    var inviteInput by remember { mutableStateOf("") }
+    var inviteCode by remember { mutableStateOf("") }
     var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
     var cloudBusy by remember { mutableStateOf(false) }
     var cloudRank by remember { mutableStateOf<String?>(null) }
@@ -85,8 +88,8 @@ internal fun AllianceScreenRestored(
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
     }
 
-    LaunchedEffect(Unit) {
-        val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+    LaunchedEffect(linkedAllianceId) {
+        val allianceId = linkedAllianceId
         if (allianceId.isNotBlank()) {
             cloud.fetchMyAllianceRank(allianceId).onSuccess { canManage = it == "R4" || it == "R5" }
             cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
@@ -149,6 +152,55 @@ internal fun AllianceScreenRestored(
                     Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Lier l’alliance au cloud", style = MaterialTheme.typography.titleMedium)
+                    if (linkedAllianceId.isBlank()) {
+                        Button(enabled = !cloudBusy && server.isNotBlank() && alliance.isNotBlank(), onClick = {
+                            scope.launch {
+                                cloudBusy = true
+                                cloud.createAlliance(server, alliance).onSuccess { newId ->
+                                    linkedAllianceId = newId
+                                    prefs.edit().putString("cloud_alliance_id", newId).apply()
+                                    cloudStatus = "Alliance créée. Ton compte est R5."
+                                }.onFailure { cloudStatus = it.message ?: "Création impossible." }
+                                cloudBusy = false
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Créer cette alliance dans le cloud") }
+                        OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text("Code d’invitation reçu") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
+                            scope.launch {
+                                cloudBusy = true
+                                cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
+                                    linkedAllianceId = newId
+                                    prefs.edit().putString("cloud_alliance_id", newId).apply()
+                                    inviteInput = ""
+                                    cloudStatus = "Invitation acceptée. Alliance liée."
+                                }.onFailure { cloudStatus = it.message ?: "Invitation refusée." }
+                                cloudBusy = false
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
+                    } else {
+                        Text("Identifiant cloud lié : $linkedAllianceId", style = MaterialTheme.typography.bodySmall)
+                        Button(enabled = !cloudBusy, onClick = {
+                            scope.launch {
+                                cloudBusy = true
+                                cloud.createAllianceInvite(linkedAllianceId, 105).onSuccess {
+                                    inviteCode = it
+                                    cloudStatus = "Code d’invitation créé."
+                                }.onFailure { cloudStatus = it.message ?: "Création du code impossible." }
+                                cloudBusy = false
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Générer un code d’invitation (105 membres max.)") }
+                        if (inviteCode.isNotBlank()) {
+                            OutlinedTextField(inviteCode, {}, readOnly = true, label = { Text("Code à partager") }, modifier = Modifier.fillMaxWidth())
+                        }
+                    }
+                    Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
