@@ -32,6 +32,8 @@ class CaptureInboxValueParserTest {
         assertTrue(CaptureInboxValueParser.parse("[broken").isCorrupt)
         assertTrue(CaptureInboxValueParser.parse(42).isCorrupt)
         assertTrue(CaptureInboxValueParser.parse("content://picker/a.jpg").isCorrupt)
+        assertTrue(CaptureInboxValueParser.parse("file:relative.jpg").isCorrupt)
+        assertTrue(CaptureInboxValueParser.parse("file:").isCorrupt)
     }
 
     @Test
