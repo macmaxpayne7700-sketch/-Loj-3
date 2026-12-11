@@ -45,6 +45,9 @@ internal class MaxBytesInputStream(
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (offset < 0 || length < 0 || length > buffer.size - offset) {
+            throw IndexOutOfBoundsException()
+        }
         if (length == 0) return 0
         if (bytesRead >= maxBytes) return read().let { if (it == -1) -1 else {
             buffer[offset] = it.toByte()
@@ -55,6 +58,28 @@ internal class MaxBytesInputStream(
         if (count > 0) bytesRead += count
         return count
     }
+
+    // FilterInputStream delegates skip/mark/reset to the wrapped stream by default.
+    // That would let callers bypass or desynchronize the physical-byte counter.
+    override fun skip(count: Long): Long {
+        if (count <= 0L) return 0L
+        if (bytesRead >= maxBytes) {
+            val extra = `in`.read()
+            if (extra == -1) return 0L
+            throw IOException("Archive source exceeds the physical size limit.")
+        }
+        val allowed = minOf(count, maxBytes - bytesRead)
+        val skipped = `in`.skip(allowed)
+        if (skipped > 0L) bytesRead += skipped
+        return skipped
+    }
+
+    override fun markSupported(): Boolean = false
+
+    override fun mark(readlimit: Int) = Unit
+
+    override fun reset(): Nothing =
+        throw IOException("Mark/reset is not supported by the bounded archive stream.")
 }
 
 /**
