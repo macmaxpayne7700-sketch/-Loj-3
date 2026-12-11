@@ -1,0 +1,30 @@
+package com.landsofjail.assistant.data
+
+import com.landsofjail.assistant.model.SavedPlayerProfile
+
+/**
+ * Rejects structurally unreasonable cloud payloads before they enter Compose state.
+ * The serialized byte limit is enforced by the caller; these caps also bound decoded
+ * collection counts and nested analysis content.
+ */
+internal object CloudProfilePayloadValidator {
+    fun validate(profile: SavedPlayerProfile): String? {
+        if (profile.forticladLevel !in 0..10) return "Niveau Forticlad hors limites."
+        if (profile.svsPreparationChecks.size != 5) return "Préparatifs SvS invalides."
+        if (profile.analyses.size > 500) return "Trop d’analyses dans le profil cloud."
+        if (profile.heroes.size > 100) return "Trop de héros dans le profil cloud."
+        if (profile.robots.size > 100) return "Trop de robots dans le profil cloud."
+        if (profile.resources.size > 100) return "Trop de ressources dans le profil cloud."
+        if (profile.gorillaRuns.size > 2_000) return "Trop de rapports Gorilla dans le profil cloud."
+        if (profile.eventRecords.size > 2_000) return "Trop d’événements dans le profil cloud."
+        if (profile.forticladBuildings.size > 200 || profile.forticladLabProgress.size > 200) {
+            return "Progression Forticlad trop volumineuse."
+        }
+        if (profile.analyses.any {
+                it.ressources.size > 100 || it.heros.size > 100 ||
+                    it.robots.size > 100 || it.champsIncertains.size > 100
+            }
+        ) return "Une analyse cloud contient trop d’éléments."
+        return null
+    }
+}
