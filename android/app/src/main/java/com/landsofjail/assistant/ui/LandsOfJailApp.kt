@@ -406,13 +406,13 @@ internal fun loadPersistedAnalysisQueue(
             }
             val storedId = item.optString("id").takeIf { it.isNotBlank() }
             val queueId = storedId ?: UUID.randomUUID().toString()
-            if (!seenIds.add(queueId)) {
-                containsInvalidEntry = true
-                continue
-            }
             val storedStatus = item.optString("status", "waiting")
             val status = if (storedStatus == "analyzing") "waiting" else storedStatus
             if (status !in setOf("waiting", "done", "skipped", "error")) {
+                containsInvalidEntry = true
+                continue
+            }
+            if (!seenIds.add(queueId)) {
                 containsInvalidEntry = true
                 continue
             }
