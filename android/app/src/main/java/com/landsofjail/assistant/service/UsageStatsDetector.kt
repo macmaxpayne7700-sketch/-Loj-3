@@ -52,49 +52,48 @@ object UsageStatsDetector {
     }
 
     /**
-     * Retourne le package actuellement au premier plan via UsageStatsManager.
-     * Combine queryEvents (fenêtre large 2 min) et queryUsageStats (dernier usage actif)
-     * afin de ne pas perdre l'état quand le joueur reste longtemps dans le jeu sans changer d'écran.
+     * Retourne le dernier package dont l'activité est réellement au premier plan.
+     * Une transition vers l'arrière-plan annule le dernier événement de reprise :
+     * queryUsageStats.lastTimeUsed ne permet pas, à lui seul, de prouver qu'une
+     * application est encore au premier plan.
      */
-    fun getRecentForegroundPackage(context: Context, windowMs: Long = 120_000L): String? {
+    fun getRecentForegroundPackage(context: Context, windowMs: Long = 86_400_000L): String? {
         if (!hasUsageStatsPermission(context)) return null
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val endTime = System.currentTimeMillis()
-        val startTime = endTime - windowMs
-
+        val startTime = endTime - windowMs.coerceAtLeast(1L)
         val events = usm.queryEvents(startTime, endTime)
         val event = UsageEvents.Event()
         var latestPackage: String? = null
         var latestTimestamp = 0L
+        var latestIsForeground = false
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val isForegroundEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            val isForegroundEvent: Boolean
+            val isBackgroundEvent: Boolean
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                isForegroundEvent = event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
+                isBackgroundEvent = event.eventType == UsageEvents.Event.ACTIVITY_PAUSED ||
+                    event.eventType == UsageEvents.Event.ACTIVITY_STOPPED
             } else {
                 @Suppress("DEPRECATION")
-                event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+                val type = event.eventType
+                @Suppress("DEPRECATION")
+                run {
+                    isForegroundEvent = type == UsageEvents.Event.MOVE_TO_FOREGROUND
+                    isBackgroundEvent = type == UsageEvents.Event.MOVE_TO_BACKGROUND
+                }
             }
-            if (isForegroundEvent && event.timeStamp >= latestTimestamp) {
+
+            if ((isForegroundEvent || isBackgroundEvent) && event.timeStamp >= latestTimestamp) {
                 latestTimestamp = event.timeStamp
                 latestPackage = event.packageName
+                latestIsForeground = isForegroundEvent
             }
         }
 
-        if (!latestPackage.isNullOrBlank()) {
-            return latestPackage
-        }
-
-        // Repli sur queryUsageStats si aucun nouvel événement ACTIVITY_RESUMED n'a eu lieu récemment
-        val stats = usm.queryUsageStats(
-            UsageStatsManager.INTERVAL_DAILY,
-            endTime - 600_000L,
-            endTime
-        )
-        return stats
-            ?.filter { it.lastTimeUsed > 0L }
-            ?.maxByOrNull { it.lastTimeUsed }
-            ?.packageName
+        return latestPackage?.takeIf { latestIsForeground }
     }
 
     fun isLandsOfJailPackage(packageName: String?, targetFilter: String): Boolean {
