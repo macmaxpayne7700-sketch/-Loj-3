@@ -419,6 +419,7 @@ fun LandsOfJailAssistantApp(
     var alwaysKeepOverlay by remember { mutableStateOf(true) }
     var showProfilesMenu by remember { mutableStateOf(false) }
     var showBackupMenu by remember { mutableStateOf(false) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
     // Prevent stale Compose state from overwriting a ZIP restore while the UI reloads.
     var pauseProfileAutosave by remember { mutableStateOf(false) }
@@ -960,6 +961,25 @@ fun LandsOfJailAssistantApp(
                         )
                     },
                     actions = {
+                        Box {
+                            TextButton(onClick = { showLanguageMenu = true }) {
+                                Text(currentLang.label)
+                            }
+                            DropdownMenu(
+                                expanded = showLanguageMenu,
+                                onDismissRequest = { showLanguageMenu = false }
+                            ) {
+                                AppLanguage.entries.forEach { language ->
+                                    DropdownMenuItem(
+                                        text = { Text(language.label) },
+                                        onClick = {
+                                            currentLang = language
+                                            showLanguageMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                         Box {
                             IconButton(onClick = { showBackupMenu = true }) {
                                 Icon(Icons.Outlined.MoreVert, contentDescription = "Sauvegarde et restauration")
