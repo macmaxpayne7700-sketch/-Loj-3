@@ -41,6 +41,9 @@ class MainActivity : ComponentActivity() {
             PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(this@MainActivity)
         }
         enableEdgeToEdge()
+        // Restore shares that were received before a process restart but not yet
+        // copied into the durable analysis queue.
+        pendingSharedUris = loadPendingSharedUris()
         handleShareIntent(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -60,7 +63,15 @@ class MainActivity : ComponentActivity() {
             LandsOfJailAssistantApp(
                 repository = repository,
                 sharedScreenshotUris = pendingSharedUris,
-                onConsumeSharedUris = { pendingSharedUris = emptyList() },
+                onConsumeSharedUris = {
+                    // Clear the inbox only after LandsOfJailApp confirms every URI is
+                    // present in the persisted analysis queue.
+                    if (getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+                            .edit().remove(SHARE_INBOX_KEY).commit()
+                    ) {
+                        pendingSharedUris = emptyList()
+                    }
+                },
                 capturedScreenPayload = capturedScreen,
                 onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() }
             )
@@ -102,7 +113,41 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }
         if (incoming.isNotEmpty()) {
-            pendingSharedUris = (pendingSharedUris + incoming).distinct()
+            // Persist grants only when the sender explicitly supplied a persistable grant.
+            if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) {
+                incoming.forEach { uri ->
+                    runCatching {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                    }
+                }
+            }
+            val merged = (pendingSharedUris + incoming).distinct()
+            // Keep the in-memory batch usable even if SharedPreferences cannot commit;
+            // the next launch will retry whenever the durable inbox write succeeded.
+            getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+                .edit()
+                .putString(SHARE_INBOX_KEY, org.json.JSONArray(merged.map(Uri::toString)).toString())
+                .commit()
+            pendingSharedUris = merged
         }
+    }
+
+    private fun loadPendingSharedUris(): List<Uri> {
+        val raw = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+            .getString(SHARE_INBOX_KEY, null) ?: return emptyList()
+        return runCatching {
+            val json = org.json.JSONArray(raw)
+            (0 until json.length()).mapNotNull { index ->
+                json.optString(index).takeIf { it.isNotBlank() }?.let(Uri::parse)
+            }.distinct()
+        }.getOrElse { emptyList() }
+    }
+
+    companion object {
+        private const val SHARE_INBOX_PREFS = "pending_shared_screenshot_inbox_v1"
+        private const val SHARE_INBOX_KEY = "pending_uris"
     }
 }
