@@ -346,8 +346,8 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                 val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
                 if (!appPrefs.contains(backupKey)) {
                     check(appPrefs.edit().putString(backupKey, legacySnapshot).commit()) {
-                    "Impossible de préserver l’ancienne sauvegarde des routines."
-                }
+                        "Impossible de préserver l’ancienne sauvegarde des routines."
+                    }
                 }
                 JSONObject("{}")
             }
@@ -358,7 +358,9 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                         .put("original_type", legacyStored.javaClass.name)
                         .put("original_value", legacyStored.toString())
                         .toString()
-                    appPrefs.edit().putString(backupKey, rawType).commit()
+                    check(appPrefs.edit().putString(backupKey, rawType).commit()) {
+                        "Impossible de préserver le type inattendu de l’ancienne sauvegarde des routines."
+                    }
                 }
                 JSONObject("{}")
             }
