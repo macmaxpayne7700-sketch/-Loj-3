@@ -1,0 +1,228 @@
+package com.landsofjail.assistant.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.time.Instant
+
+@Composable
+internal fun CloudPlayerProfileBackupCard(
+    language: AppLanguage,
+    localProfiles: List<SavedPlayerProfile>,
+    onRestoreProfile: (SavedPlayerProfile) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auth = remember(context) { SupabaseAuthRepository(context) }
+    val prefs = remember(context) {
+        context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+    }
+    val codec = remember { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
+    var cloudProfiles by remember { mutableStateOf<List<SupabaseAuthRepository.GameAccountProfileCloud>>(emptyList()) }
+    var selected by remember { mutableStateOf<SupabaseAuthRepository.GameAccountProfileCloud?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var isError by remember { mutableStateOf(false) }
+
+    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String) =
+        localizedUiText(language, fr, en, de, tr, ru, zh, it)
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Text(say("Profils joueurs — sauvegarde cloud", "Player profiles — cloud backup", "Spielerprofile — Cloud-Backup", "Oyuncu profilleri — bulut yedeği", "Профили игроков — облачная копия", "玩家档案 — 云备份", "Profili giocatore — backup cloud"), style = MaterialTheme.typography.titleMedium)
+            Text(
+                say(
+                    "Envoie tes profils sur ton compte pour les retrouver sur un autre appareil. Les autres profils locaux ne sont jamais supprimés.",
+                    "Upload profiles to your account and restore them on another device. Other local profiles are never deleted.",
+                    "Lade Profile in dein Konto hoch. Andere lokale Profile werden nie gelöscht.",
+                    "Profillerini hesabına yükle. Diğer yerel profiller silinmez.",
+                    "Загрузи профили в аккаунт. Остальные локальные профили не удаляются.",
+                    "将档案上传到账户。其他本地档案不会被删除。",
+                    "Carica i profili sul tuo account. Gli altri profili locali non vengono eliminati."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFB8C3D1)
+            )
+            Text(
+                say(
+                    "Important : les images des captures ne sont pas envoyées par cette sauvegarde cloud. Utilise Exporter la sauvegarde ZIP pour transférer aussi les captures.",
+                    "Important: screenshot images are not uploaded by this cloud backup. Use ZIP export to transfer screenshots too.",
+                    "Wichtig: Screenshot-Bilder werden nicht hochgeladen. Für Bilder den ZIP-Export verwenden.",
+                    "Önemli: ekran görüntüleri buluta yüklenmez. Görseller için ZIP yedeğini kullan.",
+                    "Важно: изображения снимков не загружаются. Для переноса снимков используй ZIP-экспорт.",
+                    "注意：截图图片不会上传。要传输截图，请使用 ZIP 备份。",
+                    "Importante: le immagini degli screenshot non vengono caricate. Usa l'esportazione ZIP."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFFBBF24)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = !busy && localProfiles.isNotEmpty(),
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = null
+                            val result = runCatching {
+                                withContext(Dispatchers.IO) {
+                                    BackupStorageCoordinator.withExclusive {
+                                        check(prefs.edit()
+                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
+                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
+                                    }
+                                }
+                                localProfiles.forEach { profile ->
+                                    val cloudSafe = profile.copy(
+                                        analyses = profile.analyses.map { it.copy(imageUriString = "") }
+                                    )
+                                    auth.syncGameAccountProfile(
+                                        profileId = cloudSafe.id,
+                                        profileName = cloudSafe.name.trim(),
+                                        stateJson = codec.encodeToString(cloudSafe)
+                                    ).getOrThrow()
+                                }
+                                auth.fetchGameAccountProfiles().getOrThrow()
+                            }
+                            result.onSuccess {
+                                cloudProfiles = it
+                                message = say("Sauvegarde cloud terminée : ${localProfiles.size} profil(s).", "Cloud backup complete: ${localProfiles.size} profile(s).", "Cloud-Backup abgeschlossen: ${localProfiles.size} Profil(e).", "Bulut yedeği tamamlandı: ${localProfiles.size} profil.", "Облачная копия готова: профилей — ${localProfiles.size}.", "云备份完成：${localProfiles.size} 个档案。", "Backup cloud completato: ${localProfiles.size} profili.")
+                                isError = false
+                            }.onFailure {
+                                message = it.message ?: say("Échec de la sauvegarde cloud.", "Cloud backup failed.", "Cloud-Backup fehlgeschlagen.", "Bulut yedeklemesi başarısız.", "Ошибка облачного копирования.", "云备份失败。", "Backup cloud non riuscito.")
+                                isError = true
+                            }
+                            busy = false
+                        }
+                    }
+                ) {
+                    Text(say("Envoyer les profils", "Upload profiles", "Profile hochladen", "Profilleri yükle", "Загрузить профили", "上传档案", "Carica profili"))
+                }
+                OutlinedButton(
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = null
+                            auth.fetchGameAccountProfiles()
+                                .onSuccess {
+                                    cloudProfiles = it
+                                    message = say("${it.size} profil(s) trouvé(s) dans le cloud.", "${it.size} cloud profile(s) found.", "${it.size} Cloud-Profile gefunden.", "Bulutta ${it.size} profil bulundu.", "В облаке найдено профилей: ${it.size}.", "云端找到 ${it.size} 个档案。", "Trovati ${it.size} profili cloud.")
+                                    isError = false
+                                }
+                                .onFailure {
+                                    message = it.message ?: say("Lecture cloud impossible.", "Could not read cloud profiles.", "Cloud-Profile konnten nicht gelesen werden.", "Bulut profilleri okunamadı.", "Не удалось прочитать облачные профили.", "无法读取云端档案。", "Impossibile leggere i profili cloud.")
+                                    isError = true
+                                }
+                            busy = false
+                        }
+                    }
+                ) {
+                    Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna"))
+                }
+            }
+            if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
+            message?.let { Text(it, color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall) }
+            cloudProfiles.forEach { cloud ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202B3A)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(cloud.profileName, style = MaterialTheme.typography.titleSmall)
+                            Text(cloud.updatedAt, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8C3D1))
+                        }
+                        TextButton(enabled = !busy, onClick = { selected = cloud }) {
+                            Text(say("Restaurer", "Restore", "Wiederherstellen", "Geri yükle", "Восстановить", "恢复", "Ripristina"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    selected?.let { cloud ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selected = null },
+            title = { Text(say("Restaurer ce profil ?", "Restore this profile?", "Dieses Profil wiederherstellen?", "Bu profil geri yüklensin mi?", "Восстановить этот профиль?", "恢复此档案？", "Ripristinare questo profilo?")) },
+            text = {
+                Text(
+                    say(
+                        "« ${cloud.profileName} » sera ajouté ou remplacera uniquement le profil local portant le même identifiant. Les autres profils seront conservés. Les images des captures ne sont pas incluses.",
+                        "“${cloud.profileName}” will be added or replace only the local profile with the same ID. Other profiles are kept. Screenshot images are not included.",
+                        "„${cloud.profileName}“ wird hinzugefügt oder ersetzt nur das lokale Profil mit derselben ID. Andere Profile bleiben erhalten. Screenshot-Bilder fehlen.",
+                        "“${cloud.profileName}” eklenir veya yalnızca aynı kimlikli yerel profilin yerini alır. Diğer profiller korunur. Ekran görüntüleri dahil değildir.",
+                        "Профиль «${cloud.profileName}» будет добавлен или заменит только локальный профиль с тем же ID. Остальные сохранятся. Изображения не включены.",
+                        "“${cloud.profileName}” 将新增，或仅替换相同 ID 的本地档案。其他档案保留。不包含截图图片。",
+                        "“${cloud.profileName}” verrà aggiunto o sostituirà solo il profilo locale con lo stesso ID. Gli altri restano. Le immagini non sono incluse."
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        val raw = cloud.stateJson
+                        val decoded = runCatching { codec.decodeFromString<SavedPlayerProfile>(raw) }
+                        decoded.onSuccess { profile ->
+                            if (profile.id != cloud.profileId || profile.name != cloud.profileName) {
+                                message = say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
+                                isError = true
+                            } else {
+                                onRestoreProfile(profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }))
+                                selected = null
+                            }
+                        }.onFailure {
+                            message = it.message ?: say("Données du profil illisibles.", "Profile data is unreadable.", "Profildaten sind nicht lesbar.", "Profil verileri okunamıyor.", "Данные профиля не читаются.", "档案数据无法读取。", "Dati del profilo non leggibili.")
+                            isError = true
+                        }
+                    }
+                ) { Text(say("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { selected = null }) { Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla")) }
+            }
+        )
+    }
+}
