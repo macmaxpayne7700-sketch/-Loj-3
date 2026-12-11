@@ -72,6 +72,21 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun partiallyCorruptQueueIsQuarantinedBeforeValidEntriesAreRewritten() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val image = File(captureDir, "valid.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val raw = """[{"id":"valid","uri":"${Uri.fromFile(image)}","status":"waiting"},{"id":"broken","uri":"content://temporary/not-owned","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertEquals(1, restored.size)
+        assertEquals("valid", restored.single().id)
+        assertEquals(raw, preferences.getString("queue_corrupt_backup_profile-main", null))
+        assertEquals(raw, preferences.getString("queue_profile-main", null))
+    }
+
+    @Test
     fun queuePreferenceWithUnexpectedTypeIsRejectedWithoutOverwritingIt() {
         preferences.edit().putInt("queue_profile-main", 42).commit()
 
