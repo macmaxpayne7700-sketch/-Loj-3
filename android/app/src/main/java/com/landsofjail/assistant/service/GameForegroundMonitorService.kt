@@ -291,6 +291,15 @@ class GameForegroundMonitorService : Service() {
                         // elle serait impossible à restaurer après fermeture du processus.
                         val savedUri = saveCaptureToInternalFile(jpegBytes)
                         require(savedUri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
+                        val activeProfileId = getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+                            .getString("active_profile_id", "profile-main")
+                            ?.takeIf { it.isNotBlank() } ?: "profile-main"
+                        val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
+                        check(
+                            queuePreferences.edit()
+                                .putString("pending_screen_capture_$activeProfileId", savedUri)
+                                .commit()
+                        ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
 
                         ScreenCaptureConsentActivity.publishCapture(
                             CapturedScreenPayload(
