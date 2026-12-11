@@ -87,12 +87,17 @@ object PlayerProfileBackupArchive {
         "goal_power", "goal_troops", "goal_resources"
     ) + (0..4).map { "svs_prep_check_$it" }
     private val PROGRESSION_PREFERENCE_KEY = Regex("progression_profile_([A-Za-z0-9_-]{8,80})")
+    private val PROGRESSION_MIGRATION_KEY = Regex("progression_profile_migrated_([A-Za-z0-9_-]{8,80})")
 
     private fun isLocalProgressPreferenceKey(key: String): Boolean =
-        key in LOCAL_PROGRESS_PREFERENCE_KEYS || PROGRESSION_PREFERENCE_KEY.matches(key)
+        key in LOCAL_PROGRESS_PREFERENCE_KEYS ||
+            PROGRESSION_PREFERENCE_KEY.matches(key) ||
+            PROGRESSION_MIGRATION_KEY.matches(key)
 
     private fun localProgressPreferenceKeys(existing: Set<String>): Set<String> =
-        LOCAL_PROGRESS_PREFERENCE_KEYS + existing.filter { PROGRESSION_PREFERENCE_KEY.matches(it) }
+        LOCAL_PROGRESS_PREFERENCE_KEYS + existing.filter {
+            PROGRESSION_PREFERENCE_KEY.matches(it) || PROGRESSION_MIGRATION_KEY.matches(it)
+        }
 
     internal fun validateProfileCount(count: Int) {
         require(count in 1..MAX_PROFILES) {
@@ -149,17 +154,22 @@ object PlayerProfileBackupArchive {
                 "Identifiant de profil invalide pour les données du Coach."
             }
             val key = "progression_profile_${profile.id}"
-            if (prefs.getString(key, null) == null) {
+            val migratedKey = "progression_profile_migrated_${profile.id}"
+            if (prefs.getString(key, null) == null && !prefs.getBoolean(migratedKey, false)) {
                 val legacy = app.getSharedPreferences(key, Context.MODE_PRIVATE)
                 val encoded = legacy.getString("profile", null)
                 if (!encoded.isNullOrBlank()) {
                     require(ProgressionProfileCodec.decodeOrNull(encoded, profile.id) != null) {
                         "Données du Coach invalides pour le profil ${profile.id}. Export annulé."
                     }
-                    check(prefs.edit().putString(key, encoded).commit()) {
+                    check(prefs.edit().putString(key, encoded).putBoolean(migratedKey, true).commit()) {
                         "Impossible de migrer les données du Coach avant la sauvegarde."
                     }
                     legacy.edit().remove("profile").commit()
+                } else {
+                    check(prefs.edit().putBoolean(migratedKey, true).commit()) {
+                        "Impossible de sécuriser la migration du Coach avant la sauvegarde."
+                    }
                 }
             }
         }
@@ -602,10 +612,11 @@ object PlayerProfileBackupArchive {
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
             val progressionMatch = PROGRESSION_PREFERENCE_KEY.matchEntire(key)
-            require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null) {
+            val migrationMatch = PROGRESSION_MIGRATION_KEY.matchEntire(key)
+            require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null || migrationMatch != null) {
                 "La sauvegarde contient une préférence de progression non autorisée."
             }
-            val expectedType = if (key.startsWith("svs_prep_check_")) "boolean" else "string"
+            val expectedType = if (key.startsWith("svs_prep_check_") || migrationMatch != null) "boolean" else "string"
             val wrapper = snapshot.getJSONObject(key)
             require(wrapper.optString("type") == expectedType) {
                 "Type de préférence de progression invalide."
