@@ -27,6 +27,7 @@ import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.launch
 
+@Composable
 internal fun HeroesScreenExtracted(
     heroes: List<HeroRecord>,
     repository: GeminiAssistantRepository,
@@ -308,6 +309,3 @@ internal fun HeroesScreenExtracted(
         )
     }
 }
-
-
-@Composable
