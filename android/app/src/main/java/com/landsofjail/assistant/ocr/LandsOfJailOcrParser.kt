@@ -249,14 +249,47 @@ object LandsOfJailOcrParser {
     }
 
     private fun parseCompactNumeric(text: String): Double? {
-        val cleaned = text.trim().lowercase().replace(" ", "").replace(",", ".")
-        val multiplier = when {
-            cleaned.endsWith("b") -> 1_000_000_000.0
-            cleaned.endsWith("m") -> 1_000_000.0
-            cleaned.endsWith("k") -> 1_000.0
+        val compact = text.trim()
+            .lowercase()
+            .replace(" ", "")
+            .replace("\u00a0", "")
+            .replace("\u202f", "")
+        if (compact.isEmpty()) return null
+
+        val multiplier = when (compact.last()) {
+            'b' -> 1_000_000_000.0
+            'm' -> 1_000_000.0
+            'k' -> 1_000.0
             else -> 1.0
         }
-        val numPart = cleaned.replace(Regex("""[^0-9.]"""), "")
-        return numPart.toDoubleOrNull()?.times(multiplier)
+        val number = if (multiplier == 1.0) compact else compact.dropLast(1)
+        if (number.isEmpty()) return null
+
+        val normalized = when {
+            number.contains('.') && number.contains(',') -> {
+                // The rightmost separator is decimal; the other is a thousands separator.
+                if (number.lastIndexOf('.') > number.lastIndexOf(',')) {
+                    number.replace(",", "")
+                } else {
+                    number.replace(".", "").replace(',', '.')
+                }
+            }
+            number.count { it == ',' } > 1 || number.count { it == '.' } > 1 -> {
+                // Repeated separators in game counters are grouping separators.
+                number.replace(",", "").replace(".", "")
+            }
+            number.contains(',') || number.contains('.') -> {
+                val separator = if (number.contains(',')) ',' else '.'
+                val fraction = number.substringAfter(separator)
+                if (fraction.length == 3 && number.substringBefore(separator).length in 1..3) {
+                    number.replace(separator.toString(), "")
+                } else {
+                    number.replace(',', '.')
+                }
+            }
+            else -> number
+        }
+        if (!normalized.matches(Regex("""[0-9]+(?:\\.[0-9]+)?"""))) return null
+        return normalized.toDoubleOrNull()?.times(multiplier)
     }
 }
