@@ -101,12 +101,12 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.ZH -> listOf("典狱长办公室", "盾卫兵营", "轰炸兵营", "射手兵营", "通讯中心", "指挥中心", "医疗站")
     }
     val forticladCostLabels = when (currentLang) {
-        AppLanguage.FR -> listOf("Calculateur Forticlad · FC 1 à FC 8", "Coûts par palier et par bâtiment, selon les tableaux LOJ XLab / GuideLOJ. Chaque niveau comporte 5 paliers.", "Niveau actuel", "Paliers faits", "Cible FC", "Requis", "Stock", "non détecté", "Manquant", "Le Laboratoire Forticlad est séparé : ses recherches utilisent l’Hyperalliage, pas ces noyaux. Il fera l’objet d’un calculateur distinct.", "Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.", "Niv.30", "Total")
-        AppLanguage.EN -> listOf("Forticlad calculator · FC 1 to FC 8", "Costs per stage and building, based on LOJ XLab / GuideLOJ tables. Each level has 5 stages.", "Current level", "Stages completed", "FC target", "Required", "Owned", "not detected", "Missing", "The Forticlad Laboratory is separate: its research uses Hyperalloy, not these cores. It has its own calculator.", "Community sources: GuideLOJ and LOJ XLab · unofficial values.", "Lv.30", "Total")
-        AppLanguage.DE -> listOf("Forticlad-Rechner · FC 1 bis FC 8", "Kosten je Stufe und Gebäude laut LOJ-XLab-/GuideLOJ-Tabellen. Jedes Level hat 5 Stufen.", "Aktuelles Level", "Abgeschlossene Stufen", "FC-Ziel", "Benötigt", "Bestand", "nicht erkannt", "Fehlend", "Das Forticlad-Labor ist getrennt: Seine Forschung benötigt Hyperlegierung, nicht diese Kerne. Dafür gibt es einen eigenen Rechner.", "Community-Quellen: GuideLOJ und LOJ XLab · inoffizielle Werte.", "Level 30", "Total")
-        AppLanguage.RU -> listOf("Калькулятор Forticlad · FC 1–8", "Стоимость этапов и зданий по таблицам LOJ XLab / GuideLOJ. Каждый уровень состоит из 5 этапов.", "Текущий уровень", "Завершённые этапы", "Цель FC", "Требуется", "В наличии", "не обнаружено", "Не хватает", "Лаборатория Forticlad отдельная: для исследований нужен гиперсплав, а не эти ядра. Для неё есть отдельный калькулятор.", "Источники сообщества: GuideLOJ и LOJ XLab · неофициальные значения.", "Ур. 30", "Итого")
-        AppLanguage.TR -> listOf("Forticlad hesaplayıcı · FC 1–8", "LOJ XLab / GuideLOJ tablolarına göre kademe ve bina maliyetleri. Her seviyede 5 kademe bulunur.", "Mevcut seviye", "Tamamlanan kademeler", "FC hedefi", "Gerekli", "Stok", "algılanmadı", "Eksik", "Forticlad Laboratuvarı ayrıdır: araştırmaları bu çekirdekleri değil Hiperalaşımı kullanır. Bunun için ayrı hesaplayıcı vardır.", "Topluluk kaynakları: GuideLOJ ve LOJ XLab · resmî olmayan değerler.", "Sv.30", "Toplam")
-        AppLanguage.ZH -> listOf("Forticlad计算器 · FC 1至FC 8", "根据LOJ XLab / GuideLOJ数据计算各建筑阶段成本。每级包含5个阶段。", "当前等级", "已完成阶段", "FC目标", "所需", "拥有", "未检测到", "缺少", "Forticlad实验室是独立系统：研究使用超合金，而非这些核心。实验室有单独的计算器。", "社区来源：GuideLOJ和LOJ XLab · 非官方数据。", "等级30", "总计")
+        AppLanguage.FR -> listOf("Calculateur Forticlad · FC 1 à FC 10", "Coûts par palier et par bâtiment, selon les tableaux LOJ XLab / GuideLOJ. Chaque niveau comporte 5 paliers.", "Niveau actuel", "Paliers faits", "Cible FC", "Requis", "Stock", "non détecté", "Manquant", "Le Laboratoire Forticlad est séparé : ses recherches utilisent l’Hyperalliage, pas ces noyaux. Il fera l’objet d’un calculateur distinct.", "Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.", "Niv.30", "Total")
+        AppLanguage.EN -> listOf("Forticlad calculator · FC 1 to FC 10", "Costs per stage and building, based on LOJ XLab / GuideLOJ tables. Each level has 5 stages.", "Current level", "Stages completed", "FC target", "Required", "Owned", "not detected", "Missing", "The Forticlad Laboratory is separate: its research uses Hyperalloy, not these cores. It has its own calculator.", "Community sources: GuideLOJ and LOJ XLab · unofficial values.", "Lv.30", "Total")
+        AppLanguage.DE -> listOf("Forticlad-Rechner · FC 1 bis FC 10", "Kosten je Stufe und Gebäude laut LOJ-XLab-/GuideLOJ-Tabellen. Jedes Level hat 5 Stufen.", "Aktuelles Level", "Abgeschlossene Stufen", "FC-Ziel", "Benötigt", "Bestand", "nicht erkannt", "Fehlend", "Das Forticlad-Labor ist getrennt: Seine Forschung benötigt Hyperlegierung, nicht diese Kerne. Dafür gibt es einen eigenen Rechner.", "Community-Quellen: GuideLOJ und LOJ XLab · inoffizielle Werte.", "Level 30", "Total")
+        AppLanguage.RU -> listOf("Калькулятор Forticlad · FC 1–10", "Стоимость этапов и зданий по таблицам LOJ XLab / GuideLOJ. Каждый уровень состоит из 5 этапов.", "Текущий уровень", "Завершённые этапы", "Цель FC", "Требуется", "В наличии", "не обнаружено", "Не хватает", "Лаборатория Forticlad отдельная: для исследований нужен гиперсплав, а не эти ядра. Для неё есть отдельный калькулятор.", "Источники сообщества: GuideLOJ и LOJ XLab · неофициальные значения.", "Ур. 30", "Итого")
+        AppLanguage.TR -> listOf("Forticlad hesaplayıcı · FC 1–10", "LOJ XLab / GuideLOJ tablolarına göre kademe ve bina maliyetleri. Her seviyede 5 kademe bulunur.", "Mevcut seviye", "Tamamlanan kademeler", "FC hedefi", "Gerekli", "Stok", "algılanmadı", "Eksik", "Forticlad Laboratuvarı ayrıdır: araştırmaları bu çekirdekleri değil Hiperalaşımı kullanır. Bunun için ayrı hesaplayıcı vardır.", "Topluluk kaynakları: GuideLOJ ve LOJ XLab · resmî olmayan değerler.", "Sv.30", "Toplam")
+        AppLanguage.ZH -> listOf("Forticlad计算器 · FC 1至FC 10", "根据LOJ XLab / GuideLOJ数据计算各建筑阶段成本。每级包含5个阶段。", "当前等级", "已完成阶段", "FC目标", "所需", "拥有", "未检测到", "缺少", "Forticlad实验室是独立系统：研究使用超合金，而非这些核心。实验室有单独的计算器。", "社区来源：GuideLOJ和LOJ XLab · 非官方数据。", "等级30", "总计")
     }
     val routineLabels = when (currentLang) {
         AppLanguage.FR -> listOf("Les routines enregistrées n’ont pas pu être lues. Aucune valeur par défaut ne sera sauvegardée pour protéger tes minuteries. Restaure une sauvegarde ZIP valide pour récupérer les routines.", "Durée personnalisée (minutes)", "Lancer", "PRÊT / À COLLECTER", "PAUSE")
@@ -319,22 +319,22 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.FORTICLAD -> {
                 val buildingCosts = listOf(
-                    Triple("warden_office", forticladBuildingNames[0], listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48)),
-                    Triple("shield_barracks", forticladBuildingNames[1], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("warden_office", forticladBuildingNames[0], listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48,510 to 72,630 to 168)),
+                    Triple("shield_barracks", forticladBuildingNames[1], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22,230 to 32,290 to 75)),
                     Triple("bomber_barracks", forticladBuildingNames[2], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
                     Triple("shooter_barracks", forticladBuildingNames[3], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
-                    Triple("communication_center", forticladBuildingNames[4], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12)),
-                    Triple("command_center", forticladBuildingNames[5], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12)),
+                    Triple("communication_center", forticladBuildingNames[4], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12,130 to 17,160 to 41)),
+                    Triple("command_center", forticladBuildingNames[5], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12,100 to 14,130 to 34)),
                     Triple("medical_station", forticladBuildingNames[6], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12))
                 )
                 val computed = buildingCosts.map { (id, name, costs) ->
                     val progress = forticladBuildings[id] ?: ForticladBuildingProgress(
-                        level = forticladLevel.coerceIn(0, 8),
+                        level = forticladLevel.coerceIn(0, 10),
                         completedStages = 0,
-                        targetLevel = (forticladLevel + 1).coerceIn(1, 8)
+                        targetLevel = (forticladLevel + 1).coerceIn(1, 10)
                     )
-                    val currentLevel = progress.level.coerceIn(0, 8)
-                    val target = if (currentLevel >= 8) 8 else progress.targetLevel.coerceIn(currentLevel + 1, 8)
+                    val currentLevel = progress.level.coerceIn(0, 10)
+                    val target = if (currentLevel >= 10) 10 else progress.targetLevel.coerceIn(currentLevel + 1, 10)
                     var fc = 0L
                     var afc = 0L
                     for (level in (currentLevel + 1)..target) {
@@ -367,14 +367,14 @@ internal fun ResourcesScreenExtracted(
                                             Text(forticladCostLabels[2], style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                                             TextButton(onClick = {
                                                 val level = (progress.level - 1).coerceAtLeast(0)
-                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(10))))
                                             }, enabled = progress.level > 0) { Text("−") }
                                             Text(if (progress.level == 0) forticladCostLabels[11] else "FC ${progress.level}", fontWeight = FontWeight.Medium)
                                             TextButton(onClick = {
-                                                val level = (progress.level + 1).coerceAtMost(8)
+                                                val level = (progress.level + 1).coerceAtMost(10)
                                                 onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
                                                 if (id == "warden_office") onForticladLevelChange(level)
-                                            }, enabled = progress.level < 8) { Text("+") }
+                                            }, enabled = progress.level < 10) { Text("+") }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             Text(forticladCostLabels[3], style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
@@ -393,8 +393,8 @@ internal fun ResourcesScreenExtracted(
                                             }, enabled = progress.targetLevel > progress.level + 1) { Text("−") }
                                             Text("FC ${progress.targetLevel}")
                                             TextButton(onClick = {
-                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel + 1).coerceAtMost(8))))
-                                            }, enabled = progress.targetLevel < 8) { Text("+") }
+                                                onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel + 1).coerceAtMost(10))))
+                                            }, enabled = progress.targetLevel < 10) { Text("+") }
                                         }
                                         Text("${forticladCostLabels[5]} : FC ${formatCompactFr(cost.first)} · AFC ${formatCompactFr(cost.second)}", style = MaterialTheme.typography.bodySmall)
                                     }
