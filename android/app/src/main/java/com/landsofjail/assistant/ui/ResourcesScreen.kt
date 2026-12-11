@@ -18,6 +18,8 @@ import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.util.UUID
 
 @Composable
 internal fun ResourcesScreenExtracted(
@@ -27,6 +29,8 @@ internal fun ResourcesScreenExtracted(
     forticladLevel: Int,
     forticladBuildings: Map<String, ForticladBuildingProgress>,
     forticladLabProgress: Map<String, ForticladLabProgress>,
+    eventRecords: List<EventProgressRecord>,
+    onSaveEventRecords: (List<EventProgressRecord>) -> Unit,
     backupRestoreGeneration: Int,
     pauseRoutineAutosave: Boolean,
     onForticladLevelChange: (Int) -> Unit,
@@ -41,6 +45,10 @@ internal fun ResourcesScreenExtracted(
     var ownedShardsText by remember { mutableStateOf("0") }
     var tomeFrom by remember { mutableIntStateOf(0) }
     var tomeTo by remember { mutableIntStateOf(5) }
+    var selectedTrackedEvent by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
+    var eventDateInput by remember { mutableStateOf("") }
+    var eventScoreInput by remember { mutableStateOf("") }
+    var eventNotesInput by remember { mutableStateOf("") }
 
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
@@ -448,6 +456,64 @@ internal fun ResourcesScreenExtracted(
                 }
             }
 
+            ResourceSubTab.EVENEMENTS -> {
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Journal personnel des événements", fontWeight = FontWeight.Bold)
+                            Text("Conserve tes scores, dégâts, classements et compositions pour comparer tes performances entre les sessions.", style = MaterialTheme.typography.bodySmall)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(AdviceMode.entries) { event ->
+                                    FilterChip(
+                                        selected = selectedTrackedEvent == event,
+                                        onClick = { selectedTrackedEvent = event },
+                                        label = { Text(event.titleFor(currentLang), maxLines = 1) }
+                                    )
+                                }
+                            }
+                            OutlinedTextField(value = eventDateInput, onValueChange = { eventDateInput = it }, label = { Text("Date (ex. 11/12/2026)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = eventScoreInput, onValueChange = { eventScoreInput = it }, label = { Text("Score / dégâts / classement") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(value = eventNotesInput, onValueChange = { eventNotesInput = it }, label = { Text("Composition, ratio, remarques") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                            Button(
+                                enabled = eventDateInput.isNotBlank() || eventScoreInput.isNotBlank() || eventNotesInput.isNotBlank(),
+                                onClick = {
+                                    val now = Instant.now().toString()
+                                    val eventId = selectedTrackedEvent.name
+                                    val existing = eventRecords.firstOrNull { it.eventId == eventId && it.date == eventDateInput.trim() }
+                                    val record = EventProgressRecord(
+                                        id = existing?.id ?: UUID.randomUUID().toString(),
+                                        eventId = eventId,
+                                        eventName = selectedTrackedEvent.titleFor(currentLang),
+                                        date = eventDateInput.trim(),
+                                        score = eventScoreInput.trim(),
+                                        notes = eventNotesInput.trim(),
+                                        updatedAtIso = now
+                                    )
+                                    onSaveEventRecords((eventRecords.filterNot { it.id == record.id } + record).sortedByDescending { it.updatedAtIso })
+                                    eventDateInput = ""
+                                    eventScoreInput = ""
+                                    eventNotesInput = ""
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Enregistrer le résultat") }
+                        }
+                    }
+                }
+                if (eventRecords.isEmpty()) {
+                    item { Text("Aucun résultat enregistré.", style = MaterialTheme.typography.bodySmall) }
+                } else {
+                    items(eventRecords.sortedByDescending { it.updatedAtIso }, key = { it.id }) { record ->
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(record.eventName, fontWeight = FontWeight.SemiBold)
+                                Text(listOf(record.date, record.score).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                                if (record.notes.isNotBlank()) Text(record.notes, style = MaterialTheme.typography.bodySmall)
+                                TextButton(onClick = { onSaveEventRecords(eventRecords.filterNot { it.id == record.id }) }) { Text("Supprimer l’entrée") }
+                            }
+                        }
+                    }
+                }
+            }
             ResourceSubTab.ROUTINE -> {
                 if (routineLoadFailed) {
                     item {
