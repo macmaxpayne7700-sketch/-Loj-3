@@ -101,6 +101,10 @@ class PlayerProfileBackupArchiveTest {
                         updatedAtIso = "2026-12-11T12:00:00Z"
                     )
                 ),
+                svsPreparationChecks = listOf(true, false, true, true, false),
+                objectivePower = "250M",
+                objectiveTroops = "12M",
+                objectiveResources = "5B nourriture",
                 allianceWorkspace = AllianceWorkspace(
                     server = "311",
                     allianceName = "YRo",
@@ -229,6 +233,11 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("Membre source", restored.first().allianceWorkspace.members.single().playerName)
         assertEquals("12.5M dégâts", restored.first().eventRecords.single().score)
         assertEquals("ADA + Edwin", restored.first().eventRecords.single().notes)
+        assertEquals(listOf(true, false, true, true, false), restored.first().svsPreparationChecks)
+        assertEquals("250M", restored.first().objectivePower)
+        assertEquals("12M", restored.first().objectiveTroops)
+        assertEquals("5B nourriture", restored.first().objectiveResources)
+        assertEquals(List(5) { false }, restored.last().svsPreparationChecks)
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
         assertArrayEquals(imageBytes, restoredBytes)
