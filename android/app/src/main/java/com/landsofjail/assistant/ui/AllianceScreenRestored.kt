@@ -197,8 +197,7 @@ internal fun AllianceScreenRestored(
                             scope.launch {
                                 cloudBusy = true
                                 cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
-                                    linkedAllianceId = newId
-                                    prefs.edit().putString("cloud_alliance_id", newId).apply()
+                                    onLinkedAllianceIdChange(newId)
                                     inviteInput = ""
                                     cloudStatus = "Invitation acceptée. Alliance liée."
                                 }.onFailure { cloudStatus = it.message ?: "Invitation refusée." }
@@ -309,7 +308,7 @@ internal fun AllianceScreenRestored(
                     OutlinedButton(enabled = !cloudBusy, onClick = {
                         scope.launch {
                             cloudBusy = true
-                            val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                            val allianceId = linkedAllianceId
                             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
                                 .onFailure { actionStatus = it.message ?: "Chargement impossible." }
                             cloudBusy = false
@@ -328,7 +327,7 @@ internal fun AllianceScreenRestored(
                         onClick = {
                             scope.launch {
                                 cloudBusy = true
-                                val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                                val allianceId = linkedAllianceId
                                 if (allianceId.isBlank()) {
                                     cloudStatus = "Aucune alliance cloud liée. Le roster local reste disponible."
                                 } else {
