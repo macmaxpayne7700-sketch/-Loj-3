@@ -19,6 +19,7 @@ import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+@Composable
 internal fun ResourcesScreenExtracted(
     currentLang: AppLanguage,
     power: PowerMetric?,
@@ -572,5 +573,3 @@ private fun formatCompactFr(value: Long): String = when {
     value >= 1_000L -> String.format("%.0f K", value / 1_000.0)
     else -> value.toString()
 }
-
-@Composable
