@@ -800,7 +800,9 @@ fun LandsOfJailAssistantApp(
         mutableStateOf(loadPersistedAnalysisQueue(context, analysisQueuePreferences, activeProfileId))
     }
     var isQueueRunning by remember { mutableStateOf(false) }
-    var isQueueStaging by remember { mutableStateOf(false) }
+    // Count callers waiting for or performing staging, not just the lock owner.
+    var pendingQueueStaging by remember { mutableIntStateOf(0) }
+    val isQueueStaging = pendingQueueStaging > 0
     var errorMessage by remember { mutableStateOf<String?>(null) }
     fun replaceAnalysisQueue(next: List<AndroidQueuedUri>): Boolean {
         if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
@@ -1210,10 +1212,12 @@ fun LandsOfJailAssistantApp(
     }
 
     fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
+        // Reserve staging synchronously so profile/backup actions cannot slip in
+        // while this coroutine is waiting for the staging mutex.
+        pendingQueueStaging += 1
         return scope.launch {
-            analysisQueueStagingMutex.withLock staging@{
-            isQueueStaging = true
             try {
+            analysisQueueStagingMutex.withLock staging@{
             if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@staging
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
@@ -1248,9 +1252,9 @@ fun LandsOfJailAssistantApp(
                     return@staging
                 }
             }
-            } finally {
-                isQueueStaging = false
             }
+            } finally {
+                pendingQueueStaging = (pendingQueueStaging - 1).coerceAtLeast(0)
             }
             analysisQueueProcessingMutex.withLock processing@{
             if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@processing
