@@ -1148,7 +1148,13 @@ fun LandsOfJailAssistantApp(
             enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
             val staged = analysisQueue.any { it.sourceUriString == capturedUri }
             if (staged) {
-                analysisQueuePreferences.edit().remove(pendingKey).commit()
+                // The queue now owns a separate, durable copy under analysis-captures.
+                // Remove the one-shot service source only after that copy is confirmed.
+                if (analysisQueuePreferences.edit().remove(pendingKey).commit()) {
+                    ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, capturedUri)
+                } else {
+                    errorMessage = errorMessage ?: "La capture est dans la file, mais son marqueur de reprise n’a pas pu être effacé."
+                }
             } else {
                 errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
             }
