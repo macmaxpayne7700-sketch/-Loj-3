@@ -23,6 +23,7 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.*
 import java.util.UUID
 
+@Composable
 internal fun AdviceScreenExtracted(
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
