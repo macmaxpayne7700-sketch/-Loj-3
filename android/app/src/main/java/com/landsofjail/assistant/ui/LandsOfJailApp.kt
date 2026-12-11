@@ -773,7 +773,7 @@ fun LandsOfJailAssistantApp(
         robots = target.robots
         resources = target.resources
         currentPower = target.currentPower
-        forticladLevel = target.forticladLevel.coerceIn(0, 8)
+        forticladLevel = target.forticladLevel.coerceIn(0, 10)
         forticladBuildings = target.forticladBuildings
         forticladLabProgress = target.forticladLabProgress
         gorillaRuns = target.gorillaRuns
@@ -848,7 +848,7 @@ fun LandsOfJailAssistantApp(
         robots = active.robots
         resources = active.resources
         currentPower = active.currentPower
-        forticladLevel = active.forticladLevel.coerceIn(0, 8)
+        forticladLevel = active.forticladLevel.coerceIn(0, 10)
         forticladBuildings = active.forticladBuildings
         forticladLabProgress = active.forticladLabProgress
         eventRecords = active.eventRecords
@@ -927,7 +927,7 @@ fun LandsOfJailAssistantApp(
                     robots = restored.robots
                     resources = restored.resources
                     currentPower = restored.currentPower
-                    forticladLevel = restored.forticladLevel.coerceIn(0, 8)
+                    forticladLevel = restored.forticladLevel.coerceIn(0, 10)
                     forticladBuildings = restored.forticladBuildings
                     forticladLabProgress = restored.forticladLabProgress
                     gorillaRuns = restored.gorillaRuns
