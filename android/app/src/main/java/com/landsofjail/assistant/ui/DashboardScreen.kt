@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.*
 
+@Composable
 internal fun DashboardScreenExtracted(
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
@@ -318,5 +319,3 @@ internal fun DashboardScreenExtracted(
         }
     }
 }
-
-@Composable
