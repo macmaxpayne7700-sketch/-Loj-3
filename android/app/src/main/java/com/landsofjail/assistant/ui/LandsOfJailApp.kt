@@ -937,6 +937,7 @@ fun LandsOfJailAssistantApp(
     fun enqueueUrisSequentially(uris: List<Uri>) {
         if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return
         scope.launch {
+            if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
                 val stagingResult = withContext(Dispatchers.IO) {
                     val failures = mutableListOf<String>()
@@ -965,7 +966,6 @@ fun LandsOfJailAssistantApp(
 
             isQueueRunning = true
             isAnalyzing = true
-            errorMessage = null
             try {
                 while (true) {
                     val nextItem = analysisQueue.firstOrNull { it.status == "waiting" } ?: break
