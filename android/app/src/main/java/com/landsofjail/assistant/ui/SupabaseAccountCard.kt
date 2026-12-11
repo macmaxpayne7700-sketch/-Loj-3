@@ -34,7 +34,7 @@ private fun localizedUiText(
 }
 
 @Composable
-internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLanguage) -> Unit) {
+internal fun SupabaseAccountCard(language: AppLanguage) {
     val currentLang = language
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -103,8 +103,6 @@ internal fun SupabaseAccountCard(language: AppLanguage, onChangeLanguage: (AppLa
                     ) { Text(localizedAppText(localizedAppText("Déconnexion"))) }
                 }
             } else {
-                Text(localizedUiText(currentLang, "Langue de l’application", "App language", "App-Sprache", "Uygulama dili", "Язык приложения", "应用语言", "Lingua dell’app"), style = MaterialTheme.typography.labelLarge)
-                LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLanguage)
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it.trim() },
