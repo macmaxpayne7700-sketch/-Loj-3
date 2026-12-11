@@ -281,6 +281,31 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun legacyAllianceWorkspaceIsAddedWithoutReplacingExistingProfileData() {
+        val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val workspace = AllianceWorkspace(
+            server = "311",
+            allianceName = "YRo",
+            ownProfile = AlliancePlayerProfile(playerName = "Joueur existant"),
+            members = listOf(AlliancePlayerProfile(playerName = "Membre cloud"))
+        )
+        legacy.edit().putString("alliance_workspace", json.encodeToString(workspace)).commit()
+        val existing = SavedPlayerProfile(
+            id = "existing",
+            name = "Profil déjà migré",
+            heroes = listOf(HeroRecord(nom = "Héros conservé", niveauTexte = "90"))
+        )
+
+        val migrated = LegacyProfileMigration.migrateIfNeeded(context, listOf(existing), json)
+
+        assertEquals(1, migrated.size)
+        assertEquals("Profil déjà migré", migrated.single().name)
+        assertEquals("Héros conservé", migrated.single().heroes.single().nom)
+        assertEquals("YRo", migrated.single().allianceWorkspace.allianceName)
+        assertEquals("Membre cloud", migrated.single().allianceWorkspace.members.single().playerName)
+    }
+
+    @Test
     fun restoredProfilesAreNotMixedWithDestinationLegacyPreferences() {
         val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         profilePrefs.edit().putBoolean("legacy_profile_migration_blocked_v1", true).commit()
