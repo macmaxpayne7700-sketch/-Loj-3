@@ -92,8 +92,6 @@ dependencies {
     // Local Cyrillic OCR fallback for Russian game screenshots (no cloud/API key).
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 
-    // Offline, on-device translation for multilingual alliance and idea messages.
-    implementation("com.google.mlkit:translate:17.0.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
