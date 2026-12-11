@@ -800,6 +800,7 @@ fun LandsOfJailAssistantApp(
         mutableStateOf(loadPersistedAnalysisQueue(context, analysisQueuePreferences, activeProfileId))
     }
     var isQueueRunning by remember { mutableStateOf(false) }
+    var isQueueStaging by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     fun replaceAnalysisQueue(next: List<AndroidQueuedUri>): Boolean {
         if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
@@ -876,7 +877,7 @@ fun LandsOfJailAssistantApp(
 
     fun switchGameProfile(target: SavedPlayerProfile) {
         // Keep analysis results attached to the profile that started the analysis.
-        if (isAnalyzing || isQueueRunning || analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+        if (isQueueStaging || isAnalyzing || isQueueRunning || analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
             return
         }
@@ -992,7 +993,7 @@ fun LandsOfJailAssistantApp(
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
             return
         }
-        if (isAnalyzing || isQueueRunning ||
+        if (isQueueStaging || isAnalyzing || isQueueRunning ||
             analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
             pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
@@ -1210,7 +1211,9 @@ fun LandsOfJailAssistantApp(
 
     fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
         return scope.launch {
-            analysisQueueStagingMutex.withLock {
+            analysisQueueStagingMutex.withLock staging@{
+            isQueueStaging = true
+            try {
             if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@withLock
             if (uris.isNotEmpty()) errorMessage = null
             if (uris.isNotEmpty()) {
@@ -1242,12 +1245,15 @@ fun LandsOfJailAssistantApp(
                     withContext(Dispatchers.IO) {
                         staged.forEach { item -> runCatching { File(item.uri.path.orEmpty()).delete() } }
                     }
-                    return@withLock
+                    return@staging
                 }
             }
+            } finally {
+                isQueueStaging = false
             }
-            analysisQueueProcessingMutex.withLock {
-            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@withLock
+            }
+            analysisQueueProcessingMutex.withLock processing@{
+            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@processing
 
             isQueueRunning = true
             isAnalyzing = true
@@ -1390,7 +1396,7 @@ fun LandsOfJailAssistantApp(
             // The SAF picker can remain open while a new capture or review starts.
             // Recheck on return so an export cannot silently omit newly pending work,
             // including an unconsumed MediaProjection payload or incoming share batch.
-            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
+            if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" }
             ) {
                 scope.launch {
@@ -1427,7 +1433,7 @@ fun LandsOfJailAssistantApp(
         if (source != null) {
             // The document picker may stay open while new analysis work arrives.
             // Recheck on return before replacing profiles and their associated images.
-            if (isAnalyzing || isQueueRunning ||
+            if (isQueueStaging || isAnalyzing || isQueueRunning ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
                 pendingReview != null || pendingReviewCompletion != null ||
                 capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
@@ -1498,9 +1504,9 @@ fun LandsOfJailAssistantApp(
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                        enabled = !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                         onClick = {
-                            if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                            if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
                                 return@TextButton
                             }
@@ -1560,7 +1566,7 @@ fun LandsOfJailAssistantApp(
                                     enabled = !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
-                                        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                        if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
@@ -1681,7 +1687,7 @@ fun LandsOfJailAssistantApp(
                         },
                         confirmButton = {
                             TextButton(
-                                enabled = newProfileName.isNotBlank() && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                enabled = newProfileName.isNotBlank() && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
                                     if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                         scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
