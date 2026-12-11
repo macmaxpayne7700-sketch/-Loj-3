@@ -163,12 +163,12 @@ internal enum class ResourceSubTab {
             AppLanguage.EN -> "Buildings Calc"
         }
         FORTICLAD -> when (lang) {
-            AppLanguage.FR -> "Forticlad FC1–8"
-            AppLanguage.TR -> "Forticlad FC1–8"
-            AppLanguage.RU -> "Forticlad FC1–8"
-            AppLanguage.ZH -> "Forticlad FC1–8"
-            AppLanguage.DE -> "Forticlad FC1–8"
-            AppLanguage.EN -> "Forticlad FC1–8"
+            AppLanguage.FR -> "Forticlad FC1–10"
+            AppLanguage.TR -> "Forticlad FC1–10"
+            AppLanguage.RU -> "Forticlad FC1–10"
+            AppLanguage.ZH -> "Forticlad FC1–10"
+            AppLanguage.DE -> "Forticlad FC1–10"
+            AppLanguage.EN -> "Forticlad FC1–10"
         }
         FORTICLAD_LAB -> when (lang) {
             AppLanguage.FR -> "Laboratoire"
