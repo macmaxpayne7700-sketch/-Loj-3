@@ -34,6 +34,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.CaptureTempFileCleanup
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import kotlinx.coroutines.*
@@ -346,47 +347,21 @@ class GameForegroundMonitorService : Service() {
                         }
 
                         val storedPending = queuePreferences.all[pendingKey]
-                        val pendingUris = when (storedPending) {
-                            null -> emptyList()
-                            is String -> {
-                                if (!storedPending.trimStart().startsWith("[")) {
-                                    if (storedPending.startsWith("file:")) listOf(storedPending) else {
-                                        quarantinePendingValue(pendingKey, storedPending)
-                                        emptyList()
-                                    }
-                                } else try {
-                                    val json = org.json.JSONArray(storedPending)
-                                    buildList {
-                                        for (index in 0 until json.length()) {
-                                            val value = json.get(index)
-                                            if (value is String && value.startsWith("file:")) {
-                                                add(value)
-                                            } else {
-                                                quarantinePendingValue(pendingKey, storedPending)
-                                            }
-                                        }
-                                    }
-                                } catch (_: Exception) {
-                                    quarantinePendingValue(pendingKey, storedPending)
-                                    emptyList()
-                                }
-                            }
-                            else -> {
-                                quarantinePendingValue(pendingKey, storedPending)
-                                emptyList()
-                            }
+                        val parsedPending = CaptureInboxValueParser.parse(storedPending)
+                        if (parsedPending.isCorrupt) {
+                            quarantinePendingValue(pendingKey, storedPending)
                         }
+                        val pendingUris = parsedPending.uris
+
                         val storedLegacy = queuePreferences.all[legacyKey]
-                        val legacyPendingUri = when (storedLegacy) {
-                            is String -> storedLegacy.takeIf { it.startsWith("file:") } ?: run {
+                        val parsedLegacy = CaptureInboxValueParser.parse(storedLegacy)
+                        val legacyPendingUri = when {
+                            storedLegacy == null -> null
+                            parsedLegacy.isCorrupt || parsedLegacy.uris.size != 1 -> {
                                 quarantinePendingValue(legacyKey, storedLegacy)
                                 null
                             }
-                            null -> null
-                            else -> {
-                                quarantinePendingValue(legacyKey, storedLegacy)
-                                null
-                            }
+                            else -> parsedLegacy.uris.singleOrNull()
                         }
                         val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
                         check(
