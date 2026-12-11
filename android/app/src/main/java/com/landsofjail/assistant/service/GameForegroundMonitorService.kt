@@ -23,7 +23,6 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
-import android.util.Base64
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -285,8 +284,6 @@ class GameForegroundMonitorService : Service() {
                         }
                         val jpegBytes = stream.toByteArray()
                         require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
-                        val base64 = Base64.encodeToString(jpegBytes, Base64.NO_WRAP)
-
                         // Une capture sans fichier privé vérifié ne doit pas être publiée :
                         // elle serait impossible à restaurer après fermeture du processus.
                         val savedUri = saveCaptureToInternalFile(jpegBytes)
@@ -301,13 +298,11 @@ class GameForegroundMonitorService : Service() {
                                 .commit()
                         ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
 
+                        // The durable JPEG is the source of truth; do not retain a second
+                        // full-resolution bitmap or Base64 copy in the UI state.
+                        if (!cropped.isRecycled) cropped.recycle()
                         ScreenCaptureConsentActivity.publishCapture(
-                            CapturedScreenPayload(
-                                bitmap = cropped,
-                                base64Jpeg = base64,
-                                capturedAtMillis = System.currentTimeMillis(),
-                                imageFileUri = savedUri
-                            )
+                            CapturedScreenPayload(imageFileUri = savedUri)
                         )
                         published = true
                     } finally {
