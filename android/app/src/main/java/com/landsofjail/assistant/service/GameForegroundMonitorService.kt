@@ -334,21 +334,28 @@ class GameForegroundMonitorService : Service() {
                         val storedPending = queuePreferences.all[pendingKey]
                         val pendingUris = when (storedPending) {
                             null -> emptyList()
-                            is String -> try {
-                                val json = org.json.JSONArray(storedPending)
-                                buildList {
-                                    for (index in 0 until json.length()) {
-                                        val value = json.get(index)
-                                        if (value is String && value.startsWith("file:")) {
-                                            add(value)
-                                        } else {
-                                            quarantinePendingValue(pendingKey, storedPending)
+                            is String -> {
+                                if (!storedPending.trimStart().startsWith("[")) {
+                                    if (storedPending.startsWith("file:")) listOf(storedPending) else {
+                                        quarantinePendingValue(pendingKey, storedPending)
+                                        emptyList()
+                                    }
+                                } else try {
+                                    val json = org.json.JSONArray(storedPending)
+                                    buildList {
+                                        for (index in 0 until json.length()) {
+                                            val value = json.get(index)
+                                            if (value is String && value.startsWith("file:")) {
+                                                add(value)
+                                            } else {
+                                                quarantinePendingValue(pendingKey, storedPending)
+                                            }
                                         }
                                     }
+                                } catch (_: Exception) {
+                                    quarantinePendingValue(pendingKey, storedPending)
+                                    emptyList()
                                 }
-                            } catch (_: Exception) {
-                                quarantinePendingValue(pendingKey, storedPending)
-                                emptyList()
                             }
                             else -> {
                                 quarantinePendingValue(pendingKey, storedPending)
@@ -357,7 +364,10 @@ class GameForegroundMonitorService : Service() {
                         }
                         val storedLegacy = queuePreferences.all[legacyKey]
                         val legacyPendingUri = when (storedLegacy) {
-                            is String -> storedLegacy.takeIf { it.startsWith("file:") }
+                            is String -> storedLegacy.takeIf { it.startsWith("file:") } ?: run {
+                                quarantinePendingValue(legacyKey, storedLegacy)
+                                null
+                            }
                             null -> null
                             else -> {
                                 quarantinePendingValue(legacyKey, storedLegacy)
