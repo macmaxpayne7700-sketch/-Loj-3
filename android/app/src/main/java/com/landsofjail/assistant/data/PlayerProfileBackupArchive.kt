@@ -228,7 +228,7 @@ object PlayerProfileBackupArchive {
         val routineItemsSnapshot = storedRoutineItemsSnapshot
             ?: if (legacyRoutineSnapshot == "{}") "[]" else null
         val localProgressSnapshot = encodeLegacyPreferences(
-            prefs,
+            preferenceSnapshot,
             preferenceSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
         )
         val cloudAllianceId = runCatching {
@@ -447,8 +447,8 @@ object PlayerProfileBackupArchive {
             val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
             val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
             val previousLocalProgress = encodeLegacyPreferences(
-                prefs,
-                prefs.all.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
+                previousSnapshot,
+                previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
             )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
             val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
@@ -584,9 +584,15 @@ object PlayerProfileBackupArchive {
     private fun encodeLegacyPreferences(
         prefs: android.content.SharedPreferences,
         excludedKeys: Set<String>
+    ): String = encodeLegacyPreferences(prefs.all.toMap(), excludedKeys)
+
+    /** Encode an already captured preference snapshot without reading SharedPreferences again. */
+    private fun encodeLegacyPreferences(
+        snapshot: Map<String, *>,
+        excludedKeys: Set<String>
     ): String {
         val result = JSONObject()
-        prefs.all.toSortedMap().forEach { (key, value) ->
+        snapshot.toSortedMap().forEach { (key, value) ->
             if (key in excludedKeys || isSensitivePreferenceKey(key)) return@forEach
             val wrapper = when (value) {
                 is String -> JSONObject().put("type", "string").put("value", value)
@@ -594,7 +600,9 @@ object PlayerProfileBackupArchive {
                 is Long -> JSONObject().put("type", "long").put("value", value)
                 is Boolean -> JSONObject().put("type", "boolean").put("value", value)
                 is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
-                is Set<*> -> JSONObject().put("type", "string_set").put(
+                is Set<*> -> JSONObject().put(
+                    "type", "string_set"
+                ).put(
                     "value",
                     org.json.JSONArray().also { array ->
                         value.filterIsInstance<String>().sorted().forEach(array::put)
