@@ -62,8 +62,24 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
-    fun malformedQueuePreferencesAreIgnoredSafely() {
-        preferences.edit().putString("queue_profile-main", "{not-json").commit()
+    fun malformedQueuePreferencesAreQuarantinedBeforeRecovery() {
+        val malformed = "{not-json"
+        preferences.edit().putString("queue_profile-main", malformed).commit()
+
         assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(malformed, preferences.getString("queue_corrupt_backup_profile-main", null))
+        assertEquals(malformed, preferences.getString("queue_profile-main", null))
+    }
+
+    @Test
+    fun queuePreferenceWithUnexpectedTypeIsRejectedWithoutOverwritingIt() {
+        preferences.edit().putInt("queue_profile-main", 42).commit()
+
+        val result = runCatching {
+            loadPersistedAnalysisQueue(context, preferences, "profile-main")
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(42, preferences.getInt("queue_profile-main", -1))
     }
 }
