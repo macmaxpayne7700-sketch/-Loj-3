@@ -463,6 +463,12 @@ fun LandsOfJailAssistantApp(
                 check(profilePreferences.edit()
                     .putBoolean(migrationKey, true)
                     .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
+                    .apply {
+                        (0..4).forEach { remove("svs_prep_check_$it") }
+                        remove("goal_power")
+                        remove("goal_troops")
+                        remove("goal_resources")
+                    }
                     .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
                 migratedProfiles
             } else migrated
@@ -623,11 +629,35 @@ fun LandsOfJailAssistantApp(
     }
 
     fun reloadProfilesAfterBackupRestore() {
-        val restored = runCatching {
+        val restoredFromArchive = runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
         }.getOrElse { throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", it) }
         val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+        val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
+            listOf("goal_power", "goal_troops", "goal_resources")
+        val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
+        val restored = if (hasLegacyProgress) {
+            val migrated = restoredFromArchive.map { profile ->
+                if (profile.id == restoredActiveId &&
+                    profile.svsPreparationChecks.all { !it } &&
+                    profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
+                    profile.objectiveResources.isBlank()
+                ) profile.copy(
+                    svsPreparationChecks = (0..4).map {
+                        profilePreferences.getBoolean("svs_prep_check_$it", false)
+                    },
+                    objectivePower = profilePreferences.getString("goal_power", "") ?: "",
+                    objectiveTroops = profilePreferences.getString("goal_troops", "") ?: "",
+                    objectiveResources = profilePreferences.getString("goal_resources", "") ?: ""
+                ) else profile
+            }
+            check(profilePreferences.edit()
+                .putString("player_profiles_v1", gorillaJson.encodeToString(migrated))
+                .apply { legacyProgressKeys.forEach(::remove) }
+                .commit()) { "Impossible de migrer les objectifs de l’ancienne sauvegarde." }
+            migrated
+        } else restoredFromArchive
         val active = restored.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
         savedProfiles = restored
