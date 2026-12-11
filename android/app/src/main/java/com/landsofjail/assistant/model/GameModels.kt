@@ -384,7 +384,11 @@ data class SavedPlayerProfile(
     val forticladLabProgress: Map<String, ForticladLabProgress> = emptyMap(),
     val gorillaRuns: List<GorillaDamageRecord> = emptyList(),
     val eventRecords: List<EventProgressRecord> = emptyList(),
-    val allianceWorkspace: AllianceWorkspace = AllianceWorkspace()
+    val allianceWorkspace: AllianceWorkspace = AllianceWorkspace(),
+    val svsPreparationChecks: List<Boolean> = List(5) { false },
+    val objectivePower: String = "",
+    val objectiveTroops: String = "",
+    val objectiveResources: String = ""
 )
 
 @Serializable
