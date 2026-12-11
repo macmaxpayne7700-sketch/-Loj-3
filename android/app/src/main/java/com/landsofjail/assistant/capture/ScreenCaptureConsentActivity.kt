@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class CapturedScreenPayload(
-    val imageFileUri: String
+    val imageFileUri: String,
+    val profileId: String
 )
 
 /**
