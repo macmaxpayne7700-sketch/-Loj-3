@@ -15,8 +15,10 @@ object BackupStorageCoordinator {
 
     fun <T> withExclusive(action: () -> T): T = lock.withLock(action)
 
-    fun nextProfileGeneration(): Long = profileGeneration.incrementAndGet()
-    fun nextRoutineGeneration(): Long = routineGeneration.incrementAndGet()
+    // Generation allocation shares the import/export lock. An autosave cannot obtain
+    // a fresh generation while an import is replacing the stored snapshot.
+    fun nextProfileGeneration(): Long = withExclusive { profileGeneration.incrementAndGet() }
+    fun nextRoutineGeneration(): Long = withExclusive { routineGeneration.incrementAndGet() }
 
     fun isLatestProfileGeneration(generation: Long): Boolean =
         profileGeneration.get() == generation
