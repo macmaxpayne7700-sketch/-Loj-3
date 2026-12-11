@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AlliancePlayerProfile
+import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceMessage
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.AppLanguage
@@ -59,6 +60,13 @@ internal fun AllianceScreenRestored(
     var cloudBusy by remember { mutableStateOf(false) }
     var cloudRank by remember { mutableStateOf<String?>(null) }
     var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
+    var messages by remember { mutableStateOf<List<AllianceMessage>>(emptyList()) }
+    var announcementTitle by remember { mutableStateOf("") }
+    var announcementBody by remember { mutableStateOf("") }
+    var announcementCategory by remember { mutableStateOf("general") }
+    var announcementPinned by remember { mutableStateOf(false) }
+    var canManage by remember { mutableStateOf(false) }
+    var actionStatus by remember { mutableStateOf("") }
 
     fun persist(members: List<AlliancePlayerProfile> = workspace.members) {
         val own = AlliancePlayerProfile(
@@ -72,6 +80,14 @@ internal fun AllianceScreenRestored(
             robotSummary = robots.joinToString(", ") { it.nom }
         )
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
+    }
+
+    LaunchedEffect(Unit) {
+        val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+        if (allianceId.isNotBlank()) {
+            cloud.fetchMyAllianceRank(allianceId).onSuccess { canManage = it == "R4" || it == "R5" }
+            cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+        }
     }
 
     LazyColumn(
@@ -129,6 +145,50 @@ internal fun AllianceScreenRestored(
                     Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Annonces de l’alliance", style = MaterialTheme.typography.titleMedium)
+                    Text(actionStatus, style = MaterialTheme.typography.bodySmall)
+                    if (canManage) {
+                        OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text("Titre") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(announcementBody, { announcementBody = it }, label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                        OutlinedButton(onClick = { announcementCategory = if (announcementCategory == "general") "event" else "general" }) {
+                            Text("Catégorie : \$announcementCategory")
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Checkbox(announcementPinned, { announcementPinned = it })
+                            Text("Épingler l’annonce")
+                        }
+                        Button(enabled = !cloudBusy && announcementTitle.isNotBlank() && announcementBody.isNotBlank(),
+                            onClick = {
+                                scope.launch {
+                                    cloudBusy = true
+                                    val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                                    cloud.postAllianceAnnouncement(allianceId, announcementTitle, announcementBody, announcementCategory, announcementPinned)
+                                        .onSuccess {
+                                            actionStatus = "Annonce publiée."
+                                            announcementTitle = ""; announcementBody = ""
+                                            cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                        }.onFailure { actionStatus = it.message ?: "Publication impossible." }
+                                    cloudBusy = false
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’annonce") }
+                    } else {
+                        Text("Publication réservée aux rangs R4/R5 confirmés par le serveur.")
+                    }
+                    messages.forEach { message ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(message.title, style = MaterialTheme.typography.titleSmall)
+                                Text(message.body)
+                                Text("\${message.authorName} · \${message.createdAt.take(10)} · \${message.category}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                 }
             }
         }
