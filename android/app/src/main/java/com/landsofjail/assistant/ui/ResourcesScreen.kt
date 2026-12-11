@@ -92,6 +92,22 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.TR -> listOf("Forticlad Laboratuvarı · Hiperalaşım", "Yedi binanın Forticlad çekirdekleri için ayrı hesaplayıcı. İlerleme seçili hesap profiline kaydedilir.", "Kalkanlılar", "Bombacılar", "Nişancılar", "Kalan", "Tam maliyet: birlik türü başına 48.150 · üçü için 144.450.", "Kademe 1 · Sevk Kapasitesi (5 seviye)", "Tamamlanan seviyeler / 5", "Kademe 2 · Dört bağımsız araştırma (her biri 10 seviye)", "Teknoloji", "Kademe 3 · Ralli Kapasitesi (12 seviye)", "Tamamlanan seviyeler / 12", "Kademe 4 · Bastion kilidini aç", "4.500 Hiperalaşım · tek seferlik açılış", "Kademe 5 · İyileştirme ve Eğitim (2 araştırma / 10 seviye)", "Araştırma", "Bu tür için kalan maliyet", "Üç türün toplam kalan maliyeti", "Bastion açılana kadar (1–4. kademeler): toplam 25.730 Hiperalaşım.", "Topluluk kaynağı: LOJ XLab · değerleri oyundaki laboratuvarda doğrulayın.")
         AppLanguage.ZH -> listOf("Forticlad实验室 · 超合金", "七座建筑的Forticlad核心独立计算器。进度保存在当前选定的账号档案中。", "盾卫", "轰炸兵", "射手", "剩余需求", "总成本：每种兵种48,150 · 三种共144,450。", "阶段1 · 派遣容量（5级）", "已完成等级 / 5", "阶段2 · 四项独立研究（每项10级）", "科技", "阶段3 · 集结容量（12级）", "已完成等级 / 12", "阶段4 · 解锁堡垒", "4,500超合金 · 一次性解锁", "阶段5 · 治疗与训练（2项研究 / 10级）", "研究", "该兵种剩余成本", "三种兵种合计剩余", "解锁堡垒前（阶段1至4）：共需25,730超合金。", "社区来源：LOJ XLab · 请在游戏实验室中确认数值。")
     }
+    val forticladBuildingNames = when (currentLang) {
+        AppLanguage.FR -> listOf("Bureau du directeur", "Caserne porte-boucliers", "Caserne bombardiers", "Caserne tireurs", "Centre de communication", "Centre de commandement", "Poste médical")
+        AppLanguage.EN -> listOf("Warden Office", "Shieldbearer Barracks", "Bomber Barracks", "Shooter Barracks", "Communications Center", "Command Center", "Medical Station")
+        AppLanguage.DE -> listOf("Wachbüro", "Schildträger-Kaserne", "Bomber-Kaserne", "Schützen-Kaserne", "Kommunikationszentrum", "Kommandozentrale", "Medizinische Station")
+        AppLanguage.RU -> listOf("Офис надзирателя", "Казармы щитоносцев", "Казармы бомбардировщиков", "Казармы стрелков", "Центр связи", "Командный центр", "Медицинский пункт")
+        AppLanguage.TR -> listOf("Müdür Ofisi", "Kalkanlı Kışlası", "Bombacı Kışlası", "Nişancı Kışlası", "İletişim Merkezi", "Komuta Merkezi", "Sağlık İstasyonu")
+        AppLanguage.ZH -> listOf("典狱长办公室", "盾卫兵营", "轰炸兵营", "射手兵营", "通讯中心", "指挥中心", "医疗站")
+    }
+    val forticladCostLabels = when (currentLang) {
+        AppLanguage.FR -> listOf("Calculateur Forticlad · FC 1 à FC 8", forticladCostLabels[1], "Niveau actuel", "Paliers faits", "Cible FC", "Requis", "Stock", "non détecté", "Manquant", forticladCostLabels[9], "Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.")
+        AppLanguage.EN -> listOf("Forticlad calculator · FC 1 to FC 8", "Costs per stage and building, based on LOJ XLab / GuideLOJ tables. Each level has 5 stages.", "Current level", "Stages completed", "FC target", "Required", "Owned", "not detected", "Missing", "The Forticlad Laboratory is separate: its research uses Hyperalloy, not these cores. It has its own calculator.", "Community sources: GuideLOJ and LOJ XLab · unofficial values.")
+        AppLanguage.DE -> listOf("Forticlad-Rechner · FC 1 bis FC 8", "Kosten je Stufe und Gebäude laut LOJ-XLab-/GuideLOJ-Tabellen. Jedes Level hat 5 Stufen.", "Aktuelles Level", "Abgeschlossene Stufen", "FC-Ziel", "Benötigt", "Bestand", "nicht erkannt", "Fehlend", "Das Forticlad-Labor ist getrennt: Seine Forschung benötigt Hyperlegierung, nicht diese Kerne. Dafür gibt es einen eigenen Rechner.", "Community-Quellen: GuideLOJ und LOJ XLab · inoffizielle Werte.")
+        AppLanguage.RU -> listOf("Калькулятор Forticlad · FC 1–8", "Стоимость этапов и зданий по таблицам LOJ XLab / GuideLOJ. Каждый уровень состоит из 5 этапов.", "Текущий уровень", "Завершённые этапы", "Цель FC", "Требуется", "В наличии", "не обнаружено", "Не хватает", "Лаборатория Forticlad отдельная: для исследований нужен гиперсплав, а не эти ядра. Для неё есть отдельный калькулятор.", "Источники сообщества: GuideLOJ и LOJ XLab · неофициальные значения.")
+        AppLanguage.TR -> listOf("Forticlad hesaplayıcı · FC 1–8", "LOJ XLab / GuideLOJ tablolarına göre kademe ve bina maliyetleri. Her seviyede 5 kademe bulunur.", "Mevcut seviye", "Tamamlanan kademeler", "FC hedefi", "Gerekli", "Stok", "algılanmadı", "Eksik", "Forticlad Laboratuvarı ayrıdır: araştırmaları bu çekirdekleri değil Hiperalaşımı kullanır. Bunun için ayrı hesaplayıcı vardır.", "Topluluk kaynakları: GuideLOJ ve LOJ XLab · resmî olmayan değerler.")
+        AppLanguage.ZH -> listOf("Forticlad计算器 · FC 1至FC 8", "根据LOJ XLab / GuideLOJ数据计算各建筑阶段成本。每级包含5个阶段。", "当前等级", "已完成阶段", "FC目标", "所需", "拥有", "未检测到", "缺少", "Forticlad实验室是独立系统：研究使用超合金，而非这些核心。实验室有单独的计算器。", "社区来源：GuideLOJ和LOJ XLab · 非官方数据。")
+    }
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
             "Entraîner et soigner les troupes avant le combat",
@@ -295,13 +311,13 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.FORTICLAD -> {
                 val buildingCosts = listOf(
-                    Triple("warden_office", "Bureau du directeur", listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48)),
-                    Triple("shield_barracks", "Caserne porte-boucliers", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
-                    Triple("bomber_barracks", "Caserne bombardiers", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
-                    Triple("shooter_barracks", "Caserne tireurs", listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
-                    Triple("communication_center", "Centre de communication", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12)),
-                    Triple("command_center", "Centre de commandement", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12)),
-                    Triple("medical_station", "Poste médical", listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12))
+                    Triple("warden_office", forticladBuildingNames[0], listOf(250 to 0,320 to 0,490 to 0,600 to 0,720 to 0,360 to 24,400 to 36,460 to 48)),
+                    Triple("shield_barracks", forticladBuildingNames[1], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("bomber_barracks", forticladBuildingNames[2], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("shooter_barracks", forticladBuildingNames[3], listOf(130 to 0,150 to 0,230 to 0,250 to 0,300 to 0,160 to 10,180 to 15,210 to 22)),
+                    Triple("communication_center", forticladBuildingNames[4], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,90 to 5,100 to 8,110 to 12)),
+                    Triple("command_center", forticladBuildingNames[5], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12)),
+                    Triple("medical_station", forticladBuildingNames[6], listOf(50 to 0,60 to 0,80 to 0,110 to 0,130 to 0,70 to 5,80 to 8,90 to 12))
                 )
                 val computed = buildingCosts.map { (id, name, costs) ->
                     val progress = forticladBuildings[id] ?: ForticladBuildingProgress(
@@ -328,7 +344,7 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Calculateur Forticlad · FC 1 à FC 8", fontWeight = FontWeight.SemiBold)
+                            Text(forticladCostLabels[0], fontWeight = FontWeight.SemiBold)
                             Text(
                                 "Coûts par palier et par bâtiment, selon les tableaux LOJ XLab / GuideLOJ. Chaque niveau comporte 5 paliers.",
                                 style = MaterialTheme.typography.bodySmall
@@ -340,7 +356,7 @@ internal fun ResourcesScreenExtracted(
                                     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Text(name, fontWeight = FontWeight.SemiBold)
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text("Niveau actuel", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            Text(forticladCostLabels[2], style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                                             TextButton(onClick = {
                                                 val level = (progress.level - 1).coerceAtLeast(0)
                                                 onForticladBuildingsChange(forticladBuildings + (id to progress.copy(level = level, completedStages = 0, targetLevel = (level + 1).coerceAtMost(8))))
@@ -353,7 +369,7 @@ internal fun ResourcesScreenExtracted(
                                             }, enabled = progress.level < 8) { Text("+") }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text("Paliers faits", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            Text(forticladCostLabels[3], style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                                             TextButton(onClick = {
                                                 onForticladBuildingsChange(forticladBuildings + (id to progress.copy(completedStages = (progress.completedStages - 1).coerceAtLeast(0))))
                                             }, enabled = progress.completedStages > 0) { Text("−") }
@@ -363,7 +379,7 @@ internal fun ResourcesScreenExtracted(
                                             }, enabled = progress.completedStages < 4) { Text("+") }
                                         }
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            Text("Cible FC", style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+                                            Text(forticladCostLabels[4], style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
                                             TextButton(onClick = {
                                                 onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel - 1).coerceAtLeast(progress.level + 1))))
                                             }, enabled = progress.targetLevel > progress.level + 1) { Text("−") }
@@ -372,16 +388,16 @@ internal fun ResourcesScreenExtracted(
                                                 onForticladBuildingsChange(forticladBuildings + (id to progress.copy(targetLevel = (progress.targetLevel + 1).coerceAtMost(8))))
                                             }, enabled = progress.targetLevel < 8) { Text("+") }
                                         }
-                                        Text("Requis : FC ${formatCompactFr(cost.first)} · AFC ${formatCompactFr(cost.second)}", style = MaterialTheme.typography.bodySmall)
+                                        Text("${forticladCostLabels[5]} : FC ${formatCompactFr(cost.first)} · AFC ${formatCompactFr(cost.second)}", style = MaterialTheme.typography.bodySmall)
                                     }
                                 }
                             }
                             Text(
-                                "Stock : FC ${ownedFc?.let(::formatCompactFr) ?: "non détecté"} · AFC ${ownedAfc?.let(::formatCompactFr) ?: "non détecté"}",
+                                "${forticladCostLabels[6]} : FC ${ownedFc?.let(::formatCompactFr) ?: forticladCostLabels[7]} · AFC ${ownedAfc?.let(::formatCompactFr) ?: forticladCostLabels[7]}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Text(
-                                "Manquant : FC ${ownedFc?.let { (totalFc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"} · AFC ${ownedAfc?.let { (totalAfc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"}",
+                                "${forticladCostLabels[8]} : FC ${ownedFc?.let { (totalFc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"} · AFC ${ownedAfc?.let { (totalAfc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"}",
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
@@ -390,7 +406,7 @@ internal fun ResourcesScreenExtracted(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text("Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.", style = MaterialTheme.typography.bodySmall)
+                            Text(forticladCostLabels[10], style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
