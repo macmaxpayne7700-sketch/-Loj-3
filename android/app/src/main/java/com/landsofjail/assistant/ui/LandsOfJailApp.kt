@@ -273,9 +273,16 @@ internal fun encodeRoutineItems(items: List<AndroidRoutineItem>): String =
 
 private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>): List<AndroidRoutineItem> {
     val saved = JSONArray(raw)
-    val byId = (0 until saved.length()).mapNotNull { index ->
-        runCatching { saved.getJSONObject(index) }.getOrNull()
-    }.associateBy { it.optString("id") }
+    val byId = linkedMapOf<String, JSONObject>()
+    val supportedIds = defaults.map { it.id }.toSet()
+    for (index in 0 until saved.length()) {
+        val item = saved.optJSONObject(index)
+            ?: throw IllegalArgumentException("Entrée de routine invalide à l'index $index.")
+        val id = item.optString("id")
+        if (id !in supportedIds) continue
+        require(!byId.containsKey(id)) { "Identifiant de routine dupliqué : $id." }
+        byId[id] = item
+    }
     return defaults.map { base ->
         val item = byId[base.id] ?: return@map base
         val minutes = item.optInt("minutes", base.minutes).coerceIn(1, 10080)
@@ -295,8 +302,32 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
     BackupStorageCoordinator.withExclusive {
         val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
         val defaults = defaultAndroidRoutineItems()
-        appPrefs.getString(ROUTINE_STATE_KEY, null)?.let { raw ->
-            return@withExclusive decodeRoutineItems(raw, defaults)
+        when (val storedRoutine = appPrefs.all[ROUTINE_STATE_KEY]) {
+            is String -> {
+                return@withExclusive try {
+                    decodeRoutineItems(storedRoutine, defaults)
+                } catch (_: Exception) {
+                    // Preserve corrupt state before falling back to defaults; never crash
+                    // the screen or overwrite the only copy during recovery.
+                    val backupKey = "routine_items_corrupt_backup_v1"
+                    if (!appPrefs.contains(backupKey)) {
+                        appPrefs.edit().putString(backupKey, storedRoutine).commit()
+                    }
+                    defaults
+                }
+            }
+            null -> Unit
+            else -> {
+                val backupKey = "routine_items_corrupt_backup_v1"
+                if (!appPrefs.contains(backupKey)) {
+                    val rawType = JSONObject()
+                        .put("original_type", storedRoutine.javaClass.name)
+                        .put("original_value", storedRoutine.toString())
+                        .toString()
+                    appPrefs.edit().putString(backupKey, rawType).commit()
+                }
+                return@withExclusive defaults
+            }
         }
 
         // Migration and its durable write share the same lock as backup import/export.
