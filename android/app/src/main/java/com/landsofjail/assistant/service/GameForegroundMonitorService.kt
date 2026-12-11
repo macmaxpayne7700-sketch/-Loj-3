@@ -142,6 +142,13 @@ class GameForegroundMonitorService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_CAPTURE_WITH_PROJECTION -> {
+                // A second consent result can arrive while the first projection is
+                // still being consumed. The service owns one projection/display/reader
+                // at a time; replacing these fields would leak the first capture and
+                // could publish competing frames for the same user action.
+                if (isCapturingNow) {
+                    return if (_isRunning.value) START_STICKY else START_NOT_STICKY
+                }
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED)
                 val resultData = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
