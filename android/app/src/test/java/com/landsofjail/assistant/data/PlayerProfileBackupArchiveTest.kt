@@ -248,6 +248,30 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun importingArchiveWithoutRoutineDataClearsDestinationRoutineSchedule() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source")
+            .putString("gorilla_damage_log_v1", "[]")
+            .remove("routine_items_v1")
+            .commit()
+
+        val archive = File(context.cacheDir, "source-without-routines.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val staleTabletRoutine = """[{"id":"g1","minutes":999,"enabled":true,"endsAtMs":1800000000000,"pausedRemainingMs":null,"durationInput":"999"}]"""
+        prefs.edit().putString("routine_items_v1", staleTabletRoutine).commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals("[]", prefs.getString("routine_items_v1", null))
+    }
+
+    @Test
     fun importingArchiveWithoutLegacyProgressClearsDestinationProgressPreferences() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
