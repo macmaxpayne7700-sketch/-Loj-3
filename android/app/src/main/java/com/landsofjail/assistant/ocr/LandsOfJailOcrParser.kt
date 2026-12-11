@@ -42,18 +42,18 @@ object LandsOfJailOcrParser {
         bitmap: Bitmap,
         languageCode: String
     ): String {
-        val language = languageCode.trim().uppercase()
+        val language = languageCode.trim().substringBefore("-").uppercase()
         val mlKitText = recognizeWithMlKit(bitmap, language)
         if (language != "RU") return mlKitText
 
         val russianText = runCatching {
             RussianTesseractOcr.recognize(context.applicationContext, bitmap)
-                .joinToString("\\n") { it.text }
+                .joinToString("\n") { it.text }
         }.getOrDefault("")
         return listOf(mlKitText, russianText)
             .filter { it.isNotBlank() }
             .distinct()
-            .joinToString("\\n")
+            .joinToString("\n")
     }
 
     @OptIn(InternalCoroutinesApi::class)
