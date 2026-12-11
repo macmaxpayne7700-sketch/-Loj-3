@@ -55,6 +55,28 @@ class BackupStorageCoordinatorTest {
     }
 
     @Test
+    fun autosaveInvalidationWaitsForExclusiveStorageLock() {
+        val attempting = CountDownLatch(1)
+        val completed = CountDownLatch(1)
+        var worker: Thread? = null
+
+        BackupStorageCoordinator.withExclusive {
+            worker = thread(start = true) {
+                attempting.countDown()
+                BackupStorageCoordinator.invalidatePendingAutosaves()
+                completed.countDown()
+            }
+            assertTrue(attempting.await(3, TimeUnit.SECONDS))
+            // Invalidation must not race a generation allocated under this lock.
+            assertFalse(completed.await(100, TimeUnit.MILLISECONDS))
+        }
+
+        assertTrue(completed.await(3, TimeUnit.SECONDS))
+        worker?.join(3000)
+        assertFalse(worker?.isAlive ?: true)
+    }
+
+    @Test
     fun exclusiveStorageOperationsAreSerialized() {
         val firstEntered = CountDownLatch(1)
         val secondAttempting = CountDownLatch(1)
