@@ -61,10 +61,19 @@ internal fun AdviceScreenExtracted(
             Spacer(Modifier.height(6.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(AdviceMode.entries) { mode ->
+                    val eventIcon = when (mode) {
+                        AdviceMode.TRIAL_CAGE -> "🏆"
+                        AdviceMode.CRYSTAL_CLASH -> "💎"
+                        AdviceMode.SANDSEA_CONQUEST -> "🏜️"
+                        AdviceMode.SVS -> "⚔️"
+                        AdviceMode.TURMOIL_SURGE -> "🌊"
+                        AdviceMode.GORILLA_LEGION -> "🦍"
+                        AdviceMode.GOLD_HUNTER -> "🪙"
+                    }
                     FilterChip(
                         selected = selectedMode == mode,
                         onClick = { onSelectMode(mode) },
-                        label = { Text(mode.titleFor(currentLang), maxLines = 1) }
+                        label = { Text("${eventIcon} ${mode.titleFor(currentLang)}", maxLines = 1) }
                     )
                 }
             }
