@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceMessage
+import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceJoinRequest
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.AppLanguage
@@ -61,6 +62,7 @@ internal fun AllianceScreenRestored(
     var cloudRank by remember { mutableStateOf<String?>(null) }
     var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
     var messages by remember { mutableStateOf<List<AllianceMessage>>(emptyList()) }
+    var pendingRequests by remember { mutableStateOf<List<AllianceJoinRequest>>(emptyList()) }
     var announcementTitle by remember { mutableStateOf("") }
     var announcementBody by remember { mutableStateOf("") }
     var announcementCategory by remember { mutableStateOf("general") }
@@ -87,6 +89,7 @@ internal fun AllianceScreenRestored(
         if (allianceId.isNotBlank()) {
             cloud.fetchMyAllianceRank(allianceId).onSuccess { canManage = it == "R4" || it == "R5" }
             cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+            cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
         }
     }
 
@@ -157,7 +160,7 @@ internal fun AllianceScreenRestored(
                         OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text("Titre") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(announcementBody, { announcementBody = it }, label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         OutlinedButton(onClick = { announcementCategory = if (announcementCategory == "general") "event" else "general" }) {
-                            Text("Catégorie : \$announcementCategory")
+                            Text("Catégorie : $announcementCategory")
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Checkbox(announcementPinned, { announcementPinned = it })
@@ -185,10 +188,59 @@ internal fun AllianceScreenRestored(
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(message.title, style = MaterialTheme.typography.titleSmall)
                                 Text(message.body)
-                                Text("\${message.authorName} · \${message.createdAt.take(10)} · \${message.category}", style = MaterialTheme.typography.bodySmall)
+                                Text("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
+                    Text("\${pendingRequests.size} demande(s) en attente")
+                    if (!canManage) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
+                    pendingRequests.forEach { request ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(request.playerName)
+                                Text("Rang demandé : \${request.requestedRank}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (canManage) {
+                                TextButton(enabled = !cloudBusy, onClick = {
+                                    scope.launch {
+                                        cloudBusy = true
+                                        val approvedRank = if (request.requestedRank == "R5") "R4" else request.requestedRank
+                                        cloud.reviewAllianceJoinRequest(request.id, true, approvedRank).onSuccess {
+                                            pendingRequests = pendingRequests.filterNot { it.id == request.id }
+                                            actionStatus = "Demande acceptée avec le rang $approvedRank."
+                                        }.onFailure { actionStatus = it.message ?: "Validation impossible." }
+                                        cloudBusy = false
+                                    }
+                                }) { Text("Accepter") }
+                                TextButton(enabled = !cloudBusy, onClick = {
+                                    scope.launch {
+                                        cloudBusy = true
+                                        cloud.reviewAllianceJoinRequest(request.id, false).onSuccess {
+                                            pendingRequests = pendingRequests.filterNot { it.id == request.id }
+                                            actionStatus = "Demande refusée."
+                                        }.onFailure { actionStatus = it.message ?: "Refus impossible." }
+                                        cloudBusy = false
+                                    }
+                                }) { Text("Refuser") }
+                            }
+                        }
+                    }
+                    OutlinedButton(enabled = !cloudBusy, onClick = {
+                        scope.launch {
+                            cloudBusy = true
+                            val allianceId = prefs.getString("cloud_alliance_id", "").orEmpty()
+                            cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+                                .onFailure { actionStatus = it.message ?: "Chargement impossible." }
+                            cloudBusy = false
+                        }
+                    }) { Text("Actualiser les demandes") }
                 }
             }
         }
