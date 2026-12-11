@@ -82,6 +82,9 @@ object PlayerProfileBackupArchive {
     internal const val MAX_PROFILES = 100
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
+    private val LOCAL_PROGRESS_PREFERENCE_KEYS = setOf(
+        "goal_power", "goal_troops", "goal_resources"
+    ) + (0..4).map { "svs_prep_check_$it" }
 
     internal fun validateProfileCount(count: Int) {
         require(count in 1..MAX_PROFILES) {
@@ -101,7 +104,8 @@ object PlayerProfileBackupArchive {
         val gorillaDamageLog: List<GorillaDamageRecord>,
         val legacyAccountPreferencesJson: String? = null,
         val legacyRoutinePreferencesJson: String? = null,
-        val routineItemsJson: String? = null
+        val routineItemsJson: String? = null,
+        val localProgressPreferencesJson: String? = null
     )
 
     data class Report(
@@ -176,9 +180,14 @@ object PlayerProfileBackupArchive {
             ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
 
         val routineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
+        val localProgressSnapshot = encodeLegacyPreferences(
+            prefs,
+            prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
+        )
         routineItemsSnapshot?.let(::validateRoutineItems)
         legacyAccountSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
         legacyRoutineSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
+        localProgressSnapshot.takeIf { it != "{}" }?.let(::validateLocalProgressPreferences)
 
         val payload = BackupPayload(
             profiles = archivedProfiles,
@@ -186,7 +195,8 @@ object PlayerProfileBackupArchive {
             gorillaDamageLog = gorillaForBackup,
             legacyAccountPreferencesJson = legacyAccountSnapshot.takeIf { it != "{}" },
             legacyRoutinePreferencesJson = legacyRoutineSnapshot.takeIf { it != "{}" },
-            routineItemsJson = routineItemsSnapshot
+            routineItemsJson = routineItemsSnapshot,
+            localProgressPreferencesJson = localProgressSnapshot.takeIf { it != "{}" }
         )
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
@@ -369,6 +379,10 @@ object PlayerProfileBackupArchive {
             val previousLegacyAccount = previousSnapshot["legacy_account_preferences_v1"] as? String
             val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
             val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
+            val previousLocalProgress = encodeLegacyPreferences(
+                prefs,
+                prefs.all.keys - LOCAL_PROGRESS_PREFERENCE_KEYS
+            )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
@@ -386,6 +400,9 @@ object PlayerProfileBackupArchive {
             } else if (payload.legacyRoutinePreferencesJson != null) {
                 // Older source-phone archive: force one-time conversion from its legacy timer snapshot.
                 editor.remove("routine_items_v1")
+            }
+            payload.localProgressPreferencesJson?.let {
+                applyLocalProgressPreferences(editor, it)
             }
 
             if (!editor.commit()) {
@@ -406,6 +423,9 @@ object PlayerProfileBackupArchive {
                 if (payload.routineItemsJson != null || payload.legacyRoutinePreferencesJson != null) {
                     if (previousRoutineItems == null) rollback.remove("routine_items_v1")
                     else rollback.putString("routine_items_v1", previousRoutineItems)
+                }
+                if (payload.localProgressPreferencesJson != null) {
+                    applyLocalProgressPreferences(rollback, previousLocalProgress)
                 }
                 val rollbackSucceeded = rollback.commit()
                 if (!rollbackSucceeded) {
@@ -507,6 +527,36 @@ object PlayerProfileBackupArchive {
             if (wrapper != null) result.put(key, wrapper)
         }
         return result.toString()
+    }
+
+    private fun validateLocalProgressPreferences(raw: String) {
+        validateLegacyPreferences(raw)
+        val snapshot = JSONObject(raw)
+        snapshot.keys().forEach { key ->
+            require(key in LOCAL_PROGRESS_PREFERENCE_KEYS) {
+                "La sauvegarde contient une préférence de progression non autorisée."
+            }
+            val expectedType = if (key.startsWith("svs_prep_check_")) "boolean" else "string"
+            require(snapshot.getJSONObject(key).optString("type") == expectedType) {
+                "Type de préférence de progression invalide."
+            }
+        }
+    }
+
+    private fun applyLocalProgressPreferences(
+        editor: android.content.SharedPreferences.Editor,
+        raw: String
+    ) {
+        validateLocalProgressPreferences(raw)
+        LOCAL_PROGRESS_PREFERENCE_KEYS.forEach(editor::remove)
+        val snapshot = JSONObject(raw)
+        snapshot.keys().forEach { key ->
+            val wrapper = snapshot.getJSONObject(key)
+            when (wrapper.getString("type")) {
+                "string" -> editor.putString(key, wrapper.getString("value"))
+                "boolean" -> editor.putBoolean(key, wrapper.getBoolean("value"))
+            }
+        }
     }
 
     private fun validateLegacyPreferences(raw: String) {
