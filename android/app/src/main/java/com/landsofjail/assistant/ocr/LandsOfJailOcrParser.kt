@@ -275,7 +275,8 @@ object LandsOfJailOcrParser {
                 }
             }
             number.count { it == ',' } > 1 || number.count { it == '.' } > 1 -> {
-                // Repeated separators in game counters are grouping separators.
+                // Repeated separators are grouping only when every group has 3 digits.
+                if (!Regex("""[0-9]{1,3}(?:[,.][0-9]{3})+""").matches(number)) return null
                 number.replace(",", "").replace(".", "")
             }
             number.contains(',') || number.contains('.') -> {
