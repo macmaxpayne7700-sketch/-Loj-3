@@ -1,9 +1,13 @@
 package com.landsofjail.assistant.ocr
 
+import android.content.Context
 import android.graphics.Bitmap
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -27,39 +31,62 @@ object LandsOfJailOcrParser {
         "Victor", "Molly", "Clara", "Hector", "Rico", "Vesper"
     )
 
-    @OptIn(InternalCoroutinesApi::class)
-    suspend fun recognizeBitmap(bitmap: Bitmap): String = suspendCancellableCoroutine { cont ->
-        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val closed = AtomicBoolean(false)
+    /**
+     * Reconnaissance adaptée à la langue du jeu. Les moteurs ML Kit spécialisés
+     * sont exécutés uniquement pour leur écriture; le russe utilise en plus
+     * Tesseract hors-ligne. JA/KO sont acceptés même si ces langues ne sont pas
+     * encore proposées dans le sélecteur de l'application.
+     */
+    suspend fun recognizeBitmap(
+        context: Context,
+        bitmap: Bitmap,
+        languageCode: String
+    ): String {
+        val language = languageCode.trim().uppercase()
+        val mlKitText = recognizeWithMlKit(bitmap, language)
+        if (language != "RU") return mlKitText
 
-        fun closeRecognizer() {
-            if (closed.compareAndSet(false, true)) {
-                recognizer.close()
+        val russianText = runCatching {
+            RussianTesseractOcr.recognize(context.applicationContext, bitmap)
+                .joinToString("\\n") { it.text }
+        }.getOrDefault("")
+        return listOf(mlKitText, russianText)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .joinToString("\\n")
+    }
+
+    @OptIn(InternalCoroutinesApi::class)
+    private suspend fun recognizeWithMlKit(bitmap: Bitmap, languageCode: String): String =
+        suspendCancellableCoroutine { cont ->
+            val recognizer = when (languageCode) {
+                "ZH" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+                "JA" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+                "KO" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+                else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            }
+            val closed = AtomicBoolean(false)
+
+            fun closeRecognizer() {
+                if (closed.compareAndSet(false, true)) recognizer.close()
+            }
+
+            cont.invokeOnCancellation { closeRecognizer() }
+            try {
+                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { result ->
+                        closeRecognizer()
+                        cont.tryResume(result.text)?.let(cont::completeResume)
+                    }
+                    .addOnFailureListener { error ->
+                        closeRecognizer()
+                        cont.tryResumeWithException(error)?.let(cont::completeResume)
+                    }
+            } catch (error: Throwable) {
+                closeRecognizer()
+                cont.tryResumeWithException(error)?.let(cont::completeResume)
             }
         }
-
-        // La reconnaissance ML Kit peut se terminer après l'annulation de la coroutine.
-        // Le moteur natif doit être fermé dans les deux cas et un callback tardif ignoré.
-        cont.invokeOnCancellation {
-            closeRecognizer()
-        }
-
-        try {
-            val image = InputImage.fromBitmap(bitmap, 0)
-            recognizer.process(image)
-                .addOnSuccessListener { result ->
-                    closeRecognizer()
-                    cont.tryResume(result.text)?.let(cont::completeResume)
-                }
-                .addOnFailureListener { err ->
-                    closeRecognizer()
-                    cont.tryResumeWithException(err)?.let(cont::completeResume)
-                }
-        } catch (err: Throwable) {
-            closeRecognizer()
-            cont.tryResumeWithException(err)?.let(cont::completeResume)
-        }
-    }
 
     /**
      * Analyse OCR locale complète (puissance, QG/Prison, héros, ressources, type d'écran)
