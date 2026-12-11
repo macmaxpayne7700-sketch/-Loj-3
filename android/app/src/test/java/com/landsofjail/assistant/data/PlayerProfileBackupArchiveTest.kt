@@ -105,6 +105,7 @@ class PlayerProfileBackupArchiveTest {
                 objectivePower = "250M",
                 objectiveTroops = "12M",
                 objectiveResources = "5B nourriture",
+                cloudAllianceId = "31111111-2222-4333-8444-555555555555",
                 allianceWorkspace = AllianceWorkspace(
                     server = "311",
                     allianceName = "YRo",
@@ -237,6 +238,8 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("250M", restored.first().objectivePower)
         assertEquals("12M", restored.first().objectiveTroops)
         assertEquals("5B nourriture", restored.first().objectiveResources)
+        assertEquals("31111111-2222-4333-8444-555555555555", restored.first().cloudAllianceId)
+        assertEquals("", restored.last().cloudAllianceId)
         assertEquals(List(5) { false }, restored.last().svsPreparationChecks)
         val restoredUri = Uri.parse(restored.first().analyses.single().imageUriString)
         val restoredBytes = context.contentResolver.openInputStream(restoredUri)!!.use { it.readBytes() }
