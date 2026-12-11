@@ -75,11 +75,12 @@ class CaptureAnalysisQueueStoreTest {
     fun queuePreferenceWithUnexpectedTypeIsRejectedWithoutOverwritingIt() {
         preferences.edit().putInt("queue_profile-main", 42).commit()
 
-        val result = runCatching {
-            loadPersistedAnalysisQueue(context, preferences, "profile-main")
-        }
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
 
-        assertTrue(result.isFailure)
+        assertTrue(restored.isEmpty())
         assertEquals(42, preferences.getInt("queue_profile-main", -1))
+        val quarantined = preferences.getString("queue_corrupt_backup_profile-main", null).orEmpty()
+        assertTrue(quarantined.contains("java.lang.Integer"))
+        assertTrue(quarantined.contains("42"))
     }
 }
