@@ -662,7 +662,6 @@ fun LandsOfJailAssistantApp(
         val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
         val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
         val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
-            .ifBlank { accountPrefs.getString("cloud_alliance_id", "").orEmpty().trim() }
             .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
             .orEmpty()
         val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
