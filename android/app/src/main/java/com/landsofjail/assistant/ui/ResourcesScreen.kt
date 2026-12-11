@@ -74,6 +74,15 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.ZH -> listOf("个人活动记录", "保存分数、伤害、排名和阵容，以便比较不同场次的表现。", "日期（例如 2026/12/11）", "分数 / 伤害 / 排名", "阵容、比例、备注", "保存结果", "暂无已保存结果。", "删除记录")
     }
 
+
+    val buildingLabels = when (currentLang) {
+        AppLanguage.FR -> listOf("Bureau du directeur", "Règle d'or dès Niv. 9 : gardez le Centre de communications à Niv.", "Niveau", "Prérequis", "Nourriture", "Bois", "Acier", "Essence", "Source : Wiki / lojxlab vérifié", "Source : Estimation (à confirmer en jeu)")
+        AppLanguage.EN -> listOf("Warden Office", "Golden rule from Lv. 9: keep the Communications Center at Lv.", "Level", "Prerequisites", "Food", "Wood", "Steel", "Fuel", "Source: verified Wiki / lojxlab", "Source: Estimate (confirm in game)")
+        AppLanguage.DE -> listOf("Wachbüro", "Goldene Regel ab Level 9: Kommunikationszentrum auf Level halten.", "Level", "Voraussetzungen", "Nahrung", "Holz", "Stahl", "Treibstoff", "Quelle: geprüftes Wiki / lojxlab", "Quelle: Schätzung (im Spiel bestätigen)")
+        AppLanguage.RU -> listOf("Офис надзирателя", "Главное правило с ур. 9: держите Центр связи на уровне", "Уровень", "Требования", "Еда", "Дерево", "Сталь", "Топливо", "Источник: проверенная Wiki / lojxlab", "Источник: оценка (проверьте в игре)")
+        AppLanguage.TR -> listOf("Müdür Ofisi", "9. seviyeden itibaren altın kural: İletişim Merkezi'ni şu seviyede tutun:", "Seviye", "Ön koşullar", "Yiyecek", "Odun", "Çelik", "Yakıt", "Kaynak: doğrulanmış Wiki / lojxlab", "Kaynak: Tahmin (oyunda doğrulayın)")
+        AppLanguage.ZH -> listOf("典狱长办公室", "9级起的重要规则：通讯中心保持在此等级：", "等级", "前置条件", "食物", "木材", "钢材", "燃料", "来源：已核实 Wiki / lojxlab", "来源：估算值（请在游戏中确认）")
+    }
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
             "Entraîner et soigner les troupes avant le combat",
@@ -241,11 +250,11 @@ internal fun ResourcesScreenExtracted(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                "Bureau du directeur (Warden Office) → Niv. $targetBuildingLvl",
+                                "${buildingLabels[0]} (Warden Office) → ${buildingLabels[2]} $targetBuildingLvl",
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                "Règle d'or dès Niv. 9 : gardez le Centre de communications à Niv. ${targetBuildingLvl - 1}.",
+                                "${buildingLabels[1]} ${targetBuildingLvl - 1}.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color(0xFFFBBF24)
                             )
@@ -253,20 +262,20 @@ internal fun ResourcesScreenExtracted(
                                 OutlinedButton(
                                     onClick = { if (targetBuildingLvl > 2) targetBuildingLvl-- },
                                     enabled = targetBuildingLvl > 2
-                                ) { Text("-1 Niveau") }
+                                ) { Text("-1 ${buildingLabels[2]}") }
                                 Button(
                                     onClick = { if (targetBuildingLvl < 30) targetBuildingLvl++ },
                                     enabled = targetBuildingLvl < 30
-                                ) { Text("+1 Niveau") }
+                                ) { Text("+1 ${buildingLabels[2]}") }
                             }
-                            Text("Prérequis : ${req.prereqs}", fontWeight = FontWeight.Medium)
-                            Text("Nourriture : ${formatCompactFr(req.food)}")
-                            Text("Bois : ${formatCompactFr(req.wood)}")
-                            Text("Acier : ${formatCompactFr(req.steel)}")
-                            Text("Essence : ${formatCompactFr(req.gasoline)}")
+                            Text("${buildingLabels[3]} : ${req.prereqs}", fontWeight = FontWeight.Medium)
+                            Text("${buildingLabels[4]} : ${formatCompactFr(req.food)}")
+                            Text("${buildingLabels[5]} : ${formatCompactFr(req.wood)}")
+                            Text("${buildingLabels[6]} : ${formatCompactFr(req.steel)}")
+                            Text("${buildingLabels[7]} : ${formatCompactFr(req.gasoline)}")
                             Text(
-                                if (req.verified) "Source : Wiki / lojxlab vérifié"
-                                else "Source : Estimation (à confirmer en jeu)",
+                                if (req.verified) buildingLabels[8]
+                                else buildingLabels[9],
                                 color = if (req.verified) Color(0xFF34D399) else Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )
