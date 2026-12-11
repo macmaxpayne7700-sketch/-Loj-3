@@ -1442,5 +1442,3 @@ internal fun LanguageSelectorRow(
         }
     }
 }
-
-@Composable
