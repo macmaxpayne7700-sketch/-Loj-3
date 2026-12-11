@@ -955,7 +955,7 @@ fun LandsOfJailAssistantApp(
             heroes = merged.values.toList()
         }
         if (result.robots.isNotEmpty()) {
-            robots = (robots + result.robots).associateBy { it.nom.trim().lowercase() }.values.toList()
+            robots = mergeRobotRecords(robots, result.robots)
         }
         if (result.ressources.isNotEmpty()) {
             fun resourceKey(rawName: String): String {
