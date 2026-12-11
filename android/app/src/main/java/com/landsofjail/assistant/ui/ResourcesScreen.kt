@@ -674,14 +674,20 @@ internal fun ResourcesScreenExtracted(
                                         checked = svsPreparationChecks.getOrElse(index) { false },
                                         onCheckedChange = { checked ->
                                             onSvsPreparationChecksChange(
-                                                svsPreparationChecks.toMutableList().also { it[index] = checked }
+                                                svsPreparationChecks
+                                                    .take(svsChecklistLabels.size)
+                                                    .toMutableList()
+                                                    .apply {
+                                                        while (size < svsChecklistLabels.size) add(false)
+                                                        this[index] = checked
+                                                    }
                                             )
                                         }
                                     )
                                     Text(label, modifier = Modifier.weight(1f))
                                 }
                             }
-                            Text("${svsPreparationChecks.count { it }} / ${svsChecklistLabels.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
+                            Text("${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés", fontWeight = FontWeight.SemiBold)
                             OutlinedButton(
                                 onClick = {
                                     onSvsPreparationChecksChange(List(svsChecklistLabels.size) { false })
