@@ -327,7 +327,11 @@ class GameForegroundMonitorService : Service() {
                                 } else listOf(raw)
                             }.getOrElse { listOf(raw) }
                         }.orEmpty()
-                        val mergedPendingUris = (pendingUris + savedUri).distinct()
+                        val legacyPendingUri = queuePreferences.getString(
+                            "pending_screen_capture_$activeProfileId",
+                            null
+                        )
+                        val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
                         check(
                             queuePreferences.edit()
                                 .putString(
