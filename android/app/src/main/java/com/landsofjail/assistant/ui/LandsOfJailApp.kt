@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.GiftCodeRepository
@@ -1342,46 +1343,24 @@ fun LandsOfJailAssistantApp(
                 analysisQueuePreferences.edit().putString(quarantineKey, backup).commit()
             ) { "Impossible de préserver une file de captures illisible." }
         }
-        fun isValidCaptureUri(value: String): Boolean =
-            value.isNotBlank() && runCatching { Uri.parse(value).scheme == "file" }.getOrDefault(false)
-
         fun readPendingUris(key: String): List<String> {
             val stored = analysisQueuePreferences.all[key] ?: return emptyList()
-            if (stored !is String) {
+            val parsed = CaptureInboxValueParser.parse(stored)
+            if (parsed.isCorrupt) {
                 quarantinePendingValue(key, stored)
-                errorMessage = errorMessage ?: "La file des captures contient un type invalide ; sa valeur d’origine est préservée."
-                return emptyList()
+                errorMessage = errorMessage ?: "La file des captures contient des données invalides ; la valeur d’origine est préservée."
             }
-            if (stored.isBlank()) return emptyList()
-            return try {
-                val values = if (stored.trimStart().startsWith("[")) {
-                    val json = org.json.JSONArray(stored)
-                    buildList {
-                        for (index in 0 until json.length()) {
-                            val value = json.get(index)
-                            if (value is String && isValidCaptureUri(value)) add(value)
-                            else quarantinePendingValue(key, stored)
-                        }
-                    }
-                } else {
-                    if (isValidCaptureUri(stored)) listOf(stored) else emptyList()
-                }
-                if (!stored.trimStart().startsWith("[") && !isValidCaptureUri(stored)) {
-                    quarantinePendingValue(key, stored)
-                }
-                values.distinct()
-            } catch (_: Exception) {
-                quarantinePendingValue(key, stored)
-                errorMessage = errorMessage ?: "La liste des captures en attente est illisible ; sa valeur d’origine est préservée."
-                emptyList()
-            }
+            return parsed.uris
         }
         fun readLegacyPendingUri(): String? {
             val stored = analysisQueuePreferences.all[legacyPendingKey] ?: return null
-            if (stored is String && isValidCaptureUri(stored)) return stored
-            quarantinePendingValue(legacyPendingKey, stored)
-            errorMessage = errorMessage ?: "L’ancienne capture en attente est invalide ; sa valeur d’origine est préservée."
-            return null
+            val parsed = CaptureInboxValueParser.parse(stored)
+            if (parsed.isCorrupt || parsed.uris.size != 1) {
+                quarantinePendingValue(legacyPendingKey, stored)
+                errorMessage = errorMessage ?: "L’ancienne capture en attente est invalide ; sa valeur d’origine est préservée."
+                return null
+            }
+            return parsed.uris.singleOrNull()
         }
 
         val persistedUris = readPendingUris(pendingKey)
