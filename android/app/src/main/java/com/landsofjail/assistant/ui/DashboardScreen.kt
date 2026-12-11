@@ -42,6 +42,7 @@ internal fun DashboardScreenExtracted(
     onSelectRole: (PlayerRole) -> Unit,
     currentPower: PowerMetric?,
     heroesCount: Int,
+    robotsCount: Int,
     resourcesCount: Int,
     analysesCount: Int,
     latestAnalysis: ScreenshotAnalysis?,
@@ -296,7 +297,7 @@ internal fun DashboardScreenExtracted(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Text("Héros suivis : $heroesCount · Ressources : $resourcesCount · Captures : $analysesCount")
+                    Text("Héros : $heroesCount · Robots : $robotsCount · Ressources : $resourcesCount · Captures : $analysesCount")
                 }
             }
         }
