@@ -3,7 +3,6 @@ package com.landsofjail.assistant.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -33,7 +32,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.time.Instant
 
 @Composable
 internal fun CloudPlayerProfileBackupCard(
@@ -54,8 +52,15 @@ internal fun CloudPlayerProfileBackupCard(
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
-    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String) =
-        localizedUiText(language, fr, en, de, tr, ru, zh, it)
+    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
+        when (language) {
+            AppLanguage.FR -> fr
+            AppLanguage.EN -> en
+            AppLanguage.DE -> de
+            AppLanguage.TR -> tr
+            AppLanguage.RU -> ru
+            AppLanguage.ZH -> zh
+        }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
