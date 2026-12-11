@@ -66,9 +66,25 @@ jobs:
 
       # Les anciens APK sont conservés jusqu'à ce qu'un nouvel APK soit compilé,
       # signé, vérifié et publié. Le nettoyage éventuel reste après publication.
-      - name: Exécuter les tests unitaires Android
+      - name: Exécuter tous les tests unitaires Android Release
         working-directory: android
         run: gradle testReleaseUnitTest --no-daemon --stacktrace
+
+      - name: Contrôle lint Release
+        working-directory: android
+        run: gradle lintRelease --no-daemon --stacktrace
+
+      - name: Archiver les rapports de tests et lint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-test-reports-${{ github.run_number }}
+          path: |
+            android/app/build/test-results/testReleaseUnitTest/
+            android/app/build/reports/tests/testReleaseUnitTest/
+            android/app/build/reports/lint-results-release.html
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Compiler APK Release signé
         working-directory: android
@@ -86,13 +102,20 @@ jobs:
           APK="app/build/outputs/apk/release/app-release.apk"
           APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
           test -s "$APK"
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee app-release-signature.txt
+          "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          aapt dump badging "$APK" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:' > app-release-metadata.txt
+          sha256sum "$APK" | tee app-release.apk.sha256
+          cat app-release-signature.txt >> app-release-metadata.txt
 
-      - name: Publier l'APK Release signé
+      - name: Publier l'APK Release signé et ses preuves
         uses: actions/upload-artifact@v4
         with:
-          name: lands-of-jail-assistant-release-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          name: lands-of-jail-assistant-release-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/app-release.apk.sha256
+            android/app/build/outputs/apk/release/app-release-metadata.txt
           retention-days: 14
       - name: Nettoyer les anciens artefacts APK (garder les 3 dernières réussites)
         uses: actions/github-script@v7
