@@ -65,6 +65,8 @@ internal fun AllianceScreenRestored(
     var cloudBusy by remember { mutableStateOf(false) }
     var cloudRank by remember { mutableStateOf<String?>(null) }
     var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
+    var profileVerifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceProfileVerification>>(emptyList()) }
+    var memberNotifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMemberNotification>>(emptyList()) }
     var messages by remember { mutableStateOf<List<AllianceMessage>>(emptyList()) }
     var pendingRequests by remember { mutableStateOf<List<AllianceJoinRequest>>(emptyList()) }
     var announcementTitle by remember { mutableStateOf("") }
@@ -94,6 +96,8 @@ internal fun AllianceScreenRestored(
             cloud.fetchMyAllianceRank(allianceId).onSuccess { canManage = it == "R4" || it == "R5" }
             cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+            cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
+            cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
         }
     }
 
@@ -324,7 +328,95 @@ internal fun AllianceScreenRestored(
                     ) { Text(if (cloudBusy) "Synchronisation…" else "Actualiser depuis le cloud") }
                     cloudRank?.let { Text("Rang cloud confirmé : $it") }
                     cloudMembers.forEach { member ->
-                        Text("${member.playerName} · ${member.rank.name} · ${member.powerText}")
+                        var rankMenuOpen by remember(member.id) { mutableStateOf(false) }
+                        var selectedRank by remember(member.id, member.rank) { mutableStateOf(member.rank) }
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(member.playerName, style = MaterialTheme.typography.titleSmall)
+                                Text("${member.rank.name} · ${member.powerText}")
+                                if (canManage) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TextButton(onClick = { rankMenuOpen = true }) { Text("Rang : ${selectedRank.name} ▾") }
+                                        DropdownMenu(rankMenuOpen, { rankMenuOpen = false }) {
+                                            AllianceRank.entries.filter { it != AllianceRank.R5 }.forEach { value ->
+                                                DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { selectedRank = value; rankMenuOpen = false })
+                                            }
+                                        }
+                                        OutlinedButton(enabled = !cloudBusy && selectedRank != AllianceRank.R5 && selectedRank != member.rank,
+                                            onClick = {
+                                                scope.launch {
+                                                    cloudBusy = true
+                                                    cloud.setAllianceMemberRank(linkedAllianceId, member.id, selectedRank.name).onSuccess {
+                                                        actionStatus = "Rang de ${member.playerName} modifié."
+                                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                                    }.onFailure { actionStatus = it.message ?: "Modification du rang impossible." }
+                                                    cloudBusy = false
+                                                }
+                                            }) { Text("Appliquer") }
+                                        if (cloudRank == "R5") {
+                                            TextButton(enabled = !cloudBusy && member.rank != AllianceRank.R5, onClick = {
+                                                scope.launch {
+                                                    cloudBusy = true
+                                                    cloud.transferAllianceR5(linkedAllianceId, member.id).onSuccess {
+                                                        actionStatus = "Transfert R5 effectué vers ${member.playerName}."
+                                                        cloud.fetchMyAllianceRank(linkedAllianceId).onSuccess { cloudRank = it }
+                                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                                    }.onFailure { actionStatus = it.message ?: "Transfert R5 impossible." }
+                                                    cloudBusy = false
+                                                }
+                                            }) { Text("Transférer R5") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if (canManage) {
+                        Text("Vérification des profils", style = MaterialTheme.typography.titleMedium)
+                        profileVerifications.forEach { verification ->
+                            val verifiedMember = cloudMembers.firstOrNull { it.id == verification.memberUserId }
+                            if (verifiedMember != null) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(verifiedMember.playerName)
+                                        Text("${verification.confirmationCount}/2 confirmations · ${if (verification.verified) "Vérifié" else "En attente"}", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    TextButton(enabled = !cloudBusy && !verification.verified, onClick = {
+                                        scope.launch {
+                                            cloudBusy = true
+                                            cloud.verifyAllianceMemberProfile(linkedAllianceId, verification.memberUserId).onSuccess { result ->
+                                                actionStatus = if (result.verified) "Profil confirmé." else "Confirmation enregistrée (${result.confirmationCount}/2)."
+                                                cloud.fetchAllianceProfileVerifications(linkedAllianceId).onSuccess { profileVerifications = it }
+                                            }.onFailure { actionStatus = it.message ?: "Vérification impossible." }
+                                            cloudBusy = false
+                                        }
+                                    }) { Text("Confirmer") }
+                                }
+                            }
+                        }
+                    }
+                    Text("Notifications de l’alliance", style = MaterialTheme.typography.titleMedium)
+                    memberNotifications.forEach { notification ->
+                        Card(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(notification.title, style = MaterialTheme.typography.titleSmall)
+                                Text(notification.body)
+                                Text("${notification.authorName} · ${notification.createdAt.take(16)}", style = MaterialTheme.typography.bodySmall)
+                                if (notification.readAt == null) {
+                                    TextButton(enabled = !cloudBusy, onClick = {
+                                        scope.launch {
+                                            cloudBusy = true
+                                            cloud.markAllianceNotificationRead(notification.id).onSuccess {
+                                                memberNotifications = memberNotifications.map {
+                                                    if (it.id == notification.id) it.copy(readAt = java.time.Instant.now().toString()) else it
+                                                }
+                                            }.onFailure { actionStatus = it.message ?: "Lecture impossible." }
+                                            cloudBusy = false
+                                        }
+                                    }) { Text("Marquer comme lu") }
+                                }
+                            }
+                        }
                     }
                 }
             }
