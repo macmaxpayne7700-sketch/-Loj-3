@@ -818,6 +818,88 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
+    fun restoreCloudPlayerProfile(incoming: SavedPlayerProfile) {
+        if (profileStorageLoadFailed) {
+            errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
+            return
+        }
+        if (isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
+            return
+        }
+        scope.launch {
+            pauseProfileAutosave = true
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            val restoredResult = runCatching {
+                withContext(Dispatchers.IO) {
+                    BackupStorageCoordinator.withExclusive {
+                        require(incoming.id.matches(Regex("[A-Za-z0-9_-]{8,80}"))) {
+                            "Identifiant du profil cloud invalide."
+                        }
+                        require(incoming.name.trim().length in 1..32) {
+                            "Le nom du profil cloud doit contenir de 1 à 32 caractères."
+                        }
+                        val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+                        val currentSnapshot = snapshotProfile(activeProfileId, currentName)
+                        val localProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot
+                        val existing = localProfiles.firstOrNull { it.id == incoming.id }
+                        val localImageUris = existing?.analyses.orEmpty()
+                            .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
+                            .associate { it.id to it.imageUriString }
+                        // Never trust a URI received from cloud JSON. Reattach only local images
+                        // already owned by a matching analysis ID on this device.
+                        val restored = incoming.copy(
+                            name = incoming.name.trim(),
+                            analyses = incoming.analyses.map { analysis ->
+                                analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
+                            }
+                        )
+                        val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
+                        require(nextProfiles.size <= 100) { "La limite de 100 profils locaux est atteinte." }
+                        check(profilePreferences.edit()
+                            .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                            .putString("active_profile_id", restored.id)
+                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
+                            .commit()) { "Impossible d’enregistrer le profil cloud sur cet appareil." }
+                        Triple(nextProfiles, restored, restored.gorillaRuns)
+                    }
+                }
+            }
+            restoredResult.onSuccess { (nextProfiles, restored, restoredGorillaRuns) ->
+                savedProfiles = nextProfiles
+                activeProfileId = restored.id
+                currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
+                playerRole = PlayerRole.entries.firstOrNull { it.name == restored.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+                analyses = restored.analyses
+                heroes = restored.heroes
+                robots = restored.robots
+                resources = restored.resources
+                currentPower = restored.currentPower
+                forticladLevel = restored.forticladLevel.coerceIn(0, 8)
+                forticladBuildings = restored.forticladBuildings
+                forticladLabProgress = restored.forticladLabProgress
+                gorillaRuns = restoredGorillaRuns
+                eventRecords = restored.eventRecords
+                allianceWorkspace = restored.allianceWorkspace
+                cloudAllianceId = restored.cloudAllianceId
+                svsPreparationChecks = restored.svsPreparationChecks
+                objectivePower = restored.objectivePower
+                objectiveTroops = restored.objectiveTroops
+                objectiveResources = restored.objectiveResources
+                adviceResult = null
+                pendingReview = null
+                currentTab = AssistantTab.TABLEAU
+                snackbarHostState.showSnackbar("Profil « ${restored.name} » restauré. Les autres profils locaux sont conservés.")
+            }.onFailure { failure ->
+                errorMessage = failure.message ?: "Restauration cloud impossible."
+            }
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            pauseProfileAutosave = false
+        }
+    }
+
     LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, cloudAllianceId, svsPreparationChecks, objectivePower, objectiveTroops, objectiveResources, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
@@ -1584,7 +1666,15 @@ fun LandsOfJailAssistantApp(
                         packageFilter = packageFilter,
                         onPackageFilterChange = { packageFilter = it },
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
-                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) }
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
+                        cloudProfiles = (
+                            savedProfiles.filterNot { it.id == activeProfileId } +
+                                snapshotProfile(
+                                    activeProfileId,
+                                    savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+                                )
+                        ),
+                        onRestoreCloudProfile = { restoreCloudPlayerProfile(it) }
                     )
                 }
 
