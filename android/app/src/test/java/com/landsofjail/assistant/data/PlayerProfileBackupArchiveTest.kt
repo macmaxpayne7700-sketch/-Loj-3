@@ -51,6 +51,8 @@ class PlayerProfileBackupArchiveTest {
         context = RuntimeEnvironment.getApplication()
         context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
             .edit().clear().commit()
+        context.getSharedPreferences("progression_profile_profile-main", Context.MODE_PRIVATE)
+            .edit().clear().commit()
     }
 
 
