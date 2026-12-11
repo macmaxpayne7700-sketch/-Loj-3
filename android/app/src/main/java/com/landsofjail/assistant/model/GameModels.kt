@@ -358,6 +358,17 @@ data class ForticladLabProgress(
 )
 
 @Serializable
+data class EventProgressRecord(
+    val id: String,
+    val eventId: String,
+    val eventName: String,
+    val date: String,
+    val score: String = "",
+    val notes: String = "",
+    val updatedAtIso: String
+)
+
+@Serializable
 data class SavedPlayerProfile(
     val id: String,
     val name: String,
@@ -372,6 +383,7 @@ data class SavedPlayerProfile(
     val forticladBuildings: Map<String, ForticladBuildingProgress> = emptyMap(),
     val forticladLabProgress: Map<String, ForticladLabProgress> = emptyMap(),
     val gorillaRuns: List<GorillaDamageRecord> = emptyList(),
+    val eventRecords: List<EventProgressRecord> = emptyList(),
     val allianceWorkspace: AllianceWorkspace = AllianceWorkspace()
 )
 
