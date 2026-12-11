@@ -340,12 +340,26 @@ internal fun AllianceScreenRestored(
                                 if (allianceId.isBlank()) {
                                     cloudStatus = "Aucune alliance cloud liée. Le roster local reste disponible."
                                 } else {
-                                    cloud.fetchMyAllianceRank(allianceId).onSuccess { cloudRank = it }
-                                        .onFailure { cloudStatus = it.message ?: "Lecture du rang cloud impossible." }
+                                    cloud.fetchMyAllianceRank(allianceId).onSuccess {
+                                        cloudRank = it
+                                        canManage = it == "R4" || it == "R5"
+                                    }.onFailure {
+                                        cloudRank = null
+                                        canManage = false
+                                        cloudStatus = it.message ?: "Lecture du rang cloud impossible."
+                                    }
                                     cloud.fetchAllianceRoster(allianceId).onSuccess { fetched ->
                                         cloudMembers = fetched
                                         cloudStatus = "${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées."
                                     }.onFailure { cloudStatus = it.message ?: "Lecture du roster cloud impossible." }
+                                    cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                        .onFailure { cloudStatus = it.message ?: "Lecture des annonces impossible." }
+                                    cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+                                        .onFailure { cloudStatus = it.message ?: "Lecture des demandes impossible." }
+                                    cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
+                                        .onFailure { cloudStatus = it.message ?: "Lecture des vérifications impossible." }
+                                    cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
+                                        .onFailure { cloudStatus = it.message ?: "Lecture des notifications impossible." }
                                 }
                                 cloudBusy = false
                             }
