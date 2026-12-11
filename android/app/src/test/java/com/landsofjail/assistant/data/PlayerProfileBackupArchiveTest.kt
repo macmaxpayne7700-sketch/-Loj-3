@@ -140,6 +140,11 @@ class PlayerProfileBackupArchiveTest {
             .putString("active_profile_id", "profile-alt")
             .putString("gorilla_damage_log_v1", "[]")
             .putString("routine_items_v1", """[{"id":"g1","minutes":135,"enabled":true,"endsAtMs":1800000000000,"pausedRemainingMs":null,"durationInput":"135"}]""")
+            .putString("goal_power", "125M")
+            .putString("goal_troops", "80M")
+            .putString("goal_resources", "900M")
+            .putBoolean("svs_prep_check_0", true)
+            .putBoolean("svs_prep_check_4", true)
             .putString("auth_token", "keep-local-only")
             .commit()
 
@@ -154,6 +159,11 @@ class PlayerProfileBackupArchiveTest {
         prefs.edit()
             .putString("player_profiles_v1", "[]")
             .putString("active_profile_id", "profile-main")
+            .putString("goal_power", "999M")
+            .putString("goal_troops", "0")
+            .putString("goal_resources", "0")
+            .putBoolean("svs_prep_check_0", false)
+            .putBoolean("svs_prep_check_4", false)
             .remove("routine_items_v1")
             .commit()
 
@@ -165,6 +175,11 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, imported.images)
         assertEquals("keep-local-only", prefs.getString("auth_token", null))
         assertEquals("profile-alt", prefs.getString("active_profile_id", null))
+        assertEquals("125M", prefs.getString("goal_power", null))
+        assertEquals("80M", prefs.getString("goal_troops", null))
+        assertEquals("900M", prefs.getString("goal_resources", null))
+        assertTrue(prefs.getBoolean("svs_prep_check_0", false))
+        assertTrue(prefs.getBoolean("svs_prep_check_4", false))
         val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
             prefs.getString("gorilla_damage_log_v1", "[]")!!
         )
