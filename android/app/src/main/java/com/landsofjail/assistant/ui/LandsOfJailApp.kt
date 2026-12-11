@@ -660,6 +660,11 @@ fun LandsOfJailAssistantApp(
             gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
         }.getOrElse { throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", it) }
         val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+        val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
+            .ifBlank { accountPrefs.getString("cloud_alliance_id", "").orEmpty().trim() }
+            .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
+            .orEmpty()
         val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
             listOf("goal_power", "goal_troops", "goal_resources")
         val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
@@ -684,7 +689,19 @@ fun LandsOfJailAssistantApp(
                 .commit()) { "Impossible de migrer les objectifs de l’ancienne sauvegarde." }
             migrated
         } else restoredFromArchive
-        val active = restored.firstOrNull { it.id == restoredActiveId }
+        val restoredWithCloudLink = restored.map { profile ->
+            if (profile.id == restoredActiveId && profile.cloudAllianceId.isBlank() && restoredCloudId.isNotBlank()) {
+                profile.copy(cloudAllianceId = restoredCloudId)
+            } else profile
+        }
+        if (restoredWithCloudLink != restoredFromArchive) {
+            check(profilePreferences.edit()
+                .putString("player_profiles_v1", gorillaJson.encodeToString(restoredWithCloudLink))
+                .remove("restored_cloud_alliance_id")
+                .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
+            accountPrefs.edit().remove("cloud_alliance_id").commit()
+        }
+        val active = restoredWithCloudLink.firstOrNull { it.id == restoredActiveId }
             ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
         savedProfiles = restored
         activeProfileId = restoredActiveId
