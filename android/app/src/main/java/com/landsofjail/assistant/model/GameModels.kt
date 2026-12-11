@@ -385,6 +385,7 @@ data class SavedPlayerProfile(
     val gorillaRuns: List<GorillaDamageRecord> = emptyList(),
     val eventRecords: List<EventProgressRecord> = emptyList(),
     val allianceWorkspace: AllianceWorkspace = AllianceWorkspace(),
+    val cloudAllianceId: String = "",
     val svsPreparationChecks: List<Boolean> = List(5) { false },
     val objectivePower: String = "",
     val objectiveTroops: String = "",
