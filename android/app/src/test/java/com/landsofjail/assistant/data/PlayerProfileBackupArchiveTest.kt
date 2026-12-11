@@ -12,6 +12,8 @@ import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -51,6 +53,72 @@ class PlayerProfileBackupArchiveTest {
             .edit().clear().commit()
     }
 
+
+    @Test
+    fun progressionCoachLegacyProfileIsMigratedAndTransferredByZip() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", "profile-main")
+            .commit()
+        val coach = ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "profile-main"))
+        context.getSharedPreferences("progression_profile_profile-main", Context.MODE_PRIVATE)
+            .edit().putString("profile", coach).commit()
+
+        val archive = File(context.cacheDir, "coach-transfer.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+        assertEquals(null, context.getSharedPreferences(
+            "progression_profile_profile-main", Context.MODE_PRIVATE
+        ).getString("profile", null))
+
+        prefs.edit()
+            .remove("progression_profile_profile-main")
+            .remove("progression_profile_migrated_profile-main")
+            .putString("player_profiles_v1", "[]")
+            .remove("active_profile_id")
+            .commit()
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+    }
+
+    @Test
+    fun zipRestoreMarksCoachMigrationCompleteWhenSourceHasNoCoachData() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(
+                listOf(SavedPlayerProfile(id = "profile-main", name = "Profil"))
+            ))
+            .putString("active_profile_id", "profile-main")
+            .commit()
+        val archive = File(context.cacheDir, "coach-empty-transfer.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val stale = ProgressionProfileCodec.encode(ProgressionPlayerProfile(profileId = "profile-main"))
+        context.getSharedPreferences("progression_profile_profile-main", Context.MODE_PRIVATE)
+            .edit().putString("profile", stale).commit()
+        prefs.edit()
+            .remove("progression_profile_migrated_profile-main")
+            .remove("progression_profile_profile-main")
+            .putString("player_profiles_v1", "[]")
+            .remove("active_profile_id")
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+        assertEquals(null, prefs.getString("progression_profile_profile-main", null))
+        // The old per-profile file may still exist, but the migration marker prevents
+        // stale destination Coach data from being re-imported on screen load.
+        assertNotNull(context.getSharedPreferences(
+            "progression_profile_profile-main", Context.MODE_PRIVATE
+        ).getString("profile", null))
+    }
 
     @Test
     fun profilesWrittenBeforeAllianceWorkspaceFieldStillDecode() {
