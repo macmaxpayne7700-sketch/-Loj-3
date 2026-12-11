@@ -234,6 +234,45 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
+        item {
+            Text("Vue d'ensemble", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Héros", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Robots", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Ressources", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Captures", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+
         // Dernière capture analysée (aperçu visuel immédiat + OCR)
         if (latestAnalysis != null) {
             item {
