@@ -1395,8 +1395,7 @@ fun LandsOfJailAssistantApp(
                         packageFilter = packageFilter,
                         onPackageFilterChange = { packageFilter = it },
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
-                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
-                        auth = authRepository
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) }
                     )
                 }
 
