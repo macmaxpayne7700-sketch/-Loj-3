@@ -87,6 +87,22 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun duplicateQueueIdsAreQuarantinedAndOnlyFirstEntryIsRecovered() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val first = File(captureDir, "first.jpg").apply { writeBytes(byteArrayOf(1)) }
+        val second = File(captureDir, "second.jpg").apply { writeBytes(byteArrayOf(2)) }
+        val raw = """[{"id":"duplicate","uri":"${Uri.fromFile(first)}","status":"waiting"},{"id":"duplicate","uri":"${Uri.fromFile(second)}","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertEquals(1, restored.size)
+        assertEquals("duplicate", restored.single().id)
+        assertEquals(Uri.fromFile(first), restored.single().uri)
+        assertEquals(raw, preferences.getString("queue_corrupt_backup_profile-main", null))
+    }
+
+    @Test
     fun queuePreferenceWithUnexpectedTypeIsRejectedWithoutOverwritingIt() {
         preferences.edit().putInt("queue_profile-main", 42).commit()
 
