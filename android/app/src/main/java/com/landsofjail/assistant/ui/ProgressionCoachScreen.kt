@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
@@ -39,6 +40,35 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.mergeProgressionStocks
+
+private const val PROGRESSION_PREFS = "loj_assistant"
+
+private fun loadProgressionProfile(context: Context, profileId: String): ProgressionPlayerProfile {
+    require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
+    val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
+    val key = "progression_profile_$profileId"
+    val legacyPrefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
+    val encoded = BackupStorageCoordinator.withExclusive {
+        prefs.getString(key, null) ?: legacyPrefs.getString("profile", null)?.also { legacy ->
+            check(prefs.edit().putString(key, legacy).commit()) {
+                "Impossible de migrer les données du Coach."
+            }
+            legacyPrefs.edit().remove("profile").commit()
+        }
+    }
+    return ProgressionProfileCodec.decodeOrDefault(encoded, profileId)
+}
+
+private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
+    require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
+    val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
+    BackupStorageCoordinator.withExclusive {
+        check(prefs.edit().putString("progression_profile_${profile.profileId}",
+            ProgressionProfileCodec.encode(profile)).commit()) {
+            "Impossible d'enregistrer le Coach."
+        }
+    }
+}
 
 private val progressionDomains = listOf(
     ProgressionDomain.BUILDING,
@@ -87,11 +117,8 @@ fun ProgressionCoachScreen(
     resources: List<ResourceRecord>
 ) {
     val context = LocalContext.current
-    val prefs = remember(context, profileId) {
-        context.getSharedPreferences("progression_profile_$profileId", Context.MODE_PRIVATE)
-    }
-    var profile by remember(profileId) {
-        mutableStateOf(ProgressionProfileCodec.decodeOrDefault(prefs.getString("profile", null), profileId))
+    var profile by remember(context, profileId) {
+        mutableStateOf(loadProgressionProfile(context, profileId))
     }
     var selectedDomain by remember(profileId) { mutableStateOf(ProgressionDomain.BUILDING) }
     var targetId by remember(profileId) { mutableStateOf("warden_office") }
@@ -166,7 +193,7 @@ fun ProgressionCoachScreen(
         val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
         if (mergedStocks != profile.resourceStocks) {
             profile = profile.copy(resourceStocks = mergedStocks, updatedAtEpochMillis = now)
-            prefs.edit().putString("profile", ProgressionProfileCodec.encode(profile)).apply()
+            saveProgressionProfile(context, profile)
         }
     }
 
@@ -242,7 +269,7 @@ fun ProgressionCoachScreen(
                                 val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
                                 profile = profile.copy(objectives = objectives, levels = levels,
                                     resourceStocks = stocks, updatedAtEpochMillis = now)
-                                prefs.edit().putString("profile", ProgressionProfileCodec.encode(profile)).apply()
+                                saveProgressionProfile(context, profile)
                                 statusMessage = text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
                                     tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
                                 currentLevel = ""
@@ -301,7 +328,7 @@ fun ProgressionCoachScreen(
                                 profile = profile.copy(objectives = profile.objectives.map {
                                     it.copy(isPrimary = it.id == goal.id)
                                 }, updatedAtEpochMillis = System.currentTimeMillis())
-                                prefs.edit().putString("profile", ProgressionProfileCodec.encode(profile)).apply()
+                                saveProgressionProfile(context, profile)
                             }) {
                                 Text(text(fr = "Principal", en = "Make primary", de = "Als Hauptziel", tr = "Ana yap",
                                     ru = "Сделать главной", zh = "设为主要目标", it = "Imposta principale"))
@@ -310,7 +337,7 @@ fun ProgressionCoachScreen(
                                 profile = profile.copy(objectives = profile.objectives.filterNot { it.id == goal.id }
                                     .mapIndexed { i, item -> if (i == 0) item.copy(isPrimary = true) else item },
                                     updatedAtEpochMillis = System.currentTimeMillis())
-                                prefs.edit().putString("profile", ProgressionProfileCodec.encode(profile)).apply()
+                                saveProgressionProfile(context, profile)
                             }) {
                                 Text(text(fr = "Supprimer", en = "Delete", de = "Löschen", tr = "Sil", ru = "Удалить", zh = "删除", it = "Elimina"))
                             }
