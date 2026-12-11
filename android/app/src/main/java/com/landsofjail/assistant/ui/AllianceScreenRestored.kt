@@ -99,13 +99,25 @@ internal fun AllianceScreenRestored(
 
     LaunchedEffect(linkedAllianceId) {
         val allianceId = linkedAllianceId
+        // Never keep management privileges or another alliance's data while changing links.
+        cloudRank = null
+        canManage = false
+        cloudMembers = emptyList()
+        messages = emptyList()
+        pendingRequests = emptyList()
+        profileVerifications = emptyList()
+        memberNotifications = emptyList()
         if (allianceId.isNotBlank()) {
             // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
             prefs.edit().putString("cloud_alliance_id", allianceId).apply()
-            cloud.fetchMyAllianceRank(allianceId).onSuccess {
-                cloudRank = it
-                canManage = it == "R4" || it == "R5"
-            }
+            cloud.fetchMyAllianceRank(allianceId)
+                .onSuccess {
+                    cloudRank = it
+                    canManage = it == "R4" || it == "R5"
+                }
+                .onFailure {
+                    cloudStatus = it.message ?: "Impossible de vérifier le rang de cette alliance."
+                }
             cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
             cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
