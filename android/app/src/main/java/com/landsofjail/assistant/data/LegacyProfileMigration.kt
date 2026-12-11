@@ -37,6 +37,18 @@ object LegacyProfileMigration {
             AllianceWorkspace()
         )
 
+        if (allianceWorkspace != AllianceWorkspace()) {
+            val profileNeedingWorkspace = currentProfiles.indexOfFirst {
+                it.allianceWorkspace == AllianceWorkspace()
+            }
+            if (profileNeedingWorkspace >= 0) {
+                return currentProfiles.mapIndexed { index, profile ->
+                    if (index == profileNeedingWorkspace) profile.copy(allianceWorkspace = allianceWorkspace)
+                    else profile
+                }
+            }
+        }
+
         if (currentProfiles.any { profile ->
                 profile.analyses.isNotEmpty() || profile.heroes.isNotEmpty() ||
                     profile.robots.isNotEmpty() || profile.resources.isNotEmpty() ||
