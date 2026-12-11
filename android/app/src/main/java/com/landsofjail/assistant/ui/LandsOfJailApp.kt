@@ -498,6 +498,35 @@ internal val WARDEN_LEVELS_TABLE = listOf(
     WardenLevelReq(30, "Comms 29 · Bâtiment 29 → Débloque Forticlad", 550_000_000, 550_000_000, 110_000_000, 27_500_000, false)
 )
 
+internal fun copyCaptureStreamBounded(
+    source: java.io.InputStream,
+    output: java.io.OutputStream,
+    maxBytes: Long = 32L * 1024L * 1024L
+): Long {
+    require(maxBytes > 0L)
+    val buffer = ByteArray(8192)
+    var total = 0L
+    while (true) {
+        val count = source.read(buffer)
+        if (count < 0) break
+        if (count == 0) {
+            // Some custom/content-provider streams may return zero for a non-empty
+            // buffer. Fall back to a one-byte read instead of spinning forever.
+            val single = source.read()
+            if (single < 0) break
+            total++
+            require(total <= maxBytes) { "La capture dépasse la limite de 32 Mio." }
+            output.write(single)
+        } else {
+            total += count
+            require(total <= maxBytes) { "La capture dépasse la limite de 32 Mio." }
+            output.write(buffer, 0, count)
+        }
+    }
+    require(total > 0L) { "La capture sélectionnée est vide." }
+    return total
+}
+
 private fun copyScreenshotToPrivateStorage(context: android.content.Context, source: Uri): Uri {
     val directory = File(context.filesDir, "analysis-captures")
     if (!directory.exists() && !directory.mkdirs()) {
@@ -526,18 +555,7 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
             ?: error("Impossible de lire la capture sélectionnée.")
         input.use { sourceStream ->
             FileOutputStream(destination).use { output ->
-                val buffer = ByteArray(8192)
-                var total = 0L
-                while (true) {
-                    val count = sourceStream.read(buffer)
-                    if (count < 0) break
-                    total += count
-                    require(total <= 32L * 1024L * 1024L) {
-                        "La capture dépasse la limite de 32 Mio."
-                    }
-                    output.write(buffer, 0, count)
-                }
-                require(total > 0L) { "La capture sélectionnée est vide." }
+                copyCaptureStreamBounded(sourceStream, output)
                 output.fd.sync()
             }
         }
