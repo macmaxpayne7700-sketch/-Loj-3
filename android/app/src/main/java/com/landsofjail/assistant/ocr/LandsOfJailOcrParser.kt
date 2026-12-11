@@ -248,7 +248,7 @@ object LandsOfJailOcrParser {
         )
     }
 
-    private fun parseCompactNumeric(text: String): Double? {
+    internal fun parseCompactNumeric(text: String): Double? {
         val compact = text.trim()
             .lowercase()
             .replace(" ", "")
@@ -289,7 +289,7 @@ object LandsOfJailOcrParser {
             }
             else -> number
         }
-        if (!normalized.matches(Regex("""[0-9]+(?:\\.[0-9]+)?"""))) return null
+        if (!normalized.matches(Regex("""[0-9]+(?:\.[0-9]+)?"""))) return null
         return normalized.toDoubleOrNull()?.times(multiplier)
     }
 }
