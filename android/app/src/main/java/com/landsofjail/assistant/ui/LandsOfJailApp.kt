@@ -1031,11 +1031,14 @@ fun LandsOfJailAssistantApp(
         }
         scope.launch {
             pauseProfileAutosave = true
-            BackupStorageCoordinator.invalidatePendingAutosaves()
             try {
                 val restoredResult = runCatching {
                     withContext(Dispatchers.IO) {
                         BackupStorageCoordinator.withExclusive {
+                            // Invalidate queued snapshots while holding the same lock as
+                            // the restore commit. This prevents a generation allocated
+                            // just before the restore from overwriting the cloud profile.
+                            BackupStorageCoordinator.invalidatePendingAutosaves()
                             check(profilePreferences.edit()
                                 .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                 .putString("active_profile_id", restored.id)
