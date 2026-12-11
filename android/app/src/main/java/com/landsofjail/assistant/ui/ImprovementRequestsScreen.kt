@@ -53,7 +53,7 @@ private fun localizedUiText(
     AppLanguage.ZH -> zh
 }
 
-private fun notifyImprovementUpdate(context: Context, title: String, status: String) {
+private fun notifyImprovementUpdate(context: Context, title: String, status: String, language: AppLanguage) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
         ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
     ) return
@@ -61,20 +61,20 @@ private fun notifyImprovementUpdate(context: Context, title: String, status: Str
     val channelId = "app_improvement_updates"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         manager.createNotificationChannel(
-            NotificationChannel(channelId, "Réponses aux propositions", NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(channelId, localizedUiText(language, "Réponses aux propositions", "Suggestion updates", "Vorschlagsantworten", "Öneri yanıtları", "Ответы на предложения", "建议回复", "Risposte ai suggerimenti"), NotificationManager.IMPORTANCE_DEFAULT)
         )
     }
     val statusText = when (status) {
-        "accepted" -> "Ta proposition a été acceptée."
-        "rejected" -> "Ta proposition a été refusée."
-        "needs_info" -> "Le développeur demande des précisions."
-        "in_progress" -> "Ta proposition est en cours de développement."
-        "implemented" -> "L'amélioration est maintenant intégrée."
-        else -> "Le statut de ta proposition a changé."
+        "accepted" -> localizedUiText(language, "Ta proposition a été acceptée.", "Your suggestion was accepted.", "Dein Vorschlag wurde angenommen.", "Önerin kabul edildi.", "Ваше предложение принято.", "你的建议已被接受。", "Il tuo suggerimento è stato accettato.")
+        "rejected" -> localizedUiText(language, "Ta proposition a été refusée.", "Your suggestion was declined.", "Dein Vorschlag wurde abgelehnt.", "Önerin reddedildi.", "Ваше предложение отклонено.", "你的建议已被拒绝。", "Il tuo suggerimento è stato rifiutato.")
+        "needs_info" -> localizedUiText(language, "Le développeur demande des précisions.", "The developer needs more information.", "Der Entwickler benötigt weitere Informationen.", "Geliştirici daha fazla bilgi istiyor.", "Разработчику нужны уточнения.", "开发者需要更多信息。", "Lo sviluppatore richiede maggiori dettagli.")
+        "in_progress" -> localizedUiText(language, "Ta proposition est en cours de développement.", "Your suggestion is in progress.", "Dein Vorschlag wird bearbeitet.", "Önerin geliştirme aşamasında.", "Ваше предложение в разработке.", "你的建议正在处理中。", "Il tuo suggerimento è in lavorazione.")
+        "implemented" -> localizedUiText(language, "L'amélioration est maintenant intégrée.", "The improvement is now implemented.", "Die Verbesserung wurde umgesetzt.", "İyileştirme uygulamaya eklendi.", "Улучшение уже добавлено.", "该改进现已实现。", "Il miglioramento è stato implementato.")
+        else -> localizedUiText(language, "Le statut de ta proposition a changé.", "Your suggestion status changed.", "Der Status deines Vorschlags hat sich geändert.", "Önerinin durumu değişti.", "Статус вашего предложения изменился.", "你的建议状态已更改。", "Lo stato del tuo suggerimento è cambiato.")
     }
     val notification = NotificationCompat.Builder(context, channelId)
         .setSmallIcon(android.R.drawable.ic_dialog_info)
-        .setContentTitle("Réponse à : $title")
+        .setContentTitle(localizedUiText(language, "Réponse à : $title", "Reply to: $title", "Antwort auf: $title", "Yanıt: $title", "Ответ на: $title", "回复：$title", "Risposta a: $title"))
         .setContentText(statusText)
         .setAutoCancel(true)
         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -166,7 +166,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                         val key = "improvement_status_${request.id}"
                         val previous = prefs.getString(key, null)
                         if (previous != null && previous != request.status) {
-                            notifyImprovementUpdate(context, request.title, request.status)
+                            notifyImprovementUpdate(context, request.title, request.status, currentLang)
                         }
                         prefs.edit().putString(key, request.status).apply()
                     }
