@@ -1005,8 +1005,9 @@ fun LandsOfJailAssistantApp(
                             }
                         }
                         Box {
-                            IconButton(onClick = { showBackupMenu = true }) {
-                                Icon(Icons.Outlined.MoreVert, contentDescription = "Sauvegarde et restauration")
+                            TextButton(onClick = { showBackupMenu = true }) {
+                                Icon(Icons.Outlined.FolderZip, contentDescription = null)
+                                Text("Sauvegarde")
                             }
                             DropdownMenu(
                                 expanded = showBackupMenu,
