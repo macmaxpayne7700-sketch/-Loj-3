@@ -1146,7 +1146,13 @@ fun LandsOfJailAssistantApp(
             // MediaProjection writes this marker before publishing its in-memory bitmap.
             // If Android kills the process, this path is enough to reconstruct the queue item.
             enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
-            val staged = analysisQueue.any { it.sourceUriString == capturedUri }
+            // Confirm from disk, not Compose state: replaceAnalysisQueue can report
+            // an in-memory item even when SharedPreferences.commit() failed.
+            val staged = loadPersistedAnalysisQueue(
+                context,
+                analysisQueuePreferences,
+                activeProfileId
+            ).any { it.sourceUriString == capturedUri }
             if (staged) {
                 // The queue now owns a separate, durable copy under analysis-captures.
                 // Remove the one-shot service source only after that copy is confirmed.
