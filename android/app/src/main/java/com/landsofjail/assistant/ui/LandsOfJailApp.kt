@@ -311,7 +311,9 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                     // the screen or overwrite the only copy during recovery.
                     val backupKey = "routine_items_corrupt_backup_v1"
                     if (!appPrefs.contains(backupKey)) {
-                        appPrefs.edit().putString(backupKey, storedRoutine).commit()
+                        check(appPrefs.edit().putString(backupKey, storedRoutine).commit()) {
+                            "Impossible de préserver la sauvegarde corrompue des routines."
+                        }
                     }
                     defaults
                 }
@@ -324,7 +326,11 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                         .put("original_type", storedRoutine.javaClass.name)
                         .put("original_value", storedRoutine.toString())
                         .toString()
-                    appPrefs.edit().putString(backupKey, rawType).commit()
+                    check(check(appPrefs.edit().putString(backupKey, rawType).commit()) {
+                    "Impossible de préserver le type inattendu de l’ancienne sauvegarde des routines."
+                }) {
+                        "Impossible de préserver le type inattendu des routines."
+                    }
                 }
                 return@withExclusive defaults
             }
@@ -341,7 +347,9 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
             legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }.getOrElse {
                 val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
                 if (!appPrefs.contains(backupKey)) {
-                    appPrefs.edit().putString(backupKey, legacySnapshot).commit()
+                    check(appPrefs.edit().putString(backupKey, legacySnapshot).commit()) {
+                    "Impossible de préserver l’ancienne sauvegarde des routines."
+                }
                 }
                 JSONObject("{}")
             }
