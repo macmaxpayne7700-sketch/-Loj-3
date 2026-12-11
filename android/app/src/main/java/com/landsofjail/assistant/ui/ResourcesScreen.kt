@@ -486,43 +486,43 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Éclats de héros ($starFrom★ → $starTo★)", fontWeight = FontWeight.SemiBold)
-                            Text("Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats.")
+                            Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。" })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     starFrom = (starFrom + 1) % 5
                                     if (starTo <= starFrom) starTo = starFrom + 1
-                                }) { Text("Départ : $starFrom★") }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Départ : $starFrom★"; AppLanguage.EN -> "From: $starFrom★"; AppLanguage.DE -> "Von: $starFrom★"; AppLanguage.RU -> "От: $starFrom★"; AppLanguage.TR -> "Başlangıç: $starFrom★"; AppLanguage.ZH -> "起始：$starFrom★" }) }
                                 Button(onClick = {
                                     starTo = if (starTo >= 5) starFrom + 1 else starTo + 1
-                                }) { Text("Cible : $starTo★") }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Cible : $starTo★"; AppLanguage.EN -> "Target: $starTo★"; AppLanguage.DE -> "Ziel: $starTo★"; AppLanguage.RU -> "Цель: $starTo★"; AppLanguage.TR -> "Hedef: $starTo★"; AppLanguage.ZH -> "目标：$starTo★" }) }
                             }
                             OutlinedTextField(
                                 value = ownedShardsText,
                                 onValueChange = { ownedShardsText = it.filter { ch -> ch.isDigit() } },
-                                label = { Text("Éclats en stock") },
+                                label = { Text(when (currentLang) { AppLanguage.FR -> "Éclats en stock"; AppLanguage.EN -> "Shards owned"; AppLanguage.DE -> "Vorhandene Fragmente"; AppLanguage.RU -> "Осколки в наличии"; AppLanguage.TR -> "Mevcut parçalar"; AppLanguage.ZH -> "已有碎片" }) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Text("Requis : $totalShards éclats · Manquants : $missing", fontWeight = FontWeight.Medium)
+                            Text(when (currentLang) { AppLanguage.FR -> "Requis : $totalShards éclats · Manquants : $missing"; AppLanguage.EN -> "Required: $totalShards shards · Missing: $missing"; AppLanguage.DE -> "Benötigt: $totalShards Fragmente · Fehlend: $missing"; AppLanguage.RU -> "Требуется: $totalShards · Не хватает: $missing"; AppLanguage.TR -> "Gerekli: $totalShards parça · Eksik: $missing"; AppLanguage.ZH -> "需要：$totalShards个碎片 · 缺少：$missing" }, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Tomes de troupes (Niv. $tomeFrom → $tomeTo)", fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）" }, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     tomeFrom = (tomeFrom + 1) % 6
                                     if (tomeTo <= tomeFrom) tomeTo = tomeFrom + 1
-                                }) { Text("De : $tomeFrom") }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "De : $tomeFrom"; AppLanguage.EN -> "From: $tomeFrom"; AppLanguage.DE -> "Von: $tomeFrom"; AppLanguage.RU -> "От: $tomeFrom"; AppLanguage.TR -> "Başlangıç: $tomeFrom"; AppLanguage.ZH -> "起始：$tomeFrom" }) }
                                 Button(onClick = {
                                     tomeTo = if (tomeTo >= 6) tomeFrom + 1 else tomeTo + 1
-                                }) { Text("À : $tomeTo") }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "À : $tomeTo"; AppLanguage.EN -> "To: $tomeTo"; AppLanguage.DE -> "Bis: $tomeTo"; AppLanguage.RU -> "До: $tomeTo"; AppLanguage.TR -> "Bitiş: $tomeTo"; AppLanguage.ZH -> "目标：$tomeTo" }) }
                             }
-                            Text("Seal of Wisdom : $totalWisdom")
-                            Text("Seal of Knowledge : $totalKnowledge")
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge" })
                             Text(
                                 "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
                                 style = MaterialTheme.typography.bodySmall
