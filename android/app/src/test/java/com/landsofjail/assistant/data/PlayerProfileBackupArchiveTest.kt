@@ -323,11 +323,11 @@ class PlayerProfileBackupArchiveTest {
         val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         accountPrefs.edit().clear().commit()
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Profil source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .putString("gorilla_damage_log_v1", "[]")
             .remove("legacy_account_preferences_v1")
             .commit()
@@ -351,11 +351,11 @@ class PlayerProfileBackupArchiveTest {
     fun importingArchiveWithoutRoutineDataClearsDestinationRoutineSchedule() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Profil source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .putString("gorilla_damage_log_v1", "[]")
             .remove("routine_items_v1")
             .commit()
@@ -375,11 +375,11 @@ class PlayerProfileBackupArchiveTest {
     fun importingArchiveWithoutLegacyProgressClearsDestinationProgressPreferences() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Profil source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .putString("gorilla_damage_log_v1", "[]")
             .commit()
 
@@ -515,7 +515,7 @@ class PlayerProfileBackupArchiveTest {
         legacy.edit()
             .putString("heroes", json.encodeToString(listOf(HeroRecord(nom = "Ancien appareil", niveauTexte = "90"))))
             .commit()
-        val restored = listOf(SavedPlayerProfile(id = "source", name = "Profil source"))
+        val restored = listOf(SavedPlayerProfile(id = "source01", name = "Profil source"))
 
         val result = LegacyProfileMigration.migrateIfNeeded(context, restored, json)
 
@@ -571,11 +571,11 @@ class PlayerProfileBackupArchiveTest {
         context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
             .edit().clear().commit()
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .remove("restored_cloud_alliance_id")
             .commit()
 
@@ -599,11 +599,11 @@ class PlayerProfileBackupArchiveTest {
     fun modifiedArchivePayloadIsRejectedBeforeReplacingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "source", name = "Source"))
+            listOf(SavedPlayerProfile(id = "source01", name = "Source"))
         )
         prefs.edit()
             .putString("player_profiles_v1", sourceProfiles)
-            .putString("active_profile_id", "source")
+            .putString("active_profile_id", "source01")
             .commit()
 
         val originalArchive = File(context.cacheDir, "valid-backup.zip")
