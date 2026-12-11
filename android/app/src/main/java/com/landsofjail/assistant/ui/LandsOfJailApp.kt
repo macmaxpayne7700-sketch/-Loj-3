@@ -1517,7 +1517,8 @@ fun LandsOfJailAssistantApp(
                     val total = analysisQueue.size
                     val done = analysisQueue.count { it.status == "done" }
                     val waiting = analysisQueue.count { it.status == "waiting" }
-                    val pct = (analysisQueue.sumOf { if (it.status == "done") 100 else it.progress } / total).coerceIn(0, 100)
+                    val failed = analysisQueue.count { it.status == "error" }
+                    val pct = (analysisQueue.sumOf { if (it.status == "done" || it.status == "skipped") 100 else it.progress } / total).coerceIn(0, 100)
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E)),
                         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
@@ -1529,8 +1530,8 @@ fun LandsOfJailAssistantApp(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    if (isQueueRunning) "File : $done/$total ($waiting en attente)"
-                                    else "File terminée : $done/$total",
+                                    if (isQueueRunning) "File : $done/$total ($waiting en attente · $failed en erreur)"
+                                    else "File terminée : $done/$total · $failed en erreur",
                                     fontWeight = FontWeight.SemiBold,
                                     color = if (pct == 100) Color(0xFF34D399) else Color(0xFFF59E0B)
                                 )
@@ -1544,9 +1545,42 @@ fun LandsOfJailAssistantApp(
                                 progress = { pct / 100f },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            if (!isQueueRunning) {
+                            if (!isQueueRunning && failed > 0) {
+                                TextButton(onClick = {
+                                    val retry = analysisQueue.map { item ->
+                                        if (item.status == "error") item.copy(
+                                            status = "waiting",
+                                            progress = 0,
+                                            summary = null
+                                        ) else item
+                                    }
+                                    replaceAnalysisQueue(retry)
+                                    enqueueUrisSequentially(emptyList())
+                                }) {
+                                    Text(
+                                        when (currentLang) {
+                                            AppLanguage.FR -> "Réessayer les échecs ($failed)"
+                                            AppLanguage.EN -> "Retry failed ($failed)"
+                                            AppLanguage.DE -> "Fehler erneut versuchen ($failed)"
+                                            AppLanguage.RU -> "Повторить ошибки ($failed)"
+                                            AppLanguage.TR -> "Hatalıları yeniden dene ($failed)"
+                                            AppLanguage.ZH -> "重试失败项（$failed）"
+                                        }
+                                    )
+                                }
+                            }
+                            if (!isQueueRunning && waiting == 0 && failed == 0) {
                                 TextButton(onClick = { replaceAnalysisQueue(emptyList()) }) {
-                                    Text("Fermer la file (100 %)")
+                                    Text(
+                                        when (currentLang) {
+                                            AppLanguage.FR -> "Fermer la file"
+                                            AppLanguage.EN -> "Clear queue"
+                                            AppLanguage.DE -> "Warteschlange schließen"
+                                            AppLanguage.RU -> "Закрыть очередь"
+                                            AppLanguage.TR -> "Kuyruğu kapat"
+                                            AppLanguage.ZH -> "关闭队列"
+                                        }
+                                    )
                                 }
                             }
                         }
