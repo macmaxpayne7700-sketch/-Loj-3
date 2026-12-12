@@ -552,3 +552,10 @@ La normalisation auparavant inline dans `ResourcesScreen` est centralisée dans 
 Le menu de sauvegarde expose maintenant l'adoption du profil actif. L'utilisateur choisit l'emplacement du ZIP, l'application conserve l'URI et le rapport contenant le digest d'archive et l'empreinte du profil, puis demande une confirmation distincte. La transaction de lot U est appelée avec la session relue au moment de l'action. Le profil et l'archive sont revalidés sous verrou ; l'annulation, une session absente, un fichier modifié ou un profil modifié bloquent l'action. Les autosaves sont suspendus durant la transaction.
 
 Le message de succès indique seulement que la synchronisation cloud est autorisée par le marqueur local ; aucun upload cloud n'est déclenché par cette action. Les tests UI/automatiques et le build ne sont pas exécutés.
+
+
+## Lot X — OCR, anti-faux positif sur la puissance
+
+Rapprochement de la suite historique `LandsOfJailOcrParserTest` (188 tests) : l'API actuelle n'expose plus les boîtes géométriques ni les niveaux de bâtiments/robots détaillés ; aucun port global n'est justifié. En revanche, un risque concret restait : le fallback top-HUD pouvait promouvoir un compteur d'éliminations ou une quantité de ressource en puissance. Il est maintenant neutralisé quand une ressource nommée ou un libellé d'éliminations est reconnu. Une puissance explicitement étiquetée reste analysée ; un nombre isolé reste incertain. Quatre tests de régression ajoutés, non exécutés.
+
+Les tests historiques portant sur les géométries, les colonnes statistiques, les niveaux de bâtiments, les robots détaillés et l'association de plusieurs panneaux restent ouverts et doivent être portés sur un modèle de données adapté, sans copier l'ancien parser.
