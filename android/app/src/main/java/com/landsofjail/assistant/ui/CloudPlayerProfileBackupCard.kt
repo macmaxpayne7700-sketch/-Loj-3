@@ -55,7 +55,7 @@ internal fun CloudPlayerProfileBackupCard(
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
-    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
+    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String, ja: String = en, ko: String = en): String =
         when (language) {
             AppLanguage.FR -> fr
             AppLanguage.EN -> en
@@ -64,8 +64,8 @@ internal fun CloudPlayerProfileBackupCard(
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
             AppLanguage.IT -> it
-            AppLanguage.JA -> en
-            AppLanguage.KO -> en
+            AppLanguage.JA -> ja
+            AppLanguage.KO -> ko
         }
 
     Card(
@@ -76,7 +76,7 @@ internal fun CloudPlayerProfileBackupCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(say("Profils joueurs — sauvegarde cloud", "Player profiles — cloud backup", "Spielerprofile — Cloud-Backup", "Oyuncu profilleri — bulut yedeği", "Профили игроков — облачная копия", "玩家档案 — 云备份", "Profili giocatore — backup cloud"), style = MaterialTheme.typography.titleMedium)
+            Text(say("Profils joueurs — sauvegarde cloud", "Player profiles — cloud backup", "Spielerprofile — Cloud-Backup", "Oyuncu profilleri — bulut yedeği", "Профили игроков — облачная копия", "玩家档案 — 云备份", "Profili giocatore — backup cloud", "プレイヤープロフィール — クラウドバックアップ", "플레이어 프로필 — 클라우드 백업"), style = MaterialTheme.typography.titleMedium)
             Text(
                 say(
                     "Envoie tes profils sur ton compte pour les retrouver sur un autre appareil. Les autres profils locaux ne sont jamais supprimés.",
@@ -85,7 +85,7 @@ internal fun CloudPlayerProfileBackupCard(
                     "Profillerini hesabına yükle. Diğer yerel profiller silinmez.",
                     "Загрузи профили в аккаунт. Остальные локальные профили не удаляются.",
                     "将档案上传到账户。其他本地档案不会被删除。",
-                    "Carica i profili sul tuo account. Gli altri profili locali non vengono eliminati."
+                    "Carica i profili sul tuo account. Gli altri profili locali non vengono eliminati.", "プロフィールをアカウントにアップロードすると、別の端末で復元できます。他のローカルプロフィールは削除されません。", "프로필을 계정에 업로드하면 다른 기기에서 복원할 수 있습니다. 다른 로컬 프로필은 삭제되지 않습니다."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB8C3D1)
@@ -98,7 +98,7 @@ internal fun CloudPlayerProfileBackupCard(
                     "Önemli: ekran görüntüleri ve ortak rutinler buluta yüklenmez. Bunlar için ZIP yedeğini kullan.",
                     "Важно: изображения снимков и общие процедуры не загружаются. Для их переноса используй ZIP-экспорт.",
                     "注意：截图图片和共享例程不会上传。要传输这些数据，请使用 ZIP 备份。",
-                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP."
+                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP.", "注意：スクリーンショット画像と共有ルーティンはクラウドバックアップに含まれません。これらのデータには ZIP バックアップを使用してください。", "중요: 스크린샷 이미지와 공유 루틴은 클라우드 백업에 포함되지 않습니다. 해당 데이터는 ZIP 백업을 사용하세요."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFFBBF24)
@@ -201,7 +201,7 @@ internal fun CloudPlayerProfileBackupCard(
                         }
                     }
                 ) {
-                    Text(say("Envoyer les profils", "Upload profiles", "Profile hochladen", "Profilleri yükle", "Загрузить профили", "上传档案", "Carica profili"))
+                    Text(say("Envoyer les profils", "Upload profiles", "Profile hochladen", "Profilleri yükle", "Загрузить профили", "上传档案", "Carica profili", "プロフィールをアップロード", "프로필 업로드"))
                 }
                 OutlinedButton(
                     enabled = !busy,
@@ -224,7 +224,7 @@ internal fun CloudPlayerProfileBackupCard(
                         }
                     }
                 ) {
-                    Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna"))
+                    Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna", "更新", "새로고침"))
                 }
             }
             if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
@@ -243,7 +243,7 @@ internal fun CloudPlayerProfileBackupCard(
                             Text(cloud.updatedAt, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8C3D1))
                         }
                         TextButton(enabled = !busy, onClick = { selected = cloud }) {
-                            Text(say("Restaurer", "Restore", "Wiederherstellen", "Geri yükle", "Восстановить", "恢复", "Ripristina"))
+                            Text(say("Restaurer", "Restore", "Wiederherstellen", "Geri yükle", "Восстановить", "恢复", "Ripristina", "復元", "복원"))
                         }
                     }
                 }
@@ -254,7 +254,7 @@ internal fun CloudPlayerProfileBackupCard(
     selected?.let { cloud ->
         AlertDialog(
             onDismissRequest = { if (!busy) selected = null },
-            title = { Text(say("Restaurer ce profil ?", "Restore this profile?", "Dieses Profil wiederherstellen?", "Bu profil geri yüklensin mi?", "Восстановить этот профиль?", "恢复此档案？", "Ripristinare questo profilo?")) },
+            title = { Text(say("Restaurer ce profil ?", "Restore this profile?", "Dieses Profil wiederherstellen?", "Bu profil geri yüklensin mi?", "Восстановить этот профиль?", "恢复此档案？", "Ripristinare questo profilo?", "このプロフィールを復元しますか？", "이 프로필을 복원하시겠습니까?")) },
             text = {
                 Text(
                     say(
@@ -305,10 +305,10 @@ internal fun CloudPlayerProfileBackupCard(
                             isError = true
                         }
                     }
-                ) { Text(say("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma")) }
+                ) { Text(say("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma", "確認", "확인")) }
             },
             dismissButton = {
-                TextButton(onClick = { selected = null }) { Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla")) }
+                TextButton(onClick = { selected = null }) { Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla", "キャンセル", "취소")) }
             }
         )
     }
