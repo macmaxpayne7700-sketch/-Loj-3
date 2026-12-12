@@ -1,0 +1,85 @@
+# Land of Jail — validation du transfert téléphone → tablette
+
+Statut : plan préparatoire. Aucun test automatisé, APK ou essai physique n'est déclaré réussi par ce document.
+
+## Objectif et règle de sécurité
+
+Transférer les profils et leurs données du téléphone vers la tablette par une archive ZIP choisie avec le sélecteur de documents Android (SAF), sans PC ni câble USB. Conserver le téléphone et l'archive source intacts jusqu'à validation complète de la tablette.
+
+Ne jamais désinstaller l'application, effacer ses données, ni écraser la sauvegarde source pendant cette campagne.
+
+## Préparation
+
+- [ ] Installer sur les deux appareils le même APK de test, provenant de la même version/commit.
+- [ ] Vérifier que le téléphone contient bien les profils attendus et noter leurs noms.
+- [ ] Noter le profil actif, les héros, robots, ressources, puissance, progression Forticlad, journaux Gorilla, événements/SvS, espace alliance, routines et captures.
+- [ ] Vérifier que les captures importantes s'ouvrent encore sur le téléphone.
+- [ ] Vérifier que la tablette peut ouvrir le sélecteur de fichiers et accéder au dossier où sera placé le ZIP.
+- [ ] Prévoir assez d'espace libre sur la tablette.
+
+## Essai A — export sur le téléphone
+
+- [ ] Exporter une archive ZIP vers un emplacement accessible (par exemple Téléchargements).
+- [ ] Attendre le message de réussite de l'export.
+- [ ] Vérifier que le fichier ZIP existe et que sa taille n'est pas nulle.
+- [ ] Ne pas modifier le téléphone après l'export si possible; si des données changent, refaire un export.
+
+Acceptation : l'application confirme l'export uniquement après relecture du fichier et concordance SHA-256 avec l'archive préparée.
+
+## Essai B — transfert sans ordinateur
+
+- [ ] Envoyer le ZIP du téléphone vers la tablette par une méthode disponible (partage Android, service de fichiers ou stockage cloud).
+- [ ] Vérifier sur la tablette que le ZIP est complet et accessible.
+- [ ] Garder une seconde copie intacte du ZIP jusqu'à la fin des vérifications.
+
+Acceptation : la tablette peut sélectionner le ZIP original sans erreur d'accès.
+
+## Essai C — import sur la tablette
+
+- [ ] Avant import, noter les profils déjà présents sur la tablette.
+- [ ] Lancer l'import et sélectionner le ZIP transféré.
+- [ ] Lire toute confirmation de remplacement avant de valider.
+- [ ] Attendre la fin de l'import sans fermer l'application ni redémarrer l'appareil.
+- [ ] Vérifier que les profils attendus apparaissent et que le bon profil est actif.
+- [ ] Ouvrir les captures de plusieurs analyses, pas seulement leurs vignettes.
+- [ ] Vérifier les routines et leurs minuteries, y compris les routines en pause.
+- [ ] Vérifier les données du Coach, l'espace alliance et les journaux.
+- [ ] Vérifier que les paramètres locaux et secrets propres à la tablette n'ont pas été remplacés.
+
+Acceptation : toutes les données attendues sont visibles et les captures sont réellement ouvrables; aucun ancien profil tablette inattendu n'est mélangé au jeu de données source.
+
+## Essai D — persistance
+
+- [ ] Fermer normalement l'application.
+- [ ] La rouvrir et contrôler de nouveau les profils, le profil actif, les routines et quelques captures.
+- [ ] Redémarrer la tablette uniquement après ce premier contrôle, puis vérifier encore.
+- [ ] Comparer la liste et les données avec les notes prises sur le téléphone.
+
+Acceptation : les données restaurées survivent à la fermeture/réouverture et au redémarrage.
+
+## Essai E — erreurs non destructives (à faire seulement avec une copie)
+
+Ne jamais tester une archive volontairement altérée avec l'unique copie de sauvegarde.
+
+- [ ] Faire une copie du ZIP.
+- [ ] Tester une copie corrompue ou tronquée : l'import doit échouer sans remplacer les profils déjà présents.
+- [ ] Tester une copie à laquelle une capture référencée manque : l'import doit échouer sans remplacer les profils déjà présents.
+- [ ] Après chaque échec, vérifier que les profils tablette, le profil actif et les journaux sont inchangés.
+
+Acceptation : erreur clairement signalée, état tablette préservé.
+
+## Remontée utilisateur
+
+Après l'essai, transmettre :
+1. modèle/version Android du téléphone et de la tablette;
+2. version de l'APK (commit affiché dans les informations de version si disponible);
+3. réussite ou échec de l'export;
+4. méthode de transfert du ZIP et taille du fichier;
+5. réussite ou échec de l'import;
+6. éléments absents ou différents (nom du profil, rubrique, capture);
+7. résultat après fermeture/réouverture et après redémarrage;
+8. texte exact de toute erreur, ou capture d'écran sans données sensibles.
+
+## Limites de validation technique
+
+Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fournisseur SAF, du stockage de chaque constructeur, ni la résistance à une coupure électrique. La simulation d'un échec réel de commit/rollback et les interruptions brutales nécessitent une campagne technique dédiée. L'essai sur les deux appareils reste indispensable avant de supprimer toute copie.
