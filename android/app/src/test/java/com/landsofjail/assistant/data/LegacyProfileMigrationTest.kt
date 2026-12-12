@@ -216,7 +216,8 @@ class LegacyProfileMigrationTest {
         val profileId = "legacy-ds-001"
         val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
-        targetPrefs.edit().remove("progression_profile_$profileId")
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
             .remove("progression_profile_migrated_$profileId").commit()
         oldInventory.edit().clear().putLong("forticlad_cores", 1_250L)
             .putLong("advanced_cores", 80L).commit()
@@ -291,7 +292,8 @@ class LegacyProfileMigrationTest {
         val context = RuntimeEnvironment.getApplication()
         val profileId = "legacy-ds-003"
         val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        targetPrefs.edit().remove("progression_profile_$profileId")
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
             .remove("progression_profile_migrated_$profileId").commit()
         val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
         oldStore.edit { it[stringPreferencesKey("profile_json")] = "{broken" }
@@ -310,7 +312,8 @@ class LegacyProfileMigrationTest {
         val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val legacyProfilePrefs = context.getSharedPreferences("progression_profile_$profileId", Context.MODE_PRIVATE)
         val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
-        targetPrefs.edit().remove("progression_profile_$profileId")
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
             .remove("progression_profile_migrated_$profileId").commit()
         val historical = ProgressionPlayerProfile(
             profileId = profileId,
@@ -341,7 +344,8 @@ class LegacyProfileMigrationTest {
         val profileId = "legacy-ds-005"
         val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
-        targetPrefs.edit().remove("progression_profile_$profileId")
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
             .putBoolean("progression_profile_migrated_$profileId", true).commit()
         oldInventory.edit().clear().putLong("forticlad_cores", 999L).commit()
         val oldProfile = ProgressionPlayerProfile(
