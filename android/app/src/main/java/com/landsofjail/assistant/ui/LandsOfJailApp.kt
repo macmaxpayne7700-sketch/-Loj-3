@@ -803,6 +803,8 @@ fun LandsOfJailAssistantApp(
     var pauseProfileAutosave by remember { mutableStateOf(false) }
     var isBackupExporting by remember { mutableStateOf(false) }
     var isBackupImporting by remember { mutableStateOf(false) }
+    // Keep backup actions mutually exclusive while Android's SAF picker is open.
+    var isBackupPickerOpen by remember { mutableStateOf(false) }
     var backupRestoreGeneration by remember { mutableIntStateOf(0) }
     var showCreateProfileDialog by remember { mutableStateOf(false) }
     var newProfileName by remember { mutableStateOf("") }
@@ -1510,6 +1512,7 @@ fun LandsOfJailAssistantApp(
     val backupExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { destination ->
+        isBackupPickerOpen = false
         if (destination == null) adoptionExportProfileId = null
         if (destination != null) {
             // The SAF picker can remain open while a new capture or review starts.
@@ -1578,6 +1581,7 @@ fun LandsOfJailAssistantApp(
     val backupImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { source ->
+        isBackupPickerOpen = false
         if (source != null) {
             // The document picker may stay open while new analysis work arrives.
             // Recheck on return before replacing profiles and their associated images.
@@ -1750,13 +1754,14 @@ fun LandsOfJailAssistantApp(
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                        enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                         onClick = {
                             if (isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
                                 return@TextButton
                             }
                             showImportConfirm = false
+                            isBackupPickerOpen = true
                             backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                         }
                     ) { Text("Continuer") }
@@ -1809,19 +1814,20 @@ fun LandsOfJailAssistantApp(
                             ) {
                                 DropdownMenuItem(
                                     text = { Text("Exporter mes profils") },
-                                    enabled = !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
                                         if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
+                                        isBackupPickerOpen = true
                                         backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Préparer l’adoption du profil actif") },
-                                    enabled = !isBackupExporting && !isBackupImporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
                                         if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
@@ -1829,12 +1835,13 @@ fun LandsOfJailAssistantApp(
                                             return@DropdownMenuItem
                                         }
                                         adoptionExportProfileId = activeProfileId
+                                        isBackupPickerOpen = true
                                         backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
                                     }
                                 )
                                 DropdownMenuItem(
                                     text = { Text("Importer une sauvegarde") },
-                                    enabled = !isBackupExporting && !isBackupImporting && !pauseProfileAutosave,
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !pauseProfileAutosave,
                                     onClick = {
                                         showBackupMenu = false
                                         showImportConfirm = true
