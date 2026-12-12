@@ -2,6 +2,9 @@ package com.landsofjail.assistant.data
 
 import kotlinx.serialization.Serializable
 import java.net.HttpURLConnection
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
 import java.net.URL
 import java.time.Instant
 import java.time.LocalDate
@@ -35,6 +38,34 @@ data class GiftCodeSnapshot(
 )
 
 object GiftCodeRepository {
+    internal const val MAX_SOURCE_BYTES = 4 * 1024 * 1024
+
+    /** Reads one community HTML source without allowing an unbounded response body. */
+    internal fun readBoundedUtf8(input: InputStream, maxBytes: Int = MAX_SOURCE_BYTES): String {
+        require(maxBytes > 0) { "Maximum source size must be positive." }
+        val output = ByteArrayOutputStream(minOf(maxBytes, 8192))
+        val buffer = ByteArray(8192)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) {
+                val single = input.read()
+                if (single < 0) break
+                if (total >= maxBytes) throw IOException("Gift-code source exceeds the 4 MiB limit.")
+                output.write(single)
+                total++
+            } else {
+                if (count > maxBytes - total) {
+                    throw IOException("Gift-code source exceeds the 4 MiB limit.")
+                }
+                output.write(buffer, 0, count)
+                total += count
+            }
+        }
+        return String(output.toByteArray(), Charsets.UTF_8)
+    }
+
     // Automatic source checks are limited to one attempt every six hours.
     const val AUTO_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
@@ -385,7 +416,7 @@ object GiftCodeRepository {
         return try {
             val status = connection.responseCode
             if (status !in 200..299) error("HTTP $status")
-            connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            connection.inputStream.use { input -> readBoundedUtf8(input) }
         } finally {
             connection.disconnect()
         }
