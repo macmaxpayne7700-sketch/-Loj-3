@@ -266,3 +266,11 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - L'exception n'est pas convertie en `null` : elle ne peut donc pas être interprétée comme une transition normale vers l'arrière-plan, ni laisser l'ancien package actif.
 - À valider en test : lecteur UsageStats qui lève `SecurityException` après un pré-contrôle positif ; vérifier arrêt du job, retrait de la notification et de la barre flottante, état partagé à faux. Compléter par un test appareil avec révocation depuis Paramètres pendant le polling.
 - État : correction de code committée ; tests non exécutés, aucun build ni workflow Actions lancé.
+
+
+### Cycle de vie des notifications de détection — nettoyage au teardown
+- Le contrôle du service montre deux notifications distinctes : la notification persistante du service au premier plan et l'invite ponctuelle d'analyse. L'arrêt normal supprime déjà l'invite, mais `onDestroy()` ne la supprimait pas explicitement pour les autres chemins de destruction du service.
+- `onDestroy()` annule maintenant aussi `NOTIF_ANALYZE_PROMPT_ID` après libération des ressources et remise à zéro de l'état. Cela évite qu'une invite d'analyse ancienne reste affichée après un teardown normal.
+- Tests finaux : destruction pendant que l'invite est visible, arrêt depuis notification, arrêt depuis la barre flottante, puis vérifier absence de notification d'analyse résiduelle ; vérifier aussi que la notification FGS est retirée.
+- Limite : Android ne garantit pas `onDestroy()` lors d'une suppression brutale du processus ; ce correctif ne prétend pas nettoyer une notification après un kill brutal.
+- État : correction statique committée ; tests non exécutés.
