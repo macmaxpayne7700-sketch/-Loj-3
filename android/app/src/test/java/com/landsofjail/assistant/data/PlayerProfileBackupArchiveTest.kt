@@ -115,6 +115,44 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun failedRestoreRollbackPreservesUnexpectedLegacyPreferenceTypes() {
+        val archive = createSimpleBackupArchive("wrong-type-rollback.zip")
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet0003", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet0003")
+            .putString("gorilla_damage_log_v1", "[]")
+            .putString("profile_cloud_alliance_migrated_v1", "legacy-wrong-type")
+            .putInt("legacy_profile_migration_blocked_v1", 73)
+            .putLong("restored_cloud_alliance_id", 987654321L)
+            .commit()
+
+        var commits = 0
+        PlayerProfileBackupArchive.restoreCommitForTesting = { editor ->
+            commits++
+            if (commits == 1) false else editor.commit()
+        }
+        try {
+            val result = runCatching {
+                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+            }
+            assertTrue(result.isFailure)
+            assertEquals(2, commits)
+            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+            val restored = prefs.all
+            assertEquals("legacy-wrong-type", restored["profile_cloud_alliance_migrated_v1"])
+            assertEquals(73, restored["legacy_profile_migration_blocked_v1"])
+            assertEquals(987654321L, restored["restored_cloud_alliance_id"])
+        } finally {
+            PlayerProfileBackupArchive.restoreCommitForTesting = null
+        }
+    }
+
     @Test
     fun failedRestoreCommitAndFailedRollbackReportUncertainStateWithoutThrowingAwayData() {
         val archive = createSimpleBackupArchive("double-commit-failure.zip")
