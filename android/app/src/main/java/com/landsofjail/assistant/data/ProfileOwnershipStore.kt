@@ -11,9 +11,9 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
     @Synchronized
     fun read(): ProfileOwnershipRegistry {
         if (!preferences.contains(KEY)) return ProfileOwnershipRegistry()
-        val raw = preferences.getString(KEY, null)
-            ?: return ProfileOwnershipRegistry(corrupt = true)
         return runCatching {
+            val raw = preferences.getString(KEY, null)
+                ?: error("Missing ownership registry.")
             val json = JSONObject(raw)
             require(json.length() <= MAX_PROFILES) { "Too many ownership markers." }
             val markers = linkedMapOf<String, String>()
@@ -47,10 +47,9 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
     @Synchronized
     fun persist(registry: ProfileOwnershipRegistry): Boolean {
         if (registry.corrupt || registry.markers.size > MAX_PROFILES) return false
-        if (registry.markers.any { (id, marker) ->
+        if (registry.markers.any { (id, _) ->
                 !id.matches(PROFILE_ID) ||
-                    (marker != ProfileOwnershipRegistry.GUEST_MARKER &&
-                        !marker.startsWith("account:"))
+                    registry.ownerOf(id, hasLocalData = false) == PlayerProfileOwnership.Invalid
             }) return false
         val json = JSONObject()
         registry.markers.toSortedMap().forEach { (profileId, marker) ->
