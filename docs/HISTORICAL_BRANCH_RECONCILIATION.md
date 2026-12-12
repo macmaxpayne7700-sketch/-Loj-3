@@ -475,3 +475,13 @@ Source GitHub 2 branche alternative audit/amelioraciones-android : AccountBackup
 
 **Décision :** sept groupes de scénarios ont une couverture cible identifiable, avec changement de modèle compte→profils ; le journal de reprise après arrêt brutal n'est pas démontré. Ajouter une simulation d'interruption entre écritures et relance du processus, ou documenter explicitement pourquoi un seul commit atomique SharedPreferences rend ce journal inutile pour le périmètre actuel. Aucun test exécuté.
 
+
+## Lot Q — valeurs confirmées et alias de ressources (12/12/2026)
+
+Sources historiques GitHub 1 : GameModelsConfirmedValuesTest (3) et ResourceNameMatcherTest (8). Cibles : ProgressionPlayerProfileTest (40), ProgressionCoachTest (14), OcrNumericParsingTest et les modèles ResourceRecord/ProgressionPlayerProfile.
+
+- Les trois invariants de valeurs confirmées sont présents dans le nouveau modèle : un niveau QG incertain n'est pas une progression confirmée ; une quantité incertaine ne remplace pas un stock confirmé ; les doublons d'alias sont résolus uniquement si les quantités confirmées concordent. Les tests cibles couvrent explicitement observations confirmées/incertaines, conflits au même timestamp, alias localisés et absence de promotion automatique. Équivalence métier considérée couverte dans le nouveau contrat, sous réserve d'exécution.
+- Le test historique des noms de ressources couvre huit langues et libellés composites. Le modèle cible normalise les six familles principales et les alias russe/chinois/localisés ; les tests progression confirment les alias et les conflits de stocks. La suite actuelle ne contient cependant pas de test isolé équivalent aux faux positifs historiques Seafood→food et Wooden→wood, ni une table complète de chaque alias de l'ancien matcher.
+- Les scénarios de fusion d'une lecture OCR fiable/ incertaine sont partiellement couverts par les observations et règles de fusion de stocks dans ProgressionPlayerProfileTest. Les anciens types ResourceRecord et fonctions de fusion ne sont pas repris à l'identique.
+- Décision : fermer les trois assertions de valeurs confirmées au niveau du nouveau modèle ; conserver un petit sous-lot de tests anti-faux-positifs (Seafood, Wooden, libellés inconnus) et un inventaire de toutes les langues supportées avant de fermer définitivement le matcher de ressources. Aucun test exécuté.
+
