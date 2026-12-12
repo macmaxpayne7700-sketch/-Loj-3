@@ -305,3 +305,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Vérifié le cycle de libération du VirtualDisplay, de l'ImageReader et de MediaProjection sur les chemins timeout, erreur, arrêt système et fin de capture ; le JPEG est écrit en fichier temporaire synchronisé puis renommé avant publication dans la file durable.
 - Les tests unitaires couvrent l'état des événements foreground et le parseur/nettoyage de la file de captures ; les scénarios réels Android (permissions, projection, overlay et retour depuis le jeu) restent à valider sur appareil après APK.
 - Aucun nouveau défaut confirmé pendant cette passe ; aucun code modifié. Tests/build/lint/Actions non exécutés.
+
+
+### Lot BJ — revue des helpers et tests de capture
+
+- Relecture de `ScreenCaptureConsentActivity`, du parseur de file, du nettoyage des fichiers temporaires et des tests Robolectric associés.
+- Contrôlé : URI de file limitée au schéma file, conservation des lignes valides même si une autre entrée est corrompue, suppression de la source uniquement si elle appartient au dossier privé `files/captures`, exclusion des JPEG finalisés et des fichiers récents du nettoyage.
+- Le profil actif est capturé au lancement du consentement système puis transmis au service, ce qui évite de rattacher une capture au profil sélectionné ultérieurement.
+- Les tests couvrent les URI legacy, entrées JSON mixtes, types inattendus, fichiers temporaires anciens/récents et refus de suppression hors dossier privé.
+- Aucun nouveau défaut confirmé ; aucun code modifié. Tests/build/lint/Actions non exécutés.
