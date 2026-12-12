@@ -17,6 +17,17 @@ import kotlinx.coroutines.CancellationException
 import com.landsofjail.assistant.data.OnDeviceIdeaTranslator
 import com.landsofjail.assistant.model.AppLanguage
 
+private fun translatedIdeaUiText(
+    language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String
+): String = when (language) {
+    AppLanguage.FR -> fr
+    AppLanguage.EN -> en
+    AppLanguage.DE -> de
+    AppLanguage.TR -> tr
+    AppLanguage.RU -> ru
+    AppLanguage.ZH -> zh
+}
+
 private data class IdeaTranslationState(
     val text: String,
     val failed: Boolean
@@ -72,9 +83,9 @@ internal fun TranslatedIdeaText(
             TextButton(onClick = { showOriginal = !showOriginal }) {
                 Text(
                     if (showOriginal) {
-                        localizedUiText(targetLanguage, "Afficher la traduction", "Show translation", "Übersetzung anzeigen", "Çeviriyi göster", "Показать перевод", "显示译文", "Mostra traduzione")
+                        translatedIdeaUiText(targetLanguage, "Afficher la traduction", "Show translation", "Übersetzung anzeigen", "Çeviriyi göster", "Показать перевод", "显示译文", "Mostra traduzione")
                     } else {
-                        localizedUiText(targetLanguage, "Voir le texte original", "Show original text", "Originaltext anzeigen", "Orijinal metni göster", "Показать оригинал", "显示原文", "Mostra testo originale")
+                        translatedIdeaUiText(targetLanguage, "Voir le texte original", "Show original text", "Originaltext anzeigen", "Orijinal metni göster", "Показать оригинал", "显示原文", "Mostra testo originale")
                     },
                     style = androidx.compose.material3.MaterialTheme.typography.labelSmall
                 )
@@ -82,7 +93,7 @@ internal fun TranslatedIdeaText(
         }
         if (translation.failed) {
             Text(
-                text = localizedUiText(
+                text = translatedIdeaUiText(
                     targetLanguage,
                     "Traduction indisponible — texte original affiché",
                     "Translation unavailable — showing original text",
