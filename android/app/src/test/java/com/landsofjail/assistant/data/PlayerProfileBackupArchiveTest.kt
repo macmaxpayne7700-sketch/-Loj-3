@@ -809,6 +809,12 @@ class PlayerProfileBackupArchiveTest {
         val interruptedImport = File(context.cacheDir, "loj-import-check-interrupted.zip").apply {
             writeBytes(byteArrayOf(13, 14, 15))
         }
+        val unrelatedZip = File(context.cacheDir, "user-document.zip").apply {
+            writeBytes(byteArrayOf(16, 17, 18))
+        }
+        val unrelatedTemp = File(folder, "user-note.tmp").apply {
+            writeBytes(byteArrayOf(19, 20, 21))
+        }
         val profiles = listOf(
             SavedPlayerProfile(
                 id = "profile-main",
@@ -831,6 +837,8 @@ class PlayerProfileBackupArchiveTest {
         assertFalse(interruptedTemporary.exists())
         assertFalse(interruptedExport.exists())
         assertFalse(interruptedImport.exists())
+        assertTrue("Cleanup must leave unrelated cache ZIPs untouched", unrelatedZip.exists())
+        assertTrue("Cleanup must leave unrelated files in the image folder untouched", unrelatedTemp.exists())
     }
 
     @Test
