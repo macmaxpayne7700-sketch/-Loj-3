@@ -329,3 +329,12 @@ Source historique : GitHub 1 `audit/ameliorations-android`, fichier `android/app
 | Layouts réels, badge puissance et combinaisons de bonus/skills (tests 21–22, 26–27) | Pas de contrat d'extraction équivalent dans la cible. | À réécrire après définition du parseur de fiches ; conserver le refus des données non vérifiées. |
 
 **Décision :** ne pas recopier le vieux parseur directement : il dépend de l'ancien modèle (`bonus`, compétences en texte, catalogue et source OCR) incompatible avec `RobotRecord` actuel. En revanche, la capacité d'extraire localement les fiches robots est absente et constitue une vraie lacune fonctionnelle si le mode hors ligne doit inclure les robots. Ajouter un sous-chantier P3.4/P3.6 : concevoir un extracteur par frontières de cartes, produire `RobotRecord` avec incertitude prudente, et porter les 31 scénarios vers le nouveau modèle. Aucun code de production modifié dans ce lot ; aucun test exécuté, aucun build/APK/Actions lancé.
+
+
+## RussianBuildingAbbreviationOcrTest — niveaux russes abrégés (lot G, 12/12/2026)
+
+Source historique : GitHub 1 `audit/ameliorations-android`, `RussianBuildingAbbreviationOcrTest.kt` (4 méthodes, 12 cas de bâtiments). Cible relue : `LandsOfJailOcrParser.kt` et son `LocalOcrExtraction`.
+
+Constat : les tests historiques exigent la séparation du niveau QG/Bureau du directeur et des bâtiments, ainsi que l'extraction de `Ур.` pour cuisine, laboratoire Forticlad, entrepôt, caserne, infirmerie, centre de commandement, porte, centre robots, cour, cellule, communications et usine. Le parseur cible ne retourne pas de collection `buildingLevels`; son modèle `LocalOcrExtraction` ne contient que puissance, ressources, héros et éléments incertains. Son regex QG ne reconnaît pas le libellé russe « Офис начальника » ni le marqueur russe « Ур. ». Les tests de classification de catégories ne prouvent pas l'extraction des niveaux.
+
+**Décision :** écart fonctionnel confirmé, distinct du chantier OCR robots. Ajouter un extracteur de niveaux de bâtiments localisé qui distingue explicitement niveau QG et niveaux individuels, puis réécrire les quatre tests historiques contre le contrat actuel. Ne pas considérer le routage russe ou Tesseract embarqué comme preuve de parsing russe. Aucun code modifié et aucun test exécuté dans ce lot.
