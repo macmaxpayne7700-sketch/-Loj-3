@@ -1,0 +1,20 @@
+package com.landsofjail.assistant.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DashboardLayoutTest {
+    @Test
+    fun phoneAndCompactWidthsUseTwoShortcutColumns() {
+        assertEquals(2, dashboardShortcutColumnCount(360))
+        assertEquals(2, dashboardShortcutColumnCount(600))
+        assertEquals(2, dashboardShortcutColumnCount(719))
+    }
+
+    @Test
+    fun tabletWidthsUseThreeShortcutColumns() {
+        assertEquals(3, dashboardShortcutColumnCount(720))
+        assertEquals(3, dashboardShortcutColumnCount(900))
+        assertEquals(3, dashboardShortcutColumnCount(1200))
+    }
+}
