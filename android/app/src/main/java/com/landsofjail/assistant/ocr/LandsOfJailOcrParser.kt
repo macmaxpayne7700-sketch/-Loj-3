@@ -185,8 +185,16 @@ object LandsOfJailOcrParser {
 
         }
 
-        // Si aucune puissance explicite mais grand nombre de puissance top-bar (ex: "12.4M" ou "8,450,120")
-        if (power == null) {
+        // Un nombre compact isolé ne doit pas devenir la puissance du joueur
+        // lorsqu'un compteur d'éliminations ou une ressource nommée est présent.
+        // Sans géométrie OCR, ces lignes ne peuvent pas être distinguées de façon fiable.
+        val hasEliminationCounter = lines.any { line ->
+            Regex(
+                """(?:eliminations?|eliminaciones|eliminazioni|eliminierungen|убийств\w*|擊殺|击杀|撃破数|처치)""",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(line)
+        }
+        if (power == null && resources.isEmpty() && !hasEliminationCounter) {
             val topPowerLine = lines.take(6).firstOrNull { l ->
                 Regex("""\b\d{1,3}(?:[.,\s]\d{3}){2,}\b|\b\d+(?:[.,]\d+)?\s*[MB]\b""").containsMatchIn(l)
             }
