@@ -102,24 +102,34 @@ internal fun CloudPlayerProfileBackupCard(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    enabled = !busy && localProfiles.isNotEmpty(),
+                    enabled = !busy,
                     modifier = Modifier.weight(1f),
                     onClick = {
                         scope.launch {
                             busy = true
                             message = null
                             var uploadedCount = 0
+                            var backupProfileCount = 0
                             val result = runCatching {
-                                require(localProfiles.size in 1..100) {
+                                // Read the durable source of truth while holding the shared storage lock.
+                                // The Compose list can lag behind a recent autosave or profile switch.
+                                val backupProfiles = withContext(Dispatchers.IO) {
+                                    BackupStorageCoordinator.withExclusive {
+                                        val rawProfiles = prefs.getString("player_profiles_v1", "[]") ?: "[]"
+                                        codec.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+                                    }
+                                }
+                                backupProfileCount = backupProfiles.size
+                                require(backupProfiles.size in 1..100) {
                                     "La sauvegarde cloud accepte de 1 à 100 profils."
                                 }
-                                require(localProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
+                                require(backupProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
                                     "Un identifiant de profil est invalide. Aucun envoi cloud n'a été commencé."
                                 }
-                                require(localProfiles.map { it.id }.distinct().size == localProfiles.size) {
+                                require(backupProfiles.map { it.id }.distinct().size == backupProfiles.size) {
                                     "Des identifiants de profil sont en double. Aucun envoi cloud n'a été commencé."
                                 }
-                                require(localProfiles.all { it.name.trim().length in 1..32 }) {
+                                require(backupProfiles.all { it.name.trim().length in 1..32 }) {
                                     "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
                                 }
                                 val batchIdentity = CloudProfileBatchIdentity(
@@ -129,14 +139,14 @@ internal fun CloudPlayerProfileBackupCard(
                                     "Connecte-toi avant de sauvegarder les profils dans le cloud."
                                 }
                                 val ownershipStore = ProfileOwnershipStore(prefs)
-                                val profilesWithoutOwnership = localProfiles.filterNot {
+                                val profilesWithoutOwnership = backupProfiles.filterNot {
                                     ownershipStore.canSync(it.id, batchIdentity.userId)
                                 }
                                 require(profilesWithoutOwnership.isEmpty()) {
                                     "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé. L'adoption sécurisée sera ajoutée séparément."
                                 }
                                 // Validate the complete batch locally before the first remote write.
-                                val cloudPayloads = localProfiles.map { profile ->
+                                val cloudPayloads = backupProfiles.map { profile ->
                                     val cloudSafe = profile.copy(
                                         analyses = profile.analyses.map { it.copy(imageUriString = "") }
                                     )
@@ -153,17 +163,6 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                     Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                 }
-                                withContext(Dispatchers.IO) {
-                                    BackupStorageCoordinator.withExclusive {
-                                        // The cloud upload snapshot is authoritative for this write.
-                                        // Invalidate autosaves queued from an older in-memory snapshot
-                                        // before persisting it, while generation allocation is locked.
-                                        BackupStorageCoordinator.invalidatePendingAutosaves()
-                                        check(prefs.edit()
-                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
-                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
-                                    }
-                                }
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
@@ -177,18 +176,18 @@ internal fun CloudPlayerProfileBackupCard(
                             }
                             result.onSuccess {
                                 cloudProfiles = it
-                                message = say("Sauvegarde cloud terminée : ${localProfiles.size} profil(s).", "Cloud backup complete: ${localProfiles.size} profile(s).", "Cloud-Backup abgeschlossen: ${localProfiles.size} Profil(e).", "Bulut yedeği tamamlandı: ${localProfiles.size} profil.", "Облачная копия готова: профилей — ${localProfiles.size}.", "云备份完成：${localProfiles.size} 个档案。", "Backup cloud completato: ${localProfiles.size} profili.")
+                                message = say("Sauvegarde cloud terminée : ${backupProfileCount} profil(s).", "Cloud backup complete: ${backupProfileCount} profile(s).", "Cloud-Backup abgeschlossen: ${backupProfileCount} Profil(e).", "Bulut yedeği tamamlandı: ${backupProfileCount} profil.", "Облачная копия готова: профилей — ${backupProfileCount}.", "云备份完成：${backupProfileCount} 个档档案。", "Backup cloud completato: ${backupProfileCount} profili.")
                                 isError = false
                             }.onFailure {
                                 message = if (uploadedCount > 0) {
                                     say(
-                                        "Envoi interrompu : $uploadedCount profil(s) sur ${localProfiles.size} déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
-                                        "Upload interrupted: $uploadedCount of ${localProfiles.size} profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
-                                        "Upload unterbrochen: $uploadedCount von ${localProfiles.size} Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
-                                        "Yükleme kesildi: ${localProfiles.size} profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
-                                        "Отправка прервана: синхронизировано $uploadedCount из ${localProfiles.size}. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
-                                        "上传中断：${localProfiles.size} 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
-                                        "Invio interrotto: $uploadedCount profili su ${localProfiles.size} già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
+                                        "Envoi interrompu : $uploadedCount profil(s) sur ${backupProfileCount} déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
+                                        "Upload interrupted: $uploadedCount of ${backupProfileCount} profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
+                                        "Upload unterbrochen: $uploadedCount von ${backupProfileCount} Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
+                                        "Yükleme kesildi: ${backupProfileCount} profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
+                                        "Отправка прервана: синхронизировано $uploadedCount из ${backupProfileCount}. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
+                                        "上传中断：${backupProfileCount} 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
+                                        "Invio interrotto: $uploadedCount profili su ${backupProfileCount} già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
                                     )
                                 } else {
                                     it.message ?: say("Échec de la sauvegarde cloud.", "Cloud backup failed.", "Cloud-Backup fehlgeschlagen.", "Bulut yedeklemesi başarısız.", "Ошибка облачного копирования.", "云备份失败。", "Backup cloud non riuscito.")
