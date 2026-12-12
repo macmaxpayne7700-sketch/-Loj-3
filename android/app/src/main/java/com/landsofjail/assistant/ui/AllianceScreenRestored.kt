@@ -143,6 +143,8 @@ internal fun AllianceScreenRestored(
                     if (!permissions.canManageMessages) announcementPinned = false
                     if (permissions.canManageAlliance) {
                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                        cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+                        cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
                     }
                 }
                 .onFailure {
@@ -151,8 +153,6 @@ internal fun AllianceScreenRestored(
                     cloudStatus = it.message ?: "Impossible de vérifier le rang de cette alliance."
                 }
             cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
-            cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-            cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
             cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
         }
     }
@@ -460,9 +460,10 @@ internal fun AllianceScreenRestored(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
+            if (permissions.canManageAlliance) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
                     Text("${pendingRequests.size} demande(s) en attente")
                     if (!permissions.canManageAlliance) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
                     pendingRequests.forEach { request ->
@@ -507,6 +508,7 @@ internal fun AllianceScreenRestored(
                             cloudBusy = false
                         }
                     }) { Text("Actualiser les demandes") }
+                    }
                 }
             }
         }
@@ -541,13 +543,15 @@ internal fun AllianceScreenRestored(
                                     if (permissions.canManageAlliance) {
                                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
                                             .onFailure { cloudStatus = it.message ?: "Lecture des annonces impossible." }
+                                        cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+                                            .onFailure { cloudStatus = it.message ?: "Lecture des demandes impossible." }
+                                        cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
+                                            .onFailure { cloudStatus = it.message ?: "Lecture des vérifications impossible." }
                                     } else {
                                         messages = emptyList()
+                                        pendingRequests = emptyList()
+                                        profileVerifications = emptyList()
                                     }
-                                    cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-                                        .onFailure { cloudStatus = it.message ?: "Lecture des demandes impossible." }
-                                    cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
-                                        .onFailure { cloudStatus = it.message ?: "Lecture des vérifications impossible." }
                                     cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
                                         .onFailure { cloudStatus = it.message ?: "Lecture des notifications impossible." }
                                 }
