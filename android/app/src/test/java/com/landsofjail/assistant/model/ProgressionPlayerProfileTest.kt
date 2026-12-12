@@ -338,6 +338,15 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun canonicalResourceIdsDoNotMatchSimilarButUnknownNames() {
+        assertEquals("seafood", canonicalProgressionResourceId("Seafood"))
+        assertEquals("wooden", canonicalProgressionResourceId("Wooden"))
+        assertEquals("diamonds", canonicalProgressionResourceId("Diamants"))
+        assertEquals("food", canonicalProgressionResourceId("Food"))
+        assertEquals("wood", canonicalProgressionResourceId("Wood"))
+    }
+
+    @Test
     fun canonicalResourceIdsSupportRussianChineseAndLocalizedLabels() {
         val aliases = mapOf(
             "Еда" to "food",
