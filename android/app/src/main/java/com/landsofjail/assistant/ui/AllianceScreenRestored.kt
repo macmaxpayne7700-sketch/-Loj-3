@@ -285,16 +285,16 @@ internal fun AllianceScreenRestored(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("Alliance ${membership.allianceId.take(8)}… · ${membership.rank}")
+                                        Text(tr("Alliance ${membership.allianceId.take(8)}… · ${membership.rank}", "Alliance ${membership.allianceId.take(8)}… · ${membership.rank}", "Allianz ${membership.allianceId.take(8)}… · ${membership.rank}", "İttifak ${membership.allianceId.take(8)}… · ${membership.rank}", "Альянс ${membership.allianceId.take(8)}… · ${membership.rank}", "联盟 ${membership.allianceId.take(8)}… · ${membership.rank}", "Alleanza ${membership.allianceId.take(8)}… · ${membership.rank}", "同盟 ${membership.allianceId.take(8)}… · ${membership.rank}", "연맹 ${membership.allianceId.take(8)}… · ${membership.rank}"))
                                         Text(tr("Adhésion cloud confirmée", "Cloud membership confirmed", "Cloud-Mitgliedschaft bestätigt", "Bulut üyeliği doğrulandı", "Облачное членство подтверждено", "云端联盟成员关系已确认", "Appartenenza cloud confermata", "クラウドの所属を確認しました", "클라우드 가입 확인됨"), style = MaterialTheme.typography.bodySmall)
                                     }
                                     Button(enabled = !cloudBusy, onClick = {
                                         onLinkedAllianceIdChange(membership.allianceId)
                                         cloudStatus = tr("Alliance existante reliée.", "Existing alliance linked.", "Bestehende Allianz verknüpft.", "Mevcut ittifak bağlandı.", "Существующий альянс привязан.", "已关联现有联盟。", "Alleanza esistente collegata.", "既存の同盟をリンクしました。", "기존 연맹이 연결되었습니다.")
-                                    }) { Text("Lier") }
+                                    }) { Text(tr("Lier", "Link", "Verknüpfen", "Bağla", "Привязать", "关联", "Collega", "リンク", "연결")) }
                                 }
                             }
-                            Text("Pour éviter une double adhésion, la création ou la demande d’une autre alliance est masquée tant qu’une adhésion existe.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Pour éviter une double adhésion, la création ou la demande d’une autre alliance est masquée tant qu’une adhésion existe.", "To prevent duplicate membership, creating or requesting another alliance is hidden while a membership exists.", "Um doppelte Mitgliedschaften zu vermeiden, ist das Erstellen oder Beantragen einer weiteren Allianz ausgeblendet, solange eine Mitgliedschaft besteht.", "Çift üyeliği önlemek için mevcut bir üyelik varken başka bir ittifak oluşturma veya katılma isteği seçeneği gizlenir.", "Чтобы избежать двойного членства, создание или запрос вступления в другой альянс скрыты, пока существует действующее членство.", "为避免重复加入，只要已有联盟成员关系，就会隐藏创建或申请加入其他联盟的选项。", "Per evitare doppie appartenenze, la creazione o la richiesta di un’altra alleanza è nascosta finché esiste un’appartenenza.", "二重所属を防ぐため、所属情報がある間は別の同盟の作成・参加申請を非表示にします。", "중복 가입을 방지하기 위해 가입 정보가 있으면 다른 연맹 생성 또는 가입 요청이 숨겨집니다."), style = MaterialTheme.typography.bodySmall)
                         } else {
                             Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
                                 scope.launch {
@@ -307,7 +307,7 @@ internal fun AllianceScreenRestored(
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Créer cette alliance dans le cloud", "Create this alliance in the cloud", "Diese Allianz in der Cloud erstellen", "Bu ittifakı bulutta oluştur", "Создать этот альянс в облаке", "在云端创建此联盟", "Crea questa alleanza nel cloud", "この同盟をクラウドに作成", "이 연맹을 클라우드에 만들기")) }
 
-                            OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text("Code d’invitation reçu") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text(tr("Code d’invitation reçu", "Received invitation code", "Erhaltener Einladungscode", "Alınan davet kodu", "Полученный код приглашения", "收到的邀请码", "Codice invito ricevuto", "受け取った招待コード", "받은 초대 코드")) }, modifier = Modifier.fillMaxWidth())
                             OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
                                 scope.launch {
                                     cloudBusy = true
@@ -318,7 +318,7 @@ internal fun AllianceScreenRestored(
                                     }.onFailure { cloudStatus = it.message ?: tr("Invitation refusée.", "Invitation declined.", "Einladung abgelehnt.", "Davet reddedildi.", "Приглашение отклонено.", "邀请已拒绝。", "Invito rifiutato.", "招待を拒否しました。", "초대를 거절했습니다.") }
                                     cloudBusy = false
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Rejoindre avec ce code", "Join with this code", "Mit diesem Code beitreten", "Bu kodla katıl", "Вступить по этому коду", "使用此代码加入", "Unisciti con questo codice", "このコードで参加", "이 코드로 가입")) }
 
                             Text(tr("Demander à rejoindre une alliance existante", "Request to join an existing alliance", "Beitritt zu einer bestehenden Allianz beantragen", "Mevcut bir ittifaka katılma isteği gönder", "Запросить вступление в существующий альянс", "申请加入现有联盟", "Richiedi di entrare in un’alleanza esistente", "既存の同盟への参加を申請", "기존 연맹 가입 요청"), style = MaterialTheme.typography.titleSmall)
                             ExposedDropdownMenuBox(
@@ -329,7 +329,7 @@ internal fun AllianceScreenRestored(
                                     value = requestedRank.labelFor(language),
                                     onValueChange = {},
                                     readOnly = true,
-                                    label = { Text("Rang souhaité") },
+                                    label = { Text(tr("Rang souhaité", "Desired rank", "Gewünschter Rang", "İstenen rütbe", "Желаемый ранг", "期望职位", "Grado desiderato", "希望するランク", "희망 직급")) },
                                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = requestedRankExpanded) },
                                     modifier = Modifier.menuAnchor().fillMaxWidth()
                                 )
@@ -342,7 +342,7 @@ internal fun AllianceScreenRestored(
                                     }
                                 }
                             }
-                            Text("Le rang demandé reste soumis à validation. Une demande R5 peut être approuvée comme R4 ; seul le R5 actuel peut transférer le rôle.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Le rang demandé reste soumis à validation. Une demande R5 peut être approuvée comme R4 ; seul le R5 actuel peut transférer le rôle.", "The requested rank is subject to approval. An R5 request may be approved as R4; only the current R5 can transfer the role.", "Der gewünschte Rang muss genehmigt werden. Ein R5-Antrag kann als R4 genehmigt werden; nur der aktuelle R5 kann die Rolle übertragen.", "İstenen rütbe onaya tabidir. R5 isteği R4 olarak onaylanabilir; rolü yalnızca mevcut R5 devredebilir.", "Запрошенный ранг требует одобрения. Заявка на R5 может быть одобрена как R4; передать роль может только текущий R5.", "申请的职位须经批准。R5 申请可能按 R4 批准；只有当前 R5 可以转让该职位。", "Il grado richiesto è soggetto ad approvazione. Una richiesta R5 può essere approvata come R4; solo l’attuale R5 può trasferire il ruolo.", "希望ランクは承認が必要です。R5申請がR4として承認される場合があります。役職を移譲できるのは現在のR5のみです。", "요청한 직급은 승인 대상입니다. R5 요청이 R4로 승인될 수 있으며, 역할 이전은 현재 R5만 할 수 있습니다."), style = MaterialTheme.typography.bodySmall)
                             Button(
                                 enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) &&
                                     alliance.trim().isNotEmpty() && player.trim().isNotEmpty() &&
@@ -370,16 +370,16 @@ internal fun AllianceScreenRestored(
                                 Text(
                                     "${request.playerName} · ${request.requestedRank} · " +
                                         when (request.status) {
-                                            "approved" -> "Approuvée — actualise tes adhésions pour la lier."
-                                            "rejected" -> "Refusée"
-                                            else -> "En attente de validation"
+                                            "approved" -> tr("Approuvée — actualise tes adhésions pour la lier.", "Approved — refresh your memberships to link it.", "Genehmigt — aktualisiere deine Mitgliedschaften, um sie zu verknüpfen.", "Onaylandı — bağlamak için üyeliklerini yenile.", "Одобрено — обновите список членств, чтобы привязать альянс.", "已批准——刷新成员关系列表以关联该联盟。", "Approvata — aggiorna le appartenenze per collegarla.", "承認済み — 所属情報を更新してリンクしてください。", "승인됨 — 연결하려면 가입 정보를 새로고침하세요.")
+                                            "rejected" -> tr("Refusée", "Rejected", "Abgelehnt", "Reddedildi", "Отклонено", "已拒绝", "Rifiutata", "却下", "거부됨")
+                                            else -> tr("En attente de validation", "Awaiting approval", "Wartet auf Genehmigung", "Onay bekleniyor", "Ожидает одобрения", "等待批准", "In attesa di approvazione", "承認待ち", "승인 대기 중")
                                         },
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
                     } else {
-                        Text("Identifiant cloud lié : $linkedAllianceId", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Identifiant cloud lié : $linkedAllianceId", "Linked cloud ID: $linkedAllianceId", "Verknüpfte Cloud-ID: $linkedAllianceId", "Bağlı bulut kimliği: $linkedAllianceId", "Привязанный облачный ID: $linkedAllianceId", "已关联的云端 ID：$linkedAllianceId", "ID cloud collegato: $linkedAllianceId", "リンク済みクラウドID：$linkedAllianceId", "연결된 클라우드 ID: $linkedAllianceId"), style = MaterialTheme.typography.bodySmall)
                         if (permissions.canManageAlliance) {
                             Button(enabled = !cloudBusy, onClick = {
                                 scope.launch {
@@ -390,12 +390,12 @@ internal fun AllianceScreenRestored(
                                     }.onFailure { cloudStatus = it.message ?: tr("Création du code impossible.", "Unable to create the code.", "Code konnte nicht erstellt werden.", "Kod oluşturulamadı.", "Не удалось создать код.", "无法创建代码。", "Impossibile creare il codice.", "コードを作成できません。", "코드를 생성할 수 없습니다.") }
                                     cloudBusy = false
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Générer un code d’invitation (105 membres max.)") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Générer un code d’invitation (105 membres max.)", "Generate invitation code (max. 105 members)", "Einladungscode erstellen (max. 105 Mitglieder)", "Davet kodu oluştur (en fazla 105 üye)", "Создать код приглашения (макс. 105 участников)", "生成邀请码（最多 105 名成员）", "Genera codice invito (massimo 105 membri)", "招待コードを生成（最大105人）", "초대 코드 생성(최대 105명)")) }
                         } else {
-                            Text("La création d’invitations est réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("La création d’invitations est réservée aux rangs R4/R5 confirmés par le serveur.", "Creating invitations is restricted to server-confirmed R4/R5 ranks.", "Einladungen können nur von serverseitig bestätigten R4/R5-Rängen erstellt werden.", "Davet oluşturma, sunucu tarafından doğrulanmış R4/R5 rütbeleriyle sınırlıdır.", "Создавать приглашения могут только подтверждённые сервером ранги R4/R5.", "只有经服务器确认的 R4/R5 职位才能创建邀请。", "La creazione di inviti è riservata ai gradi R4/R5 confermati dal server.", "招待を作成できるのはサーバーで確認されたR4/R5のみです。", "초대 생성은 서버에서 확인된 R4/R5 직급만 가능합니다."), style = MaterialTheme.typography.bodySmall)
                         }
                         if (inviteCode.isNotBlank()) {
-                            OutlinedTextField(inviteCode, {}, readOnly = true, label = { Text("Code à partager") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(inviteCode, {}, readOnly = true, label = { Text(tr("Code à partager", "Code to share", "Zu teilender Code", "Paylaşılacak kod", "Код для отправки", "要分享的代码", "Codice da condividere", "共有するコード", "공유할 코드")) }, modifier = Modifier.fillMaxWidth())
                         }
                     }
                     Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
