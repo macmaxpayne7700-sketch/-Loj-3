@@ -540,3 +540,8 @@ Le socle d'adoption est maintenant implémenté dans `ProfileOwnershipAdoption` 
 Tests Robolectric ajoutés pour succès, archive altérée, profil modifié, absence de confirmation et session absente. La suite n'a pas été exécutée.
 
 **Écart restant :** l'écran Compose n'enchaîne pas encore export → conservation du rapport/URI → confirmation explicite → appel du service. Le mécanisme de sécurité existe, mais l'adoption reste indisponible depuis l'interface. Pas de tests/build/Actions.
+
+
+## Lot V — Forticlad, règles de bornes extraites et testables
+
+La normalisation auparavant inline dans `ResourcesScreen` est centralisée dans `normalizeForticladBuildingProgress` et appelée par le calculateur de coûts. Règles explicites : niveau 0–10, étapes 0–4, cible de niveau courant + 1 à 10, et niveau 10 sans progression restante. Quatre tests de frontières ont été ajoutés. Ils ne sont pas exécutés ; aucune validation UI/Compose ni build n'est revendiquée.
