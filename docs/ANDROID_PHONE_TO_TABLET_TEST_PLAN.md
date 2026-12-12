@@ -224,3 +224,25 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le code réinitialise désormais le verrou et expose le message d'erreur dans l'interface pour les trois lancements (import, export, adoption).
 - Vérification statique seulement ; simulation d'un échec du launcher et compilation restent à faire.
 - Commit : `3f189cc`.
+
+
+### Revue globale de cohérence ZIP / SAF — 12 décembre 2026
+
+Relecture croisée du chemin d’export, de l’import transactionnel, du nettoyage de reprise et des callbacks Android SAF. Aucun nouveau défaut de code confirmé pendant cette passe ; aucune correction supplémentaire n’a été faite pour éviter de modifier inutilement un parcours déjà durci.
+
+Contrôles statiques confirmés :
+- Export construit d’abord l’archive dans le cache privé, ferme le ZIP, contrôle sa taille, puis compare le SHA-256 du fichier écrit via SAF avec celui du fichier préparé avant de déclarer l’export réussi.
+- Import borne les octets physiques et décompressés, valide le conteneur ZIP et son répertoire central, contrôle les noms/duplicats/tailles, puis les SHA-256 du manifeste et des images.
+- Les images sont écrites dans des fichiers temporaires, synchronisées sur disque et vérifiées avant renommage ; les profils ne sont publiés qu’après validation complète.
+- Le remplacement des préférences est atomique via `commit()`. Le retour arrière reprend un snapshot cohérent des préférences concernées ; si le rollback échoue, les images nouvellement restaurées sont conservées pour récupération.
+- Le verrou commun sérialise import, export, autosauvegardes et nettoyage ; les générations d’autosauvegarde sont invalidées avant et après l’import.
+- Le nettoyage au démarrage ne supprime que les fichiers temporaires et images orphelines correspondant aux formats privés attendus ; il s’abstient si les profils ne peuvent pas être relus.
+- Les retours SAF import/export/adoption libèrent le verrou d’interface à la sélection ou à l’annulation, revalident les opérations concurrentes au retour du sélecteur et réinitialisent l’état si le lancement du sélecteur échoue.
+
+Limites restantes avant validation finale :
+- Les tests unitaires/Robolectric déjà ajoutés restent à exécuter avec la compilation Android ; aucun workflow Actions n’a été lancé pendant cette revue.
+- Les scénarios de panne réelle du fournisseur SAF, d’arrêt brutal du processus pendant l’écriture/commit et d’échec forcé du rollback ne sont pas encore simulés sur appareil.
+- Le parcours complet téléphone → fichier ZIP → tablette, avec contrôle du nombre de profils, captures, Coach, routines, données SvS et espace alliance, reste à effectuer sur les deux appareils.
+- Après génération de l’APK final seulement, l’utilisateur fera ce test réel ; aucune demande de test anticipée.
+
+Cette revue est statique : elle ne vaut ni compilation réussie ni validation sur appareil.
