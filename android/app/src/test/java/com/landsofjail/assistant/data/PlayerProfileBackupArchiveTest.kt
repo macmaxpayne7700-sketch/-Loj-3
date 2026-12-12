@@ -18,6 +18,9 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
+import kotlinx.coroutines.runBlocking
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
@@ -246,6 +249,61 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+    }
+
+    @Test
+    fun exportMigratesLegacyDataStoreAndForticladInventoryBeforeSnapshot() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", "profile-main")
+            .commit()
+
+        val legacyCoach = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "profile-main", forticladCurrentLevel = 4)
+        )
+        runBlocking {
+            ProgressionProfileMigration.legacyDataStore(context, "profile-main").edit { values ->
+                values[stringPreferencesKey("profile_json")] = legacyCoach
+            }
+        }
+        context.getSharedPreferences("forticlad_inventory_profile-main", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("forticlad_cores", 17)
+            .putInt("advanced_cores", 9)
+            .commit()
+
+        val archive = File(context.cacheDir, "legacy-coach-forticlad-transfer.zip")
+        runBlocking {
+            PlayerProfileBackupArchive.exportToUriWithLegacyMigration(context, Uri.fromFile(archive))
+        }
+
+        val migratedEncoded = prefs.getString("progression_profile_profile-main", null)
+        assertNotNull(migratedEncoded)
+        val migrated = ProgressionProfileCodec.decodeOrNull(migratedEncoded!!, "profile-main")
+        assertNotNull(migrated)
+        assertEquals(4, migrated!!.forticladCurrentLevel)
+        assertEquals(17L, migrated.confirmedStock("forticlad cores"))
+        assertEquals(9L, migrated.confirmedStock("advanced forticlad cores"))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+
+        // Verify the archive itself carries the migrated Coach and inventory snapshot.
+        prefs.edit()
+            .remove("progression_profile_profile-main")
+            .remove("progression_profile_migrated_profile-main")
+            .putString("player_profiles_v1", "[]")
+            .remove("active_profile_id")
+            .commit()
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        val restoredEncoded = prefs.getString("progression_profile_profile-main", null)
+        assertNotNull(restoredEncoded)
+        val restored = ProgressionProfileCodec.decodeOrNull(restoredEncoded!!, "profile-main")
+        assertNotNull(restored)
+        assertEquals(4, restored!!.forticladCurrentLevel)
+        assertEquals(17L, restored.confirmedStock("forticlad cores"))
+        assertEquals(9L, restored.confirmedStock("advanced forticlad cores"))
     }
 
     @Test
