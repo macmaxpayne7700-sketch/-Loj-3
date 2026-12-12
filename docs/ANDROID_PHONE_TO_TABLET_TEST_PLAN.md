@@ -144,3 +144,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le test `failedProfileReferenceAfterImageRestoreDeletesNewImagesAndPreservesTabletData()` vérifie maintenant aussi que les objectifs de progression, les données Coach propres au profil tablette et leur marqueur de migration restent inchangés quand une référence de capture invalide fait échouer l'import.
 - Cela couvre explicitement la non-modification des préférences de progression de la tablette avant la validation complète de l'archive.
 - Test écrit, non exécuté.
+
+
+### Lot AX — suppression du ZIP temporaire après import rejeté
+
+- Nouveau test : `rejectedImportRemovesItsStagedSourceArchive()`.
+- Il fournit un fichier qui n'est pas un ZIP, vérifie que l'import échoue sans modifier les profils ni le profil actif de la tablette, puis vérifie que le fichier temporaire privé `loj-import-check-*.zip` créé pendant la lecture est supprimé.
+- Test écrit, non exécuté.
