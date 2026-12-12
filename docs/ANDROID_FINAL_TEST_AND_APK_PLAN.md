@@ -79,6 +79,11 @@ Module Gradle : `:app` sous le dossier `android/`
 
 - Le parcours de déconnexion est également sérialisé avec le renouvellement du jeton de session. Sans ce verrou partagé, un renouvellement pouvait lire l'ancienne session juste avant la déconnexion, puis réécrire les nouveaux jetons après l'effacement local. Le test final devra provoquer simultanément un renouvellement et une déconnexion, puis vérifier que la session reste absente sur disque.
 
+### Contrôle Release / services Android (audit statique)
+- Le workflow `.github/workflows/android-apk.yml` échoue explicitement si les quatre secrets de signature sont absents ; il ne publie pas d'APK debug en remplacement. Les tests Release et lint précèdent la compilation signée, puis la signature, l'alignement ZIP et le SHA-256 sont vérifiés.
+- Le manifeste déclare `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` et le sous-type spécial documenté pour le service de détection.
+- Vérification statique uniquement : il reste à tester sur Android 14 et 15 les démarrages du service, les refus de permissions et la révocation MediaProjection ; aucune exécution sur appareil n'a été faite.
+
 ### Lacunes à traiter avant la campagne finale
 
 - Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
