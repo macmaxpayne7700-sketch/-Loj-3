@@ -583,15 +583,26 @@ object PlayerProfileBackupArchive {
             require(item.opt("enabled") is Boolean) {
                 "État d'activation d'une routine invalide."
             }
-            for (key in listOf("endsAtMs", "pausedRemainingMs")) {
+            fun optionalTimestamp(key: String): Long? {
+                if (!item.has(key) || item.isNull(key)) return null
                 val value = item.opt(key)
-                require(value == JSONObject.NULL || value is Number &&
+                require(value is Number &&
                     value.toDouble() == value.toLong().toDouble() && value.toLong() >= 0L) {
                     "Horodatage de routine invalide."
                 }
+                return value.toLong()
             }
-            require(item.opt("durationInput") is String) {
-                "Durée affichée d'une routine invalide."
+            val endsAtMs = optionalTimestamp("endsAtMs")
+            val pausedRemainingMs = optionalTimestamp("pausedRemainingMs")
+            require(endsAtMs == null || pausedRemainingMs == null) {
+                "Échéance et pause ne peuvent pas être actives simultanément."
+            }
+            if (item.has("durationInput")) {
+                val durationInput = item.opt("durationInput") as? String
+                    ?: error("Durée affichée d'une routine invalide.")
+                require(durationInput.length <= 5 && durationInput.all(Char::isDigit)) {
+                    "Saisie de durée d'une routine invalide."
+                }
             }
         }
     }
