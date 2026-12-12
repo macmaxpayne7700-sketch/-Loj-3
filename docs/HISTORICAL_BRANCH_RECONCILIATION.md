@@ -63,7 +63,7 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Nombre de tests historiques/cible comparé ; manques instrumentés explicités.
 - [x] Migrations Supabase inventoriées et rapprochées par version en lecture seule.
 - [ ] Comparer assertion par assertion les 13 paires de tests de même nom (comparaison partielle seulement ; les équivalences déjà prouvées ne clôturent pas les paires restantes).
-- [ ] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test (inventaire et premiers rapprochements faits, matrice exhaustive non terminée).
+- [ ] Comparer les 29 chemins de tests historiques uniques sans correspondance exacte dans la cible (après dédoublonnage des deux branches anglaises et ajout du test ZIP espagnol), puis enregistrer une décision par test ; matrice exhaustive non terminée.
 - [ ] Exécuter les 7 fixtures Robolectric progression/Forticlad déjà ajoutées, puis terminer les invariants de workspace/ownership (adoption explicite, séparation invité/compte, changement de compte pendant synchronisation).
 - [x] Comparer le SQL appliqué des 24 migrations historiques et les objets distants, sans écriture : 19 équivalences exactes après normalisation, 3 écarts de présentation et 2 écarts de contenu documentés. Les 15 versions divergentes sont donc rapprochées ; aucun SQL n'a été rejoué. L'écart de validation antislash reste un correctif sécurité distinct à traiter.
 - [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
@@ -124,7 +124,7 @@ Précision sur UsageStats : le réducteur cible corrige l'état courant à parti
 | `LandsOfJailOcrParserTest` | `OcrNumericParsingTest`, `OcrCategoryRoutingTest` et `ScreenRecognitionEngineTest` couvrent respectivement les nombres, quelques catégories et la prudence de classification. | Couverture partielle et de granularité différente. L'ancien fichier contenait des cas d'extraction de puissance, ressources, VIP/HUD, bâtiments, niveaux localisés, héros, robots, équipements et statistiques multi-colonnes. Les tests de classification ne prouvent pas que les champs extraits sont exacts ni qu'ils restent attachés au bon panneau. Construire une suite parser cible à partir des cas encore supportés, avec données anonymisées et valeurs attendues. |
 | `RobotOcrBoundaryTest` | `RobotRecordMergeTest` teste la fusion après extraction ; `RobotPortraitMatcherTest` teste l'identification de portraits ; `ScreenRecognitionEngineTest` teste la catégorie d'écran. | Aucun équivalent direct pour les frontières de cartes robots. Les anciens cas vérifiaient l'absence de fuite de niveau/puissance/bonus/compétences entre cartes, la séparation robot/bâtiment, les alias, les libellés multilingues et les identités Valiant/Scorpio. Ces garanties OCR ne sont pas prouvées par les tests de fusion ni par le classifieur. À réécrire dans une suite parser dédiée avant validation finale. |
 
-Les 33 chemins historiques sans correspondance exacte sont maintenant tous classés dans les lots A, B et C ou dans l'inventaire instrumenté déjà décrit. « Classé » ne signifie pas « équivalent » : les écarts listés restent des travaux ouverts et aucun test n'a été exécuté.
+Les 29 chemins historiques uniques sans correspondance exacte sont classés dans les lots A, B et C ou dans l'inventaire instrumenté déjà décrit. « Classé » ne signifie pas « équivalent » : les écarts listés restent des travaux ouverts et aucun test n'a été exécuté.
 
 
 ## Comparaison des 13 paires de tests de même chemin — clôturée
@@ -246,6 +246,7 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 - GitHub 2 `audit/ameliorations-android` : 41 fichiers ; 13 mêmes chemins que la cible, 28 chemins historiques distincts.
 - GitHub 1 `audit/ameliorations-android` : 33 fichiers ; 13 mêmes chemins que la cible, 20 chemins historiques distincts.
 - GitHub 2 `audit/amelioraciones-android` : 1 fichier spécifique, `AccountBackupArchiveTest.kt`.
+- Après dédoublonnage des deux branches anglaises, l'union des branches historiques contient 29 chemins de test absents du chemin exact de la cible ; ce sont les unités à classer, pas 49 (28 + 20) comptées séparément.
 - GitHub 1 `audit/amelioraciones-android` : aucun test Kotlin sous `android/app/src/test`.
 - Cible `android/rebuild-from-main` : 33 fichiers ; le dernier ajout de fonction de test ZIP ne crée pas de nouveau fichier.
 - La comparaison des 13 paires communes reste partielle. Les nombres de chemins distincts des deux branches anglaises ne doivent pas être additionnés comme des fonctions uniques sans dédoublonner leurs contenus.
