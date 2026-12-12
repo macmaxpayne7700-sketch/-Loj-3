@@ -27,7 +27,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
 - Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
 
-### Inventaire des 29 fichiers de tests présents
+### Inventaire des 30 fichiers de tests présents
 
 - `SeasonalLauncherIconTest`
 - `CaptureInboxValueParserTest`
@@ -79,6 +79,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 - Le parcours de déconnexion est également sérialisé avec le renouvellement du jeton de session. Sans ce verrou partagé, un renouvellement pouvait lire l'ancienne session juste avant la déconnexion, puis réécrire les nouveaux jetons après l'effacement local. Le test final devra provoquer simultanément un renouvellement et une déconnexion, puis vérifier que la session reste absente sur disque.
 - Les opérations réseau de connexion et d'inscription partagent désormais ce même verrou jusqu'à la fin de l'enregistrement local. Une réponse de connexion arrivée après une déconnexion ne peut donc plus recréer la session. Le test final doit couvrir connexion/déconnexion et inscription/déconnexion simultanées ; aucun test concurrent déterministe n'est encore ajouté ni exécuté.
+- Point de vigilance conservé : `readSession()` peut détecter une préférence corrompue et appeler `clearSession()` hors du mutex (notamment via `currentSession()`). L'effacement utilise actuellement `apply()`. Il faut couvrir la lecture d'une session corrompue en concurrence avec une nouvelle authentification et décider d'une stratégie de suppression conditionnelle avant de modifier ce chemin partagé. Aucun changement de comportement n'est fait dans ce lot faute de test de concurrence fiable.
 
 ### Contrôle Release / services Android (audit statique)
 - Le workflow `.github/workflows/android-apk.yml` échoue explicitement si les quatre secrets de signature sont absents ; il ne publie pas d'APK debug en remplacement. Les tests Release et lint précèdent la compilation signée, puis la signature, l'alignement ZIP et le SHA-256 sont vérifiés.
