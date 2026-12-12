@@ -635,3 +635,41 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Aucun changement sur `main`, les branches historiques, Web ou Supabase.
 
 **Statut du point 2 — tableau de bord : présentation et navigation implémentées, test de breakpoint écrit, validation d'exécution/appareil différée à la campagne finale. Le point 1 Alliance/roster n'a pas été commencé.**
+
+
+## Lots AH–AJ — restauration de l’espace Alliance et du roster (12/12/2026)
+
+### AH — permissions Android alignées sur les droits serveur
+- Les capacités de l’interface sont maintenant calculées depuis le rang cloud confirmé par Supabase, jamais depuis le rang local modifiable.
+- R4/R5 : publier une annonce, créer une invitation, traiter les demandes et consulter les vérifications.
+- R5 (et développeur autorisé au rang R4) : modifier les rangs, transférer le rôle R5, épingler/désépingler et supprimer une annonce.
+- Le transfert R5 est proposé seulement vers un membre déjà R4.
+- Les R1–R3 ne déclenchent plus la lecture des messages réservés aux officiers ; leur boîte de notifications personnelles reste accessible.
+- Ajout des commandes d’épinglage et de suppression avec confirmation. Supprimer une annonce ne prétend pas effacer les notifications déjà distribuées.
+
+### AI — récupération d’adhésion, demandes et synchronisation du roster
+- Ajout d’une récupération des adhésions cloud du compte connecté, avec possibilité de relier une adhésion existante sans devoir retrouver un ancien code d’invitation.
+- Ajout de la lecture des propres demandes d’adhésion (pending/approved/rejected), de l’envoi d’une demande par serveur/tag/pseudo/rang souhaité et du lien de l’alliance après approbation.
+- L’interface masque création, invitation et nouvelle demande lorsqu’une adhésion cloud existante est détectée, afin d’éviter les doubles adhésions accidentelles depuis l’application.
+- Après approbation par R4/R5, le roster et les vérifications sont rechargés immédiatement.
+- Ajout d’une action explicite pour synchroniser le profil joueur actif vers `player_profiles`, source du roster cloud. La sauvegarde complète `game_account_profiles` reste distincte.
+- Correction importante : la synchronisation du roster n’écrase plus `troop_data` avec un statut artificiel `not_provided`.
+- Les identifiants de membres ajoutés localement utilisent désormais UUID ; serveur, pseudo, alliance et puissance sont bornés/validés dans le formulaire.
+- Le rang local est clairement indiqué comme informatif et sans effet sur les droits cloud.
+
+### AJ — tests et contrôles statiques ajoutés
+- `AllianceUiPermissionsTest.kt` : 5 cas R1/R2/R3/R4/R5 et développeur R4.
+- `AllianceAnnouncementSecurityTest.kt` : 4 contrôles statiques des politiques SQL, de la boîte privée, du broadcast et du filtrage push.
+- `AllianceProfileSyncWiringTest.kt` : 3 contrôles du raccordement roster, du compte authentifié et de la séparation avec la sauvegarde complète.
+- `AllianceMembershipRecoveryTest.kt` : 3 contrôles de récupération d’adhésion et de suivi de demande.
+- Avec les 2 tests de disposition du tableau de bord du lot AG : 17 nouveaux cas écrits dans cette séquence. Aucun n’a été exécuté.
+
+### Vérifications Supabase en lecture seule — aucun changement distant
+- Le projet distant indique 34 migrations appliquées ; la branche cible contient 25 fichiers de migration. Les six migrations de base qui créent et sécurisent la plateforme Alliance ne sont pas présentes dans le dépôt. La reconstitution complète d’un projet vide n’est donc pas reproductible à partir de cette seule branche.
+- Les RPC d’invitation `create_alliance_invite` et `accept_alliance_invite` existent bien dans le projet distant : l’absence de leur migration source dans le dépôt est un défaut de traçabilité/reproductibilité, pas une absence runtime.
+- La contrainte unique actuelle de `alliance_members` porte sur le couple alliance/utilisateur, pas sur l’utilisateur seul. `accept_alliance_invite` et `submit_alliance_join_request` ne garantissent pas côté serveur qu’un compte n’appartient qu’à une alliance. Le garde-fou Android évite le parcours normal vers une deuxième adhésion, mais ne remplace pas une contrainte/RPC serveur.
+- Aucun RPC de sortie volontaire (`leave`) ou d’exclusion d’un membre (`remove/kick`) n’a été trouvé. Le changement d’alliance et le retrait propre d’un membre restent donc impossibles à gérer complètement depuis l’application.
+- `private.app_developers` a RLS désactivé. Les contrôles de privilèges effectifs n’ont pas montré de droits directs SELECT/INSERT/UPDATE/DELETE pour `anon` ou `authenticated`, mais l’alerte RLS reste un point de défense en profondeur à traiter séparément.
+- Les fonctions et tables ont été inspectées en lecture seule. Aucun SQL/DDL, aucune donnée Supabase et aucune migration distante n’ont été modifiés.
+
+**Statut du point 1 :** parcours Android de roster, permissions R4/R5, annonces, notifications, demandes et récupération d’adhésion nettement complétés. Il reste des blocages serveur (unicité d’adhésion, sortie/exclusion, historique de migrations et RLS de défense en profondeur). Ils ne sont pas corrigés sans autorisation explicite de modifier le schéma Supabase. Tests/build/APK différés à la campagne finale.
