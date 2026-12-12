@@ -61,10 +61,10 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Workflows historiques classés selon leur rôle et leur coût.
 - [x] Nombre de tests historiques/cible comparé ; manques instrumentés explicités.
 - [x] Migrations Supabase inventoriées et rapprochées par version en lecture seule.
-- [x] Comparer assertion par assertion les 13 paires de tests de même nom.
-- [x] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
+- [ ] Comparer assertion par assertion les 13 paires de tests de même nom (comparaison partielle seulement ; les équivalences déjà prouvées ne clôturent pas les paires restantes).
+- [ ] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test (inventaire et premiers rapprochements faits, matrice exhaustive non terminée).
 - [ ] Exécuter les 7 fixtures Robolectric progression/Forticlad déjà ajoutées, puis terminer les invariants de workspace/ownership (adoption explicite, séparation invité/compte, changement de compte pendant synchronisation).
-- [x] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
+- [ ] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture (l'inventaire des versions est fait ; l'équivalence SQL/objets n'est pas encore démontrée).
 - [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
 
 ## Interdictions conservées pour cette phase
@@ -217,3 +217,14 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 7. ZIP sur appareil vierge : profils récupérés comme données locales non attribuées/invitées, sans import automatique des anciennes préférences du nouvel appareil.
 
 **Statut :** analyse statique confirmée ; aucune correction d'ownership intégrée, aucun test exécuté. Ce risque est un bloqueur réel avant synchronisation multi-comptes et avant clôture du point 2. Le correctif doit être conçu contre le stockage actuel, pas par simple copie des anciens fichiers.
+
+
+## Ownership local — implémentation progressive (12 décembre 2026)
+
+- `ProfileOwnershipRegistry` et ses 12 tests unitaires définissent les états `UnclaimedLegacy`, `Guest`, `Account(userId)` et `Invalid`, l'adoption explicite avec sauvegarde vérifiée/confirmation/empreinte stable, et le contrôle de compte lors d'une restauration cloud.
+- `ProfileOwnershipStore` persiste les marqueurs dans `player_profile_ownership_v1`. Une préférence absente laisse les anciens profils non réclamés ; une préférence illisible ou corrompue bloque toute attribution. Le stockage utilise `commit()` et limite le registre à 100 profils.
+- La création d'un nouveau profil enregistre désormais son état `Guest` avant de l'ajouter à l'état actif. En cas d'échec de persistance, la création est refusée.
+- L'envoi cloud est désormais refusé avant la première écriture distante si un seul profil local n'est pas explicitement attribué au compte actuellement connecté. Cela protège les profils historiques et invités contre l'envoi implicite au compte du moment.
+- Limite restante importante : l'écran d'adoption explicite n'est pas encore raccordé ; les anciens profils non réclamés et les profils invités restent donc volontairement non synchronisables. L'attribution locale après restauration cloud n'est pas encore persistée. Ne pas annoncer la synchronisation multi-comptes comme terminée.
+- Les nouveaux fichiers de politique et de tests ont été ajoutés, puis le store et les deux points d'intégration ont été commités séparément. Aucun test, build, APK ou workflow Actions n'a été exécuté.
+
