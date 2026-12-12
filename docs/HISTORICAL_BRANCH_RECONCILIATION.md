@@ -114,3 +114,13 @@ Ce lot confirme que les tests historiques Workspace/ownership ne sont pas rempla
 | `SecondaryDynamicLocalizationTest` | Aucun test cible de traduction des prérequis, coûts et quantités de robots en DE/TR/ZH. | Manquant. Vérifier la parité des fragments dynamiques dans le code actuel avant de réintroduire ou d'archiver ces traductions. |
 
 Précision sur UsageStats : le réducteur cible corrige l'état courant à partir des transitions, mais il ne remplace pas les tests de l'adaptateur Android ni les scénarios de révocation de permission. Précision sur Forticlad : le catalogue cible de coûts n'est pas le même contrat que l'ancien catalogue de progression ; le rapprochement des données doit rester séparé de la comparaison des tests.
+
+
+## Rapprochement détaillé — tests OCR historiques sans chemin identique (lot C)
+
+| Test historique | Équivalent actuel constaté | Décision / écart |
+|---|---|---|
+| `LandsOfJailOcrParserTest` | `OcrNumericParsingTest`, `OcrCategoryRoutingTest` et `ScreenRecognitionEngineTest` couvrent respectivement les nombres, quelques catégories et la prudence de classification. | Couverture partielle et de granularité différente. L'ancien fichier contenait des cas d'extraction de puissance, ressources, VIP/HUD, bâtiments, niveaux localisés, héros, robots, équipements et statistiques multi-colonnes. Les tests de classification ne prouvent pas que les champs extraits sont exacts ni qu'ils restent attachés au bon panneau. Construire une suite parser cible à partir des cas encore supportés, avec données anonymisées et valeurs attendues. |
+| `RobotOcrBoundaryTest` | `RobotRecordMergeTest` teste la fusion après extraction ; `RobotPortraitMatcherTest` teste l'identification de portraits ; `ScreenRecognitionEngineTest` teste la catégorie d'écran. | Aucun équivalent direct pour les frontières de cartes robots. Les anciens cas vérifiaient l'absence de fuite de niveau/puissance/bonus/compétences entre cartes, la séparation robot/bâtiment, les alias, les libellés multilingues et les identités Valiant/Scorpio. Ces garanties OCR ne sont pas prouvées par les tests de fusion ni par le classifieur. À réécrire dans une suite parser dédiée avant validation finale. |
+
+Les 33 chemins historiques sans correspondance exacte sont maintenant tous classés dans les lots A, B et C ou dans l'inventaire instrumenté déjà décrit. « Classé » ne signifie pas « équivalent » : les écarts listés restent des travaux ouverts et aucun test n'a été exécuté.
