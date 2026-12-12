@@ -1228,6 +1228,78 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun missingReferencedImageIsRejectedWithoutReplacingTabletProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceImage = File(context.cacheDir, "source-image-for-missing-entry.jpg").apply {
+            writeBytes(byteArrayOf(9, 8, 7, 6, 5))
+        }
+        val sourceProfiles = listOf(
+            SavedPlayerProfile(
+                id = "source001",
+                name = "Profil source",
+                analyses = listOf(
+                    ScreenshotAnalysis(
+                        id = "source-analysis",
+                        imageUriString = Uri.fromFile(sourceImage).toString()
+                    )
+                )
+            )
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(sourceProfiles))
+            .putString("active_profile_id", "source001")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val validArchive = File(context.cacheDir, "source-with-image.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(validArchive))
+
+        val entries = linkedMapOf<String, ByteArray>()
+        ZipInputStream(validArchive.inputStream()).use { input ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                entries[entry.name] = input.readBytes()
+                input.closeEntry()
+            }
+        }
+        val imageEntry = entries.keys.single { it.startsWith("images/") }
+        entries.remove(imageEntry)
+        val manifest = org.json.JSONObject(
+            String(entries.getValue("manifest.json"), Charsets.UTF_8)
+        )
+        manifest.put("image_count", 0)
+        manifest.getJSONObject("checksums_sha256").remove(imageEntry)
+        entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+
+        val incompleteArchive = File(context.cacheDir, "missing-referenced-image.zip")
+        ZipOutputStream(incompleteArchive.outputStream()).use { output ->
+            entries.forEach { (name, bytes) ->
+                output.putNextEntry(ZipEntry(name))
+                output.write(bytes)
+                output.closeEntry()
+            }
+        }
+
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet001", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet001")
+            .putString("gorilla_damage_log_v1", """[{"id":"keep-tablet-log"}]""")
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(incompleteArchive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet001", prefs.getString("active_profile_id", null))
+        assertEquals("""[{"id":"keep-tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
+    }
+
+    @Test
     fun zipPathTraversalIsRejectedBeforeReplacingExistingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val existingProfiles = listOf(SavedPlayerProfile(id = "tablet-profile", name = "Profil tablette"))
