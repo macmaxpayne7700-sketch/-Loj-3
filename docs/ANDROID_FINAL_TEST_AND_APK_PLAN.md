@@ -89,7 +89,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ### Lacunes à traiter avant la campagne finale
 
-- Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
+- Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et une vraie reprise après mort du processus pendant une importation ZIP. Le nettoyage des images orphelines et des ZIP temporaires existe déjà ; `startupCleanupDeletesOnlyUnreferencedRestoredImages()`, `startupCleanupDoesNotDeleteImagesWhenProfileDataIsUnreadable()` et `startupCleanupPreservesImagesWhenProfilePreferenceHasWrongType()` couvrent les états laissés sur disque, mais pas encore le kill du processus au milieu de l'import ni l'échec injecté de `commit()`.
 - Ajouter un test ciblé du lecteur de session : préférences partielles et payload/clé illisibles doivent retourner `null` sans effacer une session valide écrite en parallèle ; la lecture synchrone ne doit jamais muter le stockage.
 - Ajouter un test de la fonction `send-alliance-push` vérifiant qu’un destinataire encore présent dans l’ancienne boîte de réception mais ayant quitté l’alliance ne reçoit plus de push. Le filtre des membres actifs est en place, mais la fonction n’a pas été déployée ni testée.
 - Ajouter des tests de non-régression sur les parcours qui auront été modifiés dans les prochains lots ; ne pas recopier des tests qui couvrent déjà la même règle.
