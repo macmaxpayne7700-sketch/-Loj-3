@@ -479,6 +479,8 @@ internal fun AllianceScreenRestored(
                                         cloud.reviewAllianceJoinRequest(request.id, true, approvedRank).onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
                                             actionStatus = "Demande acceptée avec le rang $approvedRank."
+                                            cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                            cloud.fetchAllianceProfileVerifications(linkedAllianceId).onSuccess { profileVerifications = it }
                                         }.onFailure { actionStatus = it.message ?: "Validation impossible." }
                                         cloudBusy = false
                                     }
