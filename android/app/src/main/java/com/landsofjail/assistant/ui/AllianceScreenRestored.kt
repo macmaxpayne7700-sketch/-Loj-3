@@ -458,7 +458,7 @@ internal fun AllianceScreenRestored(
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(message.title, style = MaterialTheme.typography.titleSmall)
                                 Text(message.body)
-                                Text("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}"), style = MaterialTheme.typography.bodySmall)
                                 if (message.isPinned) Text(tr("Annonce épinglée", "Pinned announcement", "Angeheftete Ankündigung", "Sabitlenmiş duyuru", "Закреплённое объявление", "已置顶公告", "Annuncio fissato", "固定されたお知らせ", "고정된 공지"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 if (permissions.canManageMessages) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -471,8 +471,8 @@ internal fun AllianceScreenRestored(
                                                 }.onFailure { actionStatus = it.message ?: tr("Modification de l’épinglage impossible.", "Unable to change pin status.", "Anheftstatus konnte nicht geändert werden.", "Sabitleme durumu değiştirilemedi.", "Не удалось изменить закрепление.", "无法更改置顶状态。", "Impossibile modificare il fissaggio.", "固定状態を変更できません。", "고정 상태를 변경할 수 없습니다.") }
                                                 cloudBusy = false
                                             }
-                                        }) { Text(if (message.isPinned) "Désépingler" else "Épingler") }
-                                        TextButton(enabled = !cloudBusy, onClick = { messageToDelete = message }) { Text("Supprimer") }
+                                        }) { Text(if (message.isPinned) tr("Désépingler", "Unpin", "Anheftung lösen", "Sabitlemeyi kaldır", "Открепить", "取消置顶", "Rimuovi fissaggio", "固定を解除", "고정 해제") else tr("Épingler", "Pin", "Anheften", "Sabitle", "Закрепить", "置顶", "Fissa", "固定", "고정")) }
+                                        TextButton(enabled = !cloudBusy, onClick = { messageToDelete = message }) { Text(tr("Supprimer", "Delete", "Löschen", "Sil", "Удалить", "删除", "Elimina", "削除", "삭제")) }
                                     }
                                 }
                             }
@@ -591,7 +591,7 @@ internal fun AllianceScreenRestored(
                                 Text("${member.rank.name} · ${member.powerText}")
                                 if (permissions.canManageRanks) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        TextButton(onClick = { rankMenuOpen = true }) { Text("Rang : ${selectedRank.name} ▾") }
+                                        TextButton(onClick = { rankMenuOpen = true }) { Text(tr("Rang : ${selectedRank.name} ▾", "Rank: ${selectedRank.name} ▾", "Rang: ${selectedRank.name} ▾", "Rütbe: ${selectedRank.name} ▾", "Ранг: ${selectedRank.name} ▾", "职位：${selectedRank.name} ▾", "Grado: ${selectedRank.name} ▾", "ランク：${selectedRank.name} ▾", "직급: ${selectedRank.name} ▾")) }
                                         DropdownMenu(rankMenuOpen, { rankMenuOpen = false }) {
                                             AllianceRank.entries.filter { it != AllianceRank.R5 }.forEach { value ->
                                                 DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { selectedRank = value; rankMenuOpen = false })
@@ -607,7 +607,7 @@ internal fun AllianceScreenRestored(
                                                     }.onFailure { actionStatus = it.message ?: tr("Modification du rang impossible.", "Unable to change the rank.", "Rang konnte nicht geändert werden.", "Rütbe değiştirilemedi.", "Не удалось изменить ранг.", "无法更改职位。", "Impossibile modificare il grado.", "ランクを変更できませんでした。", "직급을 변경하지 못했습니다.") }
                                                     cloudBusy = false
                                                 }
-                                            }) { Text("Appliquer") }
+                                            }) { Text(tr("Appliquer", "Apply", "Anwenden", "Uygula", "Применить", "应用", "Applica", "適用", "적용")) }
                                         if (permissions.canManageRanks && member.rank == AllianceRank.R4) {
                                             TextButton(enabled = !cloudBusy && member.rank != AllianceRank.R5, onClick = {
                                                 scope.launch {
@@ -624,7 +624,7 @@ internal fun AllianceScreenRestored(
                                                     }.onFailure { actionStatus = it.message ?: tr("Transfert R5 impossible.", "Unable to transfer R5.", "R5 konnte nicht übertragen werden.", "R5 devredilemedi.", "Не удалось передать полномочия R5.", "无法转交 R5。", "Impossibile trasferire il ruolo R5.", "R5を移管できませんでした。", "R5 권한을 이전하지 못했습니다.") }
                                                     cloudBusy = false
                                                 }
-                                            }) { Text("Transférer R5") }
+                                            }) { Text(tr("Transférer R5", "Transfer R5", "R5 übertragen", "R5 yetkisini devret", "Передать R5", "转交 R5", "Trasferisci R5", "R5を移管", "R5 이전")) }
                                         }
                                     }
                                 }
@@ -642,7 +642,7 @@ internal fun AllianceScreenRestored(
                                         Text("${verification.confirmationCount}/2 confirmations · ${if (verification.verified) tr("Vérifié", "Verified", "Verifiziert", "Doğrulandı", "Проверено", "已验证", "Verificato", "確認済み", "확인됨") else tr("En attente", "Pending", "Ausstehend", "Beklemede", "Ожидание", "待处理", "In attesa", "保留中", "대기 중")}", style = MaterialTheme.typography.bodySmall)
                                         verification.profileUpdatedAt?.takeIf { it.isNotBlank() }?.let { updatedAt ->
                                             Text(
-                                                "Profil mis à jour : " + formatAllianceVerificationTimestamp(
+                                                tr("Profil mis à jour : ", "Profile updated: ", "Profil aktualisiert: ", "Profil güncellendi: ", "Профиль обновлён: ", "档案更新时间：", "Profilo aggiornato: ", "プロフィール更新：", "프로필 업데이트: ") + formatAllianceVerificationTimestamp(
                                                     updatedAt,
                                                     locale = java.util.Locale.forLanguageTag(language.code)
                                                 ),
@@ -659,7 +659,7 @@ internal fun AllianceScreenRestored(
                                             }.onFailure { actionStatus = it.message ?: tr("Vérification impossible.", "Unable to verify.", "Überprüfung nicht möglich.", "Doğrulama yapılamadı.", "Не удалось выполнить проверку.", "无法完成验证。", "Impossibile verificare.", "確認できませんでした。", "확인할 수 없습니다.") }
                                             cloudBusy = false
                                         }
-                                    }) { Text("Confirmer") }
+                                    }) { Text(tr("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma", "確認", "확인")) }
                                 }
                             }
                         }
@@ -708,10 +708,10 @@ internal fun AllianceScreenRestored(
                         cloudBusy = false
                         messageToDelete = null
                     }
-                }) { Text("Supprimer") }
+                }) { Text(tr("Supprimer", "Delete", "Löschen", "Sil", "Удалить", "删除", "Elimina", "削除", "삭제")) }
             },
             dismissButton = {
-                TextButton(enabled = !cloudBusy, onClick = { messageToDelete = null }) { Text("Annuler") }
+                TextButton(enabled = !cloudBusy, onClick = { messageToDelete = null }) { Text(tr("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla", "キャンセル", "취소")) }
             }
         )
     }
