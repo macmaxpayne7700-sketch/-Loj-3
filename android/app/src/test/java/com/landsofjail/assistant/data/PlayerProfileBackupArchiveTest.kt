@@ -1598,4 +1598,56 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
         assertEquals("[]", prefs.getString("gorilla_damage_log_v1", null))
     }
+
+    @Test
+    fun identicalScreenshotBytesAcrossProfilesAreArchivedOnceAndRestoredForBoth() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(4, 8, 15, 16, 23, 42)
+        val sourceImage = File(context.cacheDir, "shared-source-capture.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val sourceUri = Uri.fromFile(sourceImage).toString()
+        val profiles = listOf(
+            SavedPlayerProfile(
+                id = "profile-main",
+                name = "Profil principal",
+                analyses = listOf(ScreenshotAnalysis(
+                    id = "analysis-main",
+                    imageUriString = sourceUri
+                ))
+            ),
+            SavedPlayerProfile(
+                id = "profile-alt",
+                name = "Profil secondaire",
+                analyses = listOf(ScreenshotAnalysis(
+                    id = "analysis-alt",
+                    imageUriString = sourceUri
+                ))
+            )
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(profiles))
+            .putString("active_profile_id", "profile-main")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "shared-image-backup.zip")
+        val exported = PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+        assertEquals(2, exported.profiles)
+        assertEquals(1, exported.images)
+
+        val imported = PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        assertEquals(2, imported.profiles)
+        assertEquals(1, imported.images)
+        val restored = json.decodeFromString<List<SavedPlayerProfile>>(
+            prefs.getString("player_profiles_v1", "[]")!!
+        )
+        val firstUri = restored[0].analyses.single().imageUriString
+        val secondUri = restored[1].analyses.single().imageUriString
+        assertEquals(firstUri, secondUri)
+        val restoredFile = File(requireNotNull(Uri.parse(firstUri).path))
+        assertTrue(restoredFile.isFile)
+        assertArrayEquals(imageBytes, restoredFile.readBytes())
+    }
+
 }
