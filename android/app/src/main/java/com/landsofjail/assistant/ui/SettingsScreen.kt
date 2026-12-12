@@ -50,15 +50,20 @@ internal fun SettingsScreenExtracted(
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile, String) -> Unit
 ) {
-    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
-        when (currentLang) {
-            AppLanguage.FR -> fr
-            AppLanguage.EN -> en
-            AppLanguage.DE -> de
-            AppLanguage.TR -> tr
-            AppLanguage.RU -> ru
-            AppLanguage.ZH -> zh
-        }
+    fun t(
+        fr: String, en: String, de: String, tr: String, ru: String, zh: String,
+        it: String = en, ja: String = en, ko: String = en
+    ): String = when (currentLang) {
+        AppLanguage.FR -> fr
+        AppLanguage.EN -> en
+        AppLanguage.DE -> de
+        AppLanguage.TR -> tr
+        AppLanguage.RU -> ru
+        AppLanguage.ZH -> zh
+        AppLanguage.IT -> it
+        AppLanguage.JA -> ja
+        AppLanguage.KO -> ko
+    }
 
     var languageMenuExpanded by remember { mutableStateOf(false) }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
