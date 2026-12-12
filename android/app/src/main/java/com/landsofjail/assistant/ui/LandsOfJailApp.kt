@@ -966,7 +966,10 @@ fun LandsOfJailAssistantApp(
             .orEmpty()
         val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
             listOf("goal_power", "goal_troops", "goal_resources")
-        val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
+        // A ZIP restore is authoritative for this device. Never merge legacy progress
+        // preferences left behind on the destination device into the imported profiles.
+        val hasLegacyProgress = !profilePreferences.getBoolean("legacy_profile_migration_blocked_v1", false) &&
+            legacyProgressKeys.any(profilePreferences::contains)
         val restored = if (hasLegacyProgress) {
             val migrated = restoredFromArchive.map { profile ->
                 if (profile.id == restoredActiveId &&
