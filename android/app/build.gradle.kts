@@ -21,6 +21,7 @@ android {
         applicationId = "com.landsofjail.assistant"
         minSdk = 26
         targetSdk = 35
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = providers.gradleProperty("VERSION_CODE").orElse("2").get().toInt()
         versionName = providers.gradleProperty("VERSION_NAME").orElse("1.2.0").get()
     }
@@ -102,6 +103,13 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+
+    // Instrumented regressions recovered from the historical Android audit branch.
+    androidTestImplementation(platform("androidx.compose:compose-bom:2025.02.00"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 
