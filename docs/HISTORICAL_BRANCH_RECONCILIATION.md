@@ -798,3 +798,19 @@ Limite explicitement non close : les profils locaux restent présents et consult
 
 Statut : comparaison fonctionnelle des trois sources effectuée ; décision de non-port motivée. Les tests de concurrence restent à exécuter dans la campagne finale. Aucun test/build/Actions, aucune modification `main`, branche historique ou Supabase.
 
+### Lot AL — tests historiques d'identité, fusion et snapshots robots
+
+Comparaison directe de `RobotIdentityTest`, `RobotProfileMergeTest`, `RobotProfileSnapshotTest` avec `RobotRecordMergeTest` et `RobotPortraitMatcherTest` de la cible :
+
+- Identité canonique : alias Hercules α/Alpha, Phantom Cat/Chat Fantôme, casse, espaces, accents et ponctuation sont déjà couverts par `canonicalRobotIdentity` et les tests cibles. Valiant/Scorpio et les noms inconnus distincts sont également testés. L'ancien helper `findRobotIdentityMatch` n'existe pas dans la cible ; le contrat cible est la fusion par identité canonique, pas une API de recherche avec exclusion d'ID. Les scénarios de déduplication sont donc remplacés, mais pas portés ligne pour ligne.
+- Fusion fiable : la cible préserve les valeurs non incertaines, complète les champs absents, remplace une observation ancienne marquée incertaine par une nouvelle observation fiable, fusionne les compétences et ignore les noms vides. Les tests cibles couvrent ces règles principales.
+- Limite de modèle confirmée : `RobotRecord` cible ne contient ni ID stable, ni `source`, ni `champsIncertains`, ni `portraitUri`. L'incertitude est portée au niveau du record (`incertain` + raison) et les valeurs non incertaines existantes sont traitées comme fiables. L'ancien contrat de provenance manuelle et d'incertitude indépendante par champ n'est donc pas équivalent.
+- Portraits : les scénarios historiques de préservation/round-trip/isolement des URI de portrait ne sont pas applicables au modèle cible actuel, qui n'a pas de champ portrait dans `RobotRecord`. `RobotPortraitMatcherTest` ne prouve que le rapprochement avec le catalogue, pas le stockage d'images de robot.
+- Snapshots : les anciennes classes `LocalGameProfileSnapshot`/`LocalGameAccountProfile` ne sont pas le modèle cible. Les robots résident dans `SavedPlayerProfile`; l'isolement doit être vérifié par les tests de profil et de sauvegarde ZIP, pas en important les anciennes classes.
+
+Décision : conserver `canonicalRobotIdentity` et `mergeRobotRecords`; ne pas recopier les anciens tests/classes de snapshot ou de portrait. Ne pas ajouter un champ d'ID ou de provenance par champ sans décision fonctionnelle, car cela change le schéma sérialisé et les règles de fusion.
+
+Manques à garder dans le registre final : décider si les robots doivent réellement supporter des portraits persistés et une provenance par champ ; si oui, définir migration JSON rétrocompatible et tests d'archive avant implémentation. En attendant, les garanties de l'ancien `RobotProfileMergeTest` relatives aux portraits et aux champs OCR incertains restent **non couvertes / non retenues**, pas « réussies ».
+
+Statut : comparaison statique effectuée ; équivalences et différences documentées. Aucun code robot modifié, aucun test exécuté, aucun build/Actions.
+
