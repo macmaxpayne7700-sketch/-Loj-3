@@ -1262,6 +1262,13 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
+    /**
+     * Holds the same mutex used by sign-in, refresh and sign-out while a local
+     * ownership transaction reads the active identity and commits its marker.
+     * Keep the action short and never perform network I/O inside it.
+     */
+    suspend fun <T> withSessionLock(action: () -> T): T = sessionRefreshMutex.withLock(action)
+
     fun currentSession(): Session? = readSession()
 
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
