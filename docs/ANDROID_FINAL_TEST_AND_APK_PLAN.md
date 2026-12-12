@@ -474,3 +474,11 @@ Correctif source ajouté : `SupabaseAuthRepository.withSessionLock` maintient le
 ### Lot AB — campagne OCR multilingue
 
 Ajouter à la validation finale les captures de ressources en russe, espagnol et italien, avec quantités entières, séparateurs locaux, alias doublons et présence simultanée d'une puissance explicitement libellée. Vérifier que les libellés alternatifs d'une même ressource ne créent pas plusieurs entrées et qu'aucune quantité n'est promue en puissance. Le test unitaire source a été ajouté mais n'a pas été exécuté ; les captures réelles restent nécessaires pour valider la qualité OCR en appareil.
+
+
+### Lot AD — turc et fixture allemand
+
+- Le parseur de ressources ajoute les libellés turcs Yiyecek, Odun, Çelik, Benzin, Elmas et Altın.
+- Test unitaire des six catégories turques et de l'absence de puissance inférée.
+- Correction du fixture allemand : les séparateurs étaient des caractères `\\n` littéraux et non des retours à la ligne, ce qui ne testait pas six lignes indépendantes.
+- Tests non exécutés ; les captures réelles turques restent à ajouter à la campagne appareil.
