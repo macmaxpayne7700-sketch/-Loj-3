@@ -124,3 +124,15 @@ Précision sur UsageStats : le réducteur cible corrige l'état courant à parti
 | `RobotOcrBoundaryTest` | `RobotRecordMergeTest` teste la fusion après extraction ; `RobotPortraitMatcherTest` teste l'identification de portraits ; `ScreenRecognitionEngineTest` teste la catégorie d'écran. | Aucun équivalent direct pour les frontières de cartes robots. Les anciens cas vérifiaient l'absence de fuite de niveau/puissance/bonus/compétences entre cartes, la séparation robot/bâtiment, les alias, les libellés multilingues et les identités Valiant/Scorpio. Ces garanties OCR ne sont pas prouvées par les tests de fusion ni par le classifieur. À réécrire dans une suite parser dédiée avant validation finale. |
 
 Les 33 chemins historiques sans correspondance exacte sont maintenant tous classés dans les lots A, B et C ou dans l'inventaire instrumenté déjà décrit. « Classé » ne signifie pas « équivalent » : les écarts listés restent des travaux ouverts et aucun test n'a été exécuté.
+
+
+## Comparaison des 13 paires de tests de même chemin — clôturée
+
+Le rapprochement des arbres Git confirme 13 chemins communs entre les 46 tests historiques et les 30 tests actuels :
+
+- **10 fichiers strictement identiques par blob SHA** : `SeasonalLauncherIconTest`, `OnDeviceIdeaTranslatorTest`, `ProgressionCoachTest`, `ResearchCatalogTest`, `ResearchPlannerTest`, `SvSScoreCalculatorTest`, `TroopTrainingCatalogTest`, `RobotPortraitMatcherTest`, `ScreenRecognitionEngineTest` et `AllianceVerificationTimestampTest`. Aucun changement d'assertion entre ces versions.
+- **`GiftCodeRepositoryTest`** : les 23 tests historiques sont conservés avec les mêmes noms et assertions essentielles ; la cible ajoute 3 tests de lecture bornée (limite exacte, dépassement, limite non positive). Aucun test historique n'a été retiré dans cette paire.
+- **`ProgressionPlayerProfileTest`** : 40 noms de tests conservés ; l'assertion de round-trip complète est adaptée au schéma cible qui ajoute `calculatorObservations`, avec contrôle explicite de la migration des observations Warden Office niveau 16 et bois 500. Adaptation cohérente avec le nouveau schéma, pas une perte de couverture.
+- **`ProgressionCatalogTest`** : différences métier confirmées et détaillées plus haut : cible Gate limitée au niveau 7 alors que l'historique documente des durées/coûts connus aux niveaux 8–10 ; plusieurs plafonds de bâtiments cash-only sont également plus bas sur la cible. Le test historique n'est pas interchangeable ; les données doivent être arbitrées séparément, sans réintroduire de coûts estimés comme valeurs exactes.
+
+Les 13 paires sont donc comparées ; 10 sont identiques, une conserve les assertions avec 3 ajouts, une est adaptée au nouveau schéma et une révèle des différences de catalogue métier à arbitrer.
