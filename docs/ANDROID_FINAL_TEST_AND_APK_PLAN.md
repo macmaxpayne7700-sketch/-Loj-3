@@ -491,3 +491,13 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - JA/KO disposent d'un routage vers les moteurs ML Kit spécialisés, mais ne sont pas proposés dans le sélecteur.
 - TR est déjà une langue d'interface ; le lot AD complète ses libellés de ressources OCR.
 - La présence dans le sélecteur ou du moteur OCR ne prouve pas une traduction intégrale ni une reconnaissance fiable de tous les écrans. La campagne finale doit mesurer ces dimensions séparément.
+
+
+## Validation finale — Trial Cage
+
+- [ ] Exécuter les 22 tests de `TrialCageScoringTest` sur la branche cible.
+- [ ] Vérifier parsing français/anglais, niveaux W1, scores leader W1–W3, exclusions défensives/conditionnelles et égalités de classement.
+- [ ] Vérifier l'écran Espace Alliance : saisie, modification, persistance après redémarrage, score leader et sélection de quatre participants maximum.
+- [ ] Vérifier qu'un profil sans compétence Cage explicitement confirmée reste à zéro et qu'un bonus d'équipement seul n'est pas promu en compétence Cage.
+- [ ] Vérifier l'affichage sur téléphone et tablette ; comparer les recommandations avec un cas de test dont les compétences ont été confirmées en jeu.
+- [ ] Le score est un classement heuristique, jamais une prédiction de dégâts ; afficher cette réserve dans l'interface.
