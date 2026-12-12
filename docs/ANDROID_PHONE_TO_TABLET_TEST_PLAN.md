@@ -196,3 +196,13 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - En cas d’échec du rechargement UI après un commit réussi, l’autosave reste suspendu comme auparavant ; le verrou d’import est néanmoins libéré, et la condition `pauseProfileAutosave` empêche de lancer un nouvel import sur un état mémoire périmé.
 - Commits UI : `d83cc4f`, puis reformatage du bloc de traitement `d09be21`.
 - Vérification statique uniquement ; test UI, compilation et appareil non exécutés.
+
+
+### Complément BC — callbacks SAF croisés export/import
+
+- La vérification du cycle SAF complet a révélé un cas restant : l’utilisateur peut ouvrir un sélecteur d’export, puis démarrer un import depuis un autre retour d’activité (ou l’inverse). Les boutons désactivés ne protègent pas un sélecteur déjà ouvert.
+- Le callback d’export refuse maintenant de démarrer si un import, une suspension d’autosave ou une adoption est en cours.
+- Le callback d’import refuse maintenant de démarrer si une adoption est active ou si le mutex d’export est déjà pris, en plus des gardes existantes.
+- Cela ferme la course au niveau du retour SAF, avant tout accès au ZIP et avant toute mutation des profils.
+- Commit UI : `a7a4af55c4e0ddbabf207c909dc222b06408b5cc`.
+- Contrôle statique seulement ; compilation et tests restent à faire lors de la passe finale.
