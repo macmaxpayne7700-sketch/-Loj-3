@@ -52,6 +52,7 @@ private fun localizedUiText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
+    AppLanguage.IT -> it
 }
 
 private fun notifyImprovementUpdate(context: Context, title: String, status: String, language: AppLanguage) {
