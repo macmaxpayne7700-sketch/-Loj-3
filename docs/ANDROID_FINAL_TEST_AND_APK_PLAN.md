@@ -66,7 +66,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `PlayerProfileBackupArchiveTest` vérifie que l’export refuse un état de minuterie contradictoire ou une saisie invalide avant de toucher au fichier de destination.
 - `PlayerProfileBackupArchiveTest` vérifie également le rejet des noms de profil vides/trop longs et des identifiants invalides avant toute modification du fichier de destination ; la même validation d’identité est appelée à l’import.
 - Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
-- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers de tests reste à 29. Les tests n’ont pas encore été exécutés.
+- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers reste inchangé. L’inventaire courant contient 30 fichiers de tests. Les tests n’ont pas encore été exécutés.
 
 ### Couverture renforcée — notifications d’alliance après déconnexion
 
@@ -78,6 +78,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - L'enregistrement d'un jeton FCM et la déconnexion sont maintenant sérialisés par un même mutex : une inscription déjà en cours doit finir avant la suppression distante, et une inscription qui attend la déconnexion ne peut pas réutiliser la session supprimée. Ce contrôle est statique ; le scénario réseau concurrent reste à valider avec un compte de test.
 
 - Le parcours de déconnexion est également sérialisé avec le renouvellement du jeton de session. Sans ce verrou partagé, un renouvellement pouvait lire l'ancienne session juste avant la déconnexion, puis réécrire les nouveaux jetons après l'effacement local. Le test final devra provoquer simultanément un renouvellement et une déconnexion, puis vérifier que la session reste absente sur disque.
+- Les opérations réseau de connexion et d'inscription partagent désormais ce même verrou jusqu'à la fin de l'enregistrement local. Une réponse de connexion arrivée après une déconnexion ne peut donc plus recréer la session. Le test final doit couvrir connexion/déconnexion et inscription/déconnexion simultanées ; aucun test concurrent déterministe n'est encore ajouté ni exécuté.
 
 ### Contrôle Release / services Android (audit statique)
 - Le workflow `.github/workflows/android-apk.yml` échoue explicitement si les quatre secrets de signature sont absents ; il ne publie pas d'APK debug en remplacement. Les tests Release et lint précèdent la compilation signée, puis la signature, l'alignement ZIP et le SHA-256 sont vérifiés.
