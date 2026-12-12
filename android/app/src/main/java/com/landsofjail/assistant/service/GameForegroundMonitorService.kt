@@ -520,8 +520,21 @@ class GameForegroundMonitorService : Service() {
                     stopMonitoringAndSelf()
                     break
                 }
-                val fgPkg = withContext(Dispatchers.IO) {
-                    UsageStatsDetector.getRecentForegroundPackage(applicationContext)
+                val fgPkg = try {
+                    withContext(Dispatchers.IO) {
+                        UsageStatsDetector.getRecentForegroundPackage(applicationContext)
+                    }
+                } catch (_: SecurityException) {
+                    // Usage Access can be revoked after the permission pre-check but
+                    // before UsageStatsManager.queryEvents(). Treat this as a revoked
+                    // capability, not as an empty event list or a background transition.
+                    Toast.makeText(
+                        this@GameForegroundMonitorService,
+                        "Accès aux données d'utilisation révoqué : détection arrêtée.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    stopMonitoringAndSelf()
+                    break
                 }
                 // Ne jamais réutiliser un ancien package si UsageStats ne confirme
                 // plus le premier plan : cela pourrait laisser le jeu détecté en arrière-plan.
