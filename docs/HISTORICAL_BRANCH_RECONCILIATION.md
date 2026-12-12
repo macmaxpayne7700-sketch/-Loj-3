@@ -545,3 +545,10 @@ Tests Robolectric ajoutés pour succès, archive altérée, profil modifié, abs
 ## Lot V — Forticlad, règles de bornes extraites et testables
 
 La normalisation auparavant inline dans `ResourcesScreen` est centralisée dans `normalizeForticladBuildingProgress` et appelée par le calculateur de coûts. Règles explicites : niveau 0–10, étapes 0–4, cible de niveau courant + 1 à 10, et niveau 10 sans progression restante. Quatre tests de frontières ont été ajoutés. Ils ne sont pas exécutés ; aucune validation UI/Compose ni build n'est revendiquée.
+
+
+## Lot W — parcours Compose d'adoption raccordé
+
+Le menu de sauvegarde expose maintenant l'adoption du profil actif. L'utilisateur choisit l'emplacement du ZIP, l'application conserve l'URI et le rapport contenant le digest d'archive et l'empreinte du profil, puis demande une confirmation distincte. La transaction de lot U est appelée avec la session relue au moment de l'action. Le profil et l'archive sont revalidés sous verrou ; l'annulation, une session absente, un fichier modifié ou un profil modifié bloquent l'action. Les autosaves sont suspendus durant la transaction.
+
+Le message de succès indique seulement que la synchronisation cloud est autorisée par le marqueur local ; aucun upload cloud n'est déclenché par cette action. Les tests UI/automatiques et le build ne sont pas exécutés.
