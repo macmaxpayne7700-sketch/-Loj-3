@@ -64,6 +64,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `RoutineStateRecoveryTest` vérifie maintenant que les durées hors limites, les types JSON incorrects, les horodatages négatifs, les états pause/échéance contradictoires et les saisies de durée mal formées sont mis en quarantaine sans écraser la valeur d’origine.
 - `PlayerProfileBackupArchiveTest` vérifie que l’export refuse un état de minuterie contradictoire ou une saisie invalide avant de toucher au fichier de destination.
 - `PlayerProfileBackupArchiveTest` vérifie également le rejet des noms de profil vides/trop longs et des identifiants invalides avant toute modification du fichier de destination ; la même validation d’identité est appelée à l’import.
+- Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
 - Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers de tests reste à 29. Les tests n’ont pas encore été exécutés.
 
 ### Lacunes à traiter avant la campagne finale
