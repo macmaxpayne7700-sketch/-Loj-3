@@ -32,7 +32,7 @@ internal fun HeroesScreenExtracted(
     heroes: List<HeroRecord>,
     repository: GeminiAssistantRepository,
     language: AppLanguage,
-    onHeroUpdate: (String, HeroRecord) -> Unit
+    onHeroUpdate: (Int, HeroRecord, HeroRecord) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var catalog by remember { mutableStateOf<List<HeroCatalogEntry>>(emptyList()) }
@@ -43,6 +43,7 @@ internal fun HeroesScreenExtracted(
     var isLoadingDetails by remember { mutableStateOf(false) }
     var detailsError by remember { mutableStateOf<String?>(null) }
     var editingHero by remember { mutableStateOf<HeroRecord?>(null) }
+    var editingHeroIndex by remember { mutableStateOf<Int?>(null) }
     var editName by remember { mutableStateOf("") }
     var editLevel by remember { mutableStateOf("") }
     var editStars by remember { mutableStateOf("") }
@@ -72,7 +73,9 @@ internal fun HeroesScreenExtracted(
     }
 
     val ownedByName = remember(heroes) {
-        heroes.associateBy { it.nom.lowercase().filter(Char::isLetterOrDigit) }
+        heroes.withIndex().associate { indexed ->
+            indexed.value.nom.lowercase().filter(Char::isLetterOrDigit) to (indexed.index to indexed.value)
+        }
     }
     val visibleEntries = remember(catalog, heroes) {
         val source = if (catalog.isNotEmpty()) catalog else heroes.map { hero ->
@@ -147,7 +150,8 @@ internal fun HeroesScreenExtracted(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(visibleEntries, key = { it.slug }) { entry ->
-                    val owned = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
+                    val ownedEntry = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
+        val owned = ownedEntry?.second?.second
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -324,6 +328,7 @@ internal fun HeroesScreenExtracted(
                     if (owned != null) {
                         TextButton(onClick = {
                             editingHero = owned
+                            editingHeroIndex = ownedEntry?.first
                             editName = owned.nom
                             editLevel = owned.niveau?.toString().orEmpty()
                             editStars = owned.etoiles.orEmpty()
@@ -368,8 +373,9 @@ internal fun HeroesScreenExtracted(
                         incertain = false,
                         raisonIncertitude = null
                     )
-                    onHeroUpdate(original.nom, updated)
+                    editingHeroIndex?.let { index -> onHeroUpdate(index, original, updated) }
                     editingHero = null
+                    editingHeroIndex = null
                 }) { Text(labels[26]) }
             },
             dismissButton = { TextButton(onClick = { editingHero = null }) { Text(labels[27]) } }
