@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -34,6 +35,8 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceMessage
 import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceJoinRequest
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
+import com.landsofjail.assistant.model.AllianceUiPermissions
+import com.landsofjail.assistant.model.allianceUiPermissions
 import com.landsofjail.assistant.model.AppLanguage
 import kotlinx.coroutines.launch
 
@@ -75,7 +78,8 @@ internal fun AllianceScreenRestored(
     var announcementCategory by remember { mutableStateOf("general") }
     var announcementPinned by remember { mutableStateOf(false) }
     var announcementSendToAll by remember { mutableStateOf(false) }
-    var canManage by remember { mutableStateOf(false) }
+    var permissions by remember { mutableStateOf(AllianceUiPermissions()) }
+    var messageToDelete by remember { mutableStateOf<AllianceMessage?>(null) }
     var actionStatus by remember { mutableStateOf("") }
 
     fun persist(members: List<AlliancePlayerProfile> = workspace.members) {
@@ -96,7 +100,7 @@ internal fun AllianceScreenRestored(
         val allianceId = linkedAllianceId
         // Never keep management privileges or another alliance's data while changing links.
         cloudRank = null
-        canManage = false
+        permissions = AllianceUiPermissions()
         cloudMembers = emptyList()
         messages = emptyList()
         pendingRequests = emptyList()
@@ -105,15 +109,19 @@ internal fun AllianceScreenRestored(
         if (allianceId.isNotBlank()) {
             // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
             cloud.fetchMyAllianceRank(allianceId)
-                .onSuccess {
-                    cloudRank = it
-                    canManage = it == "R4" || it == "R5"
+                .onSuccess { rank ->
+                    cloudRank = rank
+                    permissions = allianceUiPermissions(rank, cloud.isAppDeveloper().getOrDefault(false))
+                    if (permissions.canManageAlliance) {
+                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                    }
                 }
                 .onFailure {
+                    cloudRank = null
+                    permissions = AllianceUiPermissions()
                     cloudStatus = it.message ?: "Impossible de vérifier le rang de cette alliance."
                 }
             cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
-            cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
             cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
             cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
@@ -207,16 +215,20 @@ internal fun AllianceScreenRestored(
                         }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
                     } else {
                         Text("Identifiant cloud lié : $linkedAllianceId", style = MaterialTheme.typography.bodySmall)
-                        Button(enabled = !cloudBusy, onClick = {
-                            scope.launch {
-                                cloudBusy = true
-                                cloud.createAllianceInvite(linkedAllianceId, 105).onSuccess {
-                                    inviteCode = it
-                                    cloudStatus = "Code d’invitation créé."
-                                }.onFailure { cloudStatus = it.message ?: "Création du code impossible." }
-                                cloudBusy = false
-                            }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Générer un code d’invitation (105 membres max.)") }
+                        if (permissions.canManageAlliance) {
+                            Button(enabled = !cloudBusy, onClick = {
+                                scope.launch {
+                                    cloudBusy = true
+                                    cloud.createAllianceInvite(linkedAllianceId, 105).onSuccess {
+                                        inviteCode = it
+                                        cloudStatus = "Code d’invitation créé."
+                                    }.onFailure { cloudStatus = it.message ?: "Création du code impossible." }
+                                    cloudBusy = false
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Générer un code d’invitation (105 membres max.)") }
+                        } else {
+                            Text("La création d’invitations est réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
+                        }
                         if (inviteCode.isNotBlank()) {
                             OutlinedTextField(inviteCode, {}, readOnly = true, label = { Text("Code à partager") }, modifier = Modifier.fillMaxWidth())
                         }
@@ -230,15 +242,19 @@ internal fun AllianceScreenRestored(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Annonces de l’alliance", style = MaterialTheme.typography.titleMedium)
                     Text(actionStatus, style = MaterialTheme.typography.bodySmall)
-                    if (canManage) {
+                    if (permissions.canManageAlliance) {
                         OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text("Titre") }, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(announcementBody, { announcementBody = it }, label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         OutlinedButton(onClick = { announcementCategory = if (announcementCategory == "general") "event" else "general" }) {
                             Text("Catégorie : $announcementCategory")
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Checkbox(announcementPinned, { announcementPinned = it })
-                            Text("Épingler l’annonce")
+                        if (permissions.canManageMessages) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Checkbox(announcementPinned, { announcementPinned = it })
+                                Text("Épingler l’annonce")
+                            }
+                        } else {
+                            Text("L’épinglage est réservé au R5 (ou au développeur autorisé).", style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Checkbox(announcementSendToAll, { announcementSendToAll = it })
@@ -252,9 +268,9 @@ internal fun AllianceScreenRestored(
                                     val sendPush = announcementSendToAll
                                     cloud.postAllianceAnnouncement(
                                         allianceId, announcementTitle, announcementBody,
-                                        announcementCategory, announcementPinned, sendPush
+                                        announcementCategory, announcementPinned && permissions.canManageMessages, sendPush
                                     ).onSuccess { messageId ->
-                                        announcementTitle = ""; announcementBody = ""
+                                        announcementTitle = ""; announcementBody = ""; announcementPinned = false
                                         actionStatus = if (sendPush) "Annonce publiée. Envoi des notifications push…" else "Annonce publiée."
                                         if (sendPush) {
                                             cloud.sendAlliancePush(messageId)
@@ -269,12 +285,31 @@ internal fun AllianceScreenRestored(
                     } else {
                         Text("Publication réservée aux rangs R4/R5 confirmés par le serveur.")
                     }
+                    if (!permissions.canManageAlliance) {
+                        Text("Les annonces réservées aux officiers ne sont pas visibles ici. Les messages diffusés à toute l’alliance apparaissent dans les notifications ci-dessous.", style = MaterialTheme.typography.bodySmall)
+                    }
                     messages.forEach { message ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(message.title, style = MaterialTheme.typography.titleSmall)
                                 Text(message.body)
                                 Text("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", style = MaterialTheme.typography.bodySmall)
+                                if (message.isPinned) Text("Annonce épinglée", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                if (permissions.canManageMessages) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        TextButton(enabled = !cloudBusy, onClick = {
+                                            scope.launch {
+                                                cloudBusy = true
+                                                cloud.setAllianceMessagePinned(message.id, !message.isPinned).onSuccess {
+                                                    actionStatus = if (message.isPinned) "Annonce désépinglée." else "Annonce épinglée."
+                                                    cloud.fetchAllianceMessages(linkedAllianceId).onSuccess { messages = it }
+                                                }.onFailure { actionStatus = it.message ?: "Modification de l’épinglage impossible." }
+                                                cloudBusy = false
+                                            }
+                                        }) { Text(if (message.isPinned) "Désépingler" else "Épingler") }
+                                        TextButton(enabled = !cloudBusy, onClick = { messageToDelete = message }) { Text("Supprimer") }
+                                    }
+                                }
                             }
                         }
                     }
@@ -286,14 +321,14 @@ internal fun AllianceScreenRestored(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
                     Text("${pendingRequests.size} demande(s) en attente")
-                    if (!canManage) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
+                    if (!permissions.canManageAlliance) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
                     pendingRequests.forEach { request ->
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(request.playerName)
                                 Text("Rang demandé : ${request.requestedRank}", style = MaterialTheme.typography.bodySmall)
                             }
-                            if (canManage) {
+                            if (permissions.canManageAlliance) {
                                 TextButton(enabled = !cloudBusy, onClick = {
                                     scope.launch {
                                         cloudBusy = true
@@ -346,18 +381,22 @@ internal fun AllianceScreenRestored(
                                 } else {
                                     cloud.fetchMyAllianceRank(allianceId).onSuccess {
                                         cloudRank = it
-                                        canManage = it == "R4" || it == "R5"
+                                        permissions = allianceUiPermissions(it, cloud.isAppDeveloper().getOrDefault(false))
                                     }.onFailure {
                                         cloudRank = null
-                                        canManage = false
+                                        permissions = AllianceUiPermissions()
                                         cloudStatus = it.message ?: "Lecture du rang cloud impossible."
                                     }
                                     cloud.fetchAllianceRoster(allianceId).onSuccess { fetched ->
                                         cloudMembers = fetched
                                         cloudStatus = "${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées."
                                     }.onFailure { cloudStatus = it.message ?: "Lecture du roster cloud impossible." }
-                                    cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
-                                        .onFailure { cloudStatus = it.message ?: "Lecture des annonces impossible." }
+                                    if (permissions.canManageAlliance) {
+                                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                            .onFailure { cloudStatus = it.message ?: "Lecture des annonces impossible." }
+                                    } else {
+                                        messages = emptyList()
+                                    }
                                     cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
                                         .onFailure { cloudStatus = it.message ?: "Lecture des demandes impossible." }
                                     cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
@@ -377,7 +416,7 @@ internal fun AllianceScreenRestored(
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(member.playerName, style = MaterialTheme.typography.titleSmall)
                                 Text("${member.rank.name} · ${member.powerText}")
-                                if (canManage) {
+                                if (permissions.canManageRanks) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         TextButton(onClick = { rankMenuOpen = true }) { Text("Rang : ${selectedRank.name} ▾") }
                                         DropdownMenu(rankMenuOpen, { rankMenuOpen = false }) {
@@ -396,13 +435,16 @@ internal fun AllianceScreenRestored(
                                                     cloudBusy = false
                                                 }
                                             }) { Text("Appliquer") }
-                                        if (cloudRank == "R5") {
+                                        if (permissions.canManageRanks && member.rank == AllianceRank.R4) {
                                             TextButton(enabled = !cloudBusy && member.rank != AllianceRank.R5, onClick = {
                                                 scope.launch {
                                                     cloudBusy = true
                                                     cloud.transferAllianceR5(linkedAllianceId, member.id).onSuccess {
                                                         actionStatus = "Transfert R5 effectué vers ${member.playerName}."
-                                                        cloud.fetchMyAllianceRank(linkedAllianceId).onSuccess { cloudRank = it }
+                                                        cloud.fetchMyAllianceRank(linkedAllianceId).onSuccess { newRank ->
+                                                            cloudRank = newRank
+                                                            permissions = allianceUiPermissions(newRank, cloud.isAppDeveloper().getOrDefault(false))
+                                                        }
                                                         cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                                     }.onFailure { actionStatus = it.message ?: "Transfert R5 impossible." }
                                                     cloudBusy = false
@@ -414,7 +456,7 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    if (canManage) {
+                    if (permissions.canManageAlliance) {
                         Text("Vérification des profils", style = MaterialTheme.typography.titleMedium)
                         profileVerifications.forEach { verification ->
                             val verifiedMember = cloudMembers.firstOrNull { it.id == verification.memberUserId }
@@ -473,5 +515,29 @@ internal fun AllianceScreenRestored(
                 }
             }
         }
+    }
+    if (messageToDelete != null) {
+        val target = messageToDelete!!
+        AlertDialog(
+            onDismissRequest = { if (!cloudBusy) messageToDelete = null },
+            title = { Text("Supprimer l’annonce ?") },
+            text = { Text("Cette annonce sera supprimée de l’espace Alliance. Les notifications déjà reçues par les membres ne seront pas effacées.") },
+            confirmButton = {
+                Button(enabled = !cloudBusy, onClick = {
+                    scope.launch {
+                        cloudBusy = true
+                        cloud.deleteAllianceMessage(target.id).onSuccess {
+                            messages = messages.filterNot { it.id == target.id }
+                            actionStatus = "Annonce supprimée."
+                        }.onFailure { actionStatus = it.message ?: "Suppression impossible." }
+                        cloudBusy = false
+                        messageToDelete = null
+                    }
+                }) { Text("Supprimer") }
+            },
+            dismissButton = {
+                TextButton(enabled = !cloudBusy, onClick = { messageToDelete = null }) { Text("Annuler") }
+            }
+        )
     }
 }
