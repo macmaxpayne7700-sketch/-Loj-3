@@ -17,7 +17,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ## État technique constaté à la préparation
 
-- 29 fichiers de tests unitaires présents dans `android/app/src/test`.
+- 30 fichiers de tests unitaires présents dans `android/app/src/test`.
 - Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
 - Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
 - Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
@@ -58,6 +58,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `RoutineStateRecoveryTest`
 - `ScreenshotBitmapDecoderTest`
 - `UsageForegroundEventStateTest`
+- `AlliancePushVisibilityTest`
 
 ### Couverture renforcée pendant la préparation
 
@@ -66,6 +67,13 @@ Module Gradle : `:app` sous le dossier `android/`
 - `PlayerProfileBackupArchiveTest` vérifie également le rejet des noms de profil vides/trop longs et des identifiants invalides avant toute modification du fichier de destination ; la même validation d’identité est appelée à l’import.
 - Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
 - Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers de tests reste à 29. Les tests n’ont pas encore été exécutés.
+
+### Couverture renforcée — notifications d’alliance après déconnexion
+
+- Le service FCM vérifie maintenant la permission de notification, la présence d’un corps de message et l’existence d’une session Supabase locale avant d’afficher une annonce.
+- Une désinscription distante qui échoue ne suffit donc plus à afficher des notifications d’alliance sur un appareil dont l’utilisateur est déconnecté.
+- `AlliancePushVisibilityTest` couvre les quatre combinaisons utiles : session absente, permission refusée, corps absent et parcours autorisé.
+- Tests ajoutés, mais non exécutés.
 
 ### Lacunes à traiter avant la campagne finale
 
