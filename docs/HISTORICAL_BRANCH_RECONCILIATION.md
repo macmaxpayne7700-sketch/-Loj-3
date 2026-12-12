@@ -559,3 +559,8 @@ Le message de succès indique seulement que la synchronisation cloud est autoris
 Rapprochement de la suite historique `LandsOfJailOcrParserTest` (188 tests) : l'API actuelle n'expose plus les boîtes géométriques ni les niveaux de bâtiments/robots détaillés ; aucun port global n'est justifié. En revanche, un risque concret restait : le fallback top-HUD pouvait promouvoir un compteur d'éliminations ou une quantité de ressource en puissance. Il est maintenant neutralisé quand une ressource nommée ou un libellé d'éliminations est reconnu. Une puissance explicitement étiquetée reste analysée ; un nombre isolé reste incertain. Quatre tests de régression ajoutés, non exécutés.
 
 Les tests historiques portant sur les géométries, les colonnes statistiques, les niveaux de bâtiments, les robots détaillés et l'association de plusieurs panneaux restent ouverts et doivent être portés sur un modèle de données adapté, sans copier l'ancien parser.
+
+
+## Lot Y — OCR russe du QG
+
+Port partiel et compatible du chantier historique `RussianBuildingAbbreviationOcrTest` : le parser reconnaît maintenant `Мощь` comme libellé de puissance et `Офис начальника` avec `Ур.` pour rattacher le niveau du QG, dans les deux ordres d'affichage. Trois tests couvrent les deux dispositions et l'absence de confusion avec un autre bâtiment. L'ancien modèle `buildingLevels` n'existe pas dans la cible : les niveaux de cuisine, entrepôt, caserne, etc. restent non extraits plutôt que d'être rattachés au QG. Tests non exécutés.
