@@ -106,7 +106,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                             scope.launch {
                                 busy = true
                                 auth.refreshSession()
-                                    .onSuccess { session = it; message = localizedUiText(currentLang, "Session actualisée.", "Session refreshed.", "Sitzung aktualisiert.", "Oturum yenilendi.", "Сеанс обновлён.", "会话已刷新。", "Sessione aggiornata."); isError = false }
+                                    .onSuccess { session = it; message = localizedUiText(currentLang, "Session actualisée.", "Session refreshed.", "Sitzung aktualisiert.", "Oturum yenilendi.", "Сеанс обновлён.", "会话已刷新。", "Sessione aggiornata.", "セッションを更新しました。", "세션이 새로고침되었습니다."); isError = false }
                                     .onFailure { message = localizedFailureMessage(currentLang, it, "Actualisation impossible."); isError = true }
                                 busy = false
                             }
