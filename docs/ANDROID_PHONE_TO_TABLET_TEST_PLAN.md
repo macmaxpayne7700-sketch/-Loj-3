@@ -385,3 +385,11 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Si le commit des préférences échoue, le code restaure le snapshot précédent ; si le rollback échoue également, les nouvelles images sont conservées pour récupération au prochain démarrage.
 - Le nettoyage au démarrage ne supprime que les ZIP temporaires aux préfixes connus et les images restaurées orphelines ; il s'interrompt prudemment si les profils ne peuvent pas être décodés.
 - Aucun défaut supplémentaire confirmé dans cette revue statique. Les scénarios de panne SharedPreferences, arrêt brutal et fournisseurs SAF restent à exécuter/valider ; aucune compilation ni aucun test n'a été lancé.
+
+
+### Lot BS — synchronisation des routines et restauration
+
+- Revue de `ResourcesScreen.kt` et de `BackupStorageCoordinator.kt` : les routines ont leur propre compteur de génération ; une sauvegarde ancienne ne peut être validée si une génération plus récente ou une restauration l'a invalidée.
+- La génération est allouée sous le verrou commun ; l'écriture durable `commit()` est effectuée sous le même verrou et vérifie que la génération est toujours la dernière.
+- L'import invalide les écritures en attente avant et après la transaction ; l'écran garde l'autosave suspendu pendant le rechargement, puis incrémente la génération de restauration pour forcer le rechargement des routines depuis les préférences restaurées.
+- Revue statique seulement : aucune exécution de test, compilation, workflow Actions ou essai sur appareil. Aucun défaut additionnel confirmé dans ces chemins.
