@@ -765,6 +765,10 @@ class GameForegroundMonitorService : Service() {
         releaseProjection()
         removeFloatingAnalyzeBar()
         _isRunning.value = false
+        // The prompt notification is independent of the foreground-service
+        // notification and must not survive a normal service teardown.
+        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+            .cancel(NOTIF_ANALYZE_PROMPT_ID)
         serviceScope.cancel()
         super.onDestroy()
     }
