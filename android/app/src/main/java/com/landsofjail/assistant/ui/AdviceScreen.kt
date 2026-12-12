@@ -23,6 +23,19 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.*
 import java.util.UUID
 
+private fun gorillaUiText(language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String, ja: String, ko: String): String =
+    when (language) {
+        AppLanguage.FR -> fr
+        AppLanguage.EN -> en
+        AppLanguage.DE -> de
+        AppLanguage.TR -> tr
+        AppLanguage.RU -> ru
+        AppLanguage.ZH -> zh
+        AppLanguage.IT -> it
+        AppLanguage.JA -> ja
+        AppLanguage.KO -> ko
+    }
+
 @Composable
 internal fun AdviceScreenExtracted(
     currentLang: AppLanguage,
@@ -97,14 +110,14 @@ internal fun AdviceScreenExtracted(
             Spacer(Modifier.height(6.dp))
             Text("Rôle : ${playerRole.labelFr}", style = MaterialTheme.typography.bodySmall)
             if (selectedMode == AdviceMode.GORILLA_LEGION) {
-                Text("Gorille affiché dans le jeu", style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gorillaUiText(currentLang, "Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda gösterilen goril", "游戏中显示的大猩猩", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco", "ゲーム内に表示されるゴリラ", "게임에 표시된 고릴라"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 val gorillaOptions = listOf(
                     "Space Gorilla", "Wise Gorilla", "Cyber Gorilla", "Primal Gorilla",
                     "Armed Gorilla", "Treasure Gorilla", "Gorilla Warlord / High Chieftain"
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = selectedGorilla.isBlank(), onClick = { onGorillaChange("") }, label = { Text("À confirmer") })
+                        FilterChip(selected = selectedGorilla.isBlank(), onClick = { onGorillaChange("") }, label = { Text(gorillaUiText(currentLang, "À confirmer", "To confirm", "Noch zu bestätigen", "Onaylanacak", "待确认", "待确认", "Da confermare", "要確認", "확인 필요")) })
                         gorillaOptions.take(3).forEach { gorilla ->
                             FilterChip(selected = selectedGorilla == gorilla, onClick = { onGorillaChange(gorilla) }, label = { Text(gorilla) })
                         }
@@ -115,26 +128,26 @@ internal fun AdviceScreenExtracted(
                         }
                     }
                 }
-                Text("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                Text(gorillaUiText(currentLang, "Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "请选择游戏中显示的准确名称，不要只根据星期判断。", "请选择游戏中显示的准确名称，不要只根据星期判断。", "Scegli il nome esatto visualizzato: non basarti solo sul giorno della settimana.", "曜日だけで判断せず、ゲームに表示された正確な名前を選んでください。", "요일만으로 판단하지 말고 게임에 표시된 정확한 이름을 선택하세요."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Journal des dégâts Gorilla", fontWeight = FontWeight.SemiBold, color = Color(0xFFF59E0B))
-                        Text("Enregistre tes essais pour comparer les compositions sur ce même gorille.", style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(value = gorillaDamageInput, onValueChange = { gorillaDamageInput = it.filter(Char::isDigit) }, label = { Text("Dégâts infligés") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        Text("Ratio Boucliers / Bombardiers / Tireurs (%)", style = MaterialTheme.typography.labelMedium)
+                        Text(gorillaUiText(currentLang, "Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "大猩猩伤害记录", "大猩猩伤害记录", "Registro danni Gorilla", "ゴリラダメージ記録", "고릴라 피해 기록"), fontWeight = FontWeight.SemiBold, color = Color(0xFFF59E0B))
+                        Text(gorillaUiText(currentLang, "Enregistre tes essais pour comparer les compositions sur ce même gorille.", "Record your attempts to compare setups against the same Gorilla.", "Speichere deine Versuche, um Aufstellungen gegen denselben Gorilla zu vergleichen.", "Aynı gorile karşı dizilimleri karşılaştırmak için denemelerini kaydet.", "记录每次尝试，以比较对战同一只大猩猩时的阵容。", "记录每次尝试，以比较对战同一只大猩猩时的阵容。", "Registra i tentativi per confrontare le formazioni contro lo stesso Gorilla.", "同じゴリラに対する編成を比較できるよう、挑戦結果を記録します。", "같은 고릴라를 상대로 편성을 비교할 수 있도록 도전 기록을 저장하세요."), style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(value = gorillaDamageInput, onValueChange = { gorillaDamageInput = it.filter(Char::isDigit) }, label = { Text(gorillaUiText(currentLang, "Dégâts infligés", "Damage dealt", "Verursachter Schaden", "Verilen hasar", "造成伤害", "造成伤害", "Danni inflitti", "与えたダメージ", "가한 피해")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text(gorillaUiText(currentLang, "Ratio Boucliers / Bombardiers / Tireurs (%)", "Shield / Bomber / Shooter ratio (%)", "Verhältnis Schild / Bomber / Schütze (%)", "Kalkan / Bombardıman / Nişancı oranı (%)", "护卫 / 轰炸 / 射手比例（%）", "护卫 / 轰炸 / 射手比例（%）", "Rapporto Scudi / Bombardieri / Tiratori (%)", "シールド / ボマー / シューター比率（%）", "방패 / 폭격 / 사수 비율(%)"), style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedTextField(value = gorillaShieldInput, onValueChange = { gorillaShieldInput = it.filter(Char::isDigit).take(3) }, label = { Text("Boucliers") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = gorillaBomberInput, onValueChange = { gorillaBomberInput = it.filter(Char::isDigit).take(3) }, label = { Text("Bombardiers") }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = gorillaShooterInput, onValueChange = { gorillaShooterInput = it.filter(Char::isDigit).take(3) }, label = { Text("Tireurs") }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaShieldInput, onValueChange = { gorillaShieldInput = it.filter(Char::isDigit).take(3) }, label = { Text(gorillaUiText(currentLang, "Boucliers", "Shields", "Schilde", "Kalkanlar", "护卫", "护卫", "Scudi", "シールド", "방패")) }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaBomberInput, onValueChange = { gorillaBomberInput = it.filter(Char::isDigit).take(3) }, label = { Text(gorillaUiText(currentLang, "Bombardiers", "Bombers", "Bomber", "Bombardıman birlikleri", "轰炸兵", "轰炸兵", "Bombardieri", "ボマー", "폭격병")) }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaShooterInput, onValueChange = { gorillaShooterInput = it.filter(Char::isDigit).take(3) }, label = { Text(gorillaUiText(currentLang, "Tireurs", "Shooters", "Schützen", "Nişancılar", "射手", "射手", "Tiratori", "シューター", "사수")) }, modifier = Modifier.weight(1f), singleLine = true)
                         }
                         Text("Total : $gorillaRatioTotal %", color = if (gorillaRatioTotal == 100) Color(0xFF34D399) else Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
-                        OutlinedTextField(value = gorillaHeroesInput, onValueChange = { gorillaHeroesInput = it }, label = { Text("Héros utilisés") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaRobotInput, onValueChange = { gorillaRobotInput = it }, label = { Text("Robot utilisé") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaBonusInput, onValueChange = { gorillaBonusInput = it }, label = { Text("Bonus actif (identique pour comparer)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaNotesInput, onValueChange = { gorillaNotesInput = it }, label = { Text("Équipement / remarques") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        OutlinedTextField(value = gorillaHeroesInput, onValueChange = { gorillaHeroesInput = it }, label = { Text(gorillaUiText(currentLang, "Héros utilisés", "Heroes used", "Verwendete Helden", "Kullanılan kahramanlar", "使用的英雄", "使用的英雄", "Eroi utilizzati", "使用したヒーロー", "사용한 영웅")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaRobotInput, onValueChange = { gorillaRobotInput = it }, label = { Text(gorillaUiText(currentLang, "Robot utilisé", "Robot used", "Verwendeter Roboter", "Kullanılan robot", "使用的机器人", "使用的机器人", "Robot utilizzato", "使用したロボット", "사용한 로봇")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaBonusInput, onValueChange = { gorillaBonusInput = it }, label = { Text(gorillaUiText(currentLang, "Bonus actif (identique pour comparer)", "Active bonus (keep identical for comparison)", "Aktiver Bonus (für den Vergleich identisch halten)", "Aktif bonus (karşılaştırma için aynı olmalı)", "当前加成（比较时保持一致）", "当前加成（比较时保持一致）", "Bonus attivo (uguale per il confronto)", "有効なボーナス（比較時は同じもの）", "활성 보너스(비교 시 동일하게 유지)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaNotesInput, onValueChange = { gorillaNotesInput = it }, label = { Text(gorillaUiText(currentLang, "Équipement / remarques", "Equipment / notes", "Ausrüstung / Notizen", "Ekipman / notlar", "装备 / 备注", "装备 / 备注", "Equipaggiamento / note", "装備 / メモ", "장비 / 메모")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                         Button(
                             onClick = {
                                 val parsedDamage = gorillaDamageInput.toLongOrNull()
@@ -163,11 +176,11 @@ internal fun AdviceScreenExtracted(
                                 }
                             },
                             enabled = selectedGorilla.isNotBlank() && gorillaDamageInput.toLongOrNull()?.let { it > 0 } == true && gorillaRatioTotal == 100
-                        ) { Text("Enregistrer l’essai") }
+                        ) { Text(gorillaUiText(currentLang, "Enregistrer l’essai", "Save attempt", "Versuch speichern", "Denemeyi kaydet", "保存尝试", "保存尝试", "Salva tentativo", "挑戦を保存", "도전 기록 저장")) }
                         val bestRun = gorillaRuns.filter { it.gorilla == selectedGorilla }.maxByOrNull { it.damage }
                         Text("Meilleur résultat — $selectedGorilla", fontWeight = FontWeight.Medium)
                         if (bestRun == null) {
-                            Text("Aucun essai enregistré pour ce gorille.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gorillaUiText(currentLang, "Aucun essai enregistré pour ce gorille.", "No attempts recorded for this Gorilla.", "Für diesen Gorilla wurden keine Versuche gespeichert.", "Bu goril için kayıtlı deneme yok.", "尚未记录这只大猩猩的挑战。", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla.", "このゴリラの記録はありません。", "이 고릴라의 기록된 도전이 없습니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
                             Text("${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                         }
@@ -175,7 +188,7 @@ internal fun AdviceScreenExtracted(
                             .filter { it.bonus.isNotBlank() }
                             .groupBy { Triple(it.gorilla, it.bonus.trim().lowercase(), "${it.shield}/${it.bomber}/${it.shooter}") }
                             .filterValues { it.size >= 2 }
-                        Text("Comparaison des ratios (même gorille et même bonus)", fontWeight = FontWeight.Medium)
+                        Text(gorillaUiText(currentLang, "Comparaison des ratios (même gorille et même bonus)", "Ratio comparison (same Gorilla and same bonus)", "Verhältnisvergleich (gleicher Gorilla und gleicher Bonus)", "Oran karşılaştırması (aynı goril ve aynı bonus)", "比例比较（同一只大猩猩、相同加成）", "比例比较（同一只大猩猩、相同加成）", "Confronto dei rapporti (stesso Gorilla e stesso bonus)", "比率比較（同じゴリラ・同じボーナス）", "비율 비교(같은 고릴라 및 같은 보너스)"), fontWeight = FontWeight.Medium)
                         Text("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         if (comparableRuns.isEmpty()) {
                             Text("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
@@ -192,13 +205,13 @@ internal fun AdviceScreenExtracted(
                             Text("${run.gorilla} · ${numberFormat.format(run.damage)} · ${run.shield}/${run.bomber}/${run.shooter}", style = MaterialTheme.typography.bodySmall)
                         }
                         if (gorillaRuns.isNotEmpty()) {
-                            TextButton(onClick = { showClearGorillaConfirm = true }) { Text("Effacer le journal") }
+                            TextButton(onClick = { showClearGorillaConfirm = true }) { Text(gorillaUiText(currentLang, "Effacer le journal", "Clear log", "Protokoll löschen", "Günlüğü temizle", "清空记录", "清空记录", "Cancella registro", "記録を消去", "기록 삭제")) }
                         }
                         if (showClearGorillaConfirm) {
                             AlertDialog(
                                 onDismissRequest = { showClearGorillaConfirm = false },
-                                title = { Text("Effacer le journal Gorilla ?") },
-                                text = { Text("Tous les essais enregistrés sur cet appareil seront supprimés. Cette action est irréversible.") },
+                                title = { Text(gorillaUiText(currentLang, "Effacer le journal Gorilla ?", "Clear Gorilla log?", "Gorilla-Protokoll löschen?", "Goril günlüğü temizlensin mi?", "清空大猩猩记录？", "清空大猩猩记录？", "Cancellare il registro Gorilla?", "ゴリラの記録を消去しますか？", "고릴라 기록을 삭제할까요?")) },
+                                text = { Text(gorillaUiText(currentLang, "Tous les essais enregistrés sur cet appareil seront supprimés. Cette action est irréversible.", "All attempts saved on this device will be deleted. This cannot be undone.", "Alle auf diesem Gerät gespeicherten Versuche werden unwiderruflich gelöscht.", "Bu cihazda kayıtlı tüm denemeler silinecek. Bu işlem geri alınamaz.", "此设备上保存的所有挑战记录都将被删除，且无法撤销。", "此设备上保存的所有挑战记录都将被删除，且无法撤销。", "Tutti i tentativi salvati su questo dispositivo verranno eliminati. Operazione irreversibile.", "この端末に保存されたすべての記録が削除されます。この操作は取り消せません。", "이 기기에 저장된 모든 도전 기록이 삭제됩니다. 되돌릴 수 없습니다.")) },
                                 confirmButton = {
                                     TextButton(onClick = {
                                         onClearGorillaRuns()
@@ -206,7 +219,7 @@ internal fun AdviceScreenExtracted(
                                     }) { Text("Effacer") }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showClearGorillaConfirm = false }) { Text("Annuler") }
+                                    TextButton(onClick = { showClearGorillaConfirm = false }) { Text(gorillaUiText(currentLang, "Annuler", "Cancel", "Abbrechen", "İptal", "取消", "取消", "Annulla", "キャンセル", "취소")) }
                                 }
                             )
                         }
