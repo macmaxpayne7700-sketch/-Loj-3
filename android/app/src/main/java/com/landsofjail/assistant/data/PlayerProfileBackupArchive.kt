@@ -162,7 +162,7 @@ object PlayerProfileBackupArchive {
         val cloudAllianceId: String? = null
     )
 
-    data class Report(
+    data class Report internal constructor(
         val profiles: Int,
         val images: Int,
         val createdAt: String,
@@ -173,6 +173,20 @@ object PlayerProfileBackupArchive {
     )
 
     private data class ImageBytes(val entryName: String, val bytes: ByteArray)
+
+    /** Re-reads the user-selected SAF document and verifies the exact bytes approved at export. */
+    fun verifyExportedArchive(context: Context, source: Uri, expectedSha256: String): Boolean {
+        if (!expectedSha256.matches(Regex("[0-9a-f]{64}"))) return false
+        return runCatching {
+            val input = context.applicationContext.contentResolver.openInputStream(source)
+                ?: return@runCatching false
+            digestStream(input).second == expectedSha256
+        }.getOrDefault(false)
+    }
+
+    /** Canonical fingerprint shared by export and the later explicit adoption confirmation. */
+    fun fingerprintProfile(profile: SavedPlayerProfile): String =
+        ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
 
     /** Export is read-only with respect to app preferences and writes only to the chosen SAF URI. */
     fun exportToUri(context: Context, destination: Uri): Report =
@@ -299,7 +313,7 @@ object PlayerProfileBackupArchive {
         // Bind each source-device profile snapshot to the verified archive report. The
         // fingerprint is captured before image URIs are rewritten to archive-local refs.
         val profileFingerprints = profiles.associate { profile ->
-            profile.id to ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
+            profile.id to fingerprintProfile(profile)
         }
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
