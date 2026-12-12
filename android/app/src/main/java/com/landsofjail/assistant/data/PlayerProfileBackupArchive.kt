@@ -165,7 +165,11 @@ object PlayerProfileBackupArchive {
     data class Report(
         val profiles: Int,
         val images: Int,
-        val createdAt: String
+        val createdAt: String,
+        /** SHA-256 of the exact archive bytes successfully read back from the SAF provider. */
+        val verifiedArchiveSha256: String,
+        /** Fingerprints of the exact local profile snapshots represented in this archive. */
+        val profileFingerprints: Map<String, String>
     )
 
     private data class ImageBytes(val entryName: String, val bytes: ByteArray)
@@ -292,6 +296,11 @@ object PlayerProfileBackupArchive {
             localProgressPreferencesJson = localProgressSnapshot,
             cloudAllianceId = cloudAllianceId
         )
+        // Bind each source-device profile snapshot to the verified archive report. The
+        // fingerprint is captured before image URIs are rewritten to archive-local refs.
+        val profileFingerprints = profiles.associate { profile ->
+            profile.id to ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
+        }
         val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
         require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
             "Les données des profils dépassent la limite de 16 Mio. Export annulé."
@@ -308,6 +317,11 @@ object PlayerProfileBackupArchive {
             .put("version", VERSION)
             .put("created_at", createdAt)
             .put("image_count", imageBytes.values.map { it.entryName }.distinct().size)
+            .put("profile_fingerprints", JSONObject().apply {
+                profileFingerprints.toSortedMap().forEach { (profileId, fingerprint) ->
+                    put(profileId, fingerprint)
+                }
+            })
             .put("checksums_sha256", checksums)
             .toString().toByteArray(Charsets.UTF_8)
         require(manifestBytes.size.toLong() <= MAX_MANIFEST_BYTES) {
@@ -353,7 +367,13 @@ object PlayerProfileBackupArchive {
         } finally {
             stagedArchive.delete()
         }
-        return Report(profiles.size, imageBytes.values.map { it.entryName }.distinct().size, createdAt)
+        return Report(
+            profiles = profiles.size,
+            images = imageBytes.values.map { it.entryName }.distinct().size,
+            createdAt = createdAt,
+            verifiedArchiveSha256 = expectedArchive,
+            profileFingerprints = profileFingerprints
+        )
     }
 
     /**
