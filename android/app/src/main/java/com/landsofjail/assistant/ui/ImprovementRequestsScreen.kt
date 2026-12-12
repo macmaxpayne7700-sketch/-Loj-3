@@ -44,7 +44,16 @@ private fun localizedFailureMessage(language: AppLanguage, failure: Throwable?, 
     if (language == AppLanguage.FR) frenchFallback else failure?.message ?: frenchFallback
 
 private fun localizedUiText(
-    language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String
+    language: AppLanguage,
+    fr: String,
+    en: String,
+    de: String,
+    tr: String,
+    ru: String,
+    zh: String,
+    it: String,
+    ja: String = en,
+    ko: String = en
 ): String = when (language) {
     AppLanguage.FR -> fr
     AppLanguage.EN -> en
@@ -52,6 +61,9 @@ private fun localizedUiText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
+    AppLanguage.IT -> it
+    AppLanguage.JA -> ja
+    AppLanguage.KO -> ko
 }
 
 private fun notifyImprovementUpdate(context: Context, title: String, status: String, language: AppLanguage) {
