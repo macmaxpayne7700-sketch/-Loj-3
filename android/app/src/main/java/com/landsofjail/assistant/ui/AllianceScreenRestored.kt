@@ -39,6 +39,7 @@ import com.landsofjail.assistant.model.AllianceUiPermissions
 import com.landsofjail.assistant.model.allianceUiPermissions
 import com.landsofjail.assistant.model.AppLanguage
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @Composable
 internal fun AllianceScreenRestored(
@@ -140,9 +141,9 @@ internal fun AllianceScreenRestored(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("ESPACE ALLIANCE", style = MaterialTheme.typography.titleLarge)
-                    OutlinedTextField(server, { server = it }, label = { Text("Serveur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(alliance, { alliance = it }, label = { Text("Nom de l’alliance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(player, { player = it }, label = { Text("Ton pseudo") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(server, { server = it.filter(Char::isDigit).take(6) }, label = { Text("Serveur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text("Nom de l’alliance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(player, { player = it.take(40) }, label = { Text("Ton pseudo") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { expanded = true }) { Text("Rang : ${rank.name} ▾") }
                         DropdownMenu(expanded, { expanded = false }) {
@@ -159,8 +160,8 @@ internal fun AllianceScreenRestored(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Roster local · ${workspace.members.size} membre(s)", style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(memberName, { memberName = it }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(memberPower, { memberPower = it }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(memberPower, { memberPower = it.take(32) }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     var memberMenu by remember { mutableStateOf(false) }
                     TextButton(onClick = { memberMenu = true }) { Text("Rang à attribuer : ${memberRank.name} ▾") }
                     DropdownMenu(memberMenu, { memberMenu = false }) {
@@ -169,7 +170,7 @@ internal fun AllianceScreenRestored(
                     Button(onClick = {
                         if (memberName.isNotBlank()) {
                             val updated = workspace.members + AlliancePlayerProfile(
-                                id = "local-${System.currentTimeMillis()}",
+                                id = UUID.randomUUID().toString(),
                                 playerName = memberName.trim(), server = server.trim(),
                                 allianceName = alliance.trim(), rank = memberRank, powerText = memberPower.trim()
                             )
@@ -195,7 +196,7 @@ internal fun AllianceScreenRestored(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Lier l’alliance au cloud", style = MaterialTheme.typography.titleMedium)
                     if (linkedAllianceId.isBlank()) {
-                        Button(enabled = !cloudBusy && server.isNotBlank() && alliance.isNotBlank(), onClick = {
+                        Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
                             scope.launch {
                                 cloudBusy = true
                                 cloud.createAlliance(server, alliance).onSuccess { newId ->
