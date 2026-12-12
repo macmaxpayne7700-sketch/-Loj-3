@@ -256,3 +256,15 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 - La file d'analyses en attente n'est pas transportée dans le ZIP cible. Ce n'est pas une omission silencieuse : le parcours d'export refuse de démarrer ou de terminer si une capture, une analyse ou une validation est en attente. L'utilisateur doit terminer ou ignorer la file avant l'export.
 - L'ancien test de journal d'import interrompu couvre deux magasins de préférences séparés. Le format cible regroupe profils, routines, progression et marqueurs de migration dans un seul `SharedPreferences.Editor.commit()` ; les images sont préparées avant ce commit et le nettoyage de démarrage retire les images orphelines. Le test de mort réelle du processus reste à ajouter.
 - Un nouveau test vérifie le round-trip d'une routine personnalisée en pause (27 minutes, 7 minutes restantes, échéance nulle). Il est écrit mais non exécuté.
+
+
+### Résultat intermédiaire — 13 tests à chemin identique
+
+Comparaison des blobs et des noms de tests entre les deux branches anglaises et la cible :
+
+- 8 fichiers sont strictement identiques en blob dans GitHub 1, GitHub 2 et la cible : `SeasonalLauncherIconTest`, `OnDeviceIdeaTranslatorTest`, `ProgressionCatalogTest`, `ResearchCatalogTest`, `SvSScoreCalculatorTest`, `TroopTrainingCatalogTest`, `RobotPortraitMatcherTest`, `AllianceVerificationTimestampTest`.
+- `ProgressionCoachTest` et `ResearchPlannerTest` sont identiques entre GitHub 2 et la cible ; GitHub 1 avait respectivement 13 et 7 tests, contre 14 et 21 dans la cible.
+- `ScreenRecognitionEngineTest` est identique entre GitHub 2 et la cible ; GitHub 1 avait 25 tests, la cible en a 26 (ajout des libellés de puissance italien/japonais/coréen).
+- `GiftCodeRepositoryTest` : GitHub 1 avait 21 tests, GitHub 2 en avait 23, la cible en a 26. Les ajouts cibles couvrent les variantes de casse et les limites de lecture de source ; aucune assertion historique n'a disparu par nom.
+- `ProgressionPlayerProfileTest` : GitHub 1 avait 28 tests, GitHub 2 et la cible en ont 40. Les 12 ajouts cibles portent sur validation stricte du codec, migration schema 1/2, isolation des modes, observations confirmées/incertaines et inventaire Forticlad.
+- Ces résultats comparent les blobs et les noms de fonctions de test. Ils ne remplacent pas la lecture ligne par ligne des assertions ni l'exécution : la case « comparaison assertion par assertion » reste ouverte.
