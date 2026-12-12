@@ -116,3 +116,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - L'export doit stocker une seule entrée image dans le ZIP, puis l'import doit faire pointer les deux analyses vers le même fichier restauré vérifié.
 - Test ajouté : `identicalScreenshotBytesAcrossProfilesAreArchivedOnceAndRestoredForBoth()`.
 - Test écrit, non exécuté.
+
+### Lot AS — nettoyage strict des fichiers temporaires
+
+- Le contrôle a révélé que le nettoyage supprimait tout fichier `.tmp` trouvé dans le dossier privé des captures, même si son nom ne correspondait pas au protocole de restauration.
+- Le nettoyage ne supprime désormais que les fichiers temporaires portant exactement une empreinte SHA-256 de 64 caractères suivie de `.tmp`.
+- Le test de nettoyage vérifie en plus qu'un ZIP sans rapport dans le cache et un fichier temporaire sans nom d'empreinte sont conservés.
+- Test ajouté/modifié, non exécuté.
