@@ -814,3 +814,13 @@ Manques à garder dans le registre final : décider si les robots doivent réell
 
 Statut : comparaison statique effectuée ; équivalences et différences documentées. Aucun code robot modifié, aucun test exécuté, aucun build/Actions.
 
+### Lot AM — bâtiments/OCR et frontière des cartes robots
+
+- Comparaison de `RussianBuildingAbbreviationOcrTest` et `RobotOcrBoundaryTest` de la branche historique avec le parseur et les tests cibles.
+- Cible : le parseur actuel produit puissance, ressources, héros et catégorie d'écran. Son `LocalOcrExtraction` ne contient pas de collection `buildingLevels` ni de collection `robots`; le modèle cible `RobotRecord` est alimenté par un autre chemin. Il ne peut donc pas satisfaire les assertions historiques qui attendent `result.buildingLevels`, `result.robots`, niveaux d'entrepôt/caserne/infirmerie/centre robot, ou extraction de cartes robot par OCR.
+- Déjà présent : reconnaissance russe du QG `Офис начальника` + `Ур.` et du niveau Forticlad dans le chemin power, couverte par `RussianHeadquartersOcrRegressionTest`; reconnaissance multilingue des six ressources, couverte par `MultilingualResourceOcrRegressionTest`; frontières de cartes robots couvertes partiellement dans l'ancien audit mais pas par ce parseur cible.
+- Le test historique `RussianBuildingAbbreviationOcrTest` démontre une capacité plus large (warehouse, barracks, infirmary, command center, gate, robot yard, cell, comms, factory, kitchen) qui n'a pas d'équivalent dans le modèle cible. Ne pas copier le test tel quel : il ne compilerait pas et imposerait un contrat de données absent.
+- Décision : garder le parseur cible actuel pour ses catégories réellement prises en charge ; ouvrir un chantier produit/code distinct pour introduire un modèle générique de progression des bâtiments par profil, définir les identifiants canoniques et les langues/alias, puis connecter l'extraction OCR au flux de validation utilisateur et à la sauvegarde ZIP. Sans ce modèle, aucune extraction de bâtiments autre que le niveau QG/Forticlad actuellement ciblé ne doit être annoncée comme disponible.
+- Robot OCR : l'ancien test de frontière exige une extraction structurée par carte (rareté, niveau, puissance, bonus, compétences, détection de titres de bâtiments sur 2–3 lignes, langues multiples). La cible a des modèles/merges robots et matching portrait, mais `LocalOcrExtraction` ne retourne pas les robots. Il faut une décision d'architecture avant de porter ce test.
+- Statut : écart fonctionnel confirmé, non corrigé dans ce lot. Tests/build/Actions non lancés.
+
