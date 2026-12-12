@@ -542,3 +542,11 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] Redémarrer l'application après chaque changement et vérifier la persistance de l'ancien et du nouveau profil.
 - [ ] Rejouer ces scénarios pendant import ZIP et pendant une synchronisation cloud, avec vérification des générations et de l'identité de session.
 - [ ] Auditer séparément les préférences globales restantes (routines hors-jeu, cache gift codes, paramètres d'interface et permissions Android) avant toute migration vers un namespace par compte.
+
+
+### Lot AI — périmètre des préférences globales
+
+- [ ] Confirmer que la routine hors-jeu est volontairement partagée entre profils, ou définir la règle de cloisonnement avant migration. Vérifier que l'export/import ZIP conserve l'unique routine globale tant que ce choix n'est pas tranché.
+- [ ] Vérifier que le cache cadeaux et les paramètres d'interface restent globaux et ne sont jamais présentés comme données synchronisées par profil.
+- [ ] Confirmer l'absence de tracker de développement actif avant de classer définitivement les anciens fichiers correspondants comme non retenus.
+- [ ] Tester un changement de compte Supabase sans modifier les préférences Android/globales ; vérifier séparément que les données joueur restent attachées au profil local et à son propriétaire.
