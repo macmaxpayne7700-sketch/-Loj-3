@@ -312,3 +312,20 @@ Lecture des anciens fichiers GitHub 1 `RobotIdentityTest` et `RobotProfileMergeT
 - Le contrat historique `findRobotIdentityMatch(..., excludingId)` n'a pas d'équivalent direct : la fusion cible ne fait pas de recherche interactive ni d'exclusion d'un élément en cours d'édition. Ne pas réintroduire cette API sans écran/flux qui en a besoin.
 
 **Décision :** conserver le modèle cible léger tant qu'aucune fonctionnalité de portrait personnel/édition par ID n'est demandée ; garder ces anciens comportements dans la liste des fonctions volontairement non portées, et ne pas prétendre que le portrait ou la provenance par champ ont été migrés. Les trois nouveaux tests renforcent uniquement les invariants d'identité effectivement supportés. Ils sont écrits mais non exécutés.
+
+
+## RobotOcrBoundaryTest — réconciliation OCR robots (lot F, 12/12/2026)
+
+Source historique : GitHub 1 `audit/ameliorations-android`, fichier `android/app/src/test/java/com/landsofjail/assistant/ocr/RobotOcrBoundaryTest.kt` (31 méthodes `@Test`). Cible : `android/rebuild-from-main`, `LandsOfJailOcrParser.kt`, `ScreenRecognitionEngine.kt`, `GameModels.kt`, `RobotRecordMergeTest.kt`, `RobotPortraitMatcherTest.kt`, `ScreenRecognitionEngineTest.kt`.
+
+**Écart fonctionnel majeur confirmé :** le parseur cible `parseLocalOcrText` retourne puissance, ressources, héros et catégorie ; son modèle `LocalOcrExtraction` ne contient aucun champ robots. La recherche dans le dépôt cible ne révèle pas de fonction locale qui transforme les lignes OCR en fiches `RobotRecord`. Le classificateur sait reconnaître une catégorie « robots », mais cela ne signifie pas qu'il extrait les fiches. Les tests de fusion de robots (10 méthodes) ne testent pas l'extraction OCR.
+
+| Groupe des 31 tests historiques | État cible vérifié | Décision |
+|---|---|---|
+| Rareté, niveau, puissance par fiche et absence d'emprunt entre deux cartes (tests 1–4) | Aucun extracteur local de fiche robot dans `LocalOcrExtraction`. | Manquant ; réécrire pour le modèle cible avant de prétendre à l'extraction hors ligne. |
+| Parcours du catalogue, Valiant/Scorpio, alias et identité canonique (tests 5–6, 12–17, 23–24) | L'identité canonique et la fusion sont partiellement couvertes par `RobotRecordMergeTest` ; le catalogue OCR historique n'est pas démontré. | Couverture partielle ; garder les tests de fusion existants et séparer identité du parsing. |
+| Libellés et valeurs localisés de rareté/niveau/puissance, bonus et compétences (tests 7–11, 25–29) | Aucun parsing local robot cible ; les tests OCR généraux/routage ne vérifient pas ces champs. | Manquant, y compris russe/cyrillique. Ajouter fixtures multilingues et valeurs attendues. |
+| Anti-fuite vers la carte suivante, les bâtiments et titres coupés sur 2/3 lignes (tests 18–20, 30–31) | Aucun découpage de fiches robots dans le parseur cible. | Manquant et prioritaire : définir les frontières de cartes avant d'extraire des valeurs. |
+| Layouts réels, badge puissance et combinaisons de bonus/skills (tests 21–22, 26–27) | Pas de contrat d'extraction équivalent dans la cible. | À réécrire après définition du parseur de fiches ; conserver le refus des données non vérifiées. |
+
+**Décision :** ne pas recopier le vieux parseur directement : il dépend de l'ancien modèle (`bonus`, compétences en texte, catalogue et source OCR) incompatible avec `RobotRecord` actuel. En revanche, la capacité d'extraire localement les fiches robots est absente et constitue une vraie lacune fonctionnelle si le mode hors ligne doit inclure les robots. Ajouter un sous-chantier P3.4/P3.6 : concevoir un extracteur par frontières de cartes, produire `RobotRecord` avec incertitude prudente, et porter les 31 scénarios vers le nouveau modèle. Aucun code de production modifié dans ce lot ; aucun test exécuté, aucun build/APK/Actions lancé.
