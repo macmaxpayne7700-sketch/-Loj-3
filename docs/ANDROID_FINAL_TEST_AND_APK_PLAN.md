@@ -96,7 +96,7 @@ Le workflow Release doit rester `workflow_dispatch` uniquement et limité à cet
 
 ## Vérifications manuelles sur appareils
 
-Ces vérifications ne sont pas couvertes par les 27 fichiers unitaires :
+Ces vérifications ne sont pas couvertes par les 29 fichiers de tests unitaires :
 
 ### Installation et mise à jour
 - Installer l’APK Release signé par-dessus la version stable existante, sans désinstallation.
