@@ -1,0 +1,67 @@
+package com.landsofjail.assistant.data
+
+import android.content.SharedPreferences
+import org.json.JSONObject
+
+/**
+ * Durable local ownership markers. Missing markers are intentionally interpreted
+ * as legacy/unclaimed when local profile data already exists.
+ */
+class ProfileOwnershipStore(private val preferences: SharedPreferences) {
+    @Synchronized
+    fun read(): ProfileOwnershipRegistry {
+        if (!preferences.contains(KEY)) return ProfileOwnershipRegistry()
+        val raw = preferences.getString(KEY, null)
+            ?: return ProfileOwnershipRegistry(corrupt = true)
+        return runCatching {
+            val json = JSONObject(raw)
+            require(json.length() <= MAX_PROFILES) { "Too many ownership markers." }
+            val markers = linkedMapOf<String, String>()
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val profileId = keys.next()
+                val marker = json.opt(profileId) as? String
+                    ?: error("Invalid ownership marker.")
+                require(profileId.matches(PROFILE_ID))
+                require(marker == ProfileOwnershipRegistry.GUEST_MARKER ||
+                    marker.startsWith("account:"))
+                markers[profileId] = marker
+            }
+            ProfileOwnershipRegistry(markers)
+        }.getOrElse { ProfileOwnershipRegistry(corrupt = true) }
+    }
+
+    @Synchronized
+    fun registerNewGuest(profileId: String): Boolean {
+        val current = read()
+        if (current.corrupt) return false
+        val updated = runCatching { current.registerNewGuest(profileId) }.getOrNull() ?: return false
+        if (updated == current) return current.ownerOf(profileId) == PlayerProfileOwnership.Guest
+        return persist(updated)
+    }
+
+    @Synchronized
+    fun canSync(profileId: String, authenticatedUserId: String): Boolean =
+        read().canSync(profileId, authenticatedUserId)
+
+    @Synchronized
+    fun persist(registry: ProfileOwnershipRegistry): Boolean {
+        if (registry.corrupt || registry.markers.size > MAX_PROFILES) return false
+        if (registry.markers.any { (id, marker) ->
+                !id.matches(PROFILE_ID) ||
+                    (marker != ProfileOwnershipRegistry.GUEST_MARKER &&
+                        !marker.startsWith("account:"))
+            }) return false
+        val json = JSONObject()
+        registry.markers.toSortedMap().forEach { (profileId, marker) ->
+            json.put(profileId, marker)
+        }
+        return preferences.edit().putString(KEY, json.toString()).commit()
+    }
+
+    companion object {
+        const val KEY = "player_profile_ownership_v1"
+        private const val MAX_PROFILES = 100
+        private val PROFILE_ID = Regex("[A-Za-z0-9_-]{8,80}")
+    }
+}
