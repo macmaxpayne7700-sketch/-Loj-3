@@ -986,6 +986,36 @@ class PlayerProfileBackupArchiveTest {
         assertArrayEquals(originalBytes, destination.readBytes())
     }
 
+
+    @Test
+    fun exportRejectsInconsistentRoutineTimerStateAndInvalidDurationInput() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profiles = listOf(SavedPlayerProfile(id = "profile-main", name = "Profil"))
+        val invalidSnapshots = listOf(
+            """[{"id":"g1","minutes":45,"enabled":false,"endsAtMs":1800000000000,"pausedRemainingMs":3000,"durationInput":"45"}]""",
+            """[{"id":"g1","minutes":45,"enabled":true,"endsAtMs":null,"pausedRemainingMs":null,"durationInput":"45min"}]"""
+        )
+
+        invalidSnapshots.forEachIndexed { index, invalidSnapshot ->
+            prefs.edit()
+                .putString("player_profiles_v1", json.encodeToString(profiles))
+                .putString("active_profile_id", "profile-main")
+                .putString("routine_items_v1", invalidSnapshot)
+                .commit()
+
+            val destination = File(context.cacheDir, "existing-routine-backup-$index.zip")
+            val originalBytes = byteArrayOf(41, 42, 43, index.toByte())
+            destination.writeBytes(originalBytes)
+
+            val result = runCatching {
+                PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+            }
+
+            assertTrue(result.isFailure)
+            assertArrayEquals(originalBytes, destination.readBytes())
+        }
+    }
+
     @Test
     fun exportRejectsInvalidLegacyPreferenceSnapshotBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
