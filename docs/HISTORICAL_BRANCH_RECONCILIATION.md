@@ -673,3 +673,55 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Les fonctions et tables ont été inspectées en lecture seule. Aucun SQL/DDL, aucune donnée Supabase et aucune migration distante n’ont été modifiés.
 
 **Statut du point 1 :** parcours Android de roster, permissions R4/R5, annonces, notifications, demandes et récupération d’adhésion nettement complétés. Il reste des blocages serveur (unicité d’adhésion, sortie/exclusion, historique de migrations et RLS de défense en profondeur). Ils ne sont pas corrigés sans autorisation explicite de modifier le schéma Supabase. Tests/build/APK différés à la campagne finale.
+
+
+## Réconciliation fraîche des deux dépôts GitHub — 12/12/2026
+
+### Dépôts, références et branches
+- GitHub 1 : `Macfly125/Land-of-jail-assistante-`.
+- GitHub 2 : `macmaxpayne7700-sketch/-Loj-3`.
+- Les deux branches `main` sont exactement au même commit `592b02bbe25cf575beaa6bb1983b6cbb95f3465a`.
+- La branche de travail demeure `android/rebuild-from-main` dans GitHub 2.
+- Les quatre branches historiques `audit/amelioraciones-android` et `audit/ameliorations-android` (une de chaque nom dans chacun des deux dépôts) restent des archives divergentes. Aucun merge direct n'est sûr.
+
+### Comparaison des branches portant « amelioraciones » (nom espagnol)
+- GitHub 1 : 71 fichiers ; GitHub 2 : 74 fichiers.
+- 71 chemins communs, 66 blobs identiques, 5 chemins modifiés.
+- GitHub 2 ajoute exactement trois chemins : `AccountBackupArchive.kt`, `AccountBackupArchiveTest.kt` et `docs/ANDROID_RESTORE_AUDIT_2026-12-09.md`.
+- La branche cible possède déjà une architecture d'archive ZIP plus récente (`PlayerProfileBackupArchive`) et des tests de sauvegarde/restauration adaptés au modèle multi-profils. L'ancienne archive mono-compte n'est donc pas copiée telle quelle.
+
+### Comparaison des branches portant « ameliorations » (nom français)
+- GitHub 1 : 169 fichiers ; GitHub 2 : 191 fichiers.
+- Les 169 chemins GitHub 1 existent dans GitHub 2 ; 143 blobs sont identiques et 26 chemins ont évolué.
+- GitHub 2 ajoute 22 chemins, dont huit éléments de code/tests autour du résolveur de données des calculateurs, de l'historique idempotent, de l'ownership local, de la migration/namespace/transition de l'espace de travail et du service FCM, plus documentation, fonction push et migration.
+- La migration `20261208110000_alliance_push_tokens.sql` et `supabase/functions/send-alliance-push/index.ts` sont présentes dans la branche cible. Le service FCM existe également, avec une implémentation cible différente.
+- Les 23 migrations historiques de GitHub 1 et les 24 de GitHub 2 sont toutes retrouvées par nom dans la branche cible, qui en suit 25. Elle contient en plus la migration de profils privés `20261123124619_add_private_game_account_profiles.sql`.
+
+### Tests historiques : inventaire par chemins, pas par exécution
+- GitHub 1, branche française : 38 fichiers de test (33 unitaires + 5 instrumentés).
+- GitHub 2, branche française : 46 fichiers (41 unitaires + 5 instrumentés).
+- Avant les ports de cette réconciliation, la cible avait 44 fichiers unitaires et aucun répertoire `src/androidTest`.
+- Les deux branches historiques ont 14 chemins de tests unitaires communs à la cible ; 10 blobs GitHub 2/cible étaient identiques et 4 ont été enrichis ou adaptés dans la cible.
+- Les fichiers historiques sans chemin identique dans la cible ne sont pas tous des fonctions manquantes : plusieurs ont été remplacés par des tests renommés et une architecture différente. Les écarts fonctionnels ci-dessous sont les seuls à conserver comme tâches explicites.
+
+### Ports et décisions effectués dans cette reprise
+- `OcrImagePreprocessor.kt` et `RussianTesseractOcr.kt` ont le même blob SHA dans l'ancien audit GitHub 2 et dans la branche cible.
+- Port direct du scénario de prétraitement du badge de puissance dans `OcrImagePreprocessorRegressionTest.kt` avec Robolectric, sans ajouter de dépendance de test unitaire.
+- Restauration du runner Android instrumenté et des dépendances Compose/AndroidX Test.
+- Port adapté de `RussianTessdataAssetInstrumentedTest.kt` : vérification du modèle russe embarqué (taille épinglée 3 861 738 octets), OCR cyrillique hors ligne et passage de six ressources russes dans le parseur cible. L'ancien scénario de dix catégories n'est pas repris car le parseur cible ne prend en charge que ses six catégories de ressources.
+- `fix/gemini-quota-handling` a le même HEAD `13d561e8cdf7d314eb429d3698612a40511aa9b6` dans les deux dépôts. Le helper de détection du quota Gemini et les réponses HTTP 429 sont déjà présents dans le `server.ts` de la branche cible : aucun port supplémentaire requis.
+
+### Écarts historiques encore ouverts après adaptation
+1. **Workspace / changement de compte :** les trois modèles historiques `WorkspaceMigrationPolicy`, `WorkspaceStorageNamespace` et `WorkspaceTransitionState` (et leurs tests) n'ont pas d'équivalent complet dans la cible. Le reset de l'écran Alliance lors d'un changement de compte est une protection d'interface partielle, pas une machine d'état complète garantissant l'isolation de tous les espaces, synchronisations et leases.
+2. **Résolution des données des calculateurs :** `CalculatorDataResolver` et ses modes MANUAL/AUTOMATIC/MIXED ne sont pas présents dans la cible. La provenance et l'incertitude de certaines observations existent, mais le résolveur historique complet, les conflits d'horodatage et la libération d'un override manuel ne sont pas démontrés.
+3. **Historique idempotent :** le helper historique `prependOrReplaceById` et ses garanties de déduplication/remplacement/limite ne sont pas présents sous cette forme dans la cible. Vérifier les historiques d'analyses et d'événements avant de décider du port.
+4. **Robots :** les tests historiques d'identité, de fusion et de snapshots ont des équivalents partiels dans `RobotRecordMergeTest` et le rapprochement de portraits. L'identité stable, la provenance par champ et les limites de détection OCR robot ne sont pas encore couvertes de bout en bout.
+5. **Bâtiments/OCR :** `RussianBuildingAbbreviationOcrTest` n'a pas d'équivalent complet ; le niveau QG russe est traité, mais pas un modèle générique de niveaux de bâtiments. `RobotOcrBoundaryTest` et la suite historique complète du parseur ne sont pas portées à l'identique.
+6. **UsageStats :** les tests historiques du détecteur Android ne sont pas remplacés par les seuls tests du reducer d'événements. Les scénarios réels de permissions, révocation, service et cycle de vie restent dans la campagne appareil.
+7. **Localisation des services/UI :** `ServiceLocalizationTest`, `ItalianCaptureLocalizationTest`, `LegacyUiTranslationDictionaryTest`, `LocalizedPowerFormattingTest`, `ProgressionCoachLocalizationTest` et `SecondaryDynamicLocalizationTest` ne sont pas tous remplacés par des tests équivalents. Le sélecteur cible propose six langues ; ne pas recopier des assertions historiques qui supposent sept langues.
+8. **Tests instrumentés obsolètes :** `CaptureRestoreInstrumentedTest` appelle l'ancienne API de capture persistée et n'est pas compatible avec la nouvelle file d'analyse durable ; ses scénarios sont remplacés par les tests actuels de file, nettoyage et archive. `MainActivitySmokeTest` vérifie l'ancienne marque textuelle. `ResourceNestedListsTest` dépend d'anciens tags Compose et d'un écran SVS absent sous cette forme : adaptation nécessaire avant tout port.
+
+### Conclusion de la réconciliation
+- Aucun merge de branche historique, aucune modification de `main`, aucun changement distant Supabase.
+- Les ports réalisés sont ciblés et adaptés à l'architecture actuelle.
+- Les points 1 à 8 restent inscrits comme écarts ou validations finales ; ne pas considérer la réconciliation globale terminée tant que ces points ne sont pas traités ou explicitement classés « non retenus ».
