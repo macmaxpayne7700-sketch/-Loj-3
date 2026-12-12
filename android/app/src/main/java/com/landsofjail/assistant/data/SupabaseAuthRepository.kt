@@ -1261,41 +1261,41 @@ class SupabaseAuthRepository(context: Context) {
         fcmTokenMutex.withLock {
             sessionRefreshMutex.withLock {
                 runCatching {
-            val session = readSession()
-            if (session != null) runCatching { unregisterFcmTokenForSession(session) }
-            try {
-                if (session != null) {
-                    val request = Request.Builder()
-                        .url("$BASE_URL/auth/v1/logout")
-                        .header("apikey", PUBLISHABLE_KEY)
-                        .header("Authorization", "Bearer ${session.access_token}")
-                        .post("{}".toRequestBody("application/json".toMediaType()))
-                        .build()
-                    // Remote revocation is best-effort: a network outage must not trap
-                    // the user in this account or prevent switching to another account.
-                    client.newCall(request).execute().use { response ->
-                        if (!response.isSuccessful && response.code != 401) {
-                            android.util.Log.w(
-                                "SupabaseAuth",
-                                "Remote sign-out returned HTTP ${response.code}; clearing local session anyway."
-                            )
+                val session = readSession()
+                if (session != null) runCatching { unregisterFcmTokenForSession(session) }
+                try {
+                    if (session != null) {
+                        val request = Request.Builder()
+                            .url("$BASE_URL/auth/v1/logout")
+                            .header("apikey", PUBLISHABLE_KEY)
+                            .header("Authorization", "Bearer ${session.access_token}")
+                            .post("{}".toRequestBody("application/json".toMediaType()))
+                            .build()
+                        // Remote revocation is best-effort: a network outage must not trap
+                        // the user in this account or prevent switching to another account.
+                        client.newCall(request).execute().use { response ->
+                            if (!response.isSuccessful && response.code != 401) {
+                                android.util.Log.w(
+                                    "SupabaseAuth",
+                                    "Remote sign-out returned HTTP ${response.code}; clearing local session anyway."
+                                )
+                            }
                         }
                     }
+                } catch (error: Exception) {
+                    android.util.Log.w(
+                        "SupabaseAuth",
+                        "Remote sign-out unavailable; clearing local session anyway.",
+                        error
+                    )
+                } finally {
+                    // signOut runs on Dispatchers.IO: wait for the local deletion to
+                    // reach disk so an immediate process kill cannot restore this account.
+                    if (!prefs.edit().clear().commit()) {
+                        error("Impossible d'effacer durablement la session locale.")
+                    }
                 }
-            } catch (error: Exception) {
-                android.util.Log.w(
-                    "SupabaseAuth",
-                    "Remote sign-out unavailable; clearing local session anyway.",
-                    error
-                )
-            } finally {
-                // signOut runs on Dispatchers.IO: wait for the local deletion to
-                // reach disk so an immediate process kill cannot restore this account.
-                if (!prefs.edit().clear().commit()) {
-                    error("Impossible d'effacer durablement la session locale.")
-                }
-            }
-            Unit
+                Unit
                 }
             }
         }
