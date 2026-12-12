@@ -451,3 +451,12 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - Quatre tests de régression ajoutés : ressource nommée, contexte éliminations, puissance explicite avec compteurs voisins, nombre isolé incertain.
 - Limite : la géométrie des boîtes OCR et l'association spatiale des cartes ne sont pas restaurées dans l'API actuelle ; les tests historiques de positionnement restent des écarts ouverts.
 - Tests non exécutés ; aucun build/APK/Actions lancé.
+
+
+### OCR russe — puissance et niveau du QG (lot Y)
+
+- Ajout du libellé russe `Мощь` à la reconnaissance explicite de puissance.
+- Ajout de `Офис начальника` et de l'abréviation `Ур.` pour le niveau du QG, que le niveau soit avant ou après le nom.
+- Trois tests de régression ajoutés : les deux ordres d'affichage et la non-attribution du niveau de la cuisine au QG.
+- Limite : les niveaux des autres bâtiments ne sont pas représentables dans `LocalOcrExtraction` ; aucun niveau de bâtiment générique n'est inventé.
+- Tests non exécutés ; pas de build/APK/Actions.
