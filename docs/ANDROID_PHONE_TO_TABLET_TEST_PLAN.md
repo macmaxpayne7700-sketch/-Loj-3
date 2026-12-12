@@ -83,3 +83,12 @@ Après l'essai, transmettre :
 ## Limites de validation technique
 
 Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fournisseur SAF, du stockage de chaque constructeur, ni la résistance à une coupure électrique. La simulation d'un échec réel de commit/rollback et les interruptions brutales nécessitent une campagne technique dédiée. L'essai sur les deux appareils reste indispensable avant de supprimer toute copie.
+
+
+### Cas automatisé ajouté — échec après restauration d’une image
+
+- Une archive peut contenir une image valide, puis présenter dans `profiles.json` une référence vers une autre image absente, avec le checksum du JSON recalculé.
+- L’import doit échouer sans remplacer les profils, le profil actif ni le journal Gorilla de la tablette.
+- Le fichier image que l’import venait de créer doit être supprimé ; les fichiers préexistants ne doivent pas être touchés.
+- Test ajouté : `failedProfileReferenceAfterImageRestoreDeletesNewImagesAndPreservesTabletData()`.
+- Ce test est écrit mais pas encore exécuté.
