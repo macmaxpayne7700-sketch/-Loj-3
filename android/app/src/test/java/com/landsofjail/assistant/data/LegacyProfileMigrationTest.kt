@@ -361,4 +361,41 @@ class LegacyProfileMigrationTest {
         assertEquals(999L, oldInventory.getLong("forticlad_cores", -1L))
     }
 
+
+    @Test
+    fun zipRestoreBlockPreventsDestinationProgressionAndForticladStoresFromBeingMerged() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-006"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        val restored = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 20, true, 300L))
+        )
+        targetPrefs.edit()
+            .putBoolean("legacy_profile_migration_blocked_v1", true)
+            .putString("progression_profile_$profileId", ProgressionProfileCodec.encode(restored))
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 777L).commit()
+        val destinationOldProfile = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 8, true, 100L))
+        )
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        oldStore.edit {
+            it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(destinationOldProfile)
+        }
+
+        val migrated = ProgressionProfileMigration.load(context, profileId)
+
+        assertEquals(20, migrated.confirmedLevel("warden_office"))
+        assertEquals(null, migrated.confirmedStock("forticlad cores"))
+        assertEquals(777L, oldInventory.getLong("forticlad_cores", -1L))
+        assertEquals(
+            ProgressionProfileCodec.encode(destinationOldProfile),
+            oldStore.data.first()[stringPreferencesKey("profile_json")]
+        )
+        assertEquals(true, targetPrefs.getBoolean("progression_profile_migrated_$profileId", false))
+    }
+
 }
