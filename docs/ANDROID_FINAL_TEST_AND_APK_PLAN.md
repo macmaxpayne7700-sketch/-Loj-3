@@ -569,3 +569,10 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - Vérifier qu'un changement de profil local invalide les autosaves obsolètes et que les champs Alliance, héros, robots, analyses, progression et langue suivent le profil sélectionné.
 - Si l'exigence de confidentialité par session est retenue, ajouter avant livraison un test UI démontrant que les profils d'un autre compte sont masqués pendant et après la transition ; ce comportement n'est pas présent dans le modèle actuel.
 
+### Vérifications finales — robots
+
+- Vérifier les alias canoniques Hercules α/Alpha et Phantom Cat/Chat Fantôme, les accents/casse/ponctuation, Valiant distinct de Scorpio et deux noms inconnus non fusionnés.
+- Vérifier la priorité des valeurs fiables, le remplacement d'une valeur de record incertain par une capture fiable, le remplissage des champs absents et la fusion des compétences.
+- Vérifier l'isolement de la liste de robots entre deux `SavedPlayerProfile` lors de la sauvegarde ZIP et de la restauration.
+- Ne pas tester ni annoncer la préservation de portrait URI ou la provenance manuelle par champ comme garantie cible : ces champs n'existent pas dans `RobotRecord` actuel. Si ces fonctions sont retenues, créer d'abord une décision de modèle/migration puis les tests dédiés.
+
