@@ -1969,6 +1969,15 @@ fun LandsOfJailAssistantApp(
                                     forticladBuildings = emptyMap()
                                     forticladLabProgress = emptyMap()
                                     gorillaRuns = emptyList()
+                                    eventRecords = emptyList()
+                                    allianceWorkspace = AllianceWorkspace()
+                                    cloudAllianceId = ""
+                                    svsPreparationChecks = List(5) { false }
+                                    objectivePower = ""
+                                    objectiveTroops = ""
+                                    objectiveResources = ""
+                                    currentLang = AppLanguage.FR
+                                    playerRole = PlayerRole.POLYVALENT_F2P
                                     adviceResult = null
                                     currentTab = AssistantTab.TABLEAU
                                     showCreateProfileDialog = false
