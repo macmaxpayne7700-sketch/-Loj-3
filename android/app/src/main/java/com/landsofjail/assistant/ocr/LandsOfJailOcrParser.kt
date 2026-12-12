@@ -110,12 +110,12 @@ object LandsOfJailOcrParser {
         val wardenRegex = Regex("""(?:warden\s*office|bureau\s*du\s*directeur|prison|qg|hq|офис\s+начальника)\s*(?:niv\.?|lv\.?|level|ур\.?)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
 
         val resourcePatterns = listOf(
-            "Nourriture (Food)" to Regex("""(?:nourriture|food|vivres)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
-            "Bois (Wood)" to Regex("""(?:bois|wood|lumber)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
-            "Acier (Steel)" to Regex("""(?:acier|steel|fer|iron)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
-            "Essence (Gasoline)" to Regex("""(?:essence|gasoline|fuel|p[ée]trole)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
-            "Diamants (Gems)" to Regex("""(?:diamants?|diamonds?|gemmes?|gems?)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
-            "Cash / Or" to Regex("""(?:cash|gold|or)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE)
+            "Nourriture (Food)" to Regex("""(?:nourriture|food|vivres|comida|cibo|еда)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Bois (Wood)" to Regex("""(?:bois|wood|lumber|madera|legno|дерево)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Acier (Steel)" to Regex("""(?:acier|steel|fer|iron|acero|acciaio|сталь)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Essence (Gasoline)" to Regex("""(?:essence|gasoline|fuel|p[ée]trole|gasolina|benzina|бензин)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Diamants (Gems)" to Regex("""(?:diamants?|diamonds?|gemmes?|gems?|diamantes?|diamanti|алмазы)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Cash / Or" to Regex("""(?:cash|gold|or|oro|золото)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE)
         )
 
         for (line in lines) {
