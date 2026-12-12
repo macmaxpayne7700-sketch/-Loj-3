@@ -393,3 +393,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - La génération est allouée sous le verrou commun ; l'écriture durable `commit()` est effectuée sous le même verrou et vérifie que la génération est toujours la dernière.
 - L'import invalide les écritures en attente avant et après la transaction ; l'écran garde l'autosave suspendu pendant le rechargement, puis incrémente la génération de restauration pour forcer le rechargement des routines depuis les préférences restaurées.
 - Revue statique seulement : aucune exécution de test, compilation, workflow Actions ou essai sur appareil. Aucun défaut additionnel confirmé dans ces chemins.
+
+
+### Lot BT — couverture des tests de restauration et des données transférées
+
+- Inventaire de `PlayerProfileBackupArchiveTest` : restauration multi-profils et captures, timers personnalisés/en pause, effacement des anciennes données locales absentes de la source, progression Coach, migration historique, données Alliance compatibles, protection des secrets locaux, limites/identités/horodatages, ZIP tronqué/doublons/traversée de chemins, intégrité des images et nettoyage des fichiers temporaires.
+- Contrôle croisé de `BackupStorageCoordinatorTest` : invalidation des générations profil/routines, sérialisation des transactions et attente du verrou pendant import.
+- Contrôle de `RoutineStateRecoveryTest` : JSON malformé, doublons, champs invalides et types inattendus sont mis en quarantaine sans écrasement silencieux.
+- Les tests de câblage Alliance vérifient explicitement que la synchronisation du roster cloud est distincte de l'archive complète de transfert local.
+- Lacune restante à couvrir/valider : panne forcée de `SharedPreferences.commit()` et arrêt brutal du processus pendant la transaction ; la revue du code de rollback existe, mais ces injections de panne ne sont pas démontrées par les tests actuels.
+- Aucun test n'a été exécuté et aucun build/workflow n'a été lancé.
