@@ -114,6 +114,7 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
+            Text("Accès rapide", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val shortcuts = listOf(
                 DashboardShortcut("Héros", "Fiches et édition manuelle", Icons.Outlined.Groups, onOpenHeroes),
                 DashboardShortcut("Robots", "Fiches, ajout et modification", Icons.Outlined.SmartToy, onOpenRobots),
