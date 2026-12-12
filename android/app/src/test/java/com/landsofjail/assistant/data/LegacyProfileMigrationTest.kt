@@ -194,9 +194,7 @@ class LegacyProfileMigrationTest {
         )
 
         assertEquals(listOf(restored), result)
-        assertEquals(listOf(destinationHero), Json.decodeFromString<List<HeroRecord>>(
-            legacyPrefs.getString("heroes", "[]") ?: "[]"
-        ))
+        assertEquals(Json.encodeToString(listOf(destinationHero)), legacyPrefs.getString("heroes", "[]"))
     }
 
 }
