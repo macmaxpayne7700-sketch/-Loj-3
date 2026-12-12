@@ -72,8 +72,8 @@ Module Gradle : `:app` sous le dossier `android/`
 
 - La migration lit le format réel DataStore Preferences des anciennes versions et les deux clés de l'inventaire Forticlad séparé.
 - Les tests Robolectric de `LegacyProfileMigrationTest` vérifient les données de progression, la priorité du profil actuel, le complément de stocks partiels, la conservation des sources et le rejet d'un JSON corrompu ou d'un identifiant dangereux.
-- Les fichiers historiques ne sont pas supprimés. En cas d'échec du commit cible, la migration échoue sans effacer les sources ; le chargement du Coach reste bloqué plutôt que d'afficher un profil vide et d'autoriser un écrasement.
-- Six scénarios ajoutés au fichier existant ; l'inventaire reste à 30 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
+- Le verrou global `legacy_profile_migration_blocked_v1` posé après une restauration ZIP bloque aussi la migration des anciens stores du terminal de destination ; un profil restauré garde la priorité et les données de l'appareil ne sont pas fusionnées. Les fichiers historiques ne sont pas supprimés. En cas d'échec du commit cible, la migration échoue sans effacer les sources ; le chargement du Coach reste bloqué plutôt que d'afficher un profil vide et d'autoriser un écrasement.
+- Sept scénarios ajoutés au fichier existant ; l'inventaire reste à 30 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
 
 ### Couverture renforcée — notifications d’alliance après déconnexion
 
