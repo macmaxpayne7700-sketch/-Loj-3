@@ -133,7 +133,7 @@ internal fun HeroesScreenExtracted(
 
         if (catalogError != null && catalog.isEmpty()) {
             Text(
-                "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.",
+                labels[1],
                 color = Color(0xFFFBBF24),
                 style = MaterialTheme.typography.bodySmall
             )
