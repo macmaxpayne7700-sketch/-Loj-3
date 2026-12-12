@@ -269,3 +269,18 @@ Comparaison des blobs et des noms de tests entre les deux branches anglaises et 
 - `GiftCodeRepositoryTest` : GitHub 1 avait 21 tests, GitHub 2 en avait 23, la cible en a 26. Les ajouts cibles couvrent les variantes de casse et les limites de lecture de source ; aucune assertion historique n'a disparu par nom.
 - `ProgressionPlayerProfileTest` : GitHub 1 avait 28 tests, GitHub 2 et la cible en ont 40. Les 12 ajouts cibles portent sur validation stricte du codec, migration schema 1/2, isolation des modes, observations confirmées/incertaines et inventaire Forticlad.
 - Ces résultats comparent les blobs et les noms de fonctions de test. Ils ne remplacent pas la lecture ligne par ligne des assertions ni l'exécution : la case « comparaison assertion par assertion » reste ouverte.
+
+
+## Rapprochement assertion-par-assertion — lot C (12/12/2026)
+
+Relecture des fichiers complets sur GitHub 2 `audit/ameliorations-android` et la cible `android/rebuild-from-main` (sans exécution) :
+
+| Paire | Constat vérifié | Statut |
+|---|---|---|
+| `ProgressionCoachTest` | Blobs strictement identiques ; mêmes fonctions et assertions. | Équivalence de fichier prouvée pour cette paire. |
+| `ResearchPlannerTest` | Blobs strictement identiques ; mêmes fonctions et assertions. | Équivalence de fichier prouvée pour cette paire. |
+| `ScreenRecognitionEngineTest` | Blobs strictement identiques ; mêmes fonctions et assertions. | Équivalence de fichier prouvée pour cette paire. |
+| `GiftCodeRepositoryTest` | Les 23 fonctions historiques sont conservées dans la cible. Trois tests supplémentaires couvrent la limite configurée de contenu (valeur exacte acceptée, dépassement rejeté, limite non positive rejetée). | Équivalence des scénarios historiques au niveau des noms ; comparaison des corps/assertions restant à terminer. Ajouts de robustesse identifiés, non exécutés. |
+| `ProgressionPlayerProfileTest` | 40 fonctions dans chaque version et mêmes noms de fonctions ; le blob cible diffère. La cible porte le codec strict, les observations/provenances, la migration de schéma, l'isolation du mode par profil et les règles Forticlad. | Le simple appariement des noms ne prouve pas l'équivalence des assertions. Comparaison des corps et des assertions restant à terminer. |
+
+Ce lot prouve donc trois équivalences intégrales supplémentaires parmi les 13 paires de même chemin. Il ne clôt pas encore le rapprochement des cinq paires qui diffèrent ni les versions GitHub 1. Aucun test n'a été exécuté, aucun build/APK/Actions n'a été lancé et aucune migration Supabase n'a été rejouée.
