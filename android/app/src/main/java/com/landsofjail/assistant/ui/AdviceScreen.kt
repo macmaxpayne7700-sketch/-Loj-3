@@ -36,6 +36,14 @@ private fun gorillaUiText(language: AppLanguage, fr: String, en: String, de: Str
         AppLanguage.KO -> ko
     }
 
+private fun playerRoleLabel(role: PlayerRole, language: AppLanguage): String = when (role) {
+    PlayerRole.LEADER_RALLIEMENT -> gorillaUiText(language, "Leader de ralliement", "Rally leader", "Marschführer", "Ralli lideri", "集结队长", "集结队长", "Leader di raduno", "集結リーダー", "집결 리더")
+    PlayerRole.ASSAULT_DPS -> gorillaUiText(language, "Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "突击 / 输出", "突击 / 输出", "Assalto / DPS", "突撃 / DPS", "돌격 / DPS")
+    PlayerRole.DEFENSEUR_GARNISON -> gorillaUiText(language, "Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "防守 / 驻防", "防守 / 驻防", "Difesa / Guarnigione", "防衛 / 駐屯", "방어 / 주둔")
+    PlayerRole.SOUTIEN_CONTROLE -> gorillaUiText(language, "Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "支援 / 控制", "支援 / 控制", "Supporto / Controllo", "支援 / 制御", "지원 / 제어")
+    PlayerRole.POLYVALENT_F2P -> gorillaUiText(language, "Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "全能 / 免费玩家", "全能 / 免费玩家", "Versatile / F2P", "万能 / 無課金", "다재다능 / 무과금")
+}
+
 @Composable
 internal fun AdviceScreenExtracted(
     currentLang: AppLanguage,
@@ -108,7 +116,7 @@ internal fun AdviceScreenExtracted(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text(gorillaUiText(currentLang, "Rôle : ${playerRole.labelFr}", "Role: ${playerRole.labelFr}", "Rolle: ${playerRole.labelFr}", "Rol: ${playerRole.labelFr}", "角色：${playerRole.labelFr}", "角色：${playerRole.labelFr}", "Ruolo: ${playerRole.labelFr}", "役割：${playerRole.labelFr}", "역할: ${playerRole.labelFr}"), style = MaterialTheme.typography.bodySmall)
+            Text(gorillaUiText(currentLang, "Rôle : ${playerRoleLabel(playerRole, currentLang)}", "Role: ${playerRoleLabel(playerRole, currentLang)}", "Rolle: ${playerRoleLabel(playerRole, currentLang)}", "Rol: ${playerRoleLabel(playerRole, currentLang)}", "角色：${playerRoleLabel(playerRole, currentLang)}", "角色：${playerRoleLabel(playerRole, currentLang)}", "Ruolo: ${playerRoleLabel(playerRole, currentLang)}", "役割：${playerRoleLabel(playerRole, currentLang)}", "역할: ${playerRoleLabel(playerRole, currentLang)}"), style = MaterialTheme.typography.bodySmall)
             if (selectedMode == AdviceMode.GORILLA_LEGION) {
                 Text(gorillaUiText(currentLang, "Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda gösterilen goril", "游戏中显示的大猩猩", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco", "ゲーム内に表示されるゴリラ", "게임에 표시된 고릴라"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 val gorillaOptions = listOf(
@@ -182,7 +190,7 @@ internal fun AdviceScreenExtracted(
                         if (bestRun == null) {
                             Text(gorillaUiText(currentLang, "Aucun essai enregistré pour ce gorille.", "No attempts recorded for this Gorilla.", "Für diesen Gorilla wurden keine Versuche gespeichert.", "Bu goril için kayıtlı deneme yok.", "尚未记录这只大猩猩的挑战。", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla.", "このゴリラの記録はありません。", "이 고릴라의 기록된 도전이 없습니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
-                            Text("${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
+                            Text(gorillaUiText(currentLang, "${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} damage · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} Schaden · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} hasar · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} 伤害 · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} 伤害 · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} danni · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} ダメージ · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", "${numberFormat.format(bestRun.damage)} 피해 · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                         }
                         val comparableRuns = gorillaRuns
                             .filter { it.bonus.isNotBlank() }
@@ -196,7 +204,7 @@ internal fun AdviceScreenExtracted(
                             comparableRuns.forEach { (key, group) ->
                                 val average = group.sumOf { it.damage } / group.size
                                 val best = group.maxOf { it.damage }
-                                Text("${key.first} · ${group.first().bonus} · Ratio ${key.third}", style = MaterialTheme.typography.bodySmall)
+                                Text(gorillaUiText(currentLang, "${key.first} · ${group.first().bonus} · Ratio ${key.third}", "${key.first} · ${group.first().bonus} · Ratio ${key.third}", "${key.first} · ${group.first().bonus} · Verhältnis ${key.third}", "${key.first} · ${group.first().bonus} · Oran ${key.third}", "${key.first} · ${group.first().bonus} · 比例 ${key.third}", "${key.first} · ${group.first().bonus} · 比例 ${key.third}", "${key.first} · ${group.first().bonus} · Rapporto ${key.third}", "${key.first} · ${group.first().bonus} · 比率 ${key.third}", "${key.first} · ${group.first().bonus} · 비율 ${key.third}"), style = MaterialTheme.typography.bodySmall)
                                 Text(gorillaUiText(currentLang, "Moyenne : ${numberFormat.format(average)} · Meilleur : ${numberFormat.format(best)} · ${group.size} essais", "Average: ${numberFormat.format(average)} · Best: ${numberFormat.format(best)} · ${group.size} attempts", "Durchschnitt: ${numberFormat.format(average)} · Bestwert: ${numberFormat.format(best)} · ${group.size} Versuche", "Ortalama: ${numberFormat.format(average)} · En iyi: ${numberFormat.format(best)} · ${group.size} deneme", "平均：${numberFormat.format(average)} · 最佳：${numberFormat.format(best)} · ${group.size} 次尝试", "平均：${numberFormat.format(average)} · 最佳：${numberFormat.format(best)} · ${group.size} 次尝试", "Media: ${numberFormat.format(average)} · Migliore: ${numberFormat.format(best)} · ${group.size} tentativi", "平均：${numberFormat.format(average)} · 最高：${numberFormat.format(best)} · ${group.size} 回", "평균: ${numberFormat.format(average)} · 최고: ${numberFormat.format(best)} · ${group.size}회"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -216,7 +224,7 @@ internal fun AdviceScreenExtracted(
                                     TextButton(onClick = {
                                         onClearGorillaRuns()
                                         showClearGorillaConfirm = false
-                                    }) { Text("Effacer") }
+                                    }) { Text(gorillaUiText(currentLang, "Effacer", "Clear", "Löschen", "Temizle", "清空", "清空", "Cancella", "消去", "삭제")) }
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { showClearGorillaConfirm = false }) { Text(gorillaUiText(currentLang, "Annuler", "Cancel", "Abbrechen", "İptal", "取消", "取消", "Annulla", "キャンセル", "취소")) }
@@ -408,7 +416,7 @@ internal fun AdviceScreenExtracted(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "Date : ${src.detectedDate ?: adviceDate.take(10)}",
+                                "${gorillaUiText(currentLang, "Date : ${src.detectedDate ?: adviceDate.take(10)}", "Date: ${src.detectedDate ?: adviceDate.take(10)}", "Datum: ${src.detectedDate ?: adviceDate.take(10)}", "Tarih: ${src.detectedDate ?: adviceDate.take(10)}", "日期：${src.detectedDate ?: adviceDate.take(10)}", "日期：${src.detectedDate ?: adviceDate.take(10)}", "Data: ${src.detectedDate ?: adviceDate.take(10)}", "日付：${src.detectedDate ?: adviceDate.take(10)}", "날짜: ${src.detectedDate ?: adviceDate.take(10)}")}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
