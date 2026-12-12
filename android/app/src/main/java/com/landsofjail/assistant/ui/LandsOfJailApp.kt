@@ -1385,6 +1385,7 @@ fun LandsOfJailAssistantApp(
             }
             }
             }
+            }
     LaunchedEffect(activeProfileId, capturedScreenPayload) {
         val pendingKey = "pending_screen_captures_$activeProfileId"
         val legacyPendingKey = "pending_screen_capture_$activeProfileId"
