@@ -592,3 +592,16 @@ Extension des alias OCR aux libellés allemands : `Nahrung`, `Holz`, `Stahl`, `B
 Ajout des alias turcs de ressources au parseur local : `Yiyecek` (nourriture), `Odun` (bois), `Çelik` (acier), `Benzin` (carburant), `Elmas` (diamants) et `Altın` (or). Un test vérifie les six catégories, les quantités et l'absence de puissance inventée.
 
 La revue du lot a aussi repéré que le test allemand utilisait des séquences littérales `\\n` au lieu de véritables retours à la ligne ; le fixture est corrigé pour exercer six lignes OCR distinctes. Tests non exécutés ; aucune compilation, APK ou Action lancée.
+
+
+## Lot AE — inventaire réel des langues de l'application (12/12/2026)
+
+La vérification du modèle `AppLanguage` et du sélecteur Compose corrige le comptage : **l'application propose actuellement six langues sélectionnables**, et non neuf : français (FR), turc (TR), russe (RU), chinois simplifié (ZH), allemand (DE) et anglais (EN).
+
+Il faut distinguer le sélecteur de langue de l'OCR :
+- Espagnol et italien : quelques alias de ressources sont reconnus par le parseur, mais ces langues ne sont pas proposées dans `AppLanguage`.
+- Japonais et coréen : moteurs ML Kit spécialisés sélectionnables par code dans le routage OCR, mais pas de choix correspondant dans le sélecteur de l'application.
+- Turc : déjà une langue d'interface sélectionnable ; le lot AD complète les alias OCR de ressources.
+- Russe, allemand, chinois, français et anglais : présents dans le modèle de langue, avec des couvertures OCR différentes ; cela ne prouve pas une traduction complète de tous les écrans.
+
+**Décision :** ne pas annoncer neuf langues entièrement prises en charge. La couverture complète doit être mesurée séparément pour l'interface, les libellés OCR, les dictionnaires du jeu et les tests sur captures réelles. Aucun changement de sélecteur n'est fait dans ce lot.
