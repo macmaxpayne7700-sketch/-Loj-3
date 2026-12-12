@@ -87,9 +87,9 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(localizedAppText(localizedAppText("Compte & sauvegarde cloud")), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(localizedUiText(currentLang, "Compte & sauvegarde cloud", "Account & cloud backup", "Konto & Cloud-Backup", "Hesap ve bulut yedekleme", "Аккаунт и облачное резервное копирование", "账户与云备份", "Account e backup cloud", "アカウントとクラウドバックアップ", "계정 및 클라우드 백업"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                localizedAppText("Connecte ton compte pour synchroniser ton profil de joueur et tes héros dans l'espace cloud sécurisé."),
+                localizedUiText(currentLang, "Connecte ton compte pour synchroniser ton profil de joueur et tes héros dans l'espace cloud sécurisé.", "Connect your account to sync your player profile and heroes to secure cloud storage.", "Verbinde dein Konto, um dein Spielerprofil und deine Helden mit dem sicheren Cloud-Speicher zu synchronisieren.", "Oyuncu profilini ve kahramanlarını güvenli bulut alanıyla eşitlemek için hesabını bağla.", "Подключи аккаунт, чтобы синхронизировать профиль игрока и героев с защищённым облаком.", "连接账户，将玩家档案和英雄同步到安全的云空间。", "Collega il tuo account per sincronizzare il profilo giocatore e gli eroi con il cloud sicuro.", "アカウントを接続して、プレイヤープロフィールとヒーローを安全なクラウドに同期します。", "계정을 연결해 플레이어 프로필과 영웅을 안전한 클라우드에 동기화하세요."),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB8C3D1)
             )
@@ -113,18 +113,18 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                         },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text(localizedAppText(localizedAppText("Actualiser"))) }
+                    ) { Text(localizedUiText(currentLang, "Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna", "更新", "새로고침")) }
                     OutlinedButton(
                         onClick = { confirmSignOut = true },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text(localizedAppText(localizedAppText("Déconnexion"))) }
+                    ) { Text(localizedUiText(currentLang, "Déconnexion", "Sign out", "Abmelden", "Çıkış yap", "Выйти", "退出登录", "Disconnetti", "ログアウト", "로그아웃")) }
                 }
             } else {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it.trim() },
-                    label = { Text(localizedAppText(localizedAppText("Adresse e-mail"))) },
+                    label = { Text(localizedUiText(currentLang, "Adresse e-mail", "Email address", "E-Mail-Adresse", "E-posta adresi", "Адрес электронной почты", "电子邮箱", "Indirizzo e-mail", "メールアドレス", "이메일 주소")) },
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
@@ -132,7 +132,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(localizedAppText(localizedAppText("Mot de passe (8 caractères minimum)"))) },
+                    label = { Text(localizedUiText(currentLang, "Mot de passe (8 caractères minimum)", "Password (at least 8 characters)", "Passwort (mindestens 8 Zeichen)", "Şifre (en az 8 karakter)", "Пароль (не менее 8 символов)", "密码（至少 8 个字符）", "Password (almeno 8 caratteri)", "パスワード（8文字以上）", "비밀번호(8자 이상)")) },
                     singleLine = true,
                     enabled = !busy,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -140,12 +140,12 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                 )
                 if (createAccount) {
                     HorizontalDivider(color = Color(0xFF334155))
-                    Text(localizedAppText(localizedAppText("Profil joueur et alliance")), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(localizedAppText(localizedAppText("Ces informations sont enregistrées pendant la création du compte. Tu n'auras pas à refaire une inscription dans l'espace Alliance.")), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8C3D1))
+                    Text(localizedUiText(currentLang, "Profil joueur et alliance", "Player and alliance profile", "Spieler- und Allianzprofil", "Oyuncu ve ittifak profili", "Профиль игрока и альянса", "玩家与联盟档案", "Profilo giocatore e alleanza", "プレイヤーと同盟プロフィール", "플레이어 및 연맹 프로필"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(localizedUiText(currentLang, "Ces informations sont enregistrées pendant la création du compte. Tu n'auras pas à refaire une inscription dans l'espace Alliance.", "This information is saved when you create your account. You won't need to register again in the Alliance area.", "Diese Angaben werden bei der Kontoerstellung gespeichert. Du musst dich im Allianzbereich nicht erneut registrieren.", "Bu bilgiler hesap oluşturulurken kaydedilir. İttifak alanında yeniden kayıt olman gerekmez.", "Эти данные сохраняются при создании аккаунта. Повторная регистрация в разделе альянса не потребуется.", "这些信息会在创建账户时保存，无需在联盟空间再次登记。", "Queste informazioni vengono salvate quando crei l'account. Non dovrai registrarti di nuovo nell'area Alleanza.", "これらの情報はアカウント作成時に保存されます。同盟エリアで再登録する必要はありません。", "이 정보는 계정을 만들 때 저장됩니다. 연맹 공간에서 다시 등록할 필요가 없습니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8C3D1))
                     OutlinedTextField(
                         value = signupPlayerName,
                         onValueChange = { signupPlayerName = it.take(40) },
-                        label = { Text(localizedAppText(localizedAppText("Pseudo dans Land of Jail"))) },
+                        label = { Text(localizedUiText(currentLang, "Pseudo dans Land of Jail", "Land of Jail player name", "Spielername in Land of Jail", "Land of Jail oyuncu adı", "Имя игрока в Land of Jail", "Land of Jail 游戏昵称", "Nome giocatore in Land of Jail", "Land of Jail のプレイヤー名", "Land of Jail 플레이어 이름")) },
                         singleLine = true,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
@@ -153,7 +153,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                     OutlinedTextField(
                         value = signupServer,
                         onValueChange = { signupServer = it.filter(Char::isDigit).take(6) },
-                        label = { Text(localizedAppText(localizedAppText("Serveur (ex. 311)"))) },
+                        label = { Text(localizedUiText(currentLang, "Serveur (ex. 311)", "Server (e.g. 311)", "Server (z. B. 311)", "Sunucu (örn. 311)", "Сервер (например, 311)", "服务器（例如 311）", "Server (es. 311)", "サーバー（例：311）", "서버(예: 311)")) },
                         singleLine = true,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
@@ -161,12 +161,12 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                     OutlinedTextField(
                         value = signupAllianceTag,
                         onValueChange = { signupAllianceTag = it.take(12) },
-                        label = { Text(localizedAppText(localizedAppText("Tag de l'alliance"))) },
+                        label = { Text(localizedUiText(currentLang, "Tag de l'alliance", "Alliance tag", "Allianz-Tag", "İttifak etiketi", "Тег альянса", "联盟标签", "Tag dell'alleanza", "同盟タグ", "연맹 태그")) },
                         singleLine = true,
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Text(localizedAppText(localizedAppText("Ton rang actuel")), style = MaterialTheme.typography.labelLarge)
+                    Text(localizedUiText(currentLang, "Ton rang actuel", "Your current rank", "Dein aktueller Rang", "Mevcut rütben", "Твоё текущее звание", "你当前的职位", "Il tuo grado attuale", "現在のランク", "현재 직급"), style = MaterialTheme.typography.labelLarge)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         items(AllianceRank.entries) { rank ->
                             FilterChip(
@@ -177,11 +177,11 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                             )
                         }
                     }
-                    Text(localizedAppText(localizedAppText("Choisis R5 uniquement si tu crées un nouvel espace d'alliance. Pour rejoindre une alliance existante, indique ton rang actuel : ta demande sera transmise aux responsables.")), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                    Text(localizedUiText(currentLang, "Choisis R5 uniquement si tu crées un nouvel espace d'alliance. Pour rejoindre une alliance existante, indique ton rang actuel : ta demande sera transmise aux responsables.", "Choose R5 only if you are creating a new alliance space. To join an existing alliance, enter your current rank: your request will be sent to the officers.", "Wähle R5 nur, wenn du einen neuen Allianzbereich erstellst. Gib zum Beitritt deinen aktuellen Rang an: Deine Anfrage wird an die Verantwortlichen gesendet.", "R5'i yalnızca yeni bir ittifak alanı oluşturuyorsan seç. Mevcut bir ittifaka katılmak için rütbeni gir; isteğin yetkililere gönderilir.", "Выбирай R5, только если создаёшь новое пространство альянса. Для вступления укажи свой ранг: запрос будет отправлен руководству.", "仅在创建新的联盟空间时选择 R5。加入现有联盟时，请填写当前职位，申请将发送给管理人员。", "Scegli R5 solo se stai creando un nuovo spazio alleanza. Per unirti a un'alleanza esistente, indica il tuo grado: la richiesta sarà inviata ai responsabili.", "新しい同盟スペースを作成する場合のみ R5 を選択してください。既存の同盟に参加する場合は現在のランクを入力してください。申請は幹部に送信されます。", "새 연맹 공간을 만들 때만 R5를 선택하세요. 기존 연맹에 가입하려면 현재 직급을 입력하세요. 요청이 운영진에게 전송됩니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { createAccount = !createAccount; message = null }, enabled = !busy) {
-                        Text(if (createAccount) localizedAppText(localizedAppText("J'ai déjà un compte")) else localizedAppText(localizedAppText("Créer un compte")))
+                        Text(if (createAccount) localizedUiText(currentLang, "J'ai déjà un compte", "I already have an account", "Ich habe bereits ein Konto", "Zaten hesabım var", "У меня уже есть аккаунт", "我已有账户", "Ho già un account", "すでにアカウントを持っています", "이미 계정이 있습니다") else localizedUiText(currentLang, "Créer un compte", "Create an account", "Konto erstellen", "Hesap oluştur", "Создать аккаунт", "创建账户", "Crea un account", "アカウントを作成", "계정 만들기"))
                     }
                     Spacer(Modifier.weight(1f))
                     Button(
@@ -261,7 +261,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         } else {
-                            Text(if (createAccount) localizedAppText(localizedAppText("S'inscrire")) else localizedAppText(localizedAppText("Se connecter")))
+                            Text(if (createAccount) localizedUiText(currentLang, "S'inscrire", "Sign up", "Registrieren", "Kaydol", "Зарегистрироваться", "注册", "Registrati", "登録", "가입") else localizedUiText(currentLang, "Se connecter", "Sign in", "Anmelden", "Giriş yap", "Войти", "登录", "Accedi", "ログイン", "로그인"))
                         }
                     }
                 }
@@ -279,7 +279,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                         },
                         enabled = !busy
                     ) {
-                        Text(localizedAppText(localizedAppText("Renvoyer l'e-mail de confirmation")))
+                        Text(localizedUiText(currentLang, "Renvoyer l'e-mail de confirmation", "Resend confirmation email", "Bestätigungs-E-Mail erneut senden", "Onay e-postasını yeniden gönder", "Повторно отправить письмо подтверждения", "重新发送确认邮件", "Invia di nuovo l'e-mail di conferma", "確認メールを再送信", "확인 이메일 다시 보내기"))
                     }
                 }
             }
