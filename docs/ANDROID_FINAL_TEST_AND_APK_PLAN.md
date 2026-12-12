@@ -17,7 +17,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ## État technique constaté à la préparation
 
-- 31 fichiers de tests unitaires présents dans `android/app/src/test`.
+- 33 fichiers de tests unitaires présents dans `android/app/src/test` (inventaire après ajout des tests d'ownership).
 - Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
 - Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
 - Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
@@ -344,5 +344,5 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - Un registre local persistant `player_profile_ownership_v1` est ajouté. Les profils historiques sans marqueur restent `UnclaimedLegacy`, les nouveaux profils sont marqués `Guest`, et un registre corrompu échoue en mode fermé.
 - La création d'un profil invité n'est autorisée qu'après commit du marqueur local. Le commit des préférences est contrôlé.
 - La sauvegarde cloud refuse désormais tout le lot avant le premier envoi si chaque profil n'est pas attribué explicitement au même UUID que la session Supabase courante. Aucun profil historique ou invité n'est adopté implicitement.
-- `ProfileOwnershipRegistryTest` contient 12 scénarios de politique (adoption, compte correspondant, séparation invité/compte, empreinte et données invalides). Ils ne sont pas exécutés.
+- `ProfileOwnershipRegistryTest` contient 12 scénarios de politique (adoption, compte correspondant, séparation invité/compte, empreinte et données invalides). `ProfileOwnershipStoreTest` ajoute 4 tests Robolectric de persistance, profil historique non réclamé, type de préférence corrompu et séparation des comptes. Ils ne sont pas exécutés.
 - Bloquants restants : interface d'adoption explicite avec export ZIP vérifié et empreinte de snapshot ; persistance atomique de l'attribution après restauration cloud ; tests Robolectric de stockage/corruption/commit ; tests d'intégration de changement de compte pendant un lot.
