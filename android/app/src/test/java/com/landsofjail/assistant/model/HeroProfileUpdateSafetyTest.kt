@@ -1,0 +1,37 @@
+package com.landsofjail.assistant.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class HeroProfileUpdateSafetyTest {
+    @Test
+    fun editingOneHeroDoesNotOverwriteAnotherHeroWithTheSameName() {
+        val first = HeroRecord(nom = "Ada", niveau = 10, niveauTexte = "Niv. 10")
+        val second = HeroRecord(nom = "Ada", niveau = 20, niveauTexte = "Niv. 20")
+        val updated = first.copy(niveau = 11, niveauTexte = "Niv. 11")
+
+        val result = updateHeroAtIndex(listOf(first, second), 0, first, updated)
+
+        requireNotNull(result)
+        assertEquals(updated, result[0])
+        assertEquals(second, result[1])
+    }
+
+    @Test
+    fun staleHeroSnapshotCannotOverwriteAChangedRosterRow() {
+        val original = HeroRecord(nom = "Ada", niveauTexte = "Niv. 10")
+        val changed = original.copy(niveau = 12, niveauTexte = "Niv. 12")
+        val attempted = original.copy(niveau = 13, niveauTexte = "Niv. 13")
+
+        assertNull(updateHeroAtIndex(listOf(changed), 0, original, attempted))
+    }
+
+    @Test
+    fun invalidHeroIndexIsRejectedWithoutChangingTheRoster() {
+        val hero = HeroRecord(nom = "Ada", niveauTexte = "Niv. 10")
+        assertNull(updateHeroAtIndex(listOf(hero), 1, hero, hero.copy(niveau = 11)))
+        assertNull(updateHeroAtIndex(listOf(hero), -1, hero, hero.copy(niveau = 11)))
+        assertEquals(hero, listOf(hero).single())
+    }
+}
