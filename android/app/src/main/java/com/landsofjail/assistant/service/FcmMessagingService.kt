@@ -83,14 +83,18 @@ class FcmMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        if (!FcmPushManager.hasNotificationPermission(this)) return
+        val body = message.notification?.body
+            ?: message.data["body"]
+        if (!shouldDisplayAlliancePush(
+                hasNotificationPermission = FcmPushManager.hasNotificationPermission(this),
+                hasActiveSession = SupabaseAuthRepository(applicationContext).currentSession() != null,
+                hasMessageBody = !body.isNullOrBlank()
+            )
+        ) return
 
         val title = message.notification?.title
             ?: message.data["title"]
             ?: "Nouvelle annonce de l'alliance"
-        val body = message.notification?.body
-            ?: message.data["body"]
-            ?: return
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
