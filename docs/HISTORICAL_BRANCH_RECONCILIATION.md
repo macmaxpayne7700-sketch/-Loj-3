@@ -364,11 +364,27 @@ L'ancien contrat de parseur accepte des boîtes OCR/coordonnées, des matches vi
 **Décision :** ne pas copier ce fichier historique en bloc : son API est incompatible. Construire une matrice de portage des 188 tests vers les nouveaux contrats, conserver les scénarios utiles (en particulier non-invention, anti-fuite, coordonnées et séparation des panneaux), puis ajouter les tests manquants dans les suites spécialisées. Le comptage par thème est indicatif et ne doit pas être additionné. Aucun test exécuté ; comparaison assertion par assertion non terminée.
 
 
+## Comparaison assertion par assertion — GiftCodeRepositoryTest et ProgressionPlayerProfileTest
+
+### GiftCodeRepositoryTest (21 méthodes GitHub 1, 23 GitHub 2, 26 cible)
+
+Les 21 noms historiques GitHub 1 sont présents dans GitHub 2 et dans la cible ; les deux méthodes apparues dans GitHub 2 autour des codes différant uniquement par la casse sont également présentes dans la cible. La cible ajoute trois tests de limites du lecteur de source (taille exacte acceptée, dépassement refusé, limite non positive refusée).
+
+La comparaison des corps des méthodes communes a été reprise sur les trois versions, notamment alreadyUsedIsPlayerStatePreservedWithoutChangingSourceValidity : les assertions historiques sur ALREADY_USED, la conservation de COMMUNITY_LISTED et la remise à zéro du seul état joueur sont conservées. Aucune méthode historique ne manque dans la cible. Les trois tests supplémentaires sont propres à la protection des limites d'entrée.
+
+### ProgressionPlayerProfileTest (28 méthodes GitHub 1, 40 GitHub 2 et cible)
+
+Les 28 noms de méthodes historiques sont tous présents dans GitHub 2 et dans la cible ; les 12 tests ajoutés dans GitHub 2 pour migration de schéma, modes de calcul et provenance sont également présents dans la cible. Aucun nom de test historique n'a disparu.
+
+27 méthodes communes conservent leurs corps/assertions. Une méthode, codecRoundTripsObjectivesLevelsAndConfirmedStocks, a été renforcée dans la cible : au lieu de comparer uniquement le profil restauré à l'objet initial, elle vérifie la migration des anciens niveaux/stocks en observations de provenance (progression:level:warden_office et progression:stock:wood), puis conserve les assertions sur objectif primaire, niveau confirmé, stock confirmé et rejet des valeurs non confirmées. Cette différence est une extension de couverture, pas une régression de test.
+
+**Portée de cette comparaison :** comparaison des noms et corps des méthodes de test, pas exécution du code ni preuve de réussite à l'exécution. Ces deux paires sont désormais clôturées au niveau de la comparaison statique assertionnelle. Les 29 chemins historiques sans équivalent de chemin exact et les autres paires de tests restent à traiter.
+
 ## Adoption ZIP — audit du chemin de preuve et des verrous
 
-Le chemin d'export actuel est plus avancé que l'interface d'adoption : exportToUri prend BackupStorageCoordinator.withExclusive, encode le snapshot complet des profils et calcule les checksums SHA-256 des entrées. Après écriture dans le document SAF, le code relit le ZIP et compare le digest de l'archive relue à celui de l'archive préparée avant de retourner Report. L'écriture et la relecture identique sont donc contrôlées.
+Le chemin d'export prend BackupStorageCoordinator.withExclusive, encode le snapshot complet et calcule les checksums SHA-256 des entrées. Après écriture dans le document SAF, il relit le ZIP et compare le digest de l'archive relue à celui de l'archive préparée. Le Report retourné expose désormais le SHA-256 de l'archive relue ainsi que les empreintes des snapshots de profils ; son constructeur est interne. fingerprintProfile() centralise la sérialisation canonique (encodeDefaults=true). verifyExportedArchive(context, uri, expectedSha256) permet de relire le document SAF à nouveau au moment d'une confirmation et de refuser un fichier modifié, illisible ou trop volumineux.
 
-**Limite précise :** Report(profiles, images, createdAt) n'expose pas de preuve liée à un profil précis ni son empreinte. Le registre sait calculer une empreinte SHA-256 d'une chaîne et la politique adoptLegacyProfile sait refuser une empreinte changée, une absence de backup vérifié ou une confirmation manquante, mais aucune interface ne relie encore ces éléments au ZIP qui vient d'être relu. Il serait incorrect de fabriquer backupVerified=true à partir du seul retour du sélecteur de fichier.
+**Limite précise :** la preuve est maintenant disponible dans la couche archive, mais aucune interface ne la consomme encore pour l'adoption explicite. Le dialogue de confirmation, la comparaison du profil courant et l'écriture atomique du marqueur de propriété restent à implémenter. Il serait incorrect de fabriquer backupVerified=true à partir du seul retour du sélecteur de fichier.
 
 **Séquence exigée :** preuve d'export produite uniquement après relecture SAF réussie ; preuve liée à l'ID et au snapshot canonique du profil ; confirmation explicite ; sous le verrou exclusif, relecture de session, ownership et snapshot ; refus si l'un a changé ; écriture du marqueur et des données dans un seul commit contrôlé ; invalidation des autosaves pendants. Ajouter des tests de mutation après export, archive altérée, erreur SAF, session changée, ownership d'un autre compte, double confirmation et échec du commit. L'export actuel porte sur tous les profils : l'API de preuve devra identifier le profil cible et vérifier qu'il figure exactement dans profiles.json.
 
