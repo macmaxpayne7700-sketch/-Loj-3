@@ -460,3 +460,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le payload d'archive ajoute le profil actif, l'historique Gorille global, les préférences historiques compatibles, les routines et les préférences locales du Coach/progression. La configuration JSON utilise `encodeDefaults = true` et `ignoreUnknownKeys = true`, ce qui conserve les valeurs par défaut à l'export et permet une lecture tolérante aux champs futurs inconnus.
 - Aucune divergence de champ entre le modèle courant et le payload ZIP n'a été constatée lors de cette comparaison statique. Cela ne remplace pas un aller-retour export/import exécuté sur deux appareils.
 - Aucun test, build, lint ni workflow Actions lancé.
+
+
+### Lot BAA — cohérence du conteneur ZIP et intégrité des références
+
+- Relecture croisée export/import : l'export inscrit le nombre d'images, les empreintes SHA-256 des fichiers et des profils, puis relit le document SAF et compare le SHA-256 de l'archive entière avant de déclarer l'export réussi.
+- À l'import, le nombre d'images du manifeste est comparé aux entrées réelles ; la liste des entrées doit correspondre exactement aux clés du manifeste ; chaque entrée est contrôlée par SHA-256 ; chaque image doit porter un nom dérivé de son SHA-256 et chaque référence d'analyse doit pointer vers une image embarquée. Une image référencée absente bloque l'import avant remplacement des profils.
+- Le ZIP est d'abord borné et copié en cache, puis son répertoire central est validé par `ZipFile` avant lecture des entrées ; limites physiques, nombre d'entrées, taille par entrée et taille agrégée sont contrôlés. Les tests existants couvrent notamment une image référencée absente avec manifeste recalculé et la préservation des données de la tablette.
+- Les empreintes de profils et le SHA-256 d'archive sont des preuves d'export destinées au parcours de confirmation/adoption ; le rapport d'import ne les présente pas comme des preuves d'export.
+- Aucun défaut supplémentaire confirmé dans ce contrôle statique. Reste impératif : exécuter les tests automatisés et le transfert réel entre les deux appareils ; les scénarios de panne SharedPreferences et d'arrêt brutal restent à renforcer.
+- Aucun test, build, lint ni workflow Actions lancé.
