@@ -203,7 +203,8 @@ class SupabaseAuthRepository(context: Context) {
         successMessage: String,
         emailRedirectTo: String? = null
     ): Result<AuthOutcome> = withContext(Dispatchers.IO) {
-        runCatching {
+        sessionRefreshMutex.withLock {
+            runCatching {
             val normalizedEmail = email.trim()
             require(normalizedEmail.contains("@") && normalizedEmail.length <= 254) { "Adresse e-mail invalide." }
             require(password.length >= 8) { "Le mot de passe doit contenir au moins 8 caractères." }
@@ -257,6 +258,7 @@ class SupabaseAuthRepository(context: Context) {
                         }
                     } else successMessage
                 )
+            }
             }
         }
     }
