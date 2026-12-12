@@ -81,6 +81,11 @@ internal fun AllianceScreenRestored(
     var announcementSendToAll by remember { mutableStateOf(false) }
     var permissions by remember { mutableStateOf(AllianceUiPermissions()) }
     var messageToDelete by remember { mutableStateOf<AllianceMessage?>(null) }
+    var myMemberships by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMembership>>(emptyList()) }
+    var myMembershipsLoaded by remember { mutableStateOf(false) }
+    var myJoinRequests by remember { mutableStateOf<List<SupabaseAuthRepository.MyAllianceJoinRequest>>(emptyList()) }
+    var requestedRank by remember { mutableStateOf(AllianceRank.R1) }
+    var requestedRankExpanded by remember { mutableStateOf(false) }
     var actionStatus by remember { mutableStateOf("") }
 
     fun buildOwnProfile(): AlliancePlayerProfile = AlliancePlayerProfile(
@@ -99,6 +104,18 @@ internal fun AllianceScreenRestored(
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
     }
 
+    suspend fun refreshMyAllianceData() {
+        cloud.fetchMyAllianceMemberships().onSuccess {
+            myMemberships = it
+            myMembershipsLoaded = true
+            cloudStatus = if (it.isEmpty()) "Aucune adhésion cloud existante trouvée." else "${it.size} adhésion(s) cloud récupérée(s)."
+        }.onFailure {
+            myMembershipsLoaded = false
+            cloudStatus = it.message ?: "Impossible de récupérer les adhésions du compte."
+        }
+        cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+    }
+
     LaunchedEffect(linkedAllianceId) {
         val allianceId = linkedAllianceId
         // Never keep management privileges or another alliance's data while changing links.
@@ -107,12 +124,17 @@ internal fun AllianceScreenRestored(
         messageToDelete = null
         announcementPinned = false
         inviteCode = ""
+        myMemberships = emptyList()
+        myMembershipsLoaded = false
+        myJoinRequests = emptyList()
         cloudMembers = emptyList()
         messages = emptyList()
         pendingRequests = emptyList()
         profileVerifications = emptyList()
         memberNotifications = emptyList()
-        if (allianceId.isNotBlank()) {
+        if (allianceId.isBlank()) {
+            refreshMyAllianceData()
+        } else {
             // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
             cloud.fetchMyAllianceRank(allianceId)
                 .onSuccess { rank ->
@@ -222,28 +244,118 @@ internal fun AllianceScreenRestored(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Lier l’alliance au cloud", style = MaterialTheme.typography.titleMedium)
                     if (linkedAllianceId.isBlank()) {
-                        Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
+                        OutlinedButton(enabled = !cloudBusy, onClick = {
                             scope.launch {
                                 cloudBusy = true
-                                cloud.createAlliance(server, alliance).onSuccess { newId ->
-                                    onLinkedAllianceIdChange(newId)
-                                    cloudStatus = "Alliance créée. Ton compte est R5."
-                                }.onFailure { cloudStatus = it.message ?: "Création impossible." }
+                                refreshMyAllianceData()
                                 cloudBusy = false
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Créer cette alliance dans le cloud") }
-                        OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text("Code d’invitation reçu") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
-                            scope.launch {
-                                cloudBusy = true
-                                cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
-                                    onLinkedAllianceIdChange(newId)
-                                    inviteInput = ""
-                                    cloudStatus = "Invitation acceptée. Alliance liée."
-                                }.onFailure { cloudStatus = it.message ?: "Invitation refusée." }
-                                cloudBusy = false
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Récupérer mes adhésions et demandes cloud") }
+
+                        if (!myMembershipsLoaded) {
+                            Text("Connecte ton compte dans Paramètres, puis récupère les adhésions cloud.", style = MaterialTheme.typography.bodySmall)
+                        } else if (myMemberships.isNotEmpty()) {
+                            Text("Adhésions déjà enregistrées pour ce compte :", style = MaterialTheme.typography.titleSmall)
+                            if (myMemberships.size > 1) {
+                                Text("Plusieurs adhésions sont présentes. Le compte peut en lier une à la fois ; vérifie laquelle est active en jeu.", style = MaterialTheme.typography.bodySmall)
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
+                            myMemberships.forEach { membership ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Alliance ${membership.allianceId.take(8)}… · ${membership.rank}")
+                                        Text("Adhésion cloud confirmée", style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Button(enabled = !cloudBusy, onClick = {
+                                        onLinkedAllianceIdChange(membership.allianceId)
+                                        cloudStatus = "Alliance existante reliée."
+                                    }) { Text("Lier") }
+                                }
+                            }
+                            Text("Pour éviter une double adhésion, la création ou la demande d’une autre alliance est masquée tant qu’une adhésion existe.", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
+                                scope.launch {
+                                    cloudBusy = true
+                                    cloud.createAlliance(server, alliance).onSuccess { newId ->
+                                        onLinkedAllianceIdChange(newId)
+                                        cloudStatus = "Alliance créée. Ton compte est R5."
+                                    }.onFailure { cloudStatus = it.message ?: "Création impossible." }
+                                    cloudBusy = false
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Créer cette alliance dans le cloud") }
+
+                            OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text("Code d’invitation reçu") }, modifier = Modifier.fillMaxWidth())
+                            OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
+                                scope.launch {
+                                    cloudBusy = true
+                                    cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
+                                        onLinkedAllianceIdChange(newId)
+                                        inviteInput = ""
+                                        cloudStatus = "Invitation acceptée. Alliance liée."
+                                    }.onFailure { cloudStatus = it.message ?: "Invitation refusée." }
+                                    cloudBusy = false
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
+
+                            Text("Demander à rejoindre une alliance existante", style = MaterialTheme.typography.titleSmall)
+                            ExposedDropdownMenuBox(
+                                expanded = requestedRankExpanded,
+                                onExpandedChange = { requestedRankExpanded = it }
+                            ) {
+                                OutlinedTextField(
+                                    value = requestedRank.labelFor(language),
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    label = { Text("Rang souhaité") },
+                                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = requestedRankExpanded) },
+                                    modifier = Modifier.menuAnchor().fillMaxWidth()
+                                )
+                                ExposedDropdownMenu(expanded = requestedRankExpanded, onDismissRequest = { requestedRankExpanded = false }) {
+                                    AllianceRank.entries.forEach { value ->
+                                        DropdownMenuItem(
+                                            text = { Text(value.labelFor(language)) },
+                                            onClick = { requestedRank = value; requestedRankExpanded = false }
+                                        )
+                                    }
+                                }
+                            }
+                            Text("Le rang demandé reste soumis à validation. Une demande R5 peut être approuvée comme R4 ; seul le R5 actuel peut transférer le rôle.", style = MaterialTheme.typography.bodySmall)
+                            Button(
+                                enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) &&
+                                    alliance.trim().isNotEmpty() && player.trim().isNotEmpty() &&
+                                    myJoinRequests.none { it.status == "pending" },
+                                onClick = {
+                                    scope.launch {
+                                        cloudBusy = true
+                                        cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name).onSuccess {
+                                            cloudStatus = "Demande envoyée. Elle attend la validation d’un R4/R5."
+                                            cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+                                        }.onFailure { cloudStatus = it.message ?: "Demande impossible." }
+                                        cloudBusy = false
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Demander à rejoindre") }
+                        }
+
+                        if (myJoinRequests.isNotEmpty()) {
+                            Text("Mes demandes d’adhésion", style = MaterialTheme.typography.titleSmall)
+                            myJoinRequests.forEach { request ->
+                                Text(
+                                    "${request.playerName} · ${request.requestedRank} · " +
+                                        when (request.status) {
+                                            "approved" -> "Approuvée — actualise tes adhésions pour la lier."
+                                            "rejected" -> "Refusée"
+                                            else -> "En attente de validation"
+                                        },
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
                     } else {
                         Text("Identifiant cloud lié : $linkedAllianceId", style = MaterialTheme.typography.bodySmall)
                         if (permissions.canManageAlliance) {
