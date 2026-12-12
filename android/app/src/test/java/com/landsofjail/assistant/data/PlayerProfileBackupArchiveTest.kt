@@ -847,6 +847,41 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun truncatedZipCentralDirectoryIsRejectedWithoutReplacingTabletProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet01", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet01")
+            .commit()
+
+        val completeZip = ByteArrayOutputStream().also { bytes ->
+            ZipOutputStream(bytes).use { zip ->
+                zip.putNextEntry(ZipEntry("manifest.json"))
+                zip.write("{}".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("profiles.json"))
+                zip.write("{}".toByteArray())
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        // A ZIP without its end-of-central-directory record can still be partially
+        // traversed by ZipInputStream; it must not be accepted as a complete backup.
+        val truncated = File(context.cacheDir, "truncated-central-directory.zip")
+        truncated.writeBytes(completeZip.copyOf(completeZip.size - 22))
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(truncated))
+        }
+
+        assertTrue("A ZIP missing its central-directory terminator must be rejected", result.isFailure)
+        assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet01", prefs.getString("active_profile_id", null))
+    }
+
+    @Test
     fun rejectedImportRemovesItsStagedSourceArchive() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val tabletProfiles = json.encodeToString(
