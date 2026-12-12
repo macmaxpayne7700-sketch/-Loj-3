@@ -366,3 +366,11 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Retour UI : les opérations concurrentes sont recontrôlées au retour du sélecteur ; l'import bloque les autosauvegardes, recharge les profils après commit et conserve la pause si le rechargement échoue, afin d'éviter l'écrasement par un ancien état mémoire.
 - Échec ou annulation du sélecteur : les états d'interface sont réinitialisés ; les erreurs de lancement sont remontées. Les URI ne sont pas conservées pour un usage ultérieur, donc aucune permission persistante supplémentaire n'est nécessaire dans ce flux.
 - Aucun défaut supplémentaire confirmé ; aucun changement Kotlin nécessaire pour ce lot. Tests, compilation, fournisseur SAF réel et appareil restent à valider pendant la passe finale.
+
+
+### Lot BQ — couverture explicite de tous les champs du profil dans le ZIP
+
+- Comparaison du modèle `SavedPlayerProfile` avec le payload sérialisé : identité, langue/rôle, analyses, héros, robots, ressources, puissance, progression Forticlad (bâtiments + laboratoire), historiques Gorilla/événements, espace alliance, identifiant d'alliance, cases SvS et objectifs sont tous inclus par la sérialisation du profil complet.
+- Le test de round-trip ZIP principal a été renforcé pour vérifier explicitement langue/rôle, héros, robots, ressources numériques, puissance, niveau/bâtiment/laboratoire Forticlad, en plus des champs déjà contrôlés (alliance, événements, SvS, objectifs, images et Gorilla).
+- Modification de test uniquement : `PlayerProfileBackupArchiveTest.kt`. Le code de production n'a pas été modifié.
+- Test ajouté mais non exécuté ; compilation et validation sur appareil restent en attente de la passe finale.
