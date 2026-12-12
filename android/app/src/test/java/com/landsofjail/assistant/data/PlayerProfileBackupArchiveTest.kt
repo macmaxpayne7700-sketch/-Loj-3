@@ -7,6 +7,8 @@ import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.EventProgressRecord
+import com.landsofjail.assistant.model.ForticladBuildingProgress
+import com.landsofjail.assistant.model.ForticladLabProgress
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
@@ -229,6 +231,15 @@ class PlayerProfileBackupArchiveTest {
             SavedPlayerProfile(
                 id = "profile-main",
                 name = "Compte principal",
+                languageCode = "ru",
+                playerRoleName = "ASSAUT_DPS",
+                heroes = listOf(HeroRecord(nom = "ADA", niveau = 5, niveauTexte = "5", rarete = "Légendaire")),
+                robots = listOf(RobotRecord(nom = "Hercules Alpha", niveau = "12", puissance = "1.2M")),
+                resources = listOf(ResourceRecord(nom = "Nourriture", quantiteTexte = "5B", quantiteNumerique = 5_000_000_000.0)),
+                currentPower = PowerMetric(puissanceTotaleTexte = "250M", puissanceTotaleNumerique = 250_000_000L, niveauPrisonOuQG = "30"),
+                forticladLevel = 4,
+                forticladBuildings = mapOf("wardens_office" to ForticladBuildingProgress(level = 3, completedStages = 2, targetLevel = 5)),
+                forticladLabProgress = mapOf("combat" to ForticladLabProgress(tier1 = 2, tier2 = listOf(1, 2, 3, 4), tier3 = 5, tier4 = true, tier5 = listOf(6, 7))),
                 eventRecords = listOf(
                     EventProgressRecord(
                         id = "event-1",
@@ -382,6 +393,18 @@ class PlayerProfileBackupArchiveTest {
             prefs.getString("player_profiles_v1", "[]")!!
         )
         assertEquals(listOf("profile-main", "profile-alt"), restored.map { it.id })
+        assertEquals("ru", restored.first().languageCode)
+        assertEquals("ASSAUT_DPS", restored.first().playerRoleName)
+        assertEquals("ADA", restored.first().heroes.single().nom)
+        assertEquals(5, restored.first().heroes.single().niveau)
+        assertEquals("Hercules Alpha", restored.first().robots.single().nom)
+        assertEquals("1.2M", restored.first().robots.single().puissance)
+        assertEquals("Nourriture", restored.first().resources.single().nom)
+        assertEquals(5_000_000_000.0, restored.first().resources.single().quantiteNumerique!!, 0.0)
+        assertEquals(250_000_000L, restored.first().currentPower?.puissanceTotaleNumerique)
+        assertEquals(4, restored.first().forticladLevel)
+        assertEquals(ForticladBuildingProgress(level = 3, completedStages = 2, targetLevel = 5), restored.first().forticladBuildings["wardens_office"])
+        assertEquals(ForticladLabProgress(tier1 = 2, tier2 = listOf(1, 2, 3, 4), tier3 = 5, tier4 = true, tier5 = listOf(6, 7)), restored.first().forticladLabProgress["combat"])
         assertEquals("311", restored.first().allianceWorkspace.server)
         assertEquals("YRo", restored.first().allianceWorkspace.allianceName)
         assertEquals(AllianceRank.R5, restored.first().allianceWorkspace.ownProfile.rank)
