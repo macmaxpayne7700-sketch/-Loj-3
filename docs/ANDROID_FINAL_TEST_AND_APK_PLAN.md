@@ -460,3 +460,12 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - Trois tests de régression ajoutés : les deux ordres d'affichage et la non-attribution du niveau de la cuisine au QG.
 - Limite : les niveaux des autres bâtiments ne sont pas représentables dans `LocalOcrExtraction` ; aucun niveau de bâtiment générique n'est inventé.
 - Tests non exécutés ; pas de build/APK/Actions.
+
+
+### Lot Z — adoption : sérialisation avec les changements de session
+
+La revue statique du parcours Compose a identifié une course que le simple appel à `currentSession()` sous `BackupStorageCoordinator` ne fermait pas : le verrou des données locales n'est pas le verrou utilisé par sign-in/refresh/sign-out. Une déconnexion ou un changement de compte pouvait donc théoriquement intervenir après la lecture de l'identité et avant l'écriture du marqueur d'appartenance.
+
+Correctif source ajouté : `SupabaseAuthRepository.withSessionLock` maintient le même `sessionRefreshMutex` que l'authentification pendant toute la transaction d'adoption ; l'action relit la session sous ce verrou et conserve ensuite le verrou de stockage pour revérifier ZIP/profil et committer le marqueur. L'ordre est session → stockage ; aucun appel réseau n'est effectué dans cette section. Le helper libère le mutex dans `finally`, y compris si la coroutine est annulée.
+
+À vérifier en campagne finale : compilation Kotlin, absence de deadlock avec restauration/import, sign-out et refresh concurrents, annulation coroutine, compte A→B pendant le picker, et échec de commit. Aucun test ni build exécuté dans ce lot.
