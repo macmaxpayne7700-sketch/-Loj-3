@@ -59,4 +59,46 @@ class ProfileOwnershipStoreTest {
         assertTrue(store.canSync(profileId, accountId))
         assertFalse(store.canSync(profileId, "22222222-2222-4222-8222-222222222222"))
     }
+    @Test
+    fun cloudRestoreOwnershipIsPersistedForTheAuthenticatedOwner() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val accepted = store.read().assignRestoredCloudProfile(profileId, accountId, accountId)
+            as AdoptionResult.Accepted
+
+        val editor = preferences.edit().putString("player_profiles_v1", "[]")
+        store.writeTo(editor, accepted.registry)
+        assertTrue(editor.commit())
+
+        val reopened = ProfileOwnershipStore(preferences)
+        assertTrue(reopened.canSync(profileId, accountId))
+    }
+
+    @Test
+    fun cloudRestoreCannotAssignProfileWhenSessionOwnerDiffers() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val result = store.read().assignRestoredCloudProfile(
+            profileId,
+            accountId,
+            "22222222-2222-4222-8222-222222222222"
+        )
+
+        assertTrue(result is AdoptionResult.Blocked)
+        assertFalse(store.canSync(profileId, accountId))
+    }
+
+    @Test
+    fun cloudRestoreCannotReassignProfileOwnedByAnotherAccount() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        assertTrue(store.persist(ProfileOwnershipRegistry(mapOf(profileId to "account:$accountId"))))
+
+        val otherAccount = "22222222-2222-4222-8222-222222222222"
+        val result = store.read().assignRestoredCloudProfile(profileId, otherAccount, otherAccount)
+        assertEquals(AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT, (result as AdoptionResult.Blocked).reason)
+        assertTrue(store.canSync(profileId, accountId))
+        assertFalse(store.canSync(profileId, otherAccount))
+    }
+
 }
