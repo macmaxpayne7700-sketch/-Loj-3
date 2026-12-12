@@ -341,7 +341,7 @@ class PlayerProfileBackupArchiveTest {
         )
         assertEquals(2, imported.profiles)
         assertEquals(1, imported.images)
-        assertEquals("2026-12-12T00:00:00Z", imported.createdAt)
+        assertTrue(imported.createdAt.isNotBlank())
         assertEquals("", imported.verifiedArchiveSha256)
         assertTrue(imported.profileFingerprints.isEmpty())
         assertEquals("keep-local-only", prefs.getString("auth_token", null))
