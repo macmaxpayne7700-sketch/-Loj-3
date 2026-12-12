@@ -215,3 +215,13 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Décision : conserver les données sources, ne pas auto-adopter, ne pas changer les schémas ni les fichiers de préférences avant un inventaire exhaustif. Concevoir une migration dédiée au modèle actuel : snapshot complet et fingerprinté, sauvegarde ZIP vérifiée, choix explicite invité/compte, marqueur d'origine, namespace cible non existant, copie atomique, relecture/validation puis conservation de la source jusqu'à validation utilisateur.
 - Tests à ajouter : démarrage avec legacy non attribué (aucune fusion automatique), ZIP restore suivi d'un redémarrage (aucune fusion de l'ancien appareil), adoption explicite après backup, refus compte A vers B, lien cloud d'alliance d'un autre compte, profil cible déjà présent, arrêt/crash entre copie et validation, et reprise sans perte.
 - Statut : lots DD–DE, audit statique et comparaison historique uniquement. Aucun code ni schéma modifié ; aucun test, build ou workflow exécuté.
+
+### Restauration ZIP — isolation de l'identifiant cloud d'alliance de la tablette
+
+- Le blocage de migration des profils locaux (legacy_profile_migration_blocked_v1) était déjà écrit dans la transaction ZIP, mais la migration cloud d'alliance est un mécanisme distinct (profile_cloud_alliance_migrated_v1).
+- Risque confirmé : si l'archive source ne contient aucun identifiant d'alliance, la migration au prochain démarrage pouvait encore lire cloud_alliance_id dans les anciennes préférences globales de la tablette et l'attacher au profil restauré.
+- Correction sur android/rebuild-from-main : l'import ZIP marque désormais la migration cloud comme terminée si le payload source ne contient pas d'identifiant. Si l'archive en contient un, la migration reste active et donne priorité à restored_cloud_alliance_id. L'état antérieur de ce marqueur est inclus dans le retour arrière en cas d'échec du commit.
+- Non-régression ajoutée dans PlayerProfileBackupArchiveTest : une archive sans ID, importée sur une tablette qui possède un ancien ID global, ne doit pas adopter cet ID ; une archive avec ID doit conserver la migration de l'ID source.
+- L'ancien ID de destination peut rester physiquement dans les préférences legacy, mais le marqueur empêche sa migration vers les profils restaurés. Il n'est ni supprimé ni réattribué pendant l'import.
+- Statut : correction et tests écrits, non exécutés. À confirmer pendant la campagne Release finale ; aucun workflow Actions ni build n'a été lancé.
+
