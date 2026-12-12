@@ -374,3 +374,14 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le test de round-trip ZIP principal a été renforcé pour vérifier explicitement langue/rôle, héros, robots, ressources numériques, puissance, niveau/bâtiment/laboratoire Forticlad, en plus des champs déjà contrôlés (alliance, événements, SvS, objectifs, images et Gorilla).
 - Modification de test uniquement : `PlayerProfileBackupArchiveTest.kt`. Le code de production n'a pas été modifié.
 - Test ajouté mais non exécuté ; compilation et validation sur appareil restent en attente de la passe finale.
+
+
+### Lot BR — revue statique finale du lecteur ZIP et du rollback
+
+- Relecture croisée du lecteur d'archive, du commit des préférences et du nettoyage après interruption.
+- Le ZIP source est d'abord copié en cache privé sous une limite physique de 160 Mio ; le flux borné contrôle aussi les octets après la fin logique des entrées ZIP.
+- Le conteneur est ensuite validé par `ZipFile` (central directory/EOCD), puis chaque entrée est contrôlée : nom autorisé, absence de doublon, limite individuelle, total décompressé, SHA-256 et correspondance exacte avec le manifeste.
+- Les captures sont vérifiées par empreinte, écrites dans un fichier temporaire synchronisé, relues, puis renommées avant le commit des références de profil.
+- Si le commit des préférences échoue, le code restaure le snapshot précédent ; si le rollback échoue également, les nouvelles images sont conservées pour récupération au prochain démarrage.
+- Le nettoyage au démarrage ne supprime que les ZIP temporaires aux préfixes connus et les images restaurées orphelines ; il s'interrompt prudemment si les profils ne peuvent pas être décodés.
+- Aucun défaut supplémentaire confirmé dans cette revue statique. Les scénarios de panne SharedPreferences, arrêt brutal et fournisseurs SAF restent à exécuter/valider ; aucune compilation ni aucun test n'a été lancé.
