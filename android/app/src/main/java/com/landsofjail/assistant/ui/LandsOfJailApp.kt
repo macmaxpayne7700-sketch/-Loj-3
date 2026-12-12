@@ -38,6 +38,9 @@ import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.ProfileOwnershipStore
+import com.landsofjail.assistant.data.ProfileOwnershipAdoption
+import com.landsofjail.assistant.data.AdoptionResult
+import com.landsofjail.assistant.data.AdoptionBlock
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
@@ -791,6 +794,11 @@ fun LandsOfJailAssistantApp(
     var showBackupMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
+    var adoptionExportProfileId by remember { mutableStateOf<String?>(null) }
+    var pendingAdoptionProfileId by remember { mutableStateOf<String?>(null) }
+    var pendingAdoptionUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingAdoptionReport by remember { mutableStateOf<PlayerProfileBackupArchive.Report?>(null) }
+    var isAdoptingProfile by remember { mutableStateOf(false) }
     // Prevent stale Compose state from overwriting a ZIP restore while the UI reloads.
     var pauseProfileAutosave by remember { mutableStateOf(false) }
     var isBackupExporting by remember { mutableStateOf(false) }
@@ -1496,6 +1504,7 @@ fun LandsOfJailAssistantApp(
     val backupExportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { destination ->
+        if (destination == null) adoptionExportProfileId = null
         if (destination != null) {
             // The SAF picker can remain open while a new capture or review starts.
             // Recheck on return so an export cannot silently omit newly pending work,
@@ -1531,10 +1540,24 @@ fun LandsOfJailAssistantApp(
                     backupExportMutex.unlock()
                 }
                 result.onSuccess { report ->
-                    snackbarHostState.showSnackbar(
-                        "Sauvegarde créée : ${report.profiles} profil(s), ${report.images} image(s)."
-                    )
+                    val profileForAdoption = adoptionExportProfileId
+                    adoptionExportProfileId = null
+                    if (profileForAdoption != null) {
+                        val fingerprint = report.profileFingerprints[profileForAdoption]
+                        if (fingerprint == null) {
+                            snackbarHostState.showSnackbar("Adoption annulée : le profil sélectionné n’est pas présent dans cette sauvegarde.")
+                        } else {
+                            pendingAdoptionProfileId = profileForAdoption
+                            pendingAdoptionUri = destination
+                            pendingAdoptionReport = report
+                        }
+                    } else {
+                        snackbarHostState.showSnackbar(
+                            "Sauvegarde créée : ${report.profiles} profil(s), ${report.images} image(s)."
+                        )
+                    }
                 }.onFailure { failure ->
+                    adoptionExportProfileId = null;
                     snackbarHostState.showSnackbar(
                         failure.message ?: "Échec de la sauvegarde."
                     )
@@ -1608,6 +1631,93 @@ fun LandsOfJailAssistantApp(
             onSurface = Color(0xFFF1F5F9)
         )
     ) {
+        if (pendingAdoptionProfileId != null && pendingAdoptionUri != null && pendingAdoptionReport != null) {
+            val profileName = savedProfiles.firstOrNull { it.id == pendingAdoptionProfileId }?.name ?: pendingAdoptionProfileId.orEmpty()
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isAdoptingProfile) {
+                        pendingAdoptionProfileId = null
+                        pendingAdoptionUri = null
+                        pendingAdoptionReport = null
+                    }
+                },
+                title = { Text("Confirmer l’adoption du profil") },
+                text = {
+                    Text(
+                        "Une sauvegarde ZIP vérifiée vient d’être créée. Confirmer l’association du profil « $profileName » à la session actuellement connectée ? Cette action autorisera sa synchronisation avec ce compte. Le fichier ZIP reste nécessaire pour conserver une copie indépendante."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isAdoptingProfile && !isBackupExporting,
+                        onClick = {
+                            val profileId = pendingAdoptionProfileId ?: return@TextButton
+                            val uri = pendingAdoptionUri ?: return@TextButton
+                            val report = pendingAdoptionReport ?: return@TextButton
+                            val fingerprint = report.profileFingerprints[profileId] ?: return@TextButton
+                            isAdoptingProfile = true
+                            pauseProfileAutosave = true
+                            BackupStorageCoordinator.invalidatePendingAutosaves()
+                            scope.launch {
+                                val result = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
+                                            context = context,
+                                            profileId = profileId,
+                                            backupUri = uri,
+                                            approvedArchiveSha256 = report.verifiedArchiveSha256,
+                                            approvedProfileFingerprint = fingerprint,
+                                            explicitlyConfirmed = true,
+                                            currentUserId = { authRepository.currentSession()?.user_id }
+                                        )
+                                    }
+                                }
+                                isAdoptingProfile = false
+                                pauseProfileAutosave = false
+                                result.onSuccess { adoption ->
+                                    when (adoption) {
+                                        is AdoptionResult.Accepted -> {
+                                            snackbarHostState.showSnackbar(
+                                                if (adoption.alreadyOwned) "Ce profil appartient déjà à ce compte."
+                                                else "Profil adopté. Sa synchronisation cloud est maintenant autorisée."
+                                            )
+                                            pendingAdoptionProfileId = null
+                                            pendingAdoptionUri = null
+                                            pendingAdoptionReport = null
+                                        }
+                                        is AdoptionResult.Blocked -> {
+                                            snackbarHostState.showSnackbar(
+                                                when (adoption.reason) {
+                                                    AdoptionBlock.SESSION_UNAVAILABLE -> "Adoption refusée : connecte-toi au compte à associer."
+                                                    AdoptionBlock.BACKUP_NOT_VERIFIED -> "Adoption refusée : la sauvegarde ZIP n’est plus vérifiable."
+                                                    AdoptionBlock.SNAPSHOT_CHANGED -> "Adoption refusée : le profil a changé depuis la sauvegarde."
+                                                    AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT -> "Adoption refusée : ce profil appartient à un autre compte."
+                                                    AdoptionBlock.INVALID_OWNER -> "Adoption refusée : registre de propriété invalide."
+                                                    AdoptionBlock.PROFILE_NOT_FOUND -> "Adoption refusée : profil introuvable."
+                                                    else -> "Adoption refusée : vérifications de sécurité non satisfaites."
+                                                }
+                                            )
+                                        }
+                                    }
+                                }.onFailure { failure ->
+                                    snackbarHostState.showSnackbar(failure.message ?: "Échec de l’adoption.")
+                                }
+                            }
+                        }
+                    ) { if (isAdoptingProfile) CircularProgressIndicator() else Text("Confirmer l’adoption") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !isAdoptingProfile,
+                        onClick = {
+                            pendingAdoptionProfileId = null
+                            pendingAdoptionUri = null
+                            pendingAdoptionReport = null
+                        }
+                    ) { Text("Annuler") }
+                }
+            )
+        }
         if (showImportConfirm) {
             AlertDialog(
                 onDismissRequest = { showImportConfirm = false },
@@ -1687,6 +1797,19 @@ fun LandsOfJailAssistantApp(
                                             return@DropdownMenuItem
                                         }
                                         backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Préparer l’adoption du profil actif") },
+                                    enabled = !isBackupExporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    onClick = {
+                                        showBackupMenu = false
+                                        if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                            scope.launch { snackbarHostState.showSnackbar("Termine les analyses en cours avant de préparer l’adoption.") }
+                                            return@DropdownMenuItem
+                                        }
+                                        adoptionExportProfileId = activeProfileId
+                                        backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
                                     }
                                 )
                                 DropdownMenuItem(
