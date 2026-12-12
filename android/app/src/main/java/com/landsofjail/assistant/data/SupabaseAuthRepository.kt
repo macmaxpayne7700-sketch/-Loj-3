@@ -1257,7 +1257,8 @@ class SupabaseAuthRepository(context: Context) {
 
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
         fcmTokenMutex.withLock {
-            runCatching {
+            sessionRefreshMutex.withLock {
+                runCatching {
             val session = readSession()
             if (session != null) runCatching { unregisterFcmTokenForSession(session) }
             try {
@@ -1293,6 +1294,7 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
             Unit
+                }
             }
         }
     }
