@@ -228,3 +228,13 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 - Limite restante importante : l'écran d'adoption explicite n'est pas encore raccordé ; les anciens profils non réclamés et les profils invités restent donc volontairement non synchronisables. L'attribution locale après restauration cloud n'est pas encore persistée. Ne pas annoncer la synchronisation multi-comptes comme terminée.
 - Les nouveaux fichiers de politique et de tests ont été ajoutés, puis le store et les deux points d'intégration ont été commités séparément. Aucun test, build, APK ou workflow Actions n'a été exécuté.
 
+
+
+### Restauration cloud — attribution locale du propriétaire
+
+- La lecture cloud conserve maintenant l'identifiant du compte authentifié qui a fourni les lignes, sous le filtre RLS Supabase.
+- Cet identifiant accompagne le profil jusqu'au callback de restauration. Si le compte actif a changé depuis la lecture, la règle `assignRestoredCloudProfile` refuse la restauration.
+- Le profil restauré et son marqueur `account:<UUID>` sont écrits dans le même `SharedPreferences.Editor` et le même `commit()`, sous `BackupStorageCoordinator.withExclusive`. Un échec du commit ne doit donc pas laisser l'attribution seule ni les données seules.
+- Un profil déjà attribué à un autre compte ne peut pas être remplacé par cette restauration. L'attribution au compte propriétaire est vérifiée avant le commit.
+- Trois tests Robolectric supplémentaires couvrent l'attribution persistée, le changement de compte et la non-réattribution d'un profil appartenant déjà à un autre compte. Ces tests ne sont pas exécutés.
+- Limite restante : l'adoption explicite des profils invités/historiques avec export ZIP vérifié et empreinte de snapshot n'a pas encore d'interface ni de parcours intégré ; la synchronisation de ces profils demeure bloquée par conception.
