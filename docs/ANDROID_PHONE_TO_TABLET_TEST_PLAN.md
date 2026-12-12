@@ -314,3 +314,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le profil actif est capturé au lancement du consentement système puis transmis au service, ce qui évite de rattacher une capture au profil sélectionné ultérieurement.
 - Les tests couvrent les URI legacy, entrées JSON mixtes, types inattendus, fichiers temporaires anciens/récents et refus de suppression hors dossier privé.
 - Aucun nouveau défaut confirmé ; aucun code modifié. Tests/build/lint/Actions non exécutés.
+
+
+### Lot BK — cohérence Gradle, dépendances et ressources OCR
+
+- Relecture statique de `android/app/build.gradle.kts`, `android/build.gradle.kts` et `android/settings.gradle.kts`.
+- Versions cohérentes sur le papier : Android Gradle Plugin 8.8.0, Kotlin 2.1.0, cible Java 17, compile/target SDK 35 et dépendances Compose/AndroidX déclarées via BOM ou versions explicites.
+- Le modèle Tesseract russe est téléchargé depuis un commit amont épinglé ; la taille et le SHA-1 Git blob du modèle et de sa licence sont contrôlés avant inclusion dans les assets. La tâche est rattachée à `preBuild`.
+- Firebase reste conditionnel à la présence de `google-services.json`, ce qui ne bloque pas la compilation des fonctions locales si ce fichier n'est pas fourni.
+- Aucun défaut de configuration confirmé par cette lecture statique. La résolution réelle des dépendances, l'accès réseau au modèle, la compilation et les tests restent à confirmer par la passe finale unique ; aucune tâche Gradle ni Action n'a été lancée.
