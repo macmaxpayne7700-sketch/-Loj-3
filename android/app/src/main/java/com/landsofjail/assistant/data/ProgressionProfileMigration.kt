@@ -83,7 +83,7 @@ internal object ProgressionProfileMigration {
             }
 
             val inventoryValues = legacyInventoryPrefs.all
-            val importedInventory = buildList {
+            val importedInventory = if (migrationComplete) emptyList() else buildList {
                 if (baseProfile.confirmedStock("forticlad cores") == null) {
                     (inventoryValues["forticlad_cores"] as? Number)?.let {
                         add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
@@ -106,7 +106,7 @@ internal object ProgressionProfileMigration {
             val hasLegacyProfile = !migrationComplete &&
                 (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
             val hasLegacyInventory = importedInventory.isNotEmpty()
-            if (currentEncoded != null || hasLegacyProfile || hasLegacyInventory) {
+            if ((currentEncoded != null && !migrationComplete) || hasLegacyProfile || hasLegacyInventory) {
                 check(
                     targetPrefs.edit()
                         .putString(targetKey, ProgressionProfileCodec.encode(mergedProfile))
