@@ -533,3 +533,12 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] IdempotentHistoryTest : 6 scénarios de remplacement/déduplication par ID, insertion en tête, limite, identifiant vide et limite invalide.
 - [ ] Vérifier sur appareil qu'une capture rejouée ne crée pas de doublon dans l'historique et que les images locales restent associées au bon ID.
 - [ ] Workspace : tests d'intégration de changement de compte, écran masqué pendant transition, invalidation des autosaves/leases, échec de chargement et reprise après déconnexion. Ne pas considérer le simple port d'une machine d'état pure comme preuve d'isolation.
+
+
+### Lot AH — isolation de profil à valider
+
+- [ ] Changer de profil pendant qu'un autosave est en attente : vérifier qu'aucun contenu n'est écrit sous le mauvais `active_profile_id`.
+- [ ] Créer un profil neuf après avoir rempli Alliance, journal d'événements, SvS, objectifs et langue : vérifier que tous les champs sont vierges/valeurs par défaut.
+- [ ] Redémarrer l'application après chaque changement et vérifier la persistance de l'ancien et du nouveau profil.
+- [ ] Rejouer ces scénarios pendant import ZIP et pendant une synchronisation cloud, avec vérification des générations et de l'identité de session.
+- [ ] Auditer séparément les préférences globales restantes (routines hors-jeu, cache gift codes, paramètres d'interface et permissions Android) avant toute migration vers un namespace par compte.
