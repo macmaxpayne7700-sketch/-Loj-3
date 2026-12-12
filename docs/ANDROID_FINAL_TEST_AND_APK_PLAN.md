@@ -482,3 +482,12 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - Test unitaire des six catégories turques et de l'absence de puissance inférée.
 - Correction du fixture allemand : les séparateurs étaient des caractères `\\n` littéraux et non des retours à la ligne, ce qui ne testait pas six lignes indépendantes.
 - Tests non exécutés ; les captures réelles turques restent à ajouter à la campagne appareil.
+
+
+### Lot AE — statut des langues, sélecteur versus OCR
+
+- Le sélecteur `AppLanguage` expose actuellement six langues : FR, TR, RU, ZH, DE et EN.
+- ES/IT ont des alias de ressources OCR, mais pas d'entrée dans le sélecteur.
+- JA/KO disposent d'un routage vers les moteurs ML Kit spécialisés, mais ne sont pas proposés dans le sélecteur.
+- TR est déjà une langue d'interface ; le lot AD complète ses libellés de ressources OCR.
+- La présence dans le sélecteur ou du moteur OCR ne prouve pas une traduction intégrale ni une reconnaissance fiable de tous les écrans. La campagne finale doit mesurer ces dimensions séparément.
