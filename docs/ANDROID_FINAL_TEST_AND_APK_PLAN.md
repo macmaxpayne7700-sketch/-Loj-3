@@ -560,3 +560,12 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - Annuler la coroutine avant l’entrée dans la section critique et pendant l’attente du verrou ; aucun verrou ne doit rester bloqué.
 - Vérifier l’absence d’interblocage avec autosave, import ZIP et adoption explicite (ordre de verrouillage session → stockage).
 
+### Vérifications Workspace / ownership multi-compte
+
+- Vérifier le contrat produit actuel : les profils sont des espaces locaux multi-profils indépendants de la session ; un compte différent ne peut pas synchroniser un profil possédé par un autre compte.
+- Tester qu'un profil invité/legacy non adopté ne peut pas être envoyé au cloud.
+- Tester qu'un profil appartenant au compte A ne peut être ni envoyé ni restauré par le compte B.
+- Tester qu'un lot d'envoi multi-profils s'arrête dès qu'un compte différent est observé entre deux profils.
+- Vérifier qu'un changement de profil local invalide les autosaves obsolètes et que les champs Alliance, héros, robots, analyses, progression et langue suivent le profil sélectionné.
+- Si l'exigence de confidentialité par session est retenue, ajouter avant livraison un test UI démontrant que les profils d'un autre compte sont masqués pendant et après la transition ; ce comportement n'est pas présent dans le modèle actuel.
+
