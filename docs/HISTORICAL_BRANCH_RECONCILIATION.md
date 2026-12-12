@@ -138,17 +138,19 @@ Le rapprochement des arbres Git confirme 13 chemins communs entre les 46 tests h
 Les 13 paires sont donc comparées ; 10 sont identiques, une conserve les assertions avec 3 ajouts, une est adaptée au nouveau schéma et une révèle des différences de catalogue métier à arbitrer.
 
 
-## Migration réelle progression / Forticlad — écart confirmé, clôture bloquée
+## Migration réelle progression / Forticlad — code et fixtures ajoutés, validation en attente
 
-La comparaison des sources de stockage confirme une migration historique non couverte :
+La comparaison initiale a révélé que la cible ne lisait pas le fichier historique `progression_profile_<id>.preferences_pb` ni l'inventaire séparé `forticlad_inventory_<id}`. Cette lacune est maintenant traitée dans le code de la branche active :
 
-1. L'ancienne `ProgressionProfileStore` écrit le JSON `profile_json` dans le DataStore Preferences `progression_profile_<id>.preferences_pb` et garde le marqueur `legacy_migration_complete`. Sa première migration lit aussi `progression_profile_<id}` SharedPreferences (clé `profile`) et `forticlad_inventory_<id}` (clés `forticlad_cores`, `advanced_cores`).
-2. La cible actuelle `ProgressionCoachScreen.loadProgressionProfile()` lit `loj_assistant` (clé `progression_profile_<id>`) puis, si nécessaire, `progression_profile_<id}` SharedPreferences (clé `profile`). Elle valide/déplace cette ancienne clé SharedPreferences sous verrou et commit.
-3. La cible ne lit pas le fichier DataStore Preferences historique `progression_profile_<id>.preferences_pb`, ni les clés `forticlad_cores` / `advanced_cores` de `forticlad_inventory_<id}`. Les tests actuels `LegacyProfileMigrationTest` concernent surtout les préférences legacy du compte `lands_of_jail_account_v1`; ils ne créent pas de vrai fichier DataStore historique et ne vérifient pas ce stock Forticlad séparé.
+1. `ProgressionProfileMigration` lit la clé DataStore `profile_json`, l'ancien SharedPreferences `progression_profile_<id>` (clé `profile`) et l'inventaire Forticlad séparé.
+2. La priorité est donnée au profil cible existant ; sinon au DataStore historique, puis à l'ancien SharedPreferences. Les quantités Forticlad ne complètent que les valeurs non confirmées/absentes et ne remplacent jamais une quantité confirmée du profil cible.
+3. La validation d'identifiant reste stricte (`[A-Za-z0-9_-]{8,80}`). Un JSON corrompu ou appartenant à un autre profil interrompt le chargement sans créer de profil vide.
+4. Le chargement du Coach est asynchrone. Les actions d'édition et la fusion des captures sont désactivées tant que la migration n'a pas réussi.
+5. Les sources DataStore et SharedPreferences sont conservées. Le marqueur cible n'est écrit qu'après un commit réussi ; un marqueur déjà posé empêche de réimporter les anciens stocks lors des chargements suivants.
 
-**Risque confirmé :** un utilisateur ayant utilisé l'ancien `ProgressionProfileStore` peut retrouver un profil progression vide dans la cible, et perdre le stock Forticlad indépendant, car ces données restent dans des magasins que le lecteur cible ne consulte pas. Le test de round-trip du modèle et la migration de schéma JSON ne démontrent pas la migration du conteneur DataStore Preferences.
+Cinq scénarios ont été ajoutés à `LegacyProfileMigrationTest` avec Robolectric : migration DataStore + inventaire complet, priorité du profil actuel et complément Forticlad partiel, conservation d'un DataStore corrompu sans création de cible vide, migration de l'ancien SharedPreferences avec inventaire partiel, rejet d'un identifiant dangereux.
 
-**Correction requise avant clôture du point 2 :** ajouter une migration compatible avec le vrai fichier DataStore historique et ses clés, migrer aussi le stock Forticlad séparé sans écraser des observations plus récentes, conserver les sources jusqu'à confirmation du commit cible, puis ajouter des fixtures créées avec l'ancien format (profil normal, profil vide, JSON invalide, ID ancien atypique, stocks Forticlad partiels/complets, cible déjà renseignée, interruption/reprise). Ne pas supprimer ni réinitialiser les fichiers historiques avant validation. Aucun code de migration n'a encore été modifié dans ce lot.
+**État restant avant clôture :** tests écrits mais non exécutés ; pas encore de simulation d'échec réel de `SharedPreferences.commit()`, d'arrêt du processus/reprise, de fixture historique vide ni de validation sur appareil avec sauvegarde préalable. La réconciliation des formats est donc corrigée dans le code, mais le point 2 reste ouvert jusqu'à la campagne de tests.
 
 
 ## Documentation et ressources visuelles — comparaison des branches clôturée
