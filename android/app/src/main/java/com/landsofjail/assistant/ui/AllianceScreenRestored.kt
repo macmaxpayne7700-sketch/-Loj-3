@@ -188,7 +188,7 @@ internal fun AllianceScreenRestored(
                     OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text(tr("Nom de l’alliance", "Alliance name", "Allianzname", "İttifak adı", "Название альянса", "联盟名称", "Nome dell’alleanza", "同盟名", "연맹 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(player, { player = it.take(40) }, label = { Text(tr("Ton pseudo", "Your player name", "Dein Spielername", "Oyuncu adın", "Твоё имя игрока", "你的玩家昵称", "Il tuo nome giocatore", "プレイヤー名", "플레이어 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { expanded = true }) { Text("Rang : ${rank.name} ▾") }
+                        TextButton(onClick = { expanded = true }) { Text(tr("Rang : ${rank.name} ▾", "Rank: ${rank.name} ▾", "Rang: ${rank.name} ▾", "Rütbe: ${rank.name} ▾", "Ранг: ${rank.name} ▾", "职位：${rank.name} ▾", "Grado: ${rank.name} ▾", "ランク：${rank.name} ▾", "직급: ${rank.name} ▾")) }
                         DropdownMenu(expanded, { expanded = false }) {
                             AllianceRank.entries.forEach { value ->
                                 DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { rank = value; expanded = false })
@@ -227,10 +227,10 @@ internal fun AllianceScreenRestored(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Roster local · ${workspace.members.size} membre(s)", "Local roster · ${workspace.members.size} member(s)", "Lokaler Kader · ${workspace.members.size} Mitglied(er)", "Yerel kadro · ${workspace.members.size} üye", "Локальный состав · ${workspace.members.size} участн.", "本地名单 · ${workspace.members.size} 名成员", "Roster locale · ${workspace.members.size} membri", "ローカル名簿 · ${workspace.members.size} 人", "로컬 명단 · ${workspace.members.size}명"), style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(memberPower, { memberPower = it.take(32) }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text(tr("Pseudo du membre", "Member nickname", "Mitgliedsname", "Üye takma adı", "Ник участника", "成员昵称", "Nickname del membro", "メンバー名", "회원 닉네임")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(memberPower, { memberPower = it.take(32) }, label = { Text(tr("Puissance", "Power", "Stärke", "Güç", "Мощь", "战力", "Potenza", "戦力", "전투력")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     var memberMenu by remember { mutableStateOf(false) }
-                    TextButton(onClick = { memberMenu = true }) { Text("Rang à attribuer : ${memberRank.name} ▾") }
+                    TextButton(onClick = { memberMenu = true }) { Text(tr("Rang à attribuer : ${memberRank.name} ▾", "Rank to assign: ${memberRank.name} ▾", "Zu vergebender Rang: ${memberRank.name} ▾", "Verilecek rütbe: ${memberRank.name} ▾", "Назначаемый ранг: ${memberRank.name} ▾", "要分配的职位：${memberRank.name} ▾", "Grado da assegnare: ${memberRank.name} ▾", "割り当てるランク：${memberRank.name} ▾", "지정할 직급: ${memberRank.name} ▾")) }
                     DropdownMenu(memberMenu, { memberMenu = false }) {
                         AllianceRank.entries.forEach { value -> DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { memberRank = value; memberMenu = false }) }
                     }
@@ -252,9 +252,9 @@ internal fun AllianceScreenRestored(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(member.playerName, style = MaterialTheme.typography.titleMedium)
-                    Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
+                    Text("${member.rank.name} · ${member.powerText.ifBlank { tr("Puissance non renseignée", "Power not provided", "Stärke nicht angegeben", "Güç belirtilmedi", "Мощь не указана", "未填写战力", "Potenza non indicata", "戦力未入力", "전투력 정보 없음") }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
+                    TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text(tr("Retirer du roster local", "Remove from local roster", "Aus lokaler Mitgliederliste entfernen", "Yerel listeden kaldır", "Удалить из локального списка", "从本地成员列表移除", "Rimuovi dall’elenco locale", "ローカル名簿から削除", "로컬 명단에서 제거")) }
                 }
             }
         }
@@ -269,12 +269,12 @@ internal fun AllianceScreenRestored(
                                 refreshMyAllianceData()
                                 cloudBusy = false
                             }
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Récupérer mes adhésions et demandes cloud") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(tr("Récupérer mes adhésions et demandes cloud", "Retrieve my cloud memberships and requests", "Meine Cloud-Mitgliedschaften und Anfragen abrufen", "Bulut üyeliklerimi ve isteklerimi al", "Получить мои облачные членства и заявки", "获取我的云端联盟成员关系和申请", "Recupera le mie appartenenze e richieste cloud", "クラウドの所属情報と申請を取得", "내 클라우드 가입 및 요청 가져오기")) }
 
                         if (!myMembershipsLoaded) {
-                            Text("Connecte ton compte dans Paramètres, puis récupère les adhésions cloud.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("Connecte ton compte dans Paramètres, puis récupère les adhésions cloud.", "Connect your account in Settings, then retrieve your cloud memberships.", "Verbinde dein Konto in den Einstellungen und rufe anschließend deine Cloud-Mitgliedschaften ab.", "Ayarlar bölümünden hesabını bağla, ardından bulut üyeliklerini al.", "Подключите аккаунт в настройках, затем загрузите облачные членства.", "先在设置中连接账号，再获取云端联盟成员关系。", "Collega il tuo account nelle Impostazioni, poi recupera le appartenenze cloud.", "設定でアカウントを接続してから、クラウドの所属情報を取得してください。", "설정에서 계정을 연결한 다음 클라우드 가입 정보를 가져오세요."), style = MaterialTheme.typography.bodySmall)
                         } else if (myMemberships.isNotEmpty()) {
-                            Text("Adhésions déjà enregistrées pour ce compte :", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Adhésions déjà enregistrées pour ce compte :", "Memberships already saved for this account:", "Für dieses Konto bereits gespeicherte Mitgliedschaften:", "Bu hesap için zaten kaydedilmiş üyelikler:", "Членства, уже сохранённые для этого аккаунта:", "此账号已保存的联盟成员关系：", "Appartenenze già salvate per questo account:", "このアカウントに保存済みの所属情報：", "이 계정에 이미 저장된 가입 정보:"), style = MaterialTheme.typography.titleSmall)
                             if (myMemberships.size > 1) {
                                 Text("Plusieurs adhésions sont présentes. Le compte peut en lier une à la fois ; vérifie laquelle est active en jeu.", style = MaterialTheme.typography.bodySmall)
                             }
@@ -286,7 +286,7 @@ internal fun AllianceScreenRestored(
                                 ) {
                                     Column(Modifier.weight(1f)) {
                                         Text("Alliance ${membership.allianceId.take(8)}… · ${membership.rank}")
-                                        Text("Adhésion cloud confirmée", style = MaterialTheme.typography.bodySmall)
+                                        Text(tr("Adhésion cloud confirmée", "Cloud membership confirmed", "Cloud-Mitgliedschaft bestätigt", "Bulut üyeliği doğrulandı", "Облачное членство подтверждено", "云端联盟成员关系已确认", "Appartenenza cloud confermata", "クラウドの所属を確認しました", "클라우드 가입 확인됨"), style = MaterialTheme.typography.bodySmall)
                                     }
                                     Button(enabled = !cloudBusy, onClick = {
                                         onLinkedAllianceIdChange(membership.allianceId)
