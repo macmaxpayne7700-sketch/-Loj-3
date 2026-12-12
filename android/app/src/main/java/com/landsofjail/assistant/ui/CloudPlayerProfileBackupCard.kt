@@ -139,9 +139,6 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                     Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                 }
-                                val batchIdentity = CloudProfileBatchIdentity(
-                                    auth.currentSession()?.user_id.orEmpty()
-                                )
                                 withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
                                         // The cloud upload snapshot is authoritative for this write.
@@ -153,6 +150,9 @@ internal fun CloudPlayerProfileBackupCard(
                                             .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
                                     }
                                 }
+                                val batchIdentity = CloudProfileBatchIdentity(
+                                    auth.currentSession()?.user_id.orEmpty()
+                                )
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
