@@ -85,7 +85,7 @@ internal fun AllianceScreenRestored(
 
     var inviteInput by remember { mutableStateOf("") }
     var inviteCode by remember { mutableStateOf("") }
-    var cloudStatus by remember { mutableStateOf("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.") }
+    var cloudStatus by remember { mutableStateOf(tr("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.", "Local space ready. Connect your account and link the alliance to sync the roster.", "Lokaler Bereich bereit. Verbinde dein Konto und verknüpfe die Allianz, um den Kader zu synchronisieren.", "Yerel alan hazır. Kadroyu eşitlemek için hesabını bağla ve ittifakı ilişkilendir.", "Локальное пространство готово. Подключи аккаунт и привяжи альянс для синхронизации состава.", "本地空间已就绪。连接账号并关联联盟以同步名单。", "Spazio locale pronto. Collega il tuo account e l’alleanza per sincronizzare il roster.", "ローカルスペースの準備完了。アカウントを接続し、同盟をリンクして名簿を同期してください。", "로컬 공간이 준비되었습니다. 계정을 연결하고 연맹을 연결해 명단을 동기화하세요。")) }
     var cloudBusy by remember { mutableStateOf(false) }
     var cloudRank by remember { mutableStateOf<String?>(null) }
     var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
@@ -127,10 +127,10 @@ internal fun AllianceScreenRestored(
         cloud.fetchMyAllianceMemberships().onSuccess {
             myMemberships = it
             myMembershipsLoaded = true
-            cloudStatus = if (it.isEmpty()) "Aucune adhésion cloud existante trouvée." else "${it.size} adhésion(s) cloud récupérée(s)."
+            cloudStatus = if (it.isEmpty()) tr("Aucune adhésion cloud existante trouvée.", "No existing cloud memberships found.", "Keine bestehenden Cloud-Mitgliedschaften gefunden.", "Mevcut bulut ittifak üyeliği bulunamadı.", "Существующие облачные членства не найдены.", "未找到现有云端联盟成员关系。", "Nessuna appartenenza cloud esistente trovata.", "既存のクラウド同盟メンバーシップはありません。", "기존 클라우드 연맹 가입 정보를 찾을 수 없습니다.") else "${it.size} adhésion(s) cloud récupérée(s)."
         }.onFailure {
             myMembershipsLoaded = false
-            cloudStatus = it.message ?: "Impossible de récupérer les adhésions du compte."
+            cloudStatus = it.message ?: tr("Impossible de récupérer les adhésions du compte.", "Unable to retrieve account memberships.", "Kontomitgliedschaften konnten nicht abgerufen werden.", "Hesap üyelikleri alınamadı.", "Не удалось получить членство аккаунта.", "无法获取账号联盟成员关系。", "Impossibile recuperare le appartenenze dell’account.", "アカウントの所属情報を取得できません。", "계정 가입 정보를 가져오지 못했습니다.")
         }
         cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
     }
@@ -169,7 +169,7 @@ internal fun AllianceScreenRestored(
                 .onFailure {
                     cloudRank = null
                     permissions = AllianceUiPermissions()
-                    cloudStatus = it.message ?: "Impossible de vérifier le rang de cette alliance."
+                    cloudStatus = it.message ?: tr("Impossible de vérifier le rang de cette alliance.", "Unable to verify this alliance rank.", "Der Rang dieser Allianz kann nicht überprüft werden.", "Bu ittifakın rütbesi doğrulanamadı.", "Не удалось проверить ранг этого альянса.", "无法验证该联盟的职位。", "Impossibile verificare il grado di questa alleanza.", "この同盟のランクを確認できません。", "이 연맹의 직급을 확인할 수 없습니다.")
                 }
             cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
             cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
@@ -208,12 +208,12 @@ internal fun AllianceScreenRestored(
                             scope.launch {
                                 cloudBusy = true
                                 cloud.syncPlayerProfile(own, heroes).onSuccess {
-                                    cloudStatus = "Profil joueur synchronisé dans le compte cloud. Les responsables autorisés pourront le voir dans le roster."
+                                    cloudStatus = tr("Profil joueur synchronisé dans le compte cloud. Les responsables autorisés pourront le voir dans le roster.", "Player profile synced to the cloud account. Authorized leaders can see it in the roster.", "Spielerprofil mit dem Cloud-Konto synchronisiert. Berechtigte Leiter können es im Kader sehen.", "Oyuncu profili bulut hesabıyla eşitlendi. Yetkili liderler profili kadroda görebilir.", "Профиль игрока синхронизирован с облачным аккаунтом. Уполномоченные руководители увидят его в составе.", "玩家档案已同步到云端账号。获授权的管理者可在名单中查看。", "Profilo giocatore sincronizzato con l’account cloud. I responsabili autorizzati potranno vederlo nel roster.", "プレイヤープロフィールをクラウドアカウントと同期しました。権限のあるリーダーは名簿で確認できます。", "플레이어 프로필이 클라우드 계정과 동기화되었습니다. 권한이 있는 운영진이 명단에서 볼 수 있습니다.")
                                     if (linkedAllianceId.isNotBlank()) {
                                         cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                     }
                                 }.onFailure {
-                                    cloudStatus = it.message ?: "Synchronisation du profil joueur impossible."
+                                    cloudStatus = it.message ?: tr("Synchronisation du profil joueur impossible.", "Unable to sync player profile.", "Spielerprofil konnte nicht synchronisiert werden.", "Oyuncu profili eşitlenemedi.", "Не удалось синхронизировать профиль игрока.", "无法同步玩家档案。", "Impossibile sincronizzare il profilo giocatore.", "プレイヤープロフィールを同期できません。", "플레이어 프로필을 동기화할 수 없습니다.")
                                 }
                                 cloudBusy = false
                             }
@@ -290,7 +290,7 @@ internal fun AllianceScreenRestored(
                                     }
                                     Button(enabled = !cloudBusy, onClick = {
                                         onLinkedAllianceIdChange(membership.allianceId)
-                                        cloudStatus = "Alliance existante reliée."
+                                        cloudStatus = tr("Alliance existante reliée.", "Existing alliance linked.", "Bestehende Allianz verknüpft.", "Mevcut ittifak bağlandı.", "Существующий альянс привязан.", "已关联现有联盟。", "Alleanza esistente collegata.", "既存の同盟をリンクしました。", "기존 연맹이 연결되었습니다.")
                                     }) { Text("Lier") }
                                 }
                             }
@@ -301,8 +301,8 @@ internal fun AllianceScreenRestored(
                                     cloudBusy = true
                                     cloud.createAlliance(server, alliance).onSuccess { newId ->
                                         onLinkedAllianceIdChange(newId)
-                                        cloudStatus = "Alliance créée. Ton compte est R5."
-                                    }.onFailure { cloudStatus = it.message ?: "Création impossible." }
+                                        cloudStatus = tr("Alliance créée. Ton compte est R5.", "Alliance created. Your account is R5.", "Allianz erstellt. Dein Konto ist R5.", "İttifak oluşturuldu. Hesabın R5.", "Альянс создан. Твой аккаунт имеет ранг R5.", "联盟已创建。你的账号职位为 R5。", "Alleanza creata. Il tuo account è R5.", "同盟を作成しました。あなたのアカウントはR5です。", "연맹이 생성되었습니다. 계정 직급은 R5입니다.")
+                                    }.onFailure { cloudStatus = it.message ?: tr("Création impossible.", "Creation failed.", "Erstellung fehlgeschlagen.", "Oluşturulamadı.", "Не удалось создать.", "创建失败。", "Creazione non riuscita.", "作成できませんでした。", "생성하지 못했습니다.") }
                                     cloudBusy = false
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Créer cette alliance dans le cloud", "Create this alliance in the cloud", "Diese Allianz in der Cloud erstellen", "Bu ittifakı bulutta oluştur", "Создать этот альянс в облаке", "在云端创建此联盟", "Crea questa alleanza nel cloud", "この同盟をクラウドに作成", "이 연맹을 클라우드에 만들기")) }
@@ -314,8 +314,8 @@ internal fun AllianceScreenRestored(
                                     cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
                                         onLinkedAllianceIdChange(newId)
                                         inviteInput = ""
-                                        cloudStatus = "Invitation acceptée. Alliance liée."
-                                    }.onFailure { cloudStatus = it.message ?: "Invitation refusée." }
+                                        cloudStatus = tr("Invitation acceptée. Alliance liée.", "Invitation accepted. Alliance linked.", "Einladung angenommen. Allianz verknüpft.", "Davet kabul edildi. İttifak bağlandı.", "Приглашение принято. Альянс привязан.", "邀请已接受。联盟已关联。", "Invito accettato. Alleanza collegata.", "招待を承認し、同盟をリンクしました。", "초대를 수락하고 연맹을 연결했습니다.")
+                                    }.onFailure { cloudStatus = it.message ?: tr("Invitation refusée.", "Invitation declined.", "Einladung abgelehnt.", "Davet reddedildi.", "Приглашение отклонено.", "邀请已拒绝。", "Invito rifiutato.", "招待を拒否しました。", "초대를 거절했습니다.") }
                                     cloudBusy = false
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
@@ -354,9 +354,9 @@ internal fun AllianceScreenRestored(
                                     scope.launch {
                                         cloudBusy = true
                                         cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name).onSuccess {
-                                            cloudStatus = "Demande envoyée. Elle attend la validation d’un R4/R5."
+                                            cloudStatus = tr("Demande envoyée. Elle attend la validation d’un R4/R5.", "Request sent. It is awaiting approval from an R4/R5.", "Anfrage gesendet. Sie wartet auf die Genehmigung durch R4/R5.", "İstek gönderildi. R4/R5 onayı bekleniyor.", "Заявка отправлена. Ожидается одобрение R4/R5.", "申请已发送，等待 R4/R5 审批。", "Richiesta inviata. In attesa dell’approvazione di un R4/R5.", "申請を送信しました。R4/R5の承認待ちです。", "요청을 보냈습니다. R4/R5의 승인을 기다리는 중입니다.")
                                             cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
-                                        }.onFailure { cloudStatus = it.message ?: "Demande impossible." }
+                                        }.onFailure { cloudStatus = it.message ?: tr("Demande impossible.", "Request failed.", "Anfrage fehlgeschlagen.", "İstek başarısız.", "Не удалось отправить заявку.", "申请失败。", "Richiesta non riuscita.", "申請できませんでした。", "요청에 실패했습니다.") }
                                         cloudBusy = false
                                     }
                                 },
@@ -386,8 +386,8 @@ internal fun AllianceScreenRestored(
                                     cloudBusy = true
                                     cloud.createAllianceInvite(linkedAllianceId, 105).onSuccess {
                                         inviteCode = it
-                                        cloudStatus = "Code d’invitation créé."
-                                    }.onFailure { cloudStatus = it.message ?: "Création du code impossible." }
+                                        cloudStatus = tr("Code d’invitation créé.", "Invitation code created.", "Einladungscode erstellt.", "Davet kodu oluşturuldu.", "Код приглашения создан.", "邀请代码已创建。", "Codice invito creato.", "招待コードを作成しました。", "초대 코드가 생성되었습니다.")
+                                    }.onFailure { cloudStatus = it.message ?: tr("Création du code impossible.", "Unable to create the code.", "Code konnte nicht erstellt werden.", "Kod oluşturulamadı.", "Не удалось создать код.", "无法创建代码。", "Impossibile creare il codice.", "コードを作成できません。", "코드를 생성할 수 없습니다.") }
                                     cloudBusy = false
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Générer un code d’invitation (105 membres max.)") }
