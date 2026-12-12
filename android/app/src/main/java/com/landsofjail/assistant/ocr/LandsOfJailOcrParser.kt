@@ -121,7 +121,7 @@ object LandsOfJailOcrParser {
         for (line in lines) {
             val normalizedWardenLine = line.replace(
                 Regex("""ур\.?\s*([0-9]+)\s*(офис\s+начальника)""", RegexOption.IGNORE_CASE),
-                "$2 ур. $1"
+                "\$2 ур. \$1"
             )
             wardenRegex.find(normalizedWardenLine)?.let { match ->
                 if (wardenLevel == null) {
