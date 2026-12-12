@@ -573,3 +573,10 @@ La revue de l'intégration UI a révélé que relire `currentSession()` à l'int
 La branche cible expose maintenant `SupabaseAuthRepository.withSessionLock`, qui détient le mutex d'authentification pendant l'action suspendue et le libère dans `finally`. Le parcours Compose enveloppe l'adoption transactionnelle avec ce verrou. L'ordre retenu est session → stockage ; le code sous verrou n'effectue pas de réseau. La session est relue pendant que sign-in/refresh/sign-out sont bloqués, puis le service conserve le verrou de stockage pour vérifier le digest ZIP, l'empreinte du profil et committer le registre.
 
 **Statut :** correction source présente, non compilée et non testée. Ajouter à la campagne finale : concurrence sign-out/refresh/adoption, changement de compte pendant SAF, annulation, erreur de commit et contrôle d'absence de deadlock avec import/export. Ce lot ne valide pas encore l'UX sur appareil.
+
+
+## Lot AB — alias de ressources OCR multilingues
+
+Le parseur local reconnaissait les libellés français/anglais, mais manquait plusieurs libellés courants des langues déjà traitées par le routage OCR. Ajout d'alias espagnols, italiens et russes pour nourriture, bois, acier, carburant, diamants et or : `comida/cibo/еда`, `madera/legno/дерево`, `acero/acciaio/сталь`, `gasolina/benzina/бензин`, `diamantes/diamanti/алмазы`, `oro/золото`.
+
+Nouveau test `MultilingualResourceOcrRegressionTest` : six ressources russes, six premières ressources espagnoles/italiennes sans double comptage de catégories, et séparation puissance explicitement libellée / ressources russes. Ce lot améliore les alias textuels uniquement ; il ne prétend pas résoudre les écarts historiques de géométrie OCR, bâtiments ou robots. Tests non exécutés.
