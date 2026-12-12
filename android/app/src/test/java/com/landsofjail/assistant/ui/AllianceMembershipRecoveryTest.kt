@@ -29,6 +29,8 @@ class AllianceMembershipRecoveryTest {
             "android/app/src/main/java/com/landsofjail/assistant/ui/AllianceScreenRestored.kt"
         )
         assertTrue(screen.contains("refreshMyAllianceData()"))
+        assertTrue(screen.contains("val cloudUserId = cloud.currentSession()?.user_id.orEmpty()"))
+        assertTrue(screen.contains("LaunchedEffect(linkedAllianceId, cloudUserId)"))
         assertTrue(screen.contains("Récupérer mes adhésions et demandes cloud"))
         assertTrue(screen.contains("onLinkedAllianceIdChange(membership.allianceId)"))
         assertTrue(screen.contains("Adhésions déjà enregistrées pour ce compte"))
