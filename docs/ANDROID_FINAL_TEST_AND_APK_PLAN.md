@@ -68,6 +68,13 @@ Module Gradle : `:app` sous le dossier `android/`
 - Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
 - Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers reste inchangé. L’inventaire courant contient 30 fichiers de tests. Les tests n’ont pas encore été exécutés.
 
+### Couverture renforcée — migration du Coach historique
+
+- La migration lit le format réel DataStore Preferences des anciennes versions et les deux clés de l'inventaire Forticlad séparé.
+- Les tests Robolectric de `LegacyProfileMigrationTest` vérifient les données de progression, la priorité du profil actuel, le complément de stocks partiels, la conservation des sources et le rejet d'un JSON corrompu ou d'un identifiant dangereux.
+- Les fichiers historiques ne sont pas supprimés. En cas d'échec du commit cible, la migration échoue sans effacer les sources ; le chargement du Coach reste bloqué plutôt que d'afficher un profil vide et d'autoriser un écrasement.
+- Cinq scénarios ajoutés au fichier existant ; l'inventaire reste à 30 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
+
 ### Couverture renforcée — notifications d’alliance après déconnexion
 
 - Le service FCM vérifie maintenant la permission de notification, la présence d’un corps de message et l’existence d’une session Supabase locale avant d’afficher une annonce.
@@ -103,7 +110,13 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ### Réconciliation historique — stockage de progression
 
-- `ProgressionProfileStore.kt` existe dans `audit/ameliorations-android`, mais pas dans la branche cible. Son `profileId` est seulement normalisé par `trim()/ifBlank()` avant d'être incorporé directement au nom du fichier DataStore `progression_profile_$safeProfileId.preferences_pb` et au nom des préférences SharedPreferences. Ce code ancien ne doit pas être porté tel quel : avant toute réintroduction, imposer une validation stricte d'identifiant, borner sa longueur et tester les séparateurs/chemins, caractères de contrôle et collisions. Les anciennes données de progression doivent rester intactes pendant cette décision. La branche cible possède déjà son propre parcours dans `ProgressionCoachScreen.kt` : il valide `profileId` par `[A-Za-z0-9_-]{8,80}`, utilise des clés SharedPreferences sous l'espace `loj_assistant` et protège lecture/migration/écriture par `BackupStorageCoordinator.withExclusive`. Le store DataStore historique est donc non seulement inutile à porter, mais son remplacement actif est plus strict sur l'identifiant. La migration historique doit toutefois être vérifiée sur appareil avec une sauvegarde préalable.
+- Le store historique `ProgressionProfileStore.kt` n'est pas repris tel quel : son identifiant non borné pouvait être incorporé dans un nom de fichier. La cible impose désormais `[A-Za-z0-9_-]{8,80}`.
+- Une migration dédiée `ProgressionProfileMigration` lit le vrai DataStore Preferences historique `progression_profile_<id>.preferences_pb` (clé `profile_json`), l'ancien SharedPreferences `progression_profile_<id>` (clé `profile`) et le stock séparé `forticlad_inventory_<id>` (clés `forticlad_cores`, `advanced_cores`).
+- Priorité : profil cible déjà présent, puis DataStore historique, puis ancien SharedPreferences. Les stocks Forticlad historiques ne complètent que les champs sans valeur confirmée ; ils ne remplacent pas une quantité actuelle confirmée.
+- La validation du JSON et de l'identité est stricte. Un JSON corrompu ou associé à un autre profil interrompt la migration sans créer de profil vide. Les fichiers sources restent conservés ; seul le commit cible et son marqueur valident la migration. Un marqueur déjà posé empêche de réimporter de vieux stocks lors d'un chargement ultérieur.
+- Le chargement du Coach est asynchrone ; l'édition et la fusion des captures de ressources restent bloquées tant que la migration n'a pas abouti.
+- `LegacyProfileMigrationTest` contient maintenant cinq scénarios supplémentaires : DataStore réel + inventaire complet, priorité des données actuelles, JSON DataStore corrompu et conservé, repli sur ancien SharedPreferences avec stock partiel, et rejet d'un identifiant dangereux.
+- Tests écrits, non exécutés. Restent à couvrir : échec réel de `SharedPreferences.commit()`, reprise après arrêt du processus, fixture de profil historique vide et essai de migration sur appareil avec sauvegarde préalable.
 
 ### Point de vigilance prioritaire — séparation invité / comptes Supabase
 
