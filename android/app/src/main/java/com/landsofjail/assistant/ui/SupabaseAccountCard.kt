@@ -2,6 +2,8 @@ package com.landsofjail.assistant.ui
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,6 +21,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.UUID
+import java.time.Instant
 
 private fun localizedAppText(source: String): String = source
 private fun localizedFailureMessage(language: AppLanguage, failure: Throwable?, frenchFallback: String): String =
