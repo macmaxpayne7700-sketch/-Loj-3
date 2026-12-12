@@ -491,3 +491,15 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - JA/KO disposent d'un routage vers les moteurs ML Kit spécialisés, mais ne sont pas proposés dans le sélecteur.
 - TR est déjà une langue d'interface ; le lot AD complète ses libellés de ressources OCR.
 - La présence dans le sélecteur ou du moteur OCR ne prouve pas une traduction intégrale ni une reconnaissance fiable de tous les écrans. La campagne finale doit mesurer ces dimensions séparément.
+
+
+## Validation finale — nouveau tableau de bord Android
+
+- [ ] Compiler l'écran et exécuter `DashboardLayoutTest`.
+- [ ] Tester les neuf raccourcis et les quatre cartes de synthèse : chaque navigation doit ouvrir le bon onglet.
+- [ ] Vérifier le profil actif affiché après changement/création/restauration de profil.
+- [ ] Vérifier le sélecteur de langue et les libellés des raccourcis dans FR/EN/DE/TR/RU/ZH.
+- [ ] Vérifier dernière capture, ouverture de l'historique, import image, capture manuelle, permissions, démarrage/arrêt de détection et filtre de package après le déplacement de la carte capture.
+- [ ] Vérifier l'écran sur téléphone compact, téléphone large, tablette à partir de 720 dp, portrait et paysage ; confirmer le centrage et la largeur maximale.
+- [ ] Vérifier que Paramètres, Idées, Codes, Préparation SvS, Objectifs et Journal événements restent accessibles.
+- [ ] Recette appareil réelle et captures de référence avant de déclarer le tableau de bord validé.
