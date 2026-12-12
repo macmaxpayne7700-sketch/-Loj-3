@@ -101,4 +101,25 @@ class PlayerProfileBackupCleanupTest {
         assertFalse(interruptedImportZip.exists())
         assertTrue(unrelatedZip.isFile)
     }
+
+    @Test
+    fun cleanupPreservesImagesWhenProfilePreferenceHasWrongStoredType() {
+        val imageFolder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possibleReference = File(imageFolder, "${"f".repeat(64)}.bin").apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        val interruptedImage = File(imageFolder, "${"9".repeat(64)}.tmp").apply {
+            writeBytes(byteArrayOf(4, 5))
+        }
+        context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("player_profiles_v1", 42)
+            .commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(0, deleted)
+        assertTrue(possibleReference.isFile)
+        assertTrue(interruptedImage.isFile)
+    }
 }
