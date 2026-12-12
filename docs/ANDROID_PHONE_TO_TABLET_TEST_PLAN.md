@@ -112,7 +112,7 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 
 ### Cas automatisé ajouté — captures identiques partagées entre profils
 
-- Deux profils peuvent référencer les mêmes octets d'image.
+- Deux profils peuvent référencer deux fichiers source distincts contenant exactement les mêmes octets d'image.
 - L'export doit stocker une seule entrée image dans le ZIP, puis l'import doit faire pointer les deux analyses vers le même fichier restauré vérifié.
 - Test ajouté : `identicalScreenshotBytesAcrossProfilesAreArchivedOnceAndRestoredForBoth()`.
 - Test écrit, non exécuté.
