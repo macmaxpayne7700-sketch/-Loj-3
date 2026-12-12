@@ -403,3 +403,33 @@ Le nouvel inventaire des branches historiques confirme 29 chemins uniques sans f
 
 **Bilan du lot J :** quatre chemins historiques supplémentaires ont une cible candidate identifiée ; aucun n'est déclaré intégralement équivalent. Les écarts de portrait robot, exclusion de l'élément édité, cas Forticlad détaillés et intégration UsageStats restent inscrits dans la matrice. Aucun code de production modifié ; aucun test exécuté, build/APK/Actions non lancés.
 
+
+## Réconciliation par domaine des lots K–M (12/12/2026)
+
+### Lot K — identité et sauvegarde des profils locaux
+
+Sources GitHub 2 `LocalProfileOwnershipPolicyTest` (9 tests) et `LocalProfileBackupTest` (5 tests). Cibles examinées : `ProfileOwnershipRegistryTest` (12), `ProfileOwnershipStoreTest` (9), `PlayerProfileBackupArchiveTest` (42).
+
+- Les neuf règles d'ownership ont des équivalents de politique dans le registre cible : absence de marqueur, profil invité, compte canonique, UUID en majuscules, marqueur mal formé, synchronisation limitée au même compte et refus des sessions absentes/invalides. Les noms et l'API ont changé ; ce n'est pas une identité de fichier ni une comparaison byte-à-byte.
+- Les cinq anciens tests de sauvegarde d'enveloppe (payload exact/ordre, compte destinataire, altération, IDs dupliqués, sauvegarde vide ou propriétaire invalide) ne disposent pas d'un port un-pour-un dans `ProfileOwnershipStoreTest`. Le ZIP cible vérifie désormais intégrité, IDs et limites, et le registre vérifie adoption et propriété, mais la notion historique d'enveloppe liée à un compte n'est pas démontrée équivalente à la sauvegarde ZIP complète.
+- Décision : la politique d'ownership est fonctionnellement reprise au niveau du registre ; conserver un test d'intégration spécifique de preuve ZIP + profil + compte lors de la future adoption UI. Ne pas déclarer la vieille enveloppe JSON comme format compatible avec le ZIP.
+
+### Lot L — migration, namespaces et transitions de workspace
+
+Sources GitHub 2 : `WorkspaceMigrationPolicyTest` (22), `WorkspaceStorageNamespaceTest` (8), `WorkspaceTransitionStateTest` (9). Cibles examinées : `ProfileOwnershipRegistryTest`, `ProfileOwnershipStoreTest`, `BackupStorageCoordinatorTest`, `LegacyProfileMigrationTest` et `CloudProfileBatchIdentityTest`.
+
+- La politique de migration historique whiteliste les clés, préserve les types, scope les clés au propriétaire, exige autorisation/backup/confirmation/empreinte inchangée, refuse la propriété d'un autre compte et la destination déjà remplie, conserve la source et rejette les propriétaires/UUID invalides. Le code cible a une migration de préférences historiques vers `player_profiles_v1` et une protection anti-réimport après ZIP ; ses tests vérifient les conflits de données et la conservation des données existantes. En revanche, il n'existe pas de cible portant le contrat pur complet `WorkspaceMigrationPolicy` : la matrice des 22 décisions historiques n'est pas intégralement prouvée.
+- Les namespaces historiques créaient des fichiers de préférences distincts par compte, profil et type de magasin. La cible actuelle utilise plusieurs profils applicatifs dans les préférences et sépare certaines données auxiliaires, mais aucun équivalent strict du générateur de noms de fichiers `WorkspaceStorageNamespace` n'a été démontré. Les tests de migration et de restauration ne remplacent pas les huit tests de collision/namespace.
+- Les transitions historiques cachaient le workspace précédent jusqu'au chargement du nouveau, rejetaient les complétions obsolètes et invalidaient les leases de synchronisation. La cible a un garde-fou de batch cloud contre le changement de compte entre deux uploads et des contrôles de session lors des restaurations, mais pas de machine d'état équivalente testée couvrant les neuf scénarios.
+- Décision : ne pas copier mécaniquement les anciens tests : leur modèle multi-namespace par compte diffère du modèle cible multi-profils. Ajouter une spécification d'intégration unique couvrant changement de compte pendant upload/restauration, visibilité des données, invalidation des autosaves et absence de mélange entre profils ; décider explicitement si la séparation par compte doit être étendue à tous les magasins auxiliaires.
+
+### Lot M — résolution des observations et historique idempotent
+
+Sources GitHub 2 : `CalculatorDataResolverTest` (10) et `IdempotentHistoryTest` (4). Cibles examinées : `ProgressionPlayerProfileTest` (40), `BackupStorageCoordinatorTest` (5), `CaptureAnalysisQueueStoreTest` et `RoutineStateRecoveryTest` (5).
+
+- Les dix tests du résolveur couvrent modes manuel/automatique/mixte, priorité des corrections, conflits à timestamp égal, reset sans suppression de l'historique et indépendance des clés par profil. La cible expose les trois modes dans `ProgressionPlayerProfile` et les tests cibles couvrent observations, modes, provenance et stocks confirmés ; la couverture est désormais présente dans le fichier progression, mais le contrat générique de résolution par clé de l'ancien `CalculatorDataResolver` n'est pas strictement conservé.
+- Les quatre tests d'historique vérifient remplacement par ID, préfixage, déduplication et limite après remplacement. Le modèle cible des files d'analyse/routines a des tests de récupération/quarantaine, mais cela ne démontre pas à lui seul l'idempotence de toutes les collections métier par identifiant.
+- Décision : modes et provenance de progression couverts par la cible ; garder un test transversal de rejeu/déduplication par ID pour les analyses, événements et journaux avant de clore l'équivalence idempotente.
+
+**Résultat des lots K–M :** 64 méthodes historiques examinées (9 + 5 + 22 + 8 + 9 + 10 + 4). Plusieurs invariants sont couverts par la nouvelle architecture, mais migration/workspace namespaces/transitions et idempotence générique restent des écarts ouverts. Aucune exécution de test n'a été faite ; conclusions fondées sur lecture statique des contrats et suites présentes.
+
