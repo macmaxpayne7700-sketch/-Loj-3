@@ -503,3 +503,16 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] Vérifier l'écran sur téléphone compact, téléphone large, tablette à partir de 720 dp, portrait et paysage ; confirmer le centrage et la largeur maximale.
 - [ ] Vérifier que Paramètres, Idées, Codes, Préparation SvS, Objectifs et Journal événements restent accessibles.
 - [ ] Recette appareil réelle et captures de référence avant de déclarer le tableau de bord validé.
+
+
+## Campagne finale — Alliance et roster
+
+- [ ] Exécuter `AllianceUiPermissionsTest`, `AllianceAnnouncementSecurityTest`, `AllianceProfileSyncWiringTest` et `AllianceMembershipRecoveryTest`.
+- [ ] Vérifier connexion/déconnexion puis récupération des adhésions cloud et liaison d’une adhésion existante.
+- [ ] Tester création d’alliance, invitation, acceptation d’un code et demande d’adhésion par serveur/tag ; suivre pending, approved et rejected.
+- [ ] Après approbation, vérifier que l’adhésion apparaît et que le bouton de liaison ouvre le bon roster.
+- [ ] Vérifier que le profil actif se synchronise vers `player_profiles`, que héros/robots/puissance sont visibles selon les droits RLS et que les données de troupes préexistantes ne sont pas écrasées.
+- [ ] Matrice des rôles : R1–R3 sans commandes officier ; R4 publication/invitations/demandes ; R5 gestion des rangs, transfert R5, épinglage et suppression ; développeur R4 selon autorisation serveur.
+- [ ] Vérifier boîte de notifications personnelle, marquage comme lu, broadcast durable, push, membres ayant quitté l’alliance et suppression d’une annonce sans effacement indu des notifications déjà reçues.
+- [ ] Vérifier les profils visibles et les placeholders selon les règles RLS R1–R5.
+- [ ] Ne déclarer le point Alliance entièrement fermé qu’après décision et migration serveur pour unicité d’adhésion, sortie/exclusion, parité du socle de migrations et RLS de `private.app_developers`.
