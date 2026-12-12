@@ -457,3 +457,21 @@ Sources historiques GitHub 1 : EventStrategyGuidanceTest (22), HeroProfileUpdate
 
 **Résultat des lots N–O :** 99 méthodes historiques examinées (55 localisation/capture/service + 47 stratégie/héros/sécurité/ressources/valeurs confirmées ; catégories de tests distinctes, comptage indicatif). Les suites cibles actuelles apportent des couvertures partielles, mais les fonctions UI multilingues, Trial Cage et mise à jour des héros ne sont pas déclarées équivalentes. Aucun test exécuté.
 
+
+## Lot P — branche alternative et archive de compte (12/12/2026)
+
+Source GitHub 2 branche alternative audit/amelioraciones-android : AccountBackupArchiveTest (8 tests). Cible : PlayerProfileBackupArchiveTest (42 tests), BackupStorageCoordinatorTest et le flux d'import ZIP actuel.
+
+| Scénario historique | Couverture cible | Conclusion |
+|---|---|---|
+| Round-trip des données de compte et routine sans secrets appareil | ZIP restaure profils/routine et filtre les clés sensibles | Couverture fonctionnelle présente, modèle cible désormais centré sur profils. |
+| Images historiques et captures en attente | Export/import des images référencées, refus si image manquante, restauration de file et nettoyage des images non référencées | Couverture largement reprise ; vérifier les scénarios de captures en attente dans la suite queue dédiée. |
+| Routine en pause/personnalisée | Test dédié du timer de routine personnalisé et en pause | Équivalent cible identifié. |
+| Capture référencée manquante | Export refuse l'image référencée indisponible avant de remplacer les données | Équivalent cible identifié. |
+| Capture inaccessible à l'export | Même refus explicite dans PlayerProfileBackupArchiveTest | Équivalent cible identifié. |
+| ZIP invalide sans changement des préférences | Import refuse l'archive invalide sans remplacer les profils | Équivalent cible identifié. |
+| Payload modifié rejeté par checksum | Test dédié de payload ZIP modifié | Équivalent cible identifié. |
+| Journal de reprise d'import interrompu restaurant deux fichiers de préférences avant usage | L'import cible prend un snapshot transactionnel et rollback sur erreur dans le processus, mais aucun journal persistant de reprise après arrêt brutal n'a été identifié dans les fichiers et tests consultés. | Écart ouvert : test de crash/reprise multi-fichiers nécessaire si le modèle actuel conserve plusieurs magasins. |
+
+**Décision :** sept groupes de scénarios ont une couverture cible identifiable, avec changement de modèle compte→profils ; le journal de reprise après arrêt brutal n'est pas démontré. Ajouter une simulation d'interruption entre écritures et relance du processus, ou documenter explicitement pourquoi un seul commit atomique SharedPreferences rend ce journal inutile pour le périmètre actuel. Aucun test exécuté.
+
