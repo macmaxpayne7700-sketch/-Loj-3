@@ -398,4 +398,20 @@ class EventStrategyGuidanceTest {
         assertEquals(5, trialCageFirstWarSkillLevel(confirmed))
     }
 
+    @Test
+    fun heroNamesAndEquipmentNotesNeverReplaceExplicitCageSkillEvidence() {
+        val equipmentOnly = listOf(
+            AlliancePlayerProfile(playerName = "Ada", heroSkillSummary = "Ada · Rally · ATK +16%"),
+            AlliancePlayerProfile(playerName = "Edwin", heroSkillSummary = "Edwin · Solo · PV +16%"),
+            AlliancePlayerProfile(playerName = "Phoenix", heroSkillSummary = "Phoenix · War bonus · dégâts +25%")
+        )
+        equipmentOnly.forEach { assertEquals(0, trialCageOffensiveScore(it)) }
+
+        val confirmed = AlliancePlayerProfile(
+            playerName = "Ada",
+            heroSkillSummary = "1er héros : Ada — Cage W1 niv. 5 : réduit la DEF ennemie de 20 %"
+        )
+        assertTrue(trialCageOffensiveScore(confirmed) > 0)
+    }
+
 }
