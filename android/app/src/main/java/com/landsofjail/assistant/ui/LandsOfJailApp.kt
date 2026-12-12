@@ -923,6 +923,8 @@ fun LandsOfJailAssistantApp(
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
             return
         }
+        // Invalidate queued autosaves before switching the active profile.
+        BackupStorageCoordinator.invalidatePendingAutosaves()
         val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
         val currentSnapshot = snapshotProfile(activeProfileId, currentName)
         savedProfiles = (savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot)
@@ -1132,11 +1134,13 @@ fun LandsOfJailAssistantApp(
 
     LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, cloudAllianceId, svsPreparationChecks, objectivePower, objectiveTroops, objectiveResources, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
+        // Capture the profile identity before dispatching to IO.
+        val profileIdToSave = activeProfileId
         val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
         runCatching {
-            val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
-            val snapshot = snapshotProfile(activeProfileId, currentName)
-            val persisted = (savedProfiles.filterNot { it.id == activeProfileId } + snapshot)
+            val currentName = savedProfiles.firstOrNull { it.id == profileIdToSave }?.name ?: "Compte principal"
+            val snapshot = snapshotProfile(profileIdToSave, currentName)
+            val persisted = (savedProfiles.filterNot { it.id == profileIdToSave } + snapshot)
             val committed = withContext(Dispatchers.IO) {
                 BackupStorageCoordinator.withExclusive {
                     if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
@@ -1144,7 +1148,7 @@ fun LandsOfJailAssistantApp(
                     } else {
                         profilePreferences.edit()
                             .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
-                            .putString("active_profile_id", activeProfileId)
+                            .putString("active_profile_id", profileIdToSave)
                             .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
                             .commit()
                     }
@@ -1952,6 +1956,8 @@ fun LandsOfJailAssistantApp(
                                         }
                                         return@TextButton
                                     }
+                                    // Invalidate queued writes from the profile being left.
+                                    BackupStorageCoordinator.invalidatePendingAutosaves()
                                     savedProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot + fresh
                                     activeProfileId = fresh.id
                                     analyses = emptyList()
