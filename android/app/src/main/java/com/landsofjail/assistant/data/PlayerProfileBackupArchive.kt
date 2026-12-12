@@ -391,7 +391,7 @@ object PlayerProfileBackupArchive {
             require(writtenArchive == expectedArchive) {
                 "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
             }
-            verifiedArchiveSha256 = writtenArchive
+            verifiedArchiveSha256 = writtenArchive.second
         } finally {
             stagedArchive.delete()
         }
