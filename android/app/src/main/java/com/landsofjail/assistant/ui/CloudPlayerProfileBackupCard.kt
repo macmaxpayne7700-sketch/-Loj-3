@@ -176,7 +176,7 @@ internal fun CloudPlayerProfileBackupCard(
                             }
                             result.onSuccess {
                                 cloudProfiles = it
-                                message = say("Sauvegarde cloud terminée : ${backupProfileCount} profil(s).", "Cloud backup complete: ${backupProfileCount} profile(s).", "Cloud-Backup abgeschlossen: ${backupProfileCount} Profil(e).", "Bulut yedeği tamamlandı: ${backupProfileCount} profil.", "Облачная копия готова: профилей — ${backupProfileCount}.", "云备份完成：${backupProfileCount} 个档档案。", "Backup cloud completato: ${backupProfileCount} profili.")
+                                message = say("Sauvegarde cloud terminée : ${backupProfileCount} profil(s).", "Cloud backup complete: ${backupProfileCount} profile(s).", "Cloud-Backup abgeschlossen: ${backupProfileCount} Profil(e).", "Bulut yedeği tamamlandı: ${backupProfileCount} profil.", "Облачная копия готова: профилей — ${backupProfileCount}.", "云备份完成：${backupProfileCount} 个档案。", "Backup cloud completato: ${backupProfileCount} profili.")
                                 isError = false
                             }.onFailure {
                                 message = if (uploadedCount > 0) {
