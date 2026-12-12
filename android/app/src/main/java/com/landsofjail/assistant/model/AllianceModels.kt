@@ -61,7 +61,7 @@ data class AllianceWorkspace(
  */
 fun trialCageFirstWarSkillLevel(profile: AlliancePlayerProfile): Int {
     val match = Regex(
-        """(?im)^\s*(?:1er|premier)\s+h[ée]ros\s*[:：—-]\s*[^\n]*?cage\s*w1\s*(?:\(?\s*niv(?:eau)?\.?\s*(\d{1,2})\s*\)?)?\s*:\s*[^\n]+"""
+        """(?im)^\s*(?:1er|premier|1st|first)\s+h[ée]ros\s*[:：—-]\s*[^\n]*?cage\s*w1\s*(?:\(?\s*niv(?:eau)?\.?\s*(\d{1,2})\s*\)?)?\s*:\s*[^\n]+"""
     ).find(profile.heroSkillSummary) ?: return 0
     return match.groupValues.getOrNull(1)?.toIntOrNull()?.coerceIn(0, 99) ?: 0
 }
@@ -69,7 +69,7 @@ fun trialCageFirstWarSkillLevel(profile: AlliancePlayerProfile): Int {
 /** Rally leader: score all explicitly confirmed W1–W3 skills from the three heroes. */
 fun trialCageLeaderOffensiveScore(profile: AlliancePlayerProfile): Int {
     val pattern = Regex(
-        """(?im)^\s*(?:1er|premier|2e|2ème|deuxième|3e|3ème|troisième)\s+h[ée]ros\s*[:：—-]\s*[^\n]*?cage\s*w[1-3]\s*(?:\(?\s*niv(?:eau)?\.?\s*\d{1,2}\s*\)?)?\s*:\s*([^\n]+)"""
+        """(?im)^\s*(?:1er|premier|1st|first|2e|2ème|deuxième|2nd|second|3e|3ème|troisième|3rd|third)\s+h[ée]ros\s*[:：—-]\s*[^\n]*?cage\s*w[1-3]\s*(?:\(?\s*niv(?:eau)?\.?\s*\d{1,2}\s*\)?)?\s*:\s*([^\n]+)"""
     )
     return pattern.findAll(profile.heroSkillSummary)
         .mapNotNull { it.groupValues.getOrNull(1) }
