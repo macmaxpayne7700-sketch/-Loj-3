@@ -131,7 +131,7 @@ internal fun DashboardScreenExtracted(
                 DashboardShortcut("Historique", "Retrouver les captures analysées", Icons.Outlined.History, onOpenHistory)
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = if (maxWidth >= 720.dp) 3 else 2
+                val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     shortcuts.chunked(columns).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -416,6 +416,8 @@ internal fun DashboardScreenExtracted(
     }
 }
 
+
+internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
 private data class DashboardShortcut(
     val title: String,
