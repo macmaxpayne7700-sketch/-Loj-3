@@ -299,3 +299,16 @@ Comptage direct des fonctions annotées `@Test` et comparaison des noms entre Gi
 | `ProgressionPlayerProfileTest` | 28 | 40 | Douze ajouts : codec strict, migration schéma 1/2, isolation des modes par profil, provenance des observations, règles d'éligibilité des stocks et inventaire manuel Forticlad. | Aucun |
 
 Aucun nom de test de GitHub 1 n'est absent de la cible dans ces cinq fichiers. Ce constat est une comparaison de présence et de noms, pas une preuve que chaque corps/assertion est identique : les fichiers dont les blobs diffèrent restent à comparer ligne par ligne. Correction importante du relevé précédent : `ResearchPlannerTest` compte 4 tests GitHub 1 et 10 dans la cible, et non 7/21. Les trois autres paires strictement identiques déjà relevées restent confirmées. Aucun test n'a été exécuté.
+
+
+## RobotIdentity / RobotProfileMerge — rapprochement fonctionnel (lot E)
+
+Lecture des anciens fichiers GitHub 1 `RobotIdentityTest` et `RobotProfileMergeTest`, puis du modèle cible `GameModels.kt` et de `RobotRecordMergeTest` :
+
+- Identités canoniques Hercules Alpha/α et alias traduit Phantom Cat/Chat Fantôme : déjà prises en charge par `canonicalRobotIdentity` et les tests de fusion existants.
+- Casse, espaces, ponctuation et normalisation Unicode : trois tests supplémentaires ont été ajoutés dans `RobotRecordMergeTest` pour la normalisation accent/casse/ponctuation, la séparation Valiant/Scorpio et la conservation de deux noms inconnus distincts.
+- Préservation des valeurs fiables, remplissage des champs absents, rejet d'une capture incertaine et préservation des compétences : couverts par les tests de fusion actuels.
+- Différence structurelle non portée : l'ancien modèle avait un ID stable par robot, une source, une incertitude par champ et un URI de portrait choisi par l'utilisateur. Le modèle cible `RobotRecord` n'expose que le nom, niveau, puissance, rareté, compétences et incertitude globale. Les anciens tests de portrait, d'isolation de snapshots par URI, de suppression par ID et d'incertitude par champ ne peuvent donc pas être déclarés équivalents. Le catalogue `RobotPortraitMatcher` n'est pas une preuve de conservation d'un portrait personnel.
+- Le contrat historique `findRobotIdentityMatch(..., excludingId)` n'a pas d'équivalent direct : la fusion cible ne fait pas de recherche interactive ni d'exclusion d'un élément en cours d'édition. Ne pas réintroduire cette API sans écran/flux qui en a besoin.
+
+**Décision :** conserver le modèle cible léger tant qu'aucune fonctionnalité de portrait personnel/édition par ID n'est demandée ; garder ces anciens comportements dans la liste des fonctions volontairement non portées, et ne pas prétendre que le portrait ou la provenance par champ ont été migrés. Les trois nouveaux tests renforcent uniquement les invariants d'identité effectivement supportés. Ils sont écrits mais non exécutés.
