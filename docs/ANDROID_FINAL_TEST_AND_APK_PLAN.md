@@ -281,3 +281,10 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Lacune restante : le workflow ne compare pas l'empreinte SHA-256 du certificat de l'APK à une empreinte stable connue provenant de l'APK actuellement installé ou du keystore de référence. Une autre clé valide configurée par erreur pourrait donc produire un APK cryptographiquement valide mais impossible à installer comme mise à jour.
 - Avant le déclenchement Release final, relever l'empreinte SHA-256 du certificat de référence depuis une source de confiance (APK actuellement installé ou keystore validé), la faire confirmer, puis ajouter une comparaison stricte dans le workflow. Ne pas inventer ni déduire cette empreinte à partir du seul succès de `apksigner verify`.
 - Statut : précondition de livraison identifiée, aucun secret ni workflow modifié. À résoudre avant la publication de l'APK final.
+
+
+### Capture ponctuelle — erreurs de préparation et de persistance du frame
+- Le chemin MediaProjection ne gérait pas explicitement les exceptions de `ImageReader.newInstance()`, `createVirtualDisplay()` ni celles du traitement asynchrone d'un frame (bitmap, JPEG, fichier privé, commit de la file). Une exception non interceptée sur le callback principal pouvait interrompre le processus au lieu de terminer proprement la capture ponctuelle.
+- Correction : les échecs de création du lecteur/écran virtuel libèrent la projection, annulent le timeout, remettent l'état de capture à faux et reviennent au mode surveillance ou arrêtent le service selon son état initial. Les erreurs du callback de frame ferment l'image dans `finally`, affichent un message et passent par le nettoyage de fin de capture.
+- Tests finaux à injecter : échec ImageReader, échec createVirtualDisplay, buffer/bitmap invalide, compression JPEG échouée, écriture/rename privée échouée, commit SharedPreferences échoué ; vérifier libération projection/display/reader, fermeture Image, absence de capture publiée si la file n'est pas durable, retour à l'état initial.
+- État : correction statique committée ; tests non exécutés, aucun build/Actions.
