@@ -1189,11 +1189,12 @@ class SupabaseAuthRepository(context: Context) {
      * Reads only the signed-in user's game profiles. The legacy player_profiles row
      * is deliberately not touched by these methods.
      */
-    suspend fun fetchGameAccountProfiles(): Result<List<GameAccountProfileCloud>> =
+    suspend fun fetchGameAccountProfiles(expectedUserId: String? = null): Result<List<GameAccountProfileCloud>> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val active = refreshSession().getOrThrow()
                 require(active.user_id.isNotBlank()) { "Identifiant du compte absent." }
+                expectedUserId?.let { CloudProfileBatchIdentity(it).requireSameAccount(active.user_id) }
                 val request = Request.Builder()
                     .url("$BASE_URL/rest/v1/game_account_profiles?select=profile_id,profile_name,state,updated_at&user_id=eq.${active.user_id}&order=updated_at.desc")
                     .header("apikey", PUBLISHABLE_KEY)
@@ -1223,7 +1224,8 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun syncGameAccountProfile(
         profileId: String,
         profileName: String,
-        stateJson: String
+        stateJson: String,
+        expectedUserId: String? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
@@ -1233,6 +1235,7 @@ class SupabaseAuthRepository(context: Context) {
             require(state is kotlinx.serialization.json.JsonObject) { "Format de sauvegarde invalide." }
             val active = refreshSession().getOrThrow()
             require(active.user_id.isNotBlank()) { "Identifiant du compte absent. Reconnecte-toi." }
+            expectedUserId?.let { CloudProfileBatchIdentity(it).requireSameAccount(active.user_id) }
             val payload = buildJsonObject {
                 put("user_id", active.user_id)
                 put("profile_id", profileId)
