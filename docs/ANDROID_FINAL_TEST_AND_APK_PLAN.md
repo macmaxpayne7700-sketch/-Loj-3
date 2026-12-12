@@ -360,3 +360,9 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - Dans la cible, `LandsOfJailOcrParser.parseLocalOcrText` ne retourne que puissance, ressources, héros et éléments incertains ; `LocalOcrExtraction` ne possède pas de liste de robots. Le classificateur « robots » et la fusion `RobotRecord` ne constituent pas une extraction de fiches OCR.
 - Décision : ne pas porter l'ancien parseur tel quel (modèle incompatible), mais ajouter un extracteur de fiches robots au contrat local actuel si l'extraction hors ligne des robots est requise. Priorité aux limites de carte et à l'absence de fuite vers la fiche suivante/les bâtiments, puis aux champs et langues. Les 31 cas historiques sont à réécrire contre `RobotRecord`.
 - État : écart statique confirmé ; aucun code modifié, aucun test/build/Actions exécuté.
+
+
+### OCR russe — niveaux abrégés des bâtiments
+- Les quatre tests historiques de `RussianBuildingAbbreviationOcrTest` couvrent 12 bâtiments et le niveau du Bureau du directeur/QG, avec le marqueur cyrillique `Ур.`.
+- Le parseur cible ne retourne pas de niveaux individuels de bâtiments dans `LocalOcrExtraction`; le regex QG actuel ne reconnaît pas « Офис начальника » ni `Ур.`. Le classificateur de catégorie et le moteur Tesseract russe ne prouvent pas l'extraction de ces niveaux.
+- À implémenter/réécrire : parsing russe des libellés + abréviation, séparation QG/bâtiments, fixtures anti-confusion sur 12 cas. Aucun test exécuté.
