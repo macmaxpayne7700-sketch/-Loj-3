@@ -91,6 +91,12 @@ internal class MaxBytesInputStream(
  * preferences remain on the destination device.
  */
 object PlayerProfileBackupArchive {
+    /** Test seam for deterministic persistence-failure coverage; null uses Android commit(). */
+    internal var restoreCommitForTesting: ((android.content.SharedPreferences.Editor) -> Boolean)? = null
+
+    private fun commitRestore(editor: android.content.SharedPreferences.Editor): Boolean =
+        restoreCommitForTesting?.invoke(editor) ?: editor.commit()
+
     private const val FORMAT = "landsofjail-player-profiles"
     private const val VERSION = 1
     private const val PREFS = "loj_assistant"
@@ -576,7 +582,7 @@ object PlayerProfileBackupArchive {
                 editor.putString("restored_cloud_alliance_id", it)
             }
 
-            if (!editor.commit()) {
+            if (!commitRestore(editor)) {
                 val rollback = prefs.edit()
                 if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
                 if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
