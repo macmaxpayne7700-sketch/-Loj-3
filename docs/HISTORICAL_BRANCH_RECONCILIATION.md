@@ -505,3 +505,8 @@ Le modèle GameModels contient AdviceMode.TRIAL_CAGE et un brief statique par la
 
 **Décision :** garder le moteur de score Trial Cage comme écart fonctionnel prioritaire (ou documenter clairement que le produit ne propose plus ce calcul). Ne pas afficher un score calculé à partir du brief statique. Aucun test exécuté et aucun build lancé.
 
+
+## Lot S — faux positifs des alias de ressources
+
+Les deux cas historiques anti-faux-positifs Seafood→food et Wooden→wood ont été portés vers le contrat cible canonicalProgressionResourceId. Le nouveau test canonicalResourceIdsDoNotMatchSimilarButUnknownNames vérifie que ces libellés restent distincts des ressources connues tout en conservant les correspondances Food→food, Wood→wood et Diamants→diamonds. Test ajouté, non exécuté. Le sous-lot anti-faux-positifs est donc couvert statiquement ; l'exécution reste réservée à la campagne finale.
+
