@@ -1048,39 +1048,51 @@ fun LandsOfJailAssistantApp(
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
             return
         }
-        val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
-        val currentSnapshot = snapshotProfile(activeProfileId, currentName)
-        val localProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot
-        val existing = localProfiles.firstOrNull { it.id == incoming.id }
-        val localImageUris = existing?.analyses.orEmpty()
-            .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
-            .associate { it.id to it.imageUriString }
-        // Never trust a URI received from cloud JSON. Reattach only local images
-        // already owned by a matching analysis ID on this device.
-        val restored = incoming.copy(
-            name = incoming.name.trim(),
-            analyses = incoming.analyses.map { analysis ->
-                analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
-            }
-        )
-        val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
         if (!incoming.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) ||
-            incoming.name.trim().length !in 1..32 || nextProfiles.size > 100
+            incoming.name.trim().length !in 1..32
         ) {
-            errorMessage = "Le profil cloud contient des données invalides ou dépasse la limite de profils."
+            errorMessage = "Le profil cloud contient des données invalides."
             return
         }
+        val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+        val currentSnapshot = snapshotProfile(activeProfileId, currentName)
+        var committedProfiles: List<SavedPlayerProfile>? = null
+        var committedRestored: SavedPlayerProfile? = null
         scope.launch {
             pauseProfileAutosave = true
             try {
                 val restoredResult = runCatching {
                     val ownershipStore = ProfileOwnershipStore(profilePreferences)
                     // Lock order is session -> profile storage, matching explicit adoption.
-                    // This prevents sign-out/account switch between owner verification and commit.
+                    // Re-read local profiles only after acquiring both locks: a queued autosave
+                    // or another profile operation may have committed since this UI snapshot.
                     authRepository.withSessionLock {
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
                                 BackupStorageCoordinator.invalidatePendingAutosaves()
+                                val rawProfiles = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                val persistedProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+                                require(persistedProfiles.size <= 100 &&
+                                    persistedProfiles.map { it.id }.distinct().size == persistedProfiles.size
+                                ) { "Les profils locaux sont invalides. Restauration cloud bloquée pour protéger les données." }
+                                val localProfiles = persistedProfiles
+                                    .filterNot { it.id == currentSnapshot.id } + currentSnapshot
+                                val existing = localProfiles.firstOrNull { it.id == incoming.id }
+                                val localImageUris = existing?.analyses.orEmpty()
+                                    .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
+                                    .associate { it.id to it.imageUriString }
+                                // Never trust a URI received from cloud JSON. Reattach only local images
+                                // already owned by a matching analysis ID on this device.
+                                val restored = incoming.copy(
+                                    name = incoming.name.trim(),
+                                    analyses = incoming.analyses.map { analysis ->
+                                        analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
+                                    }
+                                )
+                                val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
+                                require(nextProfiles.size <= 100) {
+                                    "Le profil cloud dépasse la limite de profils locaux."
+                                }
                                 val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
                                 val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
                                     profileId = restored.id,
@@ -1097,12 +1109,17 @@ fun LandsOfJailAssistantApp(
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
                                 }
+                                committedProfiles = nextProfiles
+                                committedRestored = restored
                             }
                         }
                     }
                 }
                 restoredResult.onSuccess {
-                    savedProfiles = nextProfiles
+                    val restored = committedRestored
+                        ?: error("La restauration cloud n’a pas produit de profil validé.")
+                    savedProfiles = committedProfiles
+                        ?: error("La restauration cloud n’a pas produit de liste de profils validée.")
                     activeProfileId = restored.id
                     currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
                     playerRole = PlayerRole.entries.firstOrNull { it.name == restored.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
