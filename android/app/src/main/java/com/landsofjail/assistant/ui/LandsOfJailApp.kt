@@ -1512,6 +1512,7 @@ fun LandsOfJailAssistantApp(
             if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" }
             ) {
+                adoptionExportProfileId = null
                 scope.launch {
                     snackbarHostState.showSnackbar(
                         "Sauvegarde annulée : termine ou ignore les analyses en cours, puis relance l’export."
@@ -1522,6 +1523,7 @@ fun LandsOfJailAssistantApp(
             // Acquire the mutex synchronously before launching IO. This closes the
             // scheduling gap in which a new capture could otherwise stage first.
             if (!backupExportMutex.tryLock()) {
+                adoptionExportProfileId = null
                 scope.launch { snackbarHostState.showSnackbar("Une sauvegarde est déjà en cours.") }
                 return@rememberLauncherForActivityResult
             }
@@ -1656,6 +1658,7 @@ fun LandsOfJailAssistantApp(
                             val report = pendingAdoptionReport ?: return@TextButton
                             val fingerprint = report.profileFingerprints[profileId] ?: return@TextButton
                             isAdoptingProfile = true
+                            val autosaveWasPaused = pauseProfileAutosave
                             pauseProfileAutosave = true
                             BackupStorageCoordinator.invalidatePendingAutosaves()
                             scope.launch {
@@ -1673,7 +1676,7 @@ fun LandsOfJailAssistantApp(
                                     }
                                 }
                                 isAdoptingProfile = false
-                                pauseProfileAutosave = false
+                                pauseProfileAutosave = autosaveWasPaused
                                 result.onSuccess { adoption ->
                                     when (adoption) {
                                         is AdoptionResult.Accepted -> {
