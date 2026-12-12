@@ -49,7 +49,7 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
-    onRestoreCloudProfile: (SavedPlayerProfile) -> Unit
+    onRestoreCloudProfile: (SavedPlayerProfile, String) -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
