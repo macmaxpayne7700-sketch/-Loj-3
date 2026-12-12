@@ -25,8 +25,17 @@ import java.util.UUID
 import java.time.Instant
 
 private fun localizedAppText(source: String): String = source
-private fun localizedFailureMessage(language: AppLanguage, failure: Throwable?, frenchFallback: String): String =
-    if (language == AppLanguage.FR) frenchFallback else failure?.message ?: frenchFallback
+private fun localizedFailureMessage(language: AppLanguage, failure: Throwable?, frenchFallback: String): String = when (language) {
+    AppLanguage.FR -> frenchFallback
+    AppLanguage.EN -> failure?.message?.takeIf { it.isNotBlank() } ?: "Something went wrong. Please try again."
+    AppLanguage.DE -> "Ein Fehler ist aufgetreten. Bitte versuche es erneut."
+    AppLanguage.TR -> "Bir hata oluştu. Lütfen tekrar dene."
+    AppLanguage.RU -> "Произошла ошибка. Попробуйте ещё раз."
+    AppLanguage.ZH -> "发生错误，请重试。"
+    AppLanguage.IT -> "Si è verificato un errore. Riprova."
+    AppLanguage.JA -> "エラーが発生しました。もう一度お試しください。"
+    AppLanguage.KO -> "오류가 발생했습니다. 다시 시도해 주세요."
+}
 private fun localizedUiText(
     language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String,
     ja: String = en, ko: String = en
