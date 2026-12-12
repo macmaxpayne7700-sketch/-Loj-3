@@ -356,6 +356,39 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+
+    @Test
+    fun exportAndImportPreservesPausedCustomizedRoutineTimer() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        val pausedRoutine = """[{"id":"g1","title":"Routine personnalisée","subtitle":"Test de reprise","minutes":27,"enabled":true,"endsAtMs":null,"pausedRemainingMs":420000,"durationInput":"27"}]"""
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .putString("gorilla_damage_log_v1", "[]")
+            .putString("routine_items_v1", pausedRoutine)
+            .commit()
+
+        val archive = File(context.cacheDir, "paused-custom-routine.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        prefs.edit().putString(
+            "routine_items_v1",
+            """[{"id":"g1","title":"Routine écrasée","subtitle":"","minutes":1,"enabled":false,"endsAtMs":null,"pausedRemainingMs":null,"durationInput":"1"}]"""
+        ).commit()
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        val restored = org.json.JSONArray(prefs.getString("routine_items_v1", "[]"))
+            .getJSONObject(0)
+        assertEquals("Routine personnalisée", restored.getString("title"))
+        assertEquals(27, restored.getInt("minutes"))
+        assertEquals(true, restored.getBoolean("enabled"))
+        assertTrue(restored.isNull("endsAtMs"))
+        assertEquals(420000L, restored.getLong("pausedRemainingMs"))
+        assertEquals("27", restored.getString("durationInput"))
+        archive.delete()
+    }
+
     @Test
     fun importingArchiveWithoutLegacyAccountDataClearsDestinationLegacySnapshot() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
