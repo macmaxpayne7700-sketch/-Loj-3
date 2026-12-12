@@ -167,7 +167,7 @@ internal fun AllianceScreenRestored(
                             scope.launch {
                                 cloudBusy = true
                                 cloud.syncPlayerProfile(own, heroes).onSuccess {
-                                    cloudStatus = "Profil joueur synchronisé dans le roster cloud."
+                                    cloudStatus = "Profil joueur synchronisé dans le compte cloud. Les responsables autorisés pourront le voir dans le roster."
                                     if (linkedAllianceId.isNotBlank()) {
                                         cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                     }
@@ -301,7 +301,7 @@ internal fun AllianceScreenRestored(
                                         allianceId, announcementTitle, announcementBody,
                                         announcementCategory, announcementPinned && permissions.canManageMessages, sendPush
                                     ).onSuccess { messageId ->
-                                        announcementTitle = ""; announcementBody = ""; announcementPinned = false
+                                        announcementTitle = ""; announcementBody = ""; announcementPinned = false; announcementSendToAll = false; announcementCategory = "general"
                                         actionStatus = if (sendPush) "Annonce publiée. Envoi des notifications push…" else "Annonce publiée."
                                         if (sendPush) {
                                             cloud.sendAlliancePush(messageId)
