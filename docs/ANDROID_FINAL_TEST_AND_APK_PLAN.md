@@ -430,3 +430,14 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - `ResourcesScreen` utilise désormais cette fonction unique pour normaliser les données avant calcul du coût, au lieu de dupliquer les règles dans le composable.
 - Tests unitaires écrits pour données valides, valeurs négatives/excessives, cible invalide et niveau maximal.
 - État : tests écrits, non exécutés. Aucun build/APK/Actions lancé.
+
+
+### Adoption legacy — raccordement Compose (lot W)
+
+- Le menu Sauvegarde propose désormais « Préparer l’adoption du profil actif ».
+- Ce parcours crée un ZIP avec le picker SAF existant, conserve l'URI et le rapport de vérification, puis affiche une confirmation explicite indiquant le compte connecté comme cible.
+- La confirmation appelle `ProfileOwnershipAdoption` ; la session est relue au moment de la transaction, et l'archive ainsi que le snapshot du profil sont revérifiés sous verrou.
+- Annulation du picker, état d'analyse en cours, export concurrent et changements de snapshot sont traités sans attribuer le profil.
+- Les autosaves sont temporairement suspendus et invalidés pendant l'adoption, puis l'état précédent est restauré.
+- Succès : le marqueur local autorise la synchronisation du profil avec le compte ; cela ne signifie pas que les données ont déjà été envoyées au cloud. La sauvegarde ZIP reste conservée par l'utilisateur.
+- État : raccordement source effectué ; tests UI et tests automatiques non exécutés. Aucun build/APK/Actions lancé.
