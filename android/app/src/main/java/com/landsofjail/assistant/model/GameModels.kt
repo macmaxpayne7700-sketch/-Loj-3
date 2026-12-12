@@ -119,7 +119,7 @@ enum class AdviceMode(
         AppLanguage.DE -> labelDe
         AppLanguage.EN -> labelEn
         AppLanguage.IT -> when (this) {
-            TRIAL_CAGE -> "Trial Cage"
+            TRIAL_CAGE -> "Gabbia di prova"
             CRYSTAL_CLASH -> "Scontro cristallo"
             SANDSEA_CONQUEST -> "Conquista del Mare di Sabbia"
             SVS -> "SvS / Onore supremo"
