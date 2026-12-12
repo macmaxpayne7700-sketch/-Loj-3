@@ -1663,16 +1663,18 @@ fun LandsOfJailAssistantApp(
                             BackupStorageCoordinator.invalidatePendingAutosaves()
                             scope.launch {
                                 val result = runCatching {
-                                    withContext(Dispatchers.IO) {
-                                        ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
-                                            context = context,
-                                            profileId = profileId,
-                                            backupUri = uri,
-                                            approvedArchiveSha256 = report.verifiedArchiveSha256,
-                                            approvedProfileFingerprint = fingerprint,
-                                            explicitlyConfirmed = true,
-                                            currentUserId = { authRepository.currentSession()?.user_id }
-                                        )
+                                    authRepository.withSessionLock {
+                                        withContext(Dispatchers.IO) {
+                                            ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
+                                                context = context,
+                                                profileId = profileId,
+                                                backupUri = uri,
+                                                approvedArchiveSha256 = report.verifiedArchiveSha256,
+                                                approvedProfileFingerprint = fingerprint,
+                                                explicitlyConfirmed = true,
+                                                currentUserId = { authRepository.currentSession()?.user_id }
+                                            )
+                                        }
                                     }
                                 }
                                 isAdoptingProfile = false
