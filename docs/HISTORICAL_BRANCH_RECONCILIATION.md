@@ -64,7 +64,7 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Comparer assertion par assertion les 13 paires de tests de même nom.
 - [x] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
 - [ ] Vérifier les fixtures réelles de migration progression/Forticlad et les invariants de workspace/ownership.
-- [ ] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
+- [x] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
 - [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
 
 ## Interdictions conservées pour cette phase
@@ -170,3 +170,22 @@ Les ressources web (six captures racine, dix images AI Studio, cinq images appli
 La cible contient l'icône de base et quatre variantes saisonnières (printemps, été, automne, hiver), et le test `SeasonalLauncherIconTest` couvre les douze mois. L'ancienne branche contient en plus `ic_launcher_viking.xml`, absent de la cible et sans alias ni test d'activation dans la cible : décision de ne pas le porter sans demande produit explicite. L'icône de base cible a également un blob différent de l'ancienne icône ; conserver le visuel cible actuel.
 
 Le périmètre des docs et ressources comparés est consigné ; les documents historiques utiles restent des références à mettre à jour, pas des procédures actuelles.
+
+
+## Supabase — comparaison du SQL appliqué et des objets distants (lecture seule)
+
+La table distante `supabase_migrations.schema_migrations` conserve `statements`. Les 24 fichiers historiques ont donc été comparés au SQL appliqué, y compris les 9 dont le numéro de version correspond et les 15 dont le numéro diffère.
+
+**Résultat des 24 comparaisons :**
+- 19 migrations ont le même SQL après normalisation des commentaires et des espaces.
+- 3 écarts sont de présentation uniquement (espaces/retours à la ligne/commentaires) : `alliance_r5_registration_and_transfer`, `secure_app_improvement_rpcs`, `alliance_important_message_metadata`.
+- 2 écarts de contenu demandent une décision :
+  - `app_improvement_requests` : le SQL enregistré à la version distante initiale crée les fonctions publiques en `SECURITY DEFINER`, alors que le fichier historique les sépare en fonctions privées et wrappers publics `SECURITY INVOKER`. La migration suivante `secure_app_improvement_rpcs` a ensuite rétabli la séparation attendue. L'état courant a été vérifié : fonctions privées `SECURITY DEFINER` avec `search_path = ''`, wrappers publics `SECURITY INVOKER`, exécution refusée à `anon`.
+  - `private_app_improvement_attachments` : le fichier historique teste le caractère antislash simple avec le motif SQL `LIKE '%\\\\%'` (deux antislashs dans le littéral SQL) ; le SQL appliqué et la fonction distante actuelle utilisent `LIKE '%\\\\\\\%'` (quatre antislashs). Avec `standard_conforming_strings = on`, un test SQL en lecture seule confirme que le premier motif rejette un antislash simple, tandis que le motif distant ne rejette que deux antislashs consécutifs. Les autres contrôles de chemin (propriétaire, ID de demande, segment non vide, `..`) et la politique Storage limitant le premier dossier à `auth.uid()` sont présents. Aucun exploit n'a été démontré, mais la validation du chemin est plus faible que celle décrite par le fichier historique : conserver comme écart sécurité à corriger/revoir avant de réutiliser cette migration.
+
+**Objets distants vérifiés :**
+- RLS activée sur `alliances`, `alliance_members`, `alliance_join_requests`, `alliance_messages`, `alliance_member_notifications`, `alliance_push_tokens`, `app_improvement_requests`, `app_improvement_replies` et `storage.objects`.
+- Les politiques consultées limitent les demandes d'alliance aux propriétaires/gestionnaires, les annonces aux officiers/développeurs, les notifications au destinataire encore membre, les jetons FCM à leur propriétaire et les pièces jointes au propriétaire de la demande/développeur.
+- Les RPC publiques inspectées sont `SECURITY INVOKER`, sans exécution `anon`; les fonctions privilégiées résident dans `private`, sont `SECURITY DEFINER` avec `search_path = ''` et ne sont pas exécutables par `anon`. Le trigger de nettoyage des pièces jointes n'est pas directement exécutable par les rôles applicatifs.
+
+Aucune migration, requête d'écriture, modification de politique, fonction ou donnée n'a été exécutée. Le rapprochement SQL et objets distants est terminé ; l'écart de validation antislash reste un point de correction distinct, non appliqué.
