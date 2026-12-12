@@ -490,9 +490,15 @@ object PlayerProfileBackupArchive {
                 previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
             )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
+            val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"] as? Boolean
             val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
+                // A source archive without an alliance ID must not inherit the destination
+                // tablet's legacy cloud_alliance_id during the next startup migration.
+                // When the archive has an ID, leave migration enabled so restored_cloud_alliance_id
+                // takes precedence over any destination value.
+                .putBoolean("profile_cloud_alliance_migrated_v1", payload.cloudAllianceId == null)
                 .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
                 .putString(GORILLA_KEY, json.encodeToString(payload.gorillaDamageLog))
@@ -527,6 +533,8 @@ object PlayerProfileBackupArchive {
                 if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
                 if (previousMigrationBlock == null) rollback.remove("legacy_profile_migration_blocked_v1")
                 else rollback.putBoolean("legacy_profile_migration_blocked_v1", previousMigrationBlock)
+                if (previousCloudAllianceMigration == null) rollback.remove("profile_cloud_alliance_migrated_v1")
+                else rollback.putBoolean("profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
                     if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
                     else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
