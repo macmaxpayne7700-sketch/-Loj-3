@@ -295,8 +295,8 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { if (!busy) confirmSignOut = false },
-            title = { Text(localizedUiText(currentLang, "Confirmer la déconnexion", "Confirm sign out", "Abmeldung bestätigen", "Çıkışı onayla", "Подтвердите выход", "确认退出登录", "Conferma disconnessione")) },
-            text = { Text(localizedUiText(currentLang, "La déconnexion ne supprime pas tes données de jeu enregistrées sur cet appareil. Veux-tu continuer ?", "Signing out does not delete game data saved on this device. Continue?", "Beim Abmelden werden lokal gespeicherte Spieldaten nicht gelöscht. Fortfahren?", "Çıkış yapmak bu cihazdaki oyun verilerini silmez. Devam edilsin mi?", "Выход не удаляет игровые данные на устройстве. Продолжить?", "退出登录不会删除设备上的游戏数据。继续吗？", "La disconnessione non elimina i dati di gioco sul dispositivo. Continuare?")) },
+            title = { Text(localizedUiText(currentLang, "Confirmer la déconnexion", "Confirm sign out", "Abmeldung bestätigen", "Çıkışı onayla", "Подтвердите выход", "确认退出登录", "Conferma disconnessione", "ログアウトを確認", "로그아웃 확인")) },
+            text = { Text(localizedUiText(currentLang, "La déconnexion ne supprime pas tes données de jeu enregistrées sur cet appareil. Veux-tu continuer ?", "Signing out does not delete game data saved on this device. Continue?", "Beim Abmelden werden lokal gespeicherte Spieldaten nicht gelöscht. Fortfahren?", "Çıkış yapmak bu cihazdaki oyun verilerini silmez. Devam edilsin mi?", "Выход не удаляет игровые данные на устройстве. Продолжить?", "退出登录不会删除设备上的游戏数据。继续吗？", "La disconnessione non elimina i dati di gioco sul dispositivo. Continuare?", "ログアウトしても、この端末に保存されたゲームデータは削除されません。続行しますか？", "로그아웃해도 이 기기에 저장된 게임 데이터는 삭제되지 않습니다. 계속할까요?")) },
             confirmButton = {
                 Button(
                     enabled = !busy,
@@ -306,7 +306,7 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                             auth.signOut()
                                 .onSuccess {
                                     session = null
-                                    message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata.")
+                                    message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata.", "ログアウトしました。", "로그아웃했습니다.")
                                     isError = false
                                 }
                                 .onFailure {
@@ -317,11 +317,11 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                             confirmSignOut = false
                         }
                     }
-                ) { Text(localizedUiText(currentLang, "Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma")) }
+                ) { Text(localizedUiText(currentLang, "Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma", "確認", "확인")) }
             },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = { confirmSignOut = false }) {
-                    Text(localizedUiText(currentLang, "Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla"))
+                    Text(localizedUiText(currentLang, "Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla", "キャンセル", "취소"))
                 }
             }
         )
