@@ -20,7 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
-import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
 
@@ -35,11 +34,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SeasonalLauncherIcon.refresh(this)
-        // Recover storage left behind by a process death during a previous ZIP import.
-        // Run file scanning and cleanup off the main thread to keep startup responsive.
-        lifecycleScope.launch(Dispatchers.IO) {
-            PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(this@MainActivity)
-        }
         enableEdgeToEdge()
         // Restore shares that were received before a process restart but not yet
         // copied into the durable analysis queue.
