@@ -296,3 +296,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Contrôlé les fixtures critiques : archive de routine volontairement altérée avec checksum recalculé, identifiants dupliqués valides isolément, ZIP sans fin de répertoire central, et conservation des données tablette en cas de rejet.
 - Aucun nouveau défaut confirmé pendant cette passe ; aucune modification de code effectuée.
 - Les tests restent à exécuter. Cette revue ne remplace ni compilation, ni lint, ni validation SAF sur téléphone/tablette.
+
+
+### Lot BI — revue statique des services Android et de la capture ponctuelle
+
+- Relecture du manifeste, de `UsageStatsDetector` et du cycle de vie de `GameForegroundMonitorService`.
+- Contrôlé : permission Usage Access vérifiée au démarrage et pendant le polling, arrêt si révocation ou `SecurityException`, service déclaré avec les types foreground spéciaux et MediaProjection, consentement système séparé, capture unique protégée contre les demandes simultanées.
+- Vérifié le cycle de libération du VirtualDisplay, de l'ImageReader et de MediaProjection sur les chemins timeout, erreur, arrêt système et fin de capture ; le JPEG est écrit en fichier temporaire synchronisé puis renommé avant publication dans la file durable.
+- Les tests unitaires couvrent l'état des événements foreground et le parseur/nettoyage de la file de captures ; les scénarios réels Android (permissions, projection, overlay et retour depuis le jeu) restent à valider sur appareil après APK.
+- Aucun nouveau défaut confirmé pendant cette passe ; aucun code modifié. Tests/build/lint/Actions non exécutés.
