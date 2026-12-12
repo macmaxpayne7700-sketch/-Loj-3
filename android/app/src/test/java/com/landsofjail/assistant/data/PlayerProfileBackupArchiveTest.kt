@@ -283,12 +283,13 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, exported.images)
         assertTrue(exported.verifiedArchiveSha256.matches(Regex("[0-9a-f]{64}")))
         assertEquals(setOf("profile-main", "profile-alt"), exported.profileFingerprints.keys)
+        val fingerprintJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         assertEquals(
-            ProfileOwnershipRegistry.fingerprint(json.encodeToString(profiles.first { it.id == "profile-main" })),
+            ProfileOwnershipRegistry.fingerprint(fingerprintJson.encodeToString(profiles.first { it.id == "profile-main" })),
             exported.profileFingerprints["profile-main"]
         )
         assertEquals(
-            ProfileOwnershipRegistry.fingerprint(json.encodeToString(profiles.first { it.id == "profile-alt" })),
+            ProfileOwnershipRegistry.fingerprint(fingerprintJson.encodeToString(profiles.first { it.id == "profile-alt" })),
             exported.profileFingerprints["profile-alt"]
         )
 
