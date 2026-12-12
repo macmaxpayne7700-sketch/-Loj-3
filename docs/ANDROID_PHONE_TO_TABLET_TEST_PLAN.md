@@ -165,3 +165,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Les autres données joueur et préférences locales ne sont pas modifiées par l’export.
 - Le test `progressionCoachLegacyProfileIsMigratedAndTransferredByZip()` couvre le transfert/migration ; non exécuté.
 - Commit documentation du code : `0ae8b4e`.
+
+### Lot BA — archive ZIP tronquée après ses entrées
+
+- La lecture avec `ZipInputStream` pouvait parcourir des entrées locales sans démontrer que la fin de l’archive ZIP (central directory / end-of-central-directory) était présente.
+- L’import valide maintenant d’abord le conteneur avec `ZipFile`, puis conserve la lecture bornée et les contrôles de contenu/checksum existants.
+- Test ajouté : `truncatedZipCentralDirectoryIsRejectedWithoutReplacingTabletProfiles()`. Il retire le terminateur ZIP d’une archive et vérifie le rejet ainsi que la conservation des profils et du profil actif tablette.
+- Commits code/test : `859990a`, `b4328ed`. Test écrit, non exécuté.
