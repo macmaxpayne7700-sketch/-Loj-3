@@ -1267,7 +1267,14 @@ class SupabaseAuthRepository(context: Context) {
      * ownership transaction reads the active identity and commits its marker.
      * Keep the action short and never perform network I/O inside it.
      */
-    suspend fun <T> withSessionLock(action: () -> T): T = sessionRefreshMutex.withLock(action)
+    suspend fun <T> withSessionLock(action: suspend () -> T): T {
+        sessionRefreshMutex.lock()
+        return try {
+            action()
+        } finally {
+            sessionRefreshMutex.unlock()
+        }
+    }
 
     fun currentSession(): Session? = readSession()
 
