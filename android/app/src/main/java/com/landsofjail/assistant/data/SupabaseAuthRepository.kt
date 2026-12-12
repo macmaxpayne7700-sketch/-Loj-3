@@ -707,7 +707,8 @@ class SupabaseAuthRepository(context: Context) {
 
     /** Register this installation's FCM token under the currently authenticated user. */
     suspend fun registerFcmToken(token: String, deviceId: String): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
+        fcmTokenMutex.withLock {
+            runCatching {
             require(token.length in 20..4096) { "Jeton FCM invalide." }
             require(isUuid(deviceId)) { "Identifiant d'installation invalide." }
             val active = refreshSession().getOrThrow()
@@ -729,6 +730,7 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
+            }
             }
         }
     }
@@ -1254,7 +1256,8 @@ class SupabaseAuthRepository(context: Context) {
     fun currentSession(): Session? = readSession()
 
     suspend fun signOut(): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
+        fcmTokenMutex.withLock {
+            runCatching {
             val session = readSession()
             if (session != null) runCatching { unregisterFcmTokenForSession(session) }
             try {
@@ -1290,6 +1293,7 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
             Unit
+            }
         }
     }
 
@@ -1398,6 +1402,9 @@ class SupabaseAuthRepository(context: Context) {
 
     companion object {
         private val sessionRefreshMutex = Mutex()
+        // Serialize token registration with sign-out so an in-flight registration cannot
+        // recreate a server-side device subscription after its deletion has completed.
+        private val fcmTokenMutex = Mutex()
         private const val BASE_URL = "https://cegtwxvidiiqgyfqzdix.supabase.co"
         private const val PUBLISHABLE_KEY = "sb_publishable_bf7lfL-PK1g5Ct9eWfwrxQ_av8OC4hH"
         private const val KEY_ALIAS = "loj_supabase_auth_aes_key_v1"
