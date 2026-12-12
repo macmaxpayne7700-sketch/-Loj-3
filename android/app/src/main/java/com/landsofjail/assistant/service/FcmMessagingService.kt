@@ -136,7 +136,7 @@ class FcmMessagingService : FirebaseMessagingService() {
             manager.createNotificationChannel(
                 NotificationChannel(
                     FcmPushManager.NOTIFICATION_CHANNEL_ID,
-                    "Annonces de l'alliance",
+                    notificationText(this, "channel"),
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )
