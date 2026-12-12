@@ -518,6 +518,56 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zipRestoreReplacesPerProfileCoachDataAndRemovesTabletOnlyProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = listOf(
+            SavedPlayerProfile(id = "profile-main", name = "Profil principal"),
+            SavedPlayerProfile(id = "profile-alt", name = "Profil secondaire")
+        )
+        val mainCoach = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "profile-main")
+        )
+        val altCoach = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "profile-alt")
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(sourceProfiles))
+            .putString("active_profile_id", "profile-main")
+            .putString("progression_profile_profile-main", mainCoach)
+            .putString("progression_profile_profile-alt", altCoach)
+            .putBoolean("progression_profile_migrated_profile-main", true)
+            .putBoolean("progression_profile_migrated_profile-alt", true)
+            .commit()
+
+        val archive = File(context.cacheDir, "per-profile-coach-transfer.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val tabletOnlyCoach = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "tablet-only")
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", "[]")
+            .putString("active_profile_id", "tablet-only")
+            .putString("progression_profile_tablet-only", tabletOnlyCoach)
+            .putBoolean("progression_profile_migrated_tablet-only", true)
+            .remove("progression_profile_profile-main")
+            .remove("progression_profile_profile-alt")
+            .remove("progression_profile_migrated_profile-main")
+            .remove("progression_profile_migrated_profile-alt")
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        assertEquals(mainCoach, prefs.getString("progression_profile_profile-main", null))
+        assertEquals(altCoach, prefs.getString("progression_profile_profile-alt", null))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-alt", false))
+        assertEquals(null, prefs.getString("progression_profile_tablet-only", null))
+        assertFalse(prefs.getBoolean("progression_profile_migrated_tablet-only", false))
+        assertEquals("profile-main", prefs.getString("active_profile_id", null))
+    }
+
+    @Test
     fun legacyPreferenceImportRejectsCredentialLikeKeys() {
         val validator = PlayerProfileBackupArchive::class.java.getDeclaredMethod(
             "validateLegacyPreferences", String::class.java
