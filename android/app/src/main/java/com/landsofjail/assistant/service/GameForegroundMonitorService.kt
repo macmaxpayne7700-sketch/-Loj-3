@@ -286,19 +286,47 @@ class GameForegroundMonitorService : Service() {
             if (handled) return@postDelayed
             val activeProjection = mediaProjection ?: return@postDelayed
 
-            val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+            val reader = try {
+                ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
+            } catch (_: Exception) {
+                handled = true
+                mainHandler.removeCallbacks(timeoutRunnable)
+                isCapturingNow = false
+                releaseProjection()
+                Toast.makeText(
+                    this@GameForegroundMonitorService,
+                    "Impossible de préparer la capture d’écran. Réessayez.",
+                    Toast.LENGTH_LONG
+                ).show()
+                finishCaptureFlow(wasMonitoring)
+                return@postDelayed
+            }
             imageReader = reader
 
-            virtualDisplay = activeProjection.createVirtualDisplay(
-                "LandsOfJailSingleCapture",
-                width,
-                height,
-                density,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                reader.surface,
-                null,
-                mainHandler
-            )
+            virtualDisplay = try {
+                activeProjection.createVirtualDisplay(
+                    "LandsOfJailSingleCapture",
+                    width,
+                    height,
+                    density,
+                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                    reader.surface,
+                    null,
+                    mainHandler
+                )
+            } catch (_: Exception) {
+                handled = true
+                mainHandler.removeCallbacks(timeoutRunnable)
+                isCapturingNow = false
+                releaseProjection()
+                Toast.makeText(
+                    this@GameForegroundMonitorService,
+                    "Android n’a pas pu démarrer la capture d’écran. Réessayez.",
+                    Toast.LENGTH_LONG
+                ).show()
+                finishCaptureFlow(wasMonitoring)
+                return@postDelayed
+            }
 
             var attempts = 0
             reader.setOnImageAvailableListener({ r ->
@@ -399,6 +427,17 @@ class GameForegroundMonitorService : Service() {
                     } finally {
                         if (!published && !cropped.isRecycled) cropped.recycle()
                     }
+                } catch (_: Exception) {
+                    // A frame can fail during bitmap conversion, JPEG encoding,
+                    // private-file persistence or durable queue commit. End this
+                    // one-shot attempt cleanly instead of crashing the main thread.
+                    handled = true
+                    mainHandler.removeCallbacks(timeoutRunnable)
+                    Toast.makeText(
+                        this@GameForegroundMonitorService,
+                        "La capture n’a pas pu être enregistrée. Réessayez.",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } finally {
                     image.close()
                     if (handled) {
