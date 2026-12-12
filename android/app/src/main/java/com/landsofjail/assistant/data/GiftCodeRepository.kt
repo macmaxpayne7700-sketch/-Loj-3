@@ -52,12 +52,12 @@ object GiftCodeRepository {
             if (count == 0) {
                 val single = input.read()
                 if (single < 0) break
-                if (total >= maxBytes) throw IOException("Gift-code source exceeds the 4 MiB limit.")
+                if (total >= maxBytes) throw IOException("Gift-code source exceeds the configured size limit.")
                 output.write(single)
                 total++
             } else {
                 if (count > maxBytes - total) {
-                    throw IOException("Gift-code source exceeds the 4 MiB limit.")
+                    throw IOException("Gift-code source exceeds the configured size limit.")
                 }
                 output.write(buffer, 0, count)
                 total += count
