@@ -41,7 +41,10 @@ class AllianceProfileSyncWiringTest {
         val backupCard = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
         )
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
         assertTrue(backupCard.contains("auth.syncGameAccountProfile("))
-        assertTrue(backupCard.contains("game_account_profiles"))
+        assertTrue(repository.contains("/rest/v1/game_account_profiles?"))
     }
 }
