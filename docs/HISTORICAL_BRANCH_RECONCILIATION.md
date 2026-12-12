@@ -433,3 +433,27 @@ Sources GitHub 2 : `CalculatorDataResolverTest` (10) et `IdempotentHistoryTest` 
 
 **Résultat des lots K–M :** 64 méthodes historiques examinées (9 + 5 + 22 + 8 + 9 + 10 + 4). Plusieurs invariants sont couverts par la nouvelle architecture, mais migration/workspace namespaces/transitions et idempotence générique restent des écarts ouverts. Aucune exécution de test n'a été faite ; conclusions fondées sur lecture statique des contrats et suites présentes.
 
+
+## Lots N–O — localisation, événements et mise à jour des profils (12/12/2026)
+
+### Lot N — langues, libellés dynamiques et capture localisée
+
+Sources historiques GitHub 1 : AppLanguageTest (6), LegacyUiTranslationDictionaryTest (15), LocalizedPowerFormattingTest (14), ProgressionCoachLocalizationTest (10), SecondaryDynamicLocalizationTest (3), ItalianCaptureLocalizationTest (4), ServiceLocalizationTest (3). Cibles examinées : OcrLanguageRoutingTest (4), AllianceVerificationTimestampTest (3), ProgressionCoachTest (14), ResearchPlannerTest (10), OcrCategoryRoutingTest (4).
+
+- Le routage OCR cible démontre chinois/russe et normalisation du code langue, mais ne couvre pas à lui seul la traduction UI dynamique de toutes les langues historiques.
+- La cible ProgressionCoachTest couvre les coûts et alias de ressources en russe, chinois, japonais et coréen, mais n'est pas un remplacement des tests historiques de dictionnaire UI, des fragments dynamiques et de la mise en forme puissance italienne/russe.
+- AllianceVerificationTimestampTest vérifie locale et fuseau d'un horodatage serveur, mais ne remplace pas les tests de traduction des annonces, écrans de capture et textes de service.
+- Décision : la localisation métier de progression est partiellement démontrée ; la couverture UI multilingue et les fragments dynamiques restent à réconcilier par inventaire de clés/langues et tests de rendu. Ne pas considérer le routage OCR comme une preuve de traduction de l'interface.
+
+### Lot O — stratégie événementielle, héros et sécurité alliance
+
+Sources historiques GitHub 1 : EventStrategyGuidanceTest (22), HeroProfileUpdateTest (11), AllianceAnnouncementSecurityTest (3), ResourceNameMatcherTest (8), GameModelsConfirmedValuesTest (3). Cibles examinées : ProgressionCoachTest, ResearchPlannerTest, CloudProfilePayloadValidatorTest (4), AlliancePushVisibilityTest (4), ProgressionPlayerProfileTest.
+
+- Les 22 tests de stratégie Trial Cage historiques couvrent les effets de dégâts directs confirmés, les exclusions de bonus défensifs/conditionnels/non prouvés, les rôles ADA/EDWIN et la localisation française. Les suites cibles examinées portent principalement sur calcul progression/recherche et routage OCR ; aucune suite actuelle n'a été identifiée qui démontre l'équivalence de cette matrice de compétences et de preuves Trial Cage. Écart de couverture à garder prioritaire pour le coach de saison.
+- Les 11 tests de mise à jour héros vérifient l'édition par identité stable, la conservation des autres héros homonymes, l'incertitude par champ et les compétences catégorisées. Les tests de profil progression et la validation cloud ne prouvent pas ces invariants de fusion du roster héros. À relier à une future suite de fusion/mise à jour des héros, sans copier l'ancien modèle à l'aveugle.
+- Les trois tests historiques de sécurité des annonces distinguent les permissions d'officier, l'audience alliance déterminée côté serveur et l'UI annonce/inbox. AlliancePushVisibilityTest cible couvre connexion, permission de notification et corps du message ; le code Edge limite aussi les destinataires aux membres encore actifs. Il s'agit d'une couverture complémentaire, mais les trois assertions UI/RLS historiques ne sont pas toutes représentées par les quatre tests Android.
+- Les huit tests de noms de ressources et les trois tests de valeurs confirmées ont des équivalents partiels dans ProgressionPlayerProfileTest et ProgressionCoachTest : alias localisés, conflits d'alias, valeurs confirmées vs incertaines, absence de promotion d'une observation incertaine. Revoir les cas de matcher isolé et les cas UI avant clôture.
+- Décision : sécurité serveur des destinataires renforcée, visibilité push partiellement testée ; stratégie Trial Cage, fusion héros et parité complète des ressources restent ouvertes.
+
+**Résultat des lots N–O :** 99 méthodes historiques examinées (55 localisation/capture/service + 47 stratégie/héros/sécurité/ressources/valeurs confirmées ; catégories de tests distinctes, comptage indicatif). Les suites cibles actuelles apportent des couvertures partielles, mais les fonctions UI multilingues, Trial Cage et mise à jour des héros ne sont pas déclarées équivalentes. Aucun test exécuté.
+
