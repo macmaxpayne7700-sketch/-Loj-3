@@ -184,7 +184,10 @@ Deno.serve(async (request: Request) => {
       );
       const payload = await response.json().catch(() => ({}));
       const errorCode = payload?.error?.details?.find?.((detail: { errorCode?: string }) => detail.errorCode)?.errorCode;
-      const invalid = response.status === 404 || errorCode === "UNREGISTERED";
+      // Remove a registration only when FCM explicitly identifies that token as unregistered.
+      // A generic 404 can also indicate a project/resource routing problem and must not
+      // silently unregister every device affected by a configuration error.
+      const invalid = errorCode === "UNREGISTERED";
       if (invalid) {
         await admin.from("alliance_push_tokens").delete().eq("id", registration.id);
       }
