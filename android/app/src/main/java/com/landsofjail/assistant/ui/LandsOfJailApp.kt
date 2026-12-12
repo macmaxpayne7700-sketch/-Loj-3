@@ -1563,9 +1563,7 @@ fun LandsOfJailAssistantApp(
                 val result = try {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            BackupStorageCoordinator.withExclusive {
-                                PlayerProfileBackupArchive.exportToUri(context, destination)
-                            }
+                            PlayerProfileBackupArchive.exportToUriWithLegacyMigration(context, destination)
                         }
                     }
                 } finally {
