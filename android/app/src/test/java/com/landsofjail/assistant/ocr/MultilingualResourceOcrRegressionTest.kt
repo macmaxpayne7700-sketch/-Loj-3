@@ -43,7 +43,7 @@ class MultilingualResourceOcrRegressionTest {
     @Test
     fun recognizesGermanResourceLabels() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
-            "Nahrung: 10\\nHolz: 20\\nStahl: 30\\nBenzin: 40\\nDiamanten: 50\\nGold: 60"
+            "Nahrung: 10\nHolz: 20\nStahl: 30\nBenzin: 40\nDiamanten: 50\nGold: 60"
         )
 
         assertEquals(6, result.resources.size)
@@ -51,6 +51,21 @@ class MultilingualResourceOcrRegressionTest {
             listOf(10.0, 20.0, 30.0, 40.0, 50.0, 60.0),
             result.resources.map { it.quantiteNumerique }
         )
+    }
+
+
+    @Test
+    fun recognizesTurkishResourceLabels() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yiyecek: 11\nOdun: 22\nÇelik: 33\nBenzin: 44\nElmas: 55\nAltın: 66"
+        )
+
+        assertEquals(6, result.resources.size)
+        assertEquals(
+            listOf(11.0, 22.0, 33.0, 44.0, 55.0, 66.0),
+            result.resources.map { it.quantiteNumerique }
+        )
+        assertEquals(null, result.power)
     }
 
 }
