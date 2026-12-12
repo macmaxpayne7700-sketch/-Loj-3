@@ -1601,28 +1601,28 @@ fun LandsOfJailAssistantApp(
             scope.launch {
                 try {
                     val result = runCatching {
-                    withContext(Dispatchers.IO) {
-                        BackupStorageCoordinator.withExclusive {
-                            PlayerProfileBackupArchive.importFromUri(context, source)
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                PlayerProfileBackupArchive.importFromUri(context, source)
+                            }
                         }
                     }
-                }
-                result.onSuccess { report ->
-                    runCatching { reloadProfilesAfterBackupRestore() }
-                        .onSuccess {
-                            // ResourcesScreen reloads the restored routine snapshot while autosave is paused.
-                            backupRestoreGeneration += 1
-                            pauseProfileAutosave = false
-                            snackbarHostState.showSnackbar(
-                                "Restauration terminée : ${report.profiles} profil(s), ${report.images} image(s)."
-                            )
-                        }
-                        .onFailure { failure ->
-                            // Keep autosave paused: stale in-memory state must never overwrite restored data.
-                            snackbarHostState.showSnackbar(
-                                failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
-                            )
-                        }
+                    result.onSuccess { report ->
+                        runCatching { reloadProfilesAfterBackupRestore() }
+                            .onSuccess {
+                                // ResourcesScreen reloads the restored routine snapshot while autosave is paused.
+                                backupRestoreGeneration += 1
+                                pauseProfileAutosave = false
+                                snackbarHostState.showSnackbar(
+                                    "Restauration terminée : ${report.profiles} profil(s), ${report.images} image(s)."
+                                )
+                            }
+                            .onFailure { failure ->
+                                // Keep autosave paused: stale in-memory state must never overwrite restored data.
+                                snackbarHostState.showSnackbar(
+                                    failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
+                                )
+                            }
                     }.onFailure { failure ->
                         // A rejected import leaves the existing profile state authoritative.
                         pauseProfileAutosave = false
