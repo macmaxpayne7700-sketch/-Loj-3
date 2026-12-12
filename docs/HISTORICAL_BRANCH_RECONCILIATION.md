@@ -510,3 +510,18 @@ Le modèle GameModels contient AdviceMode.TRIAL_CAGE et un brief statique par la
 
 Les deux cas historiques anti-faux-positifs Seafood→food et Wooden→wood ont été portés vers le contrat cible canonicalProgressionResourceId. Le nouveau test canonicalResourceIdsDoNotMatchSimilarButUnknownNames vérifie que ces libellés restent distincts des ressources connues tout en conservant les correspondances Food→food, Wood→wood et Diamants→diamonds. Test ajouté, non exécuté. Le sous-lot anti-faux-positifs est donc couvert statiquement ; l'exécution reste réservée à la campagne finale.
 
+
+## Lot T — sélection Forticlad et détecteur UsageStats (12/12/2026)
+
+### ForticladSelectionTest (5 tests)
+
+La suite historique vérifie la sélection du niveau courant, la conservation d'une cible encore valide, le déplacement de cible lorsqu'elle devient invalide, les bornes du niveau courant/cible et les étapes complétées (0–4). La cible n'a plus de fichier/helper ForticladSelection : la logique est intégrée à ResourcesScreen. Le code courant borne le niveau de 0 à 10, la cible entre niveau courant + 1 et 10 (sauf niveau max), et les étapes complétées entre 0 et 4. Le comportement est proche, mais le modèle cible accepte explicitement le niveau courant 10, contrairement à l'ancien helper qui plafonnait à 9.
+
+**Décision :** ne pas réintroduire l'ancien helper sans vérifier le sens métier du niveau 10 dans le nouveau catalogue à dix paliers. Ajouter des tests de logique pure pour les bornes actuelles (0–10), la cible, et les étapes, ou des tests UI Compose si l'on garde la logique dans l'écran. Écart de couverture de test, pas défaut fonctionnel confirmé.
+
+### UsageStatsDetectorTest (10 tests)
+
+La cible n'a plus de classe UsageStatsDetector isolée ; GameForegroundMonitorService consulte UsageStatsManager et transforme les événements via UsageForegroundEventState. Les quatre tests du reducer couvrent l'ordre temporel, les transitions entre applications et la reprise au premier plan. Ils ne couvrent pas les états Android d'écran verrouillé/non interactif, les événements pause/resume du vrai UsageStatsManager, les permissions révoquées ni la durée de polling. Ces cas figurent déjà dans la campagne finale Android/Robolectric/instrumentée et ne doivent pas être considérés comme exécutés.
+
+**Décision :** la logique pure de transition est couverte partiellement ; les dix anciens scénarios ne sont pas équivalents aux quatre tests reducer. Garder les tests d'intégration API 26/33/34/35, écran verrouillé, keyguard, révocation Usage Access et cycle de vie service dans la campagne finale. Aucun test exécuté.
+
