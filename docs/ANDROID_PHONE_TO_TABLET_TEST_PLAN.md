@@ -267,3 +267,13 @@ Points qui ne peuvent pas être certifiés sans exécution :
 - Disponibilité réseau effective du modèle OCR épinglé au moment du build.
 
 Décision : la chaîne est configurée pour une exécution contrôlée et manuelle. Ne pas lancer avant que la revue statique du code et des tests soit terminée ; une seule exécution complète sera alors utilisée pour tests, lint, compilation et publication de l’APK.
+
+
+
+### Lot BF — cohérence du résultat d’import ZIP
+
+- La revue croisée a détecté que le constructeur commun `Report` exigeait cinq champs, alors que le chemin d’import n’en renseignait que trois. Cela aurait empêché la compilation Kotlin.
+- Les deux champs réservés à l’export (`verifiedArchiveSha256` et `profileFingerprints`) ont maintenant des valeurs par défaut neutres pour un rapport d’import : chaîne vide et map vide. L’export continue de renseigner explicitement ses preuves SHA-256 et ses empreintes de profils.
+- Le test de restauration ZIP vérifie désormais que le rapport d’import conserve la date du manifeste et ne prétend pas fournir une preuve d’export ou des empreintes d’adoption.
+- Commits code/test : `a98948a`, `f979a9c`, `6b658a6`.
+- Correction statique uniquement : tests, compilation, lint et Actions non exécutés.
