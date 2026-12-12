@@ -332,3 +332,10 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Aucun des deux workflows ne lance `connectedAndroidTest` : le test instrumenté UI n'est donc pas couvert par la passe CI prévue. Les tests Robolectric/unitaires sont inclus dans les tâches unitaires, mais leur réussite reste à démontrer par exécution.
 - La chaîne Release conserve l'APK précédent en cas d'échec avant publication ; le nettoyage des artefacts historiques est placé après publication réussie.
 - Décision opérationnelle : utiliser uniquement `Compiler APK Android` pour la validation finale et l'APK signé ; ne pas lancer le workflow debug en parallèle. Aucune Action n'a été lancée pendant cette revue.
+
+
+### Lot BM — fiabilisation du prérequis Android SDK dans le workflow Release
+
+- Défaut confirmé dans `.github/workflows/android-apk.yml` : si `sdkmanager` n'était pas trouvé, le script ignorait silencieusement l'installation des plateformes/outils et poursuivait jusqu'à une erreur Gradle ou de vérification APK moins explicite.
+- Correction : échec immédiat et explicite si le SDK, `sdkmanager`, les licences ou l'un des outils requis (`apksigner`, `zipalign`, `aapt`) sont absents. L'installation des composants Android 35 est désormais une condition obligatoire avant compilation.
+- Aucun test/build/workflow déclenché ; correction vérifiée par comparaison statique du YAML uniquement.
