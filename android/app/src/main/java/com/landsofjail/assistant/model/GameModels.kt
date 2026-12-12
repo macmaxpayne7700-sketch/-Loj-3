@@ -8,7 +8,10 @@ enum class AppLanguage(val code: String, val label: String, val wikiPrefix: Stri
     RU("ru", "RU", "/ru"),
     ZH("zh-CN", "ZH", "/zh-cn"),
     DE("de", "DE", "/de"),
-    EN("en", "EN", "")
+    EN("en", "EN", ""),
+    IT("it", "IT", "/it"),
+    JA("ja", "JA", "/ja"),
+    KO("ko", "KO", "/ko")
 }
 
 enum class PlayerRole(val labelFr: String, val descriptionFr: String) {
@@ -115,6 +118,33 @@ enum class AdviceMode(
         AppLanguage.ZH -> labelZh
         AppLanguage.DE -> labelDe
         AppLanguage.EN -> labelEn
+        AppLanguage.IT -> when (this) {
+            TRIAL_CAGE -> "Trial Cage"
+            CRYSTAL_CLASH -> "Scontro cristallo"
+            SANDSEA_CONQUEST -> "Conquista del Mare di Sabbia"
+            SVS -> "SvS / Onore supremo"
+            TURMOIL_SURGE -> "Ondata del caos"
+            GORILLA_LEGION -> "Legione dei gorilla"
+            GOLD_HUNTER -> "Cacciatore d'oro"
+        }
+        AppLanguage.JA -> when (this) {
+            TRIAL_CAGE -> "トライアルケージ"
+            CRYSTAL_CLASH -> "クリスタルクラッシュ"
+            SANDSEA_CONQUEST -> "砂海征服"
+            SVS -> "SvS / 至高の栄誉"
+            TURMOIL_SURGE -> "動乱の波"
+            GORILLA_LEGION -> "ゴリラ軍団"
+            GOLD_HUNTER -> "ゴールドハンター"
+        }
+        AppLanguage.KO -> when (this) {
+            TRIAL_CAGE -> "트라이얼 케이지"
+            CRYSTAL_CLASH -> "크리스탈 클래시"
+            SANDSEA_CONQUEST -> "모래바다 정복"
+            SVS -> "SvS / 최고의 명예"
+            TURMOIL_SURGE -> "혼란의 파도"
+            GORILLA_LEGION -> "고릴라 군단"
+            GOLD_HUNTER -> "골드 헌터"
+        }
     }
 
     fun briefFor(lang: AppLanguage): String = when (this) {
@@ -125,6 +155,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "前排放置盾兵英雄，后排放置射手输出，区分集结队长与跟车规则。"
             AppLanguage.DE -> "Shieldbearers vorne, Shooters mit DPS hinten. Rally-Leader und Joiner trennen."
             AppLanguage.EN -> "Place Shieldbearers frontline and Shooters DPS backline. Separate Rally Leaders from Joiners (4-skill rule)."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Place Shieldbearers frontline and Shooters DPS backline. Separate Rally Leaders from Joiners (4-skill rule)."
         }
         CRYSTAL_CLASH -> when (lang) {
             AppLanguage.FR -> "Capturez Crystal Prisons, Ironholds & Energy Hubs en Phase 1, poussez Central Ironprison en Phase 2 et utilisez les fenêtres de soin (~12 min)."
@@ -133,6 +164,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "第1阶段夺取Crystal Prisons与Energy Hubs，第2阶段强攻Central Ironprison并利用治疗窗口。"
             AppLanguage.DE -> "Phase 1 Crystal Prisons & Energy Hubs sichern, Phase 2 Central Ironprison angreifen, Heilzyklen nutzen."
             AppLanguage.EN -> "Secure Crystal Prisons, Ironholds & Energy Hubs in Phase 1, push Central Ironprison in Phase 2, use 12-min healing cycles."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Secure Crystal Prisons, Ironholds & Energy Hubs in Phase 1, push Central Ironprison in Phase 2, use 12-min healing cycles."
         }
         SANDSEA_CONQUEST -> when (lang) {
             AppLanguage.FR -> "Économisez le Carburant (Fuel) sur les routes, protégez les Vessel Stations, capturez les Phares et poussez vers S100 avec le Tacticien."
@@ -141,6 +173,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "节省队伍燃料，保护船坞站点，占领灯塔，配合战术官推进至S100。"
             AppLanguage.DE -> "Treibstoff sparen, Vessel Stations schützen, Leuchttürme einnehmen und koordiniert auf S100 vorrücken."
             AppLanguage.EN -> "Save squad Fuel on sand roads, protect Vessel Stations, capture Lighthouses and coordinate pushes toward S100."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Save squad Fuel on sand roads, protect Vessel Stations, capture Lighthouses and coordinate pushes toward S100."
         }
         SVS -> when (lang) {
             AppLanguage.FR -> "Optimisez la puissance avant le matchmaking, gardez accélérations & éclats pour la Préparation, puis défendez/attaquez en Phase Guerre."
@@ -149,6 +182,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "匹配前优化战力，加速道具和碎片留给准备阶段，战争阶段协同攻防。"
             AppLanguage.DE -> "Macht vor Matchmaking prüfen, Beschleuniger/Splitter für Vorbereitung sparen, dann Kriegsphase."
             AppLanguage.EN -> "Manage matchmaking power, save speedups & hero shards for Preparation Phase, then fight in War Phase."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Manage matchmaking power, save speedups & hero shards for Preparation Phase, then fight in War Phase."
         }
         TURMOIL_SURGE -> when (lang) {
             AppLanguage.FR -> "20 vagues (~40 min) : les vagues 10 & 20 visent les Tourelles (Sentry Turrets), et les vagues 7, 14 & 17 ciblent les joueurs en ligne. Échangez vos garnisons."
@@ -157,6 +191,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "20波进攻：第10、20波攻击炮塔，第7、14、17波攻击在线玩家，与盟友互换驻防。"
             AppLanguage.DE -> "20 Wellen: 10 & 20 treffen Sentry Turrets; 7, 14 & 17 aktive Spieler. Garnisonen mit Verbündeten tauschen."
             AppLanguage.EN -> "20 waves (~40 min): waves 10 & 20 hit Sentry Turrets; Frenzy waves 7, 14 & 17 hit online players. Swap ally garrisons."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "20 waves (~40 min): waves 10 & 20 hit Sentry Turrets; Frenzy waves 7, 14 & 17 hit online players. Swap ally garrisons."
         }
         GORILLA_LEGION -> when (lang) {
             AppLanguage.FR -> "Boss individuel à dégâts : vérifiez le gorille et son bonus actif. Commencez par 0/15/85 (Shield/Bomber/Shooter), puis comparez 0/0/100 ou le ratio du guide du jour. Les sources divergent : testez à héros, équipement et effectif constants."
@@ -165,6 +200,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "个人伤害首领：确认大猩猩类型和当天加成。先测0/15/85，再与0/0/100或当日比例比较。"
             AppLanguage.DE -> "Einzelboss: Gorilla und Tagesbonus prüfen. Mit 0/15/85 starten und 0/0/100 oder Tagesverhältnis vergleichen."
             AppLanguage.EN -> "Individual damage boss: verify gorilla and daily bonus. Start at 0/15/85, then compare 0/0/100 or the day-specific ratio."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Individual damage boss: verify gorilla and daily bonus. Start at 0/15/85, then compare 0/0/100 or the day-specific ratio."
         }
         GOLD_HUNTER -> when (lang) {
             AppLanguage.FR -> "Réservez éclats, livres de compétences, matériaux d'Arsenal et gros bâtiments exclusivement pour les paliers d'événement."
@@ -173,6 +209,7 @@ enum class AdviceMode(
             AppLanguage.ZH -> "将英雄碎片、技能书、军械材料与大型建筑升级留到活动窗口再集中使用。"
             AppLanguage.DE -> "Splitter, Skillbücher, Ausrüstungsmaterialien und große Ausbauten für Event-Tage aufsparen."
             AppLanguage.EN -> "Save hero shards, skill books, Arsenal materials and long upgrades exclusively for event milestone days."
+            AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Save hero shards, skill books, Arsenal materials and long upgrades exclusively for event milestone days."
         }
     }
 }
