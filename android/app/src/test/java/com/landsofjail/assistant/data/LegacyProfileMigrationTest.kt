@@ -266,6 +266,7 @@ class LegacyProfileMigrationTest {
             )
         )
         targetPrefs.edit()
+            .remove("legacy_profile_migration_blocked_v1")
             .putString("progression_profile_$profileId", ProgressionProfileCodec.encode(current))
             .remove("progression_profile_migrated_$profileId").commit()
         oldInventory.edit().clear().putLong("forticlad_cores", 1_250L)
