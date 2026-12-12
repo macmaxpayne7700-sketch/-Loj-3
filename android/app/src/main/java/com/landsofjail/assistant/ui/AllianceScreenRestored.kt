@@ -436,14 +436,14 @@ internal fun AllianceScreenRestored(
                                         announcementCategory, announcementPinned && permissions.canManageMessages, sendPush
                                     ).onSuccess { messageId ->
                                         announcementTitle = ""; announcementBody = ""; announcementPinned = false; announcementSendToAll = false; announcementCategory = "general"
-                                        actionStatus = if (sendPush) "Annonce publiée. Envoi des notifications push…" else "Annonce publiée."
+                                        actionStatus = if (sendPush) tr("Annonce publiée. Envoi des notifications push…", "Announcement published. Sending push notifications…", "Ankündigung veröffentlicht. Push-Benachrichtigungen werden gesendet…", "Duyuru yayımlandı. Anlık bildirimler gönderiliyor…", "Объявление опубликовано. Отправка push-уведомлений…", "公告已发布。正在发送推送通知…", "Annuncio pubblicato. Invio delle notifiche push…", "お知らせを公開しました。プッシュ通知を送信中…", "공지사항이 게시되었습니다. 푸시 알림을 보내는 중…") else tr("Annonce publiée.", "Announcement published.", "Ankündigung veröffentlicht.", "Duyuru yayımlandı.", "Объявление опубликовано.", "公告已发布。", "Annuncio pubblicato.", "お知らせを公開しました。", "공지사항이 게시되었습니다.")
                                         if (sendPush) {
                                             cloud.sendAlliancePush(messageId)
-                                                .onSuccess { actionStatus = "Annonce publiée et notifications push envoyées." }
-                                                .onFailure { actionStatus = "Annonce publiée, mais notifications push non envoyées : ${it.message ?: "service non configuré"}" }
+                                                .onSuccess { actionStatus = tr("Annonce publiée et notifications push envoyées.", "Announcement published and push notifications sent.", "Ankündigung veröffentlicht und Push-Benachrichtigungen gesendet.", "Duyuru yayımlandı ve anlık bildirimler gönderildi.", "Объявление опубликовано, push-уведомления отправлены.", "公告已发布，推送通知已发送。", "Annuncio pubblicato e notifiche push inviate.", "お知らせを公開し、プッシュ通知を送信しました。", "공지사항이 게시되었고 푸시 알림이 전송되었습니다.") }
+                                                .onFailure { actionStatus = "Annonce publiée, mais notifications push non envoyées : ${it.message ?: tr("service non configuré", "service not configured", "Dienst nicht konfiguriert", "hizmet yapılandırılmadı", "сервис не настроен", "服务未配置", "servizio non configurato", "サービスが設定されていません", "서비스가 설정되지 않았습니다")}" }
                                         }
                                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
-                                    }.onFailure { actionStatus = it.message ?: "Publication impossible." }
+                                    }.onFailure { actionStatus = it.message ?: tr("Publication impossible.", "Unable to publish.", "Veröffentlichung fehlgeschlagen.", "Yayımlanamadı.", "Не удалось опубликовать.", "无法发布。", "Impossibile pubblicare.", "公開できませんでした。", "게시하지 못했습니다.") }
                                     cloudBusy = false
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Publier l’annonce", "Publish announcement", "Ankündigung veröffentlichen", "Duyuruyu yayınla", "Опубликовать объявление", "发布公告", "Pubblica annuncio", "お知らせを公開", "공지 게시")) }
@@ -466,9 +466,9 @@ internal fun AllianceScreenRestored(
                                             scope.launch {
                                                 cloudBusy = true
                                                 cloud.setAllianceMessagePinned(message.id, !message.isPinned).onSuccess {
-                                                    actionStatus = if (message.isPinned) "Annonce désépinglée." else "Annonce épinglée."
+                                                    actionStatus = if (message.isPinned) tr("Annonce désépinglée.", "Announcement unpinned.", "Ankündigung nicht mehr angeheftet.", "Duyurunun sabitlemesi kaldırıldı.", "Закрепление объявления снято.", "公告已取消置顶。", "Annuncio rimosso dai fissati.", "お知らせの固定を解除しました。", "공지사항 고정이 해제되었습니다.") else tr("Annonce épinglée.", "Announcement pinned.", "Ankündigung angeheftet.", "Duyuru sabitlendi.", "Объявление закреплено.", "公告已置顶。", "Annuncio fissato.", "お知らせを固定しました。", "공지사항이 고정되었습니다.")
                                                     cloud.fetchAllianceMessages(linkedAllianceId).onSuccess { messages = it }
-                                                }.onFailure { actionStatus = it.message ?: "Modification de l’épinglage impossible." }
+                                                }.onFailure { actionStatus = it.message ?: tr("Modification de l’épinglage impossible.", "Unable to change pin status.", "Anheftstatus konnte nicht geändert werden.", "Sabitleme durumu değiştirilemedi.", "Не удалось изменить закрепление.", "无法更改置顶状态。", "Impossibile modificare il fissaggio.", "固定状態を変更できません。", "고정 상태를 변경할 수 없습니다.") }
                                                 cloudBusy = false
                                             }
                                         }) { Text(if (message.isPinned) "Désépingler" else "Épingler") }
@@ -504,7 +504,7 @@ internal fun AllianceScreenRestored(
                                             actionStatus = "Demande acceptée avec le rang $approvedRank."
                                             cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                             cloud.fetchAllianceProfileVerifications(linkedAllianceId).onSuccess { profileVerifications = it }
-                                        }.onFailure { actionStatus = it.message ?: "Validation impossible." }
+                                        }.onFailure { actionStatus = it.message ?: tr("Validation impossible.", "Approval failed.", "Genehmigung fehlgeschlagen.", "Onaylanamadı.", "Не удалось подтвердить.", "审批失败。", "Approvazione non riuscita.", "承認できませんでした。", "승인하지 못했습니다.") }
                                         cloudBusy = false
                                     }
                                 }) { Text(tr("Accepter", "Accept", "Annehmen", "Kabul et", "Принять", "接受", "Accetta", "承認", "수락")) }
@@ -513,8 +513,8 @@ internal fun AllianceScreenRestored(
                                         cloudBusy = true
                                         cloud.reviewAllianceJoinRequest(request.id, false).onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
-                                            actionStatus = "Demande refusée."
-                                        }.onFailure { actionStatus = it.message ?: "Refus impossible." }
+                                            actionStatus = tr("Demande refusée.", "Request declined.", "Anfrage abgelehnt.", "İstek reddedildi.", "Заявка отклонена.", "申请已拒绝。", "Richiesta rifiutata.", "申請を拒否しました。", "요청이 거부되었습니다.")
+                                        }.onFailure { actionStatus = it.message ?: tr("Refus impossible.", "Unable to decline request.", "Anfrage konnte nicht abgelehnt werden.", "İstek reddedilemedi.", "Не удалось отклонить заявку.", "无法拒绝申请。", "Impossibile rifiutare la richiesta.", "申請を拒否できません。", "요청을 거부할 수 없습니다.") }
                                         cloudBusy = false
                                     }
                                 }) { Text(tr("Refuser", "Decline", "Ablehnen", "Reddet", "Отклонить", "拒绝", "Rifiuta", "拒否", "거절")) }
@@ -526,7 +526,7 @@ internal fun AllianceScreenRestored(
                             cloudBusy = true
                             val allianceId = linkedAllianceId
                             cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-                                .onFailure { actionStatus = it.message ?: "Chargement impossible." }
+                                .onFailure { actionStatus = it.message ?: tr("Chargement impossible.", "Unable to load.", "Laden fehlgeschlagen.", "Yüklenemedi.", "Не удалось загрузить.", "无法加载。", "Impossibile caricare.", "読み込めませんでした。", "불러오지 못했습니다.") }
                             cloudBusy = false
                         }
                     }) { Text(tr("Actualiser les demandes", "Refresh requests", "Anfragen aktualisieren", "İstekleri yenile", "Обновить заявки", "刷新申请", "Aggiorna richieste", "申請を更新", "신청 새로고침")) }
