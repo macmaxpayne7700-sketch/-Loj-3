@@ -144,8 +144,8 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    OutlinedTextField(ownCageSkills, { ownCageSkills = it }, label = { Text("Compétences Cage W1 confirmées (tes 3 héros)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-                    Text("Format : 1er héros : Nom — Cage W1 niv. 5 : description exacte. Les lignes non confirmées ne rapportent aucun point.", style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(ownCageSkills, { ownCageSkills = it }, label = { Text("Compétences Cage confirmées (tes 3 héros, W1–W3)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                    Text("Format : 1er/2e/3e héros : Nom — Cage W1/W2/W3 niv. 5 : description exacte. Seules les compétences confirmées comptent.", style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance") }
                 }
             }
