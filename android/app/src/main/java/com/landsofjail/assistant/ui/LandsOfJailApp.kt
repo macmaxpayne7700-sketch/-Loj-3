@@ -1022,7 +1022,7 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    fun restoreCloudPlayerProfile(incoming: SavedPlayerProfile) {
+    fun restoreCloudPlayerProfile(incoming: SavedPlayerProfile, cloudOwnerUserId: String) {
         if (profileStorageLoadFailed) {
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
             return
@@ -1061,17 +1061,28 @@ fun LandsOfJailAssistantApp(
             pauseProfileAutosave = true
             try {
                 val restoredResult = runCatching {
+                    val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
+                    val ownershipStore = ProfileOwnershipStore(profilePreferences)
+                    val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
+                        profileId = restored.id,
+                        cloudOwnerUserId = cloudOwnerUserId,
+                        authenticatedUserId = authenticatedUserId
+                    )
+                    val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
+                        ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
                     withContext(Dispatchers.IO) {
                         BackupStorageCoordinator.withExclusive {
                             // Invalidate queued snapshots while holding the same lock as
-                            // the restore commit. This prevents a generation allocated
-                            // just before the restore from overwriting the cloud profile.
+                            // the profile + ownership commit. Neither can be half-applied.
                             BackupStorageCoordinator.invalidatePendingAutosaves()
-                            check(profilePreferences.edit()
+                            val editor = profilePreferences.edit()
                                 .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                 .putString("active_profile_id", restored.id)
                                 .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
-                                .commit()) { "Impossible d’enregistrer le profil cloud sur cet appareil." }
+                            ownershipStore.writeTo(editor, acceptedOwnership.registry)
+                            check(editor.commit()) {
+                                "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
+                            }
                         }
                     }
                 }
@@ -2049,7 +2060,7 @@ fun LandsOfJailAssistantApp(
                                     savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
                                 )
                         ),
-                        onRestoreCloudProfile = { restoreCloudPlayerProfile(it) }
+                        onRestoreCloudProfile = { profile, ownerUserId -> restoreCloudPlayerProfile(profile, ownerUserId) }
                     )
                 }
 
