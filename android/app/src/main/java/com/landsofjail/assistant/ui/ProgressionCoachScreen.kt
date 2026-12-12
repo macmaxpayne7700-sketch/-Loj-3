@@ -71,30 +71,37 @@ private fun progressionLabel(domain: ProgressionDomain, lang: AppLanguage): Stri
     ProgressionDomain.BUILDING -> when (lang) {
         AppLanguage.FR -> "Bâtiment"; AppLanguage.EN -> "Building"; AppLanguage.DE -> "Gebäude"
         AppLanguage.TR -> "Bina"; AppLanguage.RU -> "Здание"; AppLanguage.ZH -> "建筑"
+        AppLanguage.IT -> "Edificio"; AppLanguage.JA -> "建物"; AppLanguage.KO -> "건물"
     }
     ProgressionDomain.HERO -> when (lang) {
         AppLanguage.FR -> "Héros"; AppLanguage.EN -> "Hero"; AppLanguage.DE -> "Held"
         AppLanguage.TR -> "Kahraman"; AppLanguage.RU -> "Герой"; AppLanguage.ZH -> "英雄"
+        AppLanguage.IT -> "Eroe"; AppLanguage.JA -> "ヒーロー"; AppLanguage.KO -> "영웅"
     }
     ProgressionDomain.RESEARCH -> when (lang) {
         AppLanguage.FR -> "Recherche"; AppLanguage.EN -> "Research"; AppLanguage.DE -> "Forschung"
         AppLanguage.TR -> "Araştırma"; AppLanguage.RU -> "Исследование"; AppLanguage.ZH -> "研究"
+        AppLanguage.IT -> "Ricerca"; AppLanguage.JA -> "研究"; AppLanguage.KO -> "연구"
     }
     ProgressionDomain.ROBOT -> when (lang) {
         AppLanguage.FR -> "Robot"; AppLanguage.EN -> "Robot"; AppLanguage.DE -> "Roboter"
         AppLanguage.TR -> "Robot"; AppLanguage.RU -> "Робот"; AppLanguage.ZH -> "机器人"
+        AppLanguage.IT -> "Robot"; AppLanguage.JA -> "ロボット"; AppLanguage.KO -> "로봇"
     }
     ProgressionDomain.EQUIPMENT -> when (lang) {
         AppLanguage.FR -> "Équipement"; AppLanguage.EN -> "Equipment"; AppLanguage.DE -> "Ausrüstung"
         AppLanguage.TR -> "Ekipman"; AppLanguage.RU -> "Снаряжение"; AppLanguage.ZH -> "装备"
+        AppLanguage.IT -> "Equipaggiamento"; AppLanguage.JA -> "装備"; AppLanguage.KO -> "장비"
     }
     ProgressionDomain.TROOPS -> when (lang) {
         AppLanguage.FR -> "Troupes"; AppLanguage.EN -> "Troops"; AppLanguage.DE -> "Truppen"
         AppLanguage.TR -> "Birlikler"; AppLanguage.RU -> "Войска"; AppLanguage.ZH -> "部队"
+        AppLanguage.IT -> "Truppe"; AppLanguage.JA -> "部隊"; AppLanguage.KO -> "병력"
     }
     ProgressionDomain.ROBOT_CORE -> when (lang) {
         AppLanguage.FR -> "Noyaux robots"; AppLanguage.EN -> "Robot cores"; AppLanguage.DE -> "Roboterkerne"
         AppLanguage.TR -> "Robot çekirdekleri"; AppLanguage.RU -> "Ядра роботов"; AppLanguage.ZH -> "机器人核心"
+        AppLanguage.IT -> "Nuclei robotici"; AppLanguage.JA -> "ロボットコア"; AppLanguage.KO -> "로봇 코어"
     }
 }
 
@@ -159,11 +166,14 @@ fun ProgressionCoachScreen(
     }
     val buildingMaxLevel = buildingCatalog.maxOfOrNull { it.step.toLevel } ?: 0
     val buildingCurrentLevel = supportedBuildingGoal?.let { profile.confirmedLevel(it.targetId) }
-    fun text(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String) =
-        when (language) {
-            AppLanguage.FR -> fr; AppLanguage.EN -> en; AppLanguage.DE -> de
-            AppLanguage.TR -> tr; AppLanguage.RU -> ru; AppLanguage.ZH -> zh
-        }
+    fun text(
+        fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String,
+        ja: String = en, ko: String = en
+    ) = when (language) {
+        AppLanguage.FR -> fr; AppLanguage.EN -> en; AppLanguage.DE -> de
+        AppLanguage.TR -> tr; AppLanguage.RU -> ru; AppLanguage.ZH -> zh
+        AppLanguage.IT -> it; AppLanguage.JA -> ja; AppLanguage.KO -> ko
+    }
 
     val buildingDisplayName = when (buildingTargetKey) {
         "lab", "laboratory", "labo", "laboratoire" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
