@@ -485,3 +485,23 @@ Sources historiques GitHub 1 : GameModelsConfirmedValuesTest (3) et ResourceName
 - Les scénarios de fusion d'une lecture OCR fiable/ incertaine sont partiellement couverts par les observations et règles de fusion de stocks dans ProgressionPlayerProfileTest. Les anciens types ResourceRecord et fonctions de fusion ne sont pas repris à l'identique.
 - Décision : fermer les trois assertions de valeurs confirmées au niveau du nouveau modèle ; conserver un petit sous-lot de tests anti-faux-positifs (Seafood, Wooden, libellés inconnus) et un inventaire de toutes les langues supportées avant de fermer définitivement le matcher de ressources. Aucun test exécuté.
 
+
+## Lot R — revue du code héros et Trial Cage (12/12/2026)
+
+### Héros : défaut concret corrigé
+
+La revue de HeroesScreen a révélé que l'édition appelait le parent avec le seul nom du héros, puis que LandsOfJailApp remplaçait toutes les entrées dont le nom était identique. Cela contredisait le scénario historique HeroProfileUpdateTest qui exige qu'éditer un héros ne modifie pas les autres héros homonymes.
+
+Correction sur android/rebuild-from-main :
+- la liste associe désormais chaque héros à son index de roster ;
+- le dialogue conserve l'index sélectionné et l'objet original attendu ;
+- updateHeroAtIndex ne remplace que cet index et refuse si la ligne a changé pendant que le dialogue était ouvert ;
+- le parent n'utilise plus un remplacement global par nom.
+Trois tests statiques ajoutés : deux héros homonymes, snapshot périmé, index invalide. Ils sont écrits mais non exécutés. Cela corrige précisément le scénario de mise à jour par homonyme ; les autres scénarios historiques (compétences incertaines, champs manquants et catégories) restent à comparer/porter.
+
+### Trial Cage : distinction entre conseil statique et calcul de score
+
+Le modèle GameModels contient AdviceMode.TRIAL_CAGE et un brief statique par langue. Ce texte conseille de prioriser les dégâts et distingue certains rôles, mais la recherche du code cible ne révèle pas de moteur local qui calcule le score des héros/participants à partir de preuves de compétences et de dégâts. Les 22 tests historiques EventStrategyGuidanceTest attendent précisément un moteur qui distingue dégâts directs confirmés, bonus défensifs, effets conditionnels, létalité et provenance des compétences. La simple présence du mode et de son texte d'aide n'est donc pas équivalente à l'ancien moteur de stratégie.
+
+**Décision :** garder le moteur de score Trial Cage comme écart fonctionnel prioritaire (ou documenter clairement que le produit ne propose plus ce calcul). Ne pas afficher un score calculé à partir du brief statique. Aucun test exécuté et aucun build lancé.
+
