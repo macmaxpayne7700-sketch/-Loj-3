@@ -101,6 +101,10 @@ Module Gradle : `:app` sous le dossier `android/`
 - Le build dépend d’un téléchargement réseau du modèle OCR russe épinglé et de la vérification de son empreinte ; le runner final doit avoir accès à GitHub raw.
 - Les secrets de signature ne sont pas lisibles par l’audit ; seul le contrôle de pré-vol du workflow final pourra établir qu’ils sont présents et utilisables.
 
+### Réconciliation historique — stockage de progression
+
+- `ProgressionProfileStore.kt` existe dans `audit/ameliorations-android`, mais pas dans la branche cible. Son `profileId` est seulement normalisé par `trim()/ifBlank()` avant d'être incorporé directement au nom du fichier DataStore `progression_profile_$safeProfileId.preferences_pb` et au nom des préférences SharedPreferences. Ce code ancien ne doit pas être porté tel quel : avant toute réintroduction, imposer une validation stricte d'identifiant, borner sa longueur et tester les séparateurs/chemins, caractères de contrôle et collisions. Les anciennes données de progression doivent rester intactes pendant cette décision.
+
 ## Campagne automatisée finale
 
 À lancer uniquement quand tous les chantiers de code sont clos et relus :
