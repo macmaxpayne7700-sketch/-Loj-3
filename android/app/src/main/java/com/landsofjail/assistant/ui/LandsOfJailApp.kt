@@ -1169,7 +1169,7 @@ fun LandsOfJailAssistantApp(
     }
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
-        analyses = listOf(result) + analyses
+        analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
         result.puissance?.let { currentPower = it }
         if (result.heros.isNotEmpty()) {
             val merged = (heroes + result.heros).associateBy { it.nom.lowercase() }
