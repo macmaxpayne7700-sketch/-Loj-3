@@ -63,7 +63,7 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Migrations Supabase inventoriées et rapprochées par version en lecture seule.
 - [x] Comparer assertion par assertion les 13 paires de tests de même nom.
 - [x] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
-- [ ] Vérifier les fixtures réelles de migration progression/Forticlad et les invariants de workspace/ownership.
+- [ ] Exécuter les 7 fixtures Robolectric progression/Forticlad déjà ajoutées, puis terminer les invariants de workspace/ownership (adoption explicite, séparation invité/compte, changement de compte pendant synchronisation).
 - [x] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
 - [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
 
