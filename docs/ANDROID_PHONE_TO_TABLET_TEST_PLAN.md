@@ -101,3 +101,11 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le test vérifie également que les profils et le profil actif de la tablette restent inchangés.
 - Test ajouté : `failedImportKeepsPreexistingVerifiedImageEvenWhenProfileReferenceIsInvalid()`.
 - Test écrit, non exécuté.
+
+
+### Nettoyage de démarrage — appel unique
+
+- La revue a trouvé deux appels au même nettoyage d’images orphelines : un depuis `MainActivity.onCreate` et un dans le `LaunchedEffect` initial de l’application Compose.
+- Le nettoyage reste exécuté une seule fois depuis le `LaunchedEffect`, sur `Dispatchers.IO`, avec gestion d’erreur visible dans l’application.
+- L’appel redondant de `MainActivity` et ses imports coroutine inutilisés ont été retirés. Cela évite de scanner deux fois les mêmes fichiers au lancement sans retirer la récupération après interruption.
+- Commits : `6263c2c`, `6164dcf`. Non exécuté / non validé sur appareil.
