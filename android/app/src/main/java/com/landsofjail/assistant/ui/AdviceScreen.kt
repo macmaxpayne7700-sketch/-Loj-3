@@ -232,6 +232,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.ZH -> "正在搜索攻略与图片…"
                             AppLanguage.DE -> "Suche Guides & Fotos…"
                             AppLanguage.EN -> "Searching Internet & photos…"
+                        AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Searching Internet & photos…"
                         }
                     } else {
                         when (currentLang) {
@@ -241,6 +242,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.ZH -> "获取网络攻略与图片"
                             AppLanguage.DE -> "Internet-Guides & Fotos abrufen"
                             AppLanguage.EN -> "Get Internet Guides & Photos"
+                        AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Get Internet Guides & Photos"
                         }
                     }
                 )
@@ -262,6 +264,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.ZH -> "攻略图片"
                             AppLanguage.DE -> "Fotos aus Guides"
                             AppLanguage.EN -> "Photos from Internet Guides"
+                        AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Photos from Internet Guides"
                         },
                         fontWeight = FontWeight.SemiBold
                     )
