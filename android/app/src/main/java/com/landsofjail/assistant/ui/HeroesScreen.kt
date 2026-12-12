@@ -151,7 +151,7 @@ internal fun HeroesScreenExtracted(
             ) {
                 items(visibleEntries, key = { it.slug }) { entry ->
                     val ownedEntry = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
-        val owned = ownedEntry?.second?.second
+        val owned = ownedEntry?.second
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -230,7 +230,8 @@ internal fun HeroesScreenExtracted(
     }
 
     selectedHero?.let { entry ->
-        val owned = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
+        val ownedEntry = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
+        val owned = ownedEntry?.second
         AlertDialog(
             onDismissRequest = { selectedHero = null },
             title = {
