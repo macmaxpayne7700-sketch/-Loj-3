@@ -353,3 +353,10 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - Trois nouveaux tests Robolectric ont été ajoutés pour ces règles ; ils ne sont pas exécutés.
 
 - `PlayerProfileBackupArchiveTest` ajoute `exportAndImportPreservesPausedCustomizedRoutineTimer` : le round-trip conserve une routine personnalisée activée en pause, sa durée, le temps restant et l'absence d'échéance active. Test écrit mais non exécuté.
+
+
+### OCR local des fiches robots — écart historique confirmé
+- Le test historique `RobotOcrBoundaryTest.kt` contient 31 scénarios de lecture de rareté/niveau/puissance, bonus, compétences, langues, alias et surtout de non-fuite entre cartes robots et panneaux bâtiments.
+- Dans la cible, `LandsOfJailOcrParser.parseLocalOcrText` ne retourne que puissance, ressources, héros et éléments incertains ; `LocalOcrExtraction` ne possède pas de liste de robots. Le classificateur « robots » et la fusion `RobotRecord` ne constituent pas une extraction de fiches OCR.
+- Décision : ne pas porter l'ancien parseur tel quel (modèle incompatible), mais ajouter un extracteur de fiches robots au contrat local actuel si l'extraction hors ligne des robots est requise. Priorité aux limites de carte et à l'absence de fuite vers la fiche suivante/les bâtiments, puis aux champs et langues. Les 31 cas historiques sont à réécrire contre `RobotRecord`.
+- État : écart statique confirmé ; aucun code modifié, aucun test/build/Actions exécuté.
