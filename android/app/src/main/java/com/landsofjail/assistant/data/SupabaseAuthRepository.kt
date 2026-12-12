@@ -711,28 +711,28 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun registerFcmToken(token: String, deviceId: String): Result<Unit> = withContext(Dispatchers.IO) {
         fcmTokenMutex.withLock {
             runCatching {
-            require(token.length in 20..4096) { "Jeton FCM invalide." }
-            require(isUuid(deviceId)) { "Identifiant d'installation invalide." }
-            val active = refreshSession().getOrThrow()
-            require(isUuid(active.user_id)) { "Compte Supabase invalide." }
-            val payload = buildJsonObject {
-                put("user_id", active.user_id)
-                put("device_id", deviceId)
-                put("fcm_token", token)
-                put("updated_at", Instant.now().toString())
-            }
-            val request = Request.Builder()
-                .url("$BASE_URL/rest/v1/alliance_push_tokens?on_conflict=user_id,device_id")
-                .header("apikey", PUBLISHABLE_KEY)
-                .header("Authorization", "Bearer ${active.access_token}")
-                .header("Content-Type", "application/json")
-                .header("Prefer", "resolution=merge-duplicates,return=minimal")
-                .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) error(extractApiError(body, response.code))
-            }
+                require(token.length in 20..4096) { "Jeton FCM invalide." }
+                require(isUuid(deviceId)) { "Identifiant d'installation invalide." }
+                val active = refreshSession().getOrThrow()
+                require(isUuid(active.user_id)) { "Compte Supabase invalide." }
+                val payload = buildJsonObject {
+                    put("user_id", active.user_id)
+                    put("device_id", deviceId)
+                    put("fcm_token", token)
+                    put("updated_at", Instant.now().toString())
+                }
+                val request = Request.Builder()
+                    .url("$BASE_URL/rest/v1/alliance_push_tokens?on_conflict=user_id,device_id")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Authorization", "Bearer ${active.access_token}")
+                    .header("Content-Type", "application/json")
+                    .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) error(extractApiError(body, response.code))
+                }
             }
         }
     }
