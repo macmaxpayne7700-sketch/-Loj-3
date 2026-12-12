@@ -1803,6 +1803,14 @@ fun LandsOfJailAssistantApp(
                                         id = "profile-${UUID.randomUUID()}",
                                         name = newProfileName.trim()
                                     )
+                                    if (!ProfileOwnershipStore(profilePreferences).registerNewGuest(fresh.id)) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                "Impossible d'enregistrer la propriété locale du nouveau profil. Aucun profil n'a été créé."
+                                            )
+                                        }
+                                        return@TextButton
+                                    }
                                     savedProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot + fresh
                                     activeProfileId = fresh.id
                                     analyses = emptyList()
