@@ -194,13 +194,31 @@ internal fun AllianceScreenRestored(
             }
         }
         items(workspace.members, key = { it.id }) { member ->
+            var skillDraft by remember(member.id, member.heroSkillSummary) {
+                mutableStateOf(member.heroSkillSummary)
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(member.playerName, style = MaterialTheme.typography.titleMedium)
                     Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
-                    Text("Cage W1 offensif : ${trialCageOffensiveScore(member)}", style = MaterialTheme.typography.bodySmall)
-                    if (member.heroSkillSummary.isNotBlank()) Text(member.heroSkillSummary, style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        skillDraft,
+                        { skillDraft = it },
+                        label = { Text("Compétence Cage W1 confirmée") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 2
+                    )
+                    Text("Score offensif W1 : ${trialCageOffensiveScore(member.copy(heroSkillSummary = skillDraft))}", style = MaterialTheme.typography.bodySmall)
+                    Button(
+                        enabled = skillDraft != member.heroSkillSummary,
+                        onClick = {
+                            persist(workspace.members.map {
+                                if (it.id == member.id) it.copy(heroSkillSummary = skillDraft) else it
+                            })
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Enregistrer les compétences") }
                     TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
                 }
             }
