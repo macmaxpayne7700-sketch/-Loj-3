@@ -1606,7 +1606,11 @@ class PlayerProfileBackupArchiveTest {
         val sourceImage = File(context.cacheDir, "shared-source-capture.jpg").apply {
             writeBytes(imageBytes)
         }
+        val secondSourceImage = File(context.cacheDir, "shared-source-capture-copy.jpg").apply {
+            writeBytes(imageBytes)
+        }
         val sourceUri = Uri.fromFile(sourceImage).toString()
+        val secondSourceUri = Uri.fromFile(secondSourceImage).toString()
         val profiles = listOf(
             SavedPlayerProfile(
                 id = "profile-main",
@@ -1621,7 +1625,7 @@ class PlayerProfileBackupArchiveTest {
                 name = "Profil secondaire",
                 analyses = listOf(ScreenshotAnalysis(
                     id = "analysis-alt",
-                    imageUriString = sourceUri
+                    imageUriString = secondSourceUri
                 ))
             )
         )
