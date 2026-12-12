@@ -728,7 +728,7 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 
 
 ### Comptage après les ports du 12/12
-- Cible actuelle : 45 fichiers de tests unitaires/Robolectric sous `src/test`, plus 1 fichier instrumenté sous `src/androidTest` contenant 3 scénarios.
+- Cible actuelle après les lots AF–AG : 47 fichiers de tests unitaires/Robolectric sous `src/test`, plus 1 fichier instrumenté sous `src/androidTest` contenant 3 scénarios.
 - Le test de prétraitement OCR repris de l'historique est exécuté par Robolectric ; les trois scénarios russes nécessitent un émulateur/appareil et n'ont pas été lancés.
 - Les répertoires AndroidTest sont maintenant configurés dans Gradle ; cela ne signifie pas que les tests ont compilé ou réussi.
 
