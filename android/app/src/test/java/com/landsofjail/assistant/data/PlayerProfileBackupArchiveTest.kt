@@ -961,6 +961,77 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+
+    @Test
+    fun importRejectsInvalidProfileIdentityBeforeReplacingExistingData() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "source01", name = "Profil source"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", sourceProfiles)
+            .putString("active_profile_id", "source01")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val validArchive = File(context.cacheDir, "valid-profile-identity.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(validArchive))
+
+        val originalEntries = linkedMapOf<String, ByteArray>()
+        ZipInputStream(validArchive.inputStream()).use { input ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                originalEntries[entry.name] = input.readBytes()
+                input.closeEntry()
+            }
+        }
+
+        val invalidMutations = listOf<(org.json.JSONObject) -> Unit>(
+            { payload -> payload.getJSONArray("profiles").getJSONObject(0).put("id", "bad/id") },
+            { payload -> payload.getJSONArray("profiles").getJSONObject(0).put("name", "   ") }
+        )
+
+        val keepProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet01", name = "Profil tablette"))
+        )
+        invalidMutations.forEachIndexed { index, mutate ->
+            val entries = originalEntries.toMutableMap()
+            val payload = org.json.JSONObject(String(entries.getValue("profiles.json"), Charsets.UTF_8))
+            mutate(payload)
+            val changedPayload = payload.toString().toByteArray(Charsets.UTF_8)
+            entries["profiles.json"] = changedPayload
+
+            val manifest = org.json.JSONObject(String(entries.getValue("manifest.json"), Charsets.UTF_8))
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(changedPayload)
+                .joinToString("") { "%02x".format(it) }
+            manifest.getJSONObject("checksums_sha256").put("profiles.json", digest)
+            entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+
+            val tamperedArchive = File(context.cacheDir, "invalid-profile-identity-$index.zip")
+            ZipOutputStream(tamperedArchive.outputStream()).use { output ->
+                entries.forEach { (name, bytes) ->
+                    output.putNextEntry(ZipEntry(name))
+                    output.write(bytes)
+                    output.closeEntry()
+                }
+            }
+
+            prefs.edit()
+                .putString("player_profiles_v1", keepProfiles)
+                .putString("active_profile_id", "tablet01")
+                .commit()
+
+            val result = runCatching {
+                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(tamperedArchive))
+            }
+
+            assertTrue(result.isFailure)
+            assertEquals(keepProfiles, prefs.getString("player_profiles_v1", null))
+            assertEquals("tablet01", prefs.getString("active_profile_id", null))
+        }
+    }
+
     @Test
     fun exportRejectsInvalidRoutineSnapshotBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
