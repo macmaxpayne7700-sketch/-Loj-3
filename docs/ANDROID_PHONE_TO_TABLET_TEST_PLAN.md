@@ -339,3 +339,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Défaut confirmé dans `.github/workflows/android-apk.yml` : si `sdkmanager` n'était pas trouvé, le script ignorait silencieusement l'installation des plateformes/outils et poursuivait jusqu'à une erreur Gradle ou de vérification APK moins explicite.
 - Correction : échec immédiat et explicite si le SDK, `sdkmanager`, les licences ou l'un des outils requis (`apksigner`, `zipalign`, `aapt`) sont absents. L'installation des composants Android 35 est désormais une condition obligatoire avant compilation.
 - Aucun test/build/workflow déclenché ; correction vérifiée par comparaison statique du YAML uniquement.
+
+
+### Lot BN — revue adoption locale vers compte et intégrité du ZIP
+
+- Relecture statique de `ProfileOwnershipAdoption`, `ProfileOwnershipRegistry` et `ProfileOwnershipStore` en regard du flux ZIP.
+- Confirmation : l'adoption exige une confirmation explicite, une session relue sous verrou, la relecture du ZIP et la concordance de l'empreinte du profil ; un profil appartenant à un autre compte est bloqué ; l'écriture du marqueur est validée par `commit()` avant d'annoncer le succès.
+- Les marqueurs absents restent compatibles avec les anciens profils locaux ; un registre corrompu bloque les opérations sensibles au lieu d'autoriser la synchronisation.
+- Aucun défaut supplémentaire confirmé ; aucune modification du code nécessaire pour ce lot.
+- Revue statique seulement : tests, compilation et appareil restent à faire lors de la validation finale.
