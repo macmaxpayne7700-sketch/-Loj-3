@@ -277,3 +277,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le test de restauration ZIP vérifie désormais que le rapport d’import conserve la date du manifeste et ne prétend pas fournir une preuve d’export ou des empreintes d’adoption.
 - Commits code/test : `a98948a`, `f979a9c`, `6b658a6`.
 - Correction statique uniquement : tests, compilation, lint et Actions non exécutés.
+
+
+
+### Lot BG — type du SHA-256 vérifié à l’export
+
+- La relecture SHA-256 retourne un couple `(taille, empreinte)`, mais l’export affectait le couple entier au champ qui attend uniquement l’empreinte texte.
+- L’affectation utilise maintenant le second élément du résultat, tout en conservant la comparaison du couple complet (taille + empreinte) entre le ZIP préparé et celui relu via SAF.
+- Le test d’export existant vérifie que le rapport expose bien une empreinte hexadécimale de 64 caractères et que cette empreinte détecte une modification ultérieure du ZIP.
+- Commit code : `a8dbac0`. Test existant renforcé par le contrôle déjà présent ; aucun test exécuté.
+- Compilation, lint et Actions restent en attente de la passe finale groupée.
