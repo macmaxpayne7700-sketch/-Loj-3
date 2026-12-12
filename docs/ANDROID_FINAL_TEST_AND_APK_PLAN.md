@@ -259,3 +259,10 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Scénarios appareil/API 26, 33, 34 et 35 : autorisation Usage Access accordée/révoquée pendant polling, notification refusée, overlay refusé, arrêt via notification/barre flottante, swipe de l'application, processus tué par Android, redémarrage du service, projection révoquée pendant capture, écran verrouillé et retour depuis Paramètres. Vérifier absence de notification persistante orpheline, de fenêtre flottante détachée et de projection active après arrêt.
 - FCM : `MainActivity.onResume()` relance la synchronisation du token si Firebase, permission notification et session sont disponibles ; `onNewToken()` déclenche également l'enregistrement. L'enregistrement réseau est asynchrone et non durable : valider qu'une ouverture ultérieure répare un enregistrement interrompu par la mort du processus.
 - État : audit statique uniquement. Aucun changement de code, aucun test/build/Actions lancé. La gestion explicite de l'exception UsageStats reste une correction à effectuer avant la campagne finale.
+
+
+### Correction — révocation Usage Access pendant queryEvents
+- Le polling intercepte désormais explicitement `SecurityException` autour de l'appel IO à `getRecentForegroundPackage()`. Si Android retire l'accès entre le contrôle AppOps et `UsageStatsManager.queryEvents()`, le service affiche le message de révocation, appelle `stopMonitoringAndSelf()` et quitte la boucle.
+- L'exception n'est pas convertie en `null` : elle ne peut donc pas être interprétée comme une transition normale vers l'arrière-plan, ni laisser l'ancien package actif.
+- À valider en test : lecteur UsageStats qui lève `SecurityException` après un pré-contrôle positif ; vérifier arrêt du job, retrait de la notification et de la barre flottante, état partagé à faux. Compléter par un test appareil avec révocation depuis Paramètres pendant le polling.
+- État : correction de code committée ; tests non exécutés, aucun build ni workflow Actions lancé.
