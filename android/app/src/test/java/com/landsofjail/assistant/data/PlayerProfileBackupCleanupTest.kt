@@ -82,7 +82,9 @@ class PlayerProfileBackupCleanupTest {
             writeBytes(byteArrayOf(6))
         }
         val interruptedImportZip = File(context.cacheDir, "loj-import-check-interrupted.zip").apply {
-            writeBytes(byteArrayOf(8))\n        }\n        val unrelatedZip = File(context.cacheDir, "user-export.zip").apply {
+            writeBytes(byteArrayOf(8))
+        }
+        val unrelatedZip = File(context.cacheDir, "user-export.zip").apply {
             writeBytes(byteArrayOf(7))
         }
         context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
