@@ -323,3 +323,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le modèle Tesseract russe est téléchargé depuis un commit amont épinglé ; la taille et le SHA-1 Git blob du modèle et de sa licence sont contrôlés avant inclusion dans les assets. La tâche est rattachée à `preBuild`.
 - Firebase reste conditionnel à la présence de `google-services.json`, ce qui ne bloque pas la compilation des fonctions locales si ce fichier n'est pas fourni.
 - Aucun défaut de configuration confirmé par cette lecture statique. La résolution réelle des dépendances, l'accès réseau au modèle, la compilation et les tests restent à confirmer par la passe finale unique ; aucune tâche Gradle ni Action n'a été lancée.
+
+
+### Lot BL — inventaire des workflows Android et périmètre des tests CI
+
+- Vérification des workflows présents : `android-apk.yml` et `nightly-android-checks.yml` sont tous deux actifs mais déclenchés uniquement par `workflow_dispatch` ; aucun déclenchement planifié nocturne n'est configuré malgré le nom du second fichier.
+- Les deux workflows sont limités à `android/rebuild-from-main`. Le workflow APK Release exécute `testReleaseUnitTest`, puis `lintRelease`, puis `assembleRelease` signé et vérifié. Le workflow de contrôle distinct compile un APK debug après `testDebugUnitTest` ; il ne doit pas être choisi pour produire l'APK destiné au transfert.
+- Aucun des deux workflows ne lance `connectedAndroidTest` : le test instrumenté UI n'est donc pas couvert par la passe CI prévue. Les tests Robolectric/unitaires sont inclus dans les tâches unitaires, mais leur réussite reste à démontrer par exécution.
+- La chaîne Release conserve l'APK précédent en cas d'échec avant publication ; le nettoyage des artefacts historiques est placé après publication réussie.
+- Décision opérationnelle : utiliser uniquement `Compiler APK Android` pour la validation finale et l'APK signé ; ne pas lancer le workflow debug en parallèle. Aucune Action n'a été lancée pendant cette revue.
