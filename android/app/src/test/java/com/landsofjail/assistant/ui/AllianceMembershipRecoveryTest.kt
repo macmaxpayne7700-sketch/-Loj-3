@@ -43,6 +43,7 @@ class AllianceMembershipRecoveryTest {
         assertTrue(screen.contains("cloud.fetchMyAllianceJoinRequests()"))
         assertTrue(screen.contains("En attente de validation"))
         assertTrue(screen.contains("Approuvée — actualise tes adhésions pour la lier."))
-        assertTrue(screen.contains("myJoinRequests.none { it.status == \"pending\" }"))
+        assertTrue(screen.contains("request.status == \"pending\""))
+        assertTrue(screen.contains("request.status == \"approved\""))
     }
 }
