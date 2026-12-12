@@ -40,4 +40,17 @@ class MultilingualResourceOcrRegressionTest {
         assertEquals(8_600_000L, result.power?.puissanceTotaleNumerique)
         assertEquals(2, result.resources.size)
     }
+    @Test
+    fun recognizesGermanResourceLabels() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Nahrung: 10\\nHolz: 20\\nStahl: 30\\nBenzin: 40\\nDiamanten: 50\\nGold: 60"
+        )
+
+        assertEquals(6, result.resources.size)
+        assertEquals(
+            listOf(10.0, 20.0, 30.0, 40.0, 50.0, 60.0),
+            result.resources.map { it.quantiteNumerique }
+        )
+    }
+
 }
