@@ -206,3 +206,12 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Cela ferme la course au niveau du retour SAF, avant tout accès au ZIP et avant toute mutation des profils.
 - Commit UI : `a7a4af55c4e0ddbabf207c909dc222b06408b5cc`.
 - Contrôle statique seulement ; compilation et tests restent à faire lors de la passe finale.
+
+
+### Complément SAF — exclusivité pendant l'ouverture du sélecteur
+
+- L'interface maintient maintenant un verrou tant que le sélecteur Android de document est ouvert, avant même que l'URI soit retournée.
+- Pendant ce délai, les actions export, import et adoption doivent rester indisponibles afin d'éviter deux parcours SAF concurrents.
+- À tester sur appareil : ouvrir le sélecteur d'export puis annuler ; vérifier que le menu redevient utilisable. Refaire avec le sélecteur d'import, puis sélectionner un ZIP et vérifier que l'import démarre normalement. Vérifier enfin qu'un export et un import ne peuvent pas être lancés simultanément.
+- Le verrou doit être libéré aussi bien après annulation qu'après sélection d'un document.
+- Commit UI : `44b3087`. Contrôle statique effectué ; test UI, compilation et essai réel SAF non exécutés.
