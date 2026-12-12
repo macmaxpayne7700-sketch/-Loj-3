@@ -305,6 +305,7 @@ class PlayerProfileBackupArchiveTest {
             "12345678-1234-1234-1234-123456789abc",
             prefs.getString("restored_cloud_alliance_id", null)
         )
+        assertFalse(prefs.getBoolean("profile_cloud_alliance_migrated_v1", true))
         assertEquals("125M", prefs.getString("goal_power", null))
         assertEquals("80M", prefs.getString("goal_troops", null))
         assertEquals("900M", prefs.getString("goal_resources", null))
@@ -604,10 +605,10 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
-    fun importingArchiveWithoutLegacyAllianceIdClearsDestinationTabletId() {
+    fun importingArchiveWithoutLegacyAllianceIdDoesNotAdoptDestinationTabletId() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
-            .edit().clear().commit()
+        val destinationAccountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        destinationAccountPrefs.edit().clear().commit()
         val sourceProfiles = json.encodeToString(
             listOf(SavedPlayerProfile(id = "source01", name = "Source"))
         )
@@ -623,10 +624,20 @@ class PlayerProfileBackupArchiveTest {
         prefs.edit()
             .putString("restored_cloud_alliance_id", "31111111-2222-4333-8444-555555555555")
             .commit()
+        destinationAccountPrefs.edit()
+            .putString("cloud_alliance_id", "aaaaaaaa-2222-4333-8444-555555555555")
+            .commit()
 
         PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
 
         assertEquals(null, prefs.getString("restored_cloud_alliance_id", null))
+        assertTrue(prefs.getBoolean("profile_cloud_alliance_migrated_v1", false))
+        // The destination value may remain in legacy storage, but the one-time migration
+        // is permanently marked complete so it cannot be attached to the imported profile.
+        assertEquals(
+            "aaaaaaaa-2222-4333-8444-555555555555",
+            destinationAccountPrefs.getString("cloud_alliance_id", null)
+        )
         val restored = json.decodeFromString<List<SavedPlayerProfile>>(
             prefs.getString("player_profiles_v1", "[]")!!
         )
