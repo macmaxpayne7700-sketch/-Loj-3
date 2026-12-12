@@ -550,3 +550,13 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] Vérifier que le cache cadeaux et les paramètres d'interface restent globaux et ne sont jamais présentés comme données synchronisées par profil.
 - [ ] Confirmer l'absence de tracker de développement actif avant de classer définitivement les anciens fichiers correspondants comme non retenus.
 - [ ] Tester un changement de compte Supabase sans modifier les préférences Android/globales ; vérifier séparément que les données joueur restent attachées au profil local et à son propriétaire.
+
+### Vérifications supplémentaires — restauration cloud et changement de session
+
+- Lancer en concurrence une restauration cloud et un sign-out : le sign-out doit attendre le commit ou le refus de restauration ; aucun profil ne doit être attribué à l’ancien compte après déconnexion.
+- Lancer une restauration cloud et une authentification sur un autre compte : l’ordre session → stockage doit empêcher un changement d’identité au milieu du commit.
+- Vérifier le refus d’un profil dont le propriétaire cloud diffère de la session verrouillée.
+- Injecter un échec du commit SharedPreferences : le payload et le marqueur d’ownership doivent rester atomiques.
+- Annuler la coroutine avant l’entrée dans la section critique et pendant l’attente du verrou ; aucun verrou ne doit rester bloqué.
+- Vérifier l’absence d’interblocage avec autosave, import ZIP et adoption explicite (ordre de verrouillage session → stockage).
+
