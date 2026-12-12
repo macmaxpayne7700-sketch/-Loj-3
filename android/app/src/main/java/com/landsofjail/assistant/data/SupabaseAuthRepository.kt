@@ -1151,7 +1151,6 @@ class SupabaseAuthRepository(context: Context) {
                 put("power_text", profile.powerText.trim())
                 put("hero_data", json.parseToJsonElement(Json.encodeToString(heroes)))
                 put("robot_data", buildJsonObject { put("summary", profile.robotSummary.trim()) })
-                put("troop_data", buildJsonObject { put("status", "not_provided") })
                 put("updated_at", Instant.now().toString())
             }
             val request = Request.Builder()
