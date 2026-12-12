@@ -148,7 +148,7 @@ La comparaison initiale a révélé que la cible ne lisait pas le fichier histor
 4. Le chargement du Coach est asynchrone. Les actions d'édition et la fusion des captures sont désactivées tant que la migration n'a pas réussi.
 5. Les sources DataStore et SharedPreferences sont conservées. Le marqueur cible n'est écrit qu'après un commit réussi ; un marqueur déjà posé empêche de réimporter les anciens stocks lors des chargements suivants.
 
-Cinq scénarios ont été ajoutés à `LegacyProfileMigrationTest` avec Robolectric : migration DataStore + inventaire complet, priorité du profil actuel et complément Forticlad partiel, conservation d'un DataStore corrompu sans création de cible vide, migration de l'ancien SharedPreferences avec inventaire partiel, rejet d'un identifiant dangereux.
+Six scénarios ont été ajoutés à `LegacyProfileMigrationTest` avec Robolectric : migration DataStore + inventaire complet, priorité du profil actuel et complément Forticlad partiel, conservation d'un DataStore corrompu sans création de cible vide, migration de l'ancien SharedPreferences avec inventaire partiel, rejet d'un identifiant dangereux et non-réimport de sources anciennes après validation du marqueur.
 
 **État restant avant clôture :** tests écrits mais non exécutés ; pas encore de simulation d'échec réel de `SharedPreferences.commit()`, d'arrêt du processus/reprise, de fixture historique vide ni de validation sur appareil avec sauvegarde préalable. La réconciliation des formats est donc corrigée dans le code, mais le point 2 reste ouvert jusqu'à la campagne de tests.
 
