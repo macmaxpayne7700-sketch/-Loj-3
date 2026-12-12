@@ -276,7 +276,7 @@ internal fun AllianceScreenRestored(
                         } else if (myMemberships.isNotEmpty()) {
                             Text(tr("Adhésions déjà enregistrées pour ce compte :", "Memberships already saved for this account:", "Für dieses Konto bereits gespeicherte Mitgliedschaften:", "Bu hesap için zaten kaydedilmiş üyelikler:", "Членства, уже сохранённые для этого аккаунта:", "此账号已保存的联盟成员关系：", "Appartenenze già salvate per questo account:", "このアカウントに保存済みの所属情報：", "이 계정에 이미 저장된 가입 정보:"), style = MaterialTheme.typography.titleSmall)
                             if (myMemberships.size > 1) {
-                                Text("Plusieurs adhésions sont présentes. Le compte peut en lier une à la fois ; vérifie laquelle est active en jeu.", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Plusieurs adhésions sont présentes. Le compte peut en lier une à la fois ; vérifie laquelle est active en jeu.", "Multiple memberships exist. The account can link one at a time; check which one is active in the game.", "Es bestehen mehrere Mitgliedschaften. Das Konto kann jeweils nur eine verknüpfen; prüfe, welche im Spiel aktiv ist.", "Birden fazla üyelik var. Hesap aynı anda yalnızca birini bağlayabilir; oyunda hangisinin etkin olduğunu kontrol et.", "Обнаружено несколько членств. Аккаунт может привязать только одно; проверь, какое активно в игре.", "存在多个联盟成员关系。账号一次只能关联一个；请确认游戏中哪个处于启用状态。", "Sono presenti più appartenenze. L’account può collegarne una alla volta; verifica quale è attiva nel gioco.", "複数の所属情報があります。アカウントがリンクできるのは一度に1つです。ゲーム内で有効なものを確認してください。", "여러 가입 정보가 있습니다. 계정은 한 번에 하나만 연결할 수 있으니 게임에서 활성화된 항목을 확인하세요。"), style = MaterialTheme.typography.bodySmall)
                             }
                             myMemberships.forEach { membership ->
                                 Row(
@@ -408,22 +408,22 @@ internal fun AllianceScreenRestored(
                     Text(tr("Annonces de l’alliance", "Alliance announcements", "Allianzankündigungen", "İttifak duyuruları", "Объявления альянса", "联盟公告", "Annunci dell’alleanza", "同盟のお知らせ", "연맹 공지"), style = MaterialTheme.typography.titleMedium)
                     Text(actionStatus, style = MaterialTheme.typography.bodySmall)
                     if (permissions.canManageAlliance) {
-                        OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text("Titre") }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(announcementBody, { announcementBody = it }, label = { Text("Message") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
+                        OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text(tr("Titre", "Title", "Titel", "Başlık", "Заголовок", "标题", "Titolo", "タイトル", "제목")) }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(announcementBody, { announcementBody = it }, label = { Text(tr("Message", "Message", "Nachricht", "Mesaj", "Сообщение", "消息", "Messaggio", "メッセージ", "메시지")) }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         OutlinedButton(onClick = { announcementCategory = if (announcementCategory == "general") "event" else "general" }) {
-                            Text("Catégorie : $announcementCategory")
+                            Text(tr("Catégorie : $announcementCategory", "Category: $announcementCategory", "Kategorie: $announcementCategory", "Kategori: $announcementCategory", "Категория: $announcementCategory", "类别：$announcementCategory", "Categoria: $announcementCategory", "カテゴリ：$announcementCategory", "카테고리: $announcementCategory"))
                         }
                         if (permissions.canManageMessages) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Checkbox(announcementPinned, { announcementPinned = it })
-                                Text("Épingler l’annonce")
+                                Text(tr("Épingler l’annonce", "Pin announcement", "Ankündigung anheften", "Duyuruyu sabitle", "Закрепить объявление", "置顶公告", "Fissa annuncio", "お知らせを固定", "공지 고정"))
                             }
                         } else {
-                            Text("L’épinglage est réservé au R5 (ou au développeur autorisé).", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("L’épinglage est réservé au R5 (ou au développeur autorisé).", "Pinning is reserved for R5 (or an authorized developer).", "Anheften ist R5 (oder einem autorisierten Entwickler) vorbehalten.", "Sabitleme yalnızca R5 (veya yetkili geliştirici) içindir.", "Закрепление доступно только R5 (или уполномоченному разработчику).", "仅 R5（或获授权的开发者）可以置顶。", "Il fissaggio è riservato a R5 (o a uno sviluppatore autorizzato).", "固定できるのはR5（または許可された開発者）のみです。", "고정은 R5(또는 승인된 개발자)만 할 수 있습니다。"), style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Checkbox(announcementSendToAll, { announcementSendToAll = it })
-                            Text("Créer une notification pour toute l’alliance")
+                            Text(tr("Créer une notification pour toute l’alliance", "Create a notification for the entire alliance", "Eine Benachrichtigung für die gesamte Allianz erstellen", "Tüm ittifak için bildirim oluştur", "Создать уведомление для всего альянса", "为整个联盟创建通知", "Crea una notifica per tutta l’alleanza", "同盟全体への通知を作成", "연맹 전체에 알림 만들기"))
                         }
                         Button(enabled = !cloudBusy && announcementTitle.isNotBlank() && announcementBody.isNotBlank(),
                             onClick = {
@@ -448,10 +448,10 @@ internal fun AllianceScreenRestored(
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text(tr("Publier l’annonce", "Publish announcement", "Ankündigung veröffentlichen", "Duyuruyu yayınla", "Опубликовать объявление", "发布公告", "Pubblica annuncio", "お知らせを公開", "공지 게시")) }
                     } else {
-                        Text("Publication réservée aux rangs R4/R5 confirmés par le serveur.")
+                        Text(tr("Publication réservée aux rangs R4/R5 confirmés par le serveur.", "Posting is restricted to server-confirmed R4/R5 ranks.", "Veröffentlichen ist serverseitig bestätigten Rängen R4/R5 vorbehalten.", "Paylaşım yalnızca sunucu tarafından doğrulanmış R4/R5 rütbelerine açıktır.", "Публикация доступна только подтверждённым сервером рангам R4/R5.", "仅服务器确认的 R4/R5 职位可以发布。", "La pubblicazione è riservata ai gradi R4/R5 confermati dal server.", "投稿できるのはサーバーで確認されたR4/R5ランクのみです。", "게시 권한은 서버에서 확인된 R4/R5 직급에만 있습니다。"))
                     }
                     if (!permissions.canManageAlliance) {
-                        Text("Les annonces réservées aux officiers ne sont pas visibles ici. Les messages diffusés à toute l’alliance apparaissent dans les notifications ci-dessous.", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Les annonces réservées aux officiers ne sont pas visibles ici. Les messages diffusés à toute l’alliance apparaissent dans les notifications ci-dessous.", "Officer-only announcements are not visible here. Messages sent to the whole alliance appear in the notifications below.", "Nur für Offiziere bestimmte Ankündigungen sind hier nicht sichtbar. Nachrichten an die gesamte Allianz erscheinen in den Benachrichtigungen unten.", "Yalnızca subaylara yönelik duyurular burada görünmez. Tüm ittifaka gönderilen mesajlar aşağıdaki bildirimlerde görünür.", "Объявления только для офицеров здесь не отображаются. Сообщения для всего альянса появятся в уведомлениях ниже.", "此处不会显示仅限官员的公告。发送给整个联盟的消息会显示在下方通知中。", "Gli annunci riservati agli ufficiali non sono visibili qui. I messaggi inviati a tutta l’alleanza appaiono nelle notifiche qui sotto.", "将校限定のお知らせはここには表示されません。同盟全体へのメッセージは下の通知に表示されます。", "장교 전용 공지는 여기에 표시되지 않습니다. 연맹 전체에 보낸 메시지는 아래 알림에 표시됩니다。"), style = MaterialTheme.typography.bodySmall)
                     }
                     messages.forEach { message ->
                         Card(Modifier.fillMaxWidth()) {
@@ -459,7 +459,7 @@ internal fun AllianceScreenRestored(
                                 Text(message.title, style = MaterialTheme.typography.titleSmall)
                                 Text(message.body)
                                 Text("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", style = MaterialTheme.typography.bodySmall)
-                                if (message.isPinned) Text("Annonce épinglée", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                if (message.isPinned) Text(tr("Annonce épinglée", "Pinned announcement", "Angeheftete Ankündigung", "Sabitlenmiş duyuru", "Закреплённое объявление", "已置顶公告", "Annuncio fissato", "固定されたお知らせ", "고정된 공지"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 if (permissions.canManageMessages) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         TextButton(enabled = !cloudBusy, onClick = {
@@ -486,13 +486,13 @@ internal fun AllianceScreenRestored(
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("Demandes d’adhésion · R4/R5", "Membership requests · R4/R5", "Beitrittsanfragen · R4/R5", "Katılma istekleri · R4/R5", "Заявки на вступление · R4/R5", "加入申请 · R4/R5", "Richieste di adesione · R4/R5", "参加申請 · R4/R5", "가입 신청 · R4/R5"), style = MaterialTheme.typography.titleMedium)
-                    Text("${pendingRequests.size} demande(s) en attente")
-                    if (!permissions.canManageAlliance) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("${pendingRequests.size} demande(s) en attente", "${pendingRequests.size} pending request(s)", "${pendingRequests.size} ausstehende Anfrage(n)", "Bekleyen istek sayısı: ${pendingRequests.size}", "Заявок ожидает: ${pendingRequests.size}", "待处理申请：${pendingRequests.size}", "${pendingRequests.size} richiesta/e in attesa", "保留中の申請：${pendingRequests.size}件", "대기 중인 요청 ${pendingRequests.size}건"))
+                    if (!permissions.canManageAlliance) Text(tr("Validation réservée aux rangs R4/R5 confirmés par le serveur.", "Approval is restricted to server-confirmed R4/R5 ranks.", "Die Genehmigung ist serverseitig bestätigten Rängen R4/R5 vorbehalten.", "Onay yalnızca sunucu tarafından doğrulanmış R4/R5 rütbelerine açıktır.", "Одобрение доступно только подтверждённым сервером рангам R4/R5.", "仅服务器确认的 R4/R5 职位可以审批。", "L’approvazione è riservata ai gradi R4/R5 confermati dal server.", "承認できるのはサーバーで確認されたR4/R5ランクのみです。", "승인은 서버에서 확인된 R4/R5 직급만 할 수 있습니다。"), style = MaterialTheme.typography.bodySmall)
                     pendingRequests.forEach { request ->
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(request.playerName)
-                                Text("Rang demandé : ${request.requestedRank}", style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Rang demandé : ${request.requestedRank}", "Requested rank: ${request.requestedRank}", "Gewünschter Rang: ${request.requestedRank}", "İstenen rütbe: ${request.requestedRank}", "Запрошенный ранг: ${request.requestedRank}", "申请职位：${request.requestedRank}", "Grado richiesto: ${request.requestedRank}", "希望ランク：${request.requestedRank}", "요청 직급: ${request.requestedRank}"), style = MaterialTheme.typography.bodySmall)
                             }
                             if (permissions.canManageAlliance) {
                                 TextButton(enabled = !cloudBusy, onClick = {
@@ -632,14 +632,14 @@ internal fun AllianceScreenRestored(
                         }
                     }
                     if (permissions.canManageAlliance) {
-                        Text("Vérification des profils", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Vérification des profils", "Profile verification", "Profilüberprüfung", "Profil doğrulama", "Проверка профилей", "档案验证", "Verifica dei profili", "プロフィール確認", "프로필 확인"), style = MaterialTheme.typography.titleMedium)
                         profileVerifications.forEach { verification ->
                             val verifiedMember = cloudMembers.firstOrNull { it.id == verification.memberUserId }
                             if (verifiedMember != null) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Column(Modifier.weight(1f)) {
                                         Text(verifiedMember.playerName)
-                                        Text("${verification.confirmationCount}/2 confirmations · ${if (verification.verified) "Vérifié" else "En attente"}", style = MaterialTheme.typography.bodySmall)
+                                        Text("${verification.confirmationCount}/2 confirmations · ${if (verification.verified) tr("Vérifié", "Verified", "Verifiziert", "Doğrulandı", "Проверено", "已验证", "Verificato", "確認済み", "확인됨") else tr("En attente", "Pending", "Ausstehend", "Beklemede", "Ожидание", "待处理", "In attesa", "保留中", "대기 중")}", style = MaterialTheme.typography.bodySmall)
                                         verification.profileUpdatedAt?.takeIf { it.isNotBlank() }?.let { updatedAt ->
                                             Text(
                                                 "Profil mis à jour : " + formatAllianceVerificationTimestamp(
@@ -682,7 +682,7 @@ internal fun AllianceScreenRestored(
                                             }.onFailure { actionStatus = it.message ?: tr("Lecture impossible.", "Unable to load.", "Laden nicht möglich.", "Yüklenemedi.", "Не удалось загрузить данные.", "无法读取。", "Impossibile caricare.", "読み込めませんでした。", "불러오지 못했습니다.") }
                                             cloudBusy = false
                                         }
-                                    }) { Text("Marquer comme lu") }
+                                    }) { Text(tr("Marquer comme lu", "Mark as read", "Als gelesen markieren", "Okundu olarak işaretle", "Отметить как прочитанное", "标记为已读", "Segna come letto", "既読にする", "읽음으로 표시")) }
                                 }
                             }
                         }
@@ -695,8 +695,8 @@ internal fun AllianceScreenRestored(
         val target = messageToDelete!!
         AlertDialog(
             onDismissRequest = { if (!cloudBusy) messageToDelete = null },
-            title = { Text("Supprimer l’annonce ?") },
-            text = { Text("Cette annonce sera supprimée de l’espace Alliance. Les notifications déjà reçues par les membres ne seront pas effacées.") },
+            title = { Text(tr("Supprimer l’annonce ?", "Delete announcement?", "Ankündigung löschen?", "Duyuru silinsin mi?", "Удалить объявление?", "删除公告？", "Eliminare l’annuncio?", "お知らせを削除しますか？", "공지를 삭제할까요?")) },
+            text = { Text(tr("Cette annonce sera supprimée de l’espace Alliance. Les notifications déjà reçues par les membres ne seront pas effacées.", "This announcement will be deleted from the Alliance space. Notifications already received by members will not be removed.", "Diese Ankündigung wird aus dem Allianzbereich gelöscht. Bereits empfangene Benachrichtigungen der Mitglieder bleiben erhalten.", "Bu duyuru İttifak alanından silinecek. Üyelerin aldığı bildirimler silinmeyecek.", "Это объявление будет удалено из пространства альянса. Уже полученные участниками уведомления не будут удалены.", "此公告将从联盟空间中删除。成员已收到的通知不会被清除。", "Questo annuncio sarà eliminato dallo spazio Alleanza. Le notifiche già ricevute dai membri non verranno cancellate.", "このお知らせは同盟スペースから削除されます。メンバーがすでに受信した通知は削除されません。", "이 공지는 연맹 공간에서 삭제됩니다. 회원이 이미 받은 알림은 삭제되지 않습니다。")) },
             confirmButton = {
                 Button(enabled = !cloudBusy, onClick = {
                     scope.launch {
