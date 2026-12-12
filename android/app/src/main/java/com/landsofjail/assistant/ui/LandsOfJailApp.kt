@@ -274,7 +274,7 @@ internal fun encodeRoutineItems(items: List<AndroidRoutineItem>): String =
         }
     }.toString()
 
-private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>): List<AndroidRoutineItem> {
+internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>): List<AndroidRoutineItem> {
     val saved = JSONArray(raw)
     val byId = linkedMapOf<String, JSONObject>()
     val supportedIds = defaults.map { it.id }.toSet()
@@ -288,15 +288,42 @@ private fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>):
     }
     return defaults.map { base ->
         val item = byId[base.id] ?: return@map base
-        val minutes = item.optInt("minutes", base.minutes).coerceIn(1, 10080)
-        fun optionalLong(key: String): Long? =
-            if (item.isNull(key)) null else item.optLong(key).takeIf { it >= 0L }
+        val rawMinutes = item.opt("minutes")
+        require(rawMinutes is Number &&
+            rawMinutes.toDouble() == rawMinutes.toLong().toDouble() &&
+            rawMinutes.toLong() in 1L..10080L) {
+            "Durée de routine invalide pour ${base.id}."
+        }
+        val rawEnabled = item.opt("enabled")
+        require(rawEnabled is Boolean) { "État d'activation invalide pour ${base.id}." }
+        fun optionalLong(key: String): Long? {
+            if (!item.has(key) || item.isNull(key)) return null
+            val value = item.opt(key)
+            require(value is Number &&
+                value.toDouble() == value.toLong().toDouble() &&
+                value.toLong() >= 0L) {
+                "Valeur temporelle invalide pour ${base.id}."
+            }
+            return value.toLong()
+        }
+        val endsAtMs = optionalLong("endsAtMs")
+        val pausedRemainingMs = optionalLong("pausedRemainingMs")
+        require(endsAtMs == null || pausedRemainingMs == null) {
+            "État de pause et échéance incompatibles pour ${base.id}."
+        }
+        val durationInput = if (item.has("durationInput")) {
+            item.opt("durationInput") as? String
+                ?: throw IllegalArgumentException("Durée affichée invalide pour ${base.id}.")
+        } else rawMinutes.toLong().toString()
+        require(durationInput.length <= 5 && durationInput.all(Char::isDigit)) {
+            "Saisie de durée invalide pour ${base.id}."
+        }
         base.copy(
-            minutes = minutes,
-            enabled = item.optBoolean("enabled", base.enabled),
-            endsAtMs = optionalLong("endsAtMs"),
-            pausedRemainingMs = optionalLong("pausedRemainingMs"),
-            durationInput = item.optString("durationInput", minutes.toString()).take(5)
+            minutes = rawMinutes.toInt(),
+            enabled = rawEnabled,
+            endsAtMs = endsAtMs,
+            pausedRemainingMs = pausedRemainingMs,
+            durationInput = durationInput
         )
     }
 }
