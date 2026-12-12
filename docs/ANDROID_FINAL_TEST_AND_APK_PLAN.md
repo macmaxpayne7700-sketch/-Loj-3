@@ -441,3 +441,13 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - Les autosaves sont temporairement suspendus et invalidés pendant l'adoption, puis l'état précédent est restauré.
 - Succès : le marqueur local autorise la synchronisation du profil avec le compte ; cela ne signifie pas que les données ont déjà été envoyées au cloud. La sauvegarde ZIP reste conservée par l'utilisateur.
 - État : raccordement source effectué ; tests UI et tests automatiques non exécutés. Aucun build/APK/Actions lancé.
+
+
+### OCR — anti-confusion puissance / ressources / éliminations (lot X)
+
+- Le fallback OCR qui infère une puissance depuis un nombre compact isolé est désormais bloqué si une ressource nommée a déjà été extraite ou si le texte contient un libellé de compteur d'éliminations dans les langues prises en charge par ce garde-fou.
+- Une puissance explicitement libellée reste prioritaire et exploitable même lorsque ressources et éliminations sont présentes.
+- Un nombre HUD isolé sans autre contexte reste conservé comme observation incertaine, pas comme valeur confirmée.
+- Quatre tests de régression ajoutés : ressource nommée, contexte éliminations, puissance explicite avec compteurs voisins, nombre isolé incertain.
+- Limite : la géométrie des boîtes OCR et l'association spatiale des cartes ne sont pas restaurées dans l'API actuelle ; les tests historiques de positionnement restent des écarts ouverts.
+- Tests non exécutés ; aucun build/APK/Actions lancé.
