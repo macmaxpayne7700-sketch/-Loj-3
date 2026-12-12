@@ -333,6 +333,8 @@ class GameForegroundMonitorService : Service() {
                 if (handled) return@setOnImageAvailableListener
                 val image = r.acquireLatestImage() ?: return@setOnImageAvailableListener
                 attempts++
+                var savedCaptureUri: String? = null
+                var inboxCommitted = false
                 try {
                     val plane = image.planes[0]
                     val buffer = plane.buffer
@@ -369,6 +371,7 @@ class GameForegroundMonitorService : Service() {
                         // elle serait impossible à restaurer après fermeture du processus.
                         val savedUri = saveCaptureToInternalFile(jpegBytes)
                         require(savedUri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
+                        savedCaptureUri = savedUri
                         // Keep the capture attached to the profile selected when the
                         // user opened the system consent prompt, even if the UI changes later.
                         val activeProfileId = captureProfileId
@@ -416,6 +419,7 @@ class GameForegroundMonitorService : Service() {
                                 .remove(legacyKey)
                                 .commit()
                         ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
+                        inboxCommitted = true
 
                         // The durable JPEG is the source of truth; do not retain a second
                         // full-resolution bitmap or Base64 copy in the UI state.
@@ -428,6 +432,13 @@ class GameForegroundMonitorService : Service() {
                         if (!published && !cropped.isRecycled) cropped.recycle()
                     }
                 } catch (_: Exception) {
+                    // Before the inbox commit, the JPEG has no durable owner and is
+                    // safe to remove. After commit, retain it for startup recovery.
+                    if (!inboxCommitted) {
+                        savedCaptureUri?.let {
+                            ScreenCaptureConsentActivity.deleteStagedCaptureSource(applicationContext, it)
+                        }
+                    }
                     // A frame can fail during bitmap conversion, JPEG encoding,
                     // private-file persistence or durable queue commit. End this
                     // one-shot attempt cleanly instead of crashing the main thread.
