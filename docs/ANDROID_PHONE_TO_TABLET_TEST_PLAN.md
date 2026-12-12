@@ -403,3 +403,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les tests de câblage Alliance vérifient explicitement que la synchronisation du roster cloud est distincte de l'archive complète de transfert local.
 - Lacune restante à couvrir/valider : panne forcée de `SharedPreferences.commit()` et arrêt brutal du processus pendant la transaction ; la revue du code de rollback existe, mais ces injections de panne ne sont pas démontrées par les tests actuels.
 - Aucun test n'a été exécuté et aucun build/workflow n'a été lancé.
+
+
+### Lot BU — parcours Android SAF et coordination des sélecteurs
+
+- Revue des contrats SAF : `CreateDocument(application/zip)` pour l'export et `OpenDocument()` pour l'import ; le flux importe depuis l'URI retournée et l'export écrit puis relit le document choisi pour vérifier taille et SHA-256.
+- Les sélecteurs sont protégés par `isBackupPickerOpen`; l'état est libéré au retour/cancel, et les exceptions de lancement réinitialisent aussi les gardes.
+- Au retour du sélecteur, import/export revalident les activités concurrentes (analyses, captures partagées, staging, autre import/export) avant d'agir ; les opérations concurrentes sont sérialisées par mutex et verrou de stockage.
+- Les captures d'écran utilisent un flux séparé `OpenMultipleDocuments` et tentent de prendre la permission persistante de lecture ; l'archive de transfert n'en dépend pas car ses images sont copiées dans l'espace privé et incluses dans le ZIP.
+- Aucun défaut supplémentaire confirmé dans ce parcours statique. La compatibilité réelle des fournisseurs SAF, les annulations et les interruptions restent à valider sur appareil après production de l'APK.
+- Aucun test/build/Actions exécuté.
