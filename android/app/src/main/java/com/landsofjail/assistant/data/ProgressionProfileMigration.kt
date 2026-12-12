@@ -46,9 +46,13 @@ internal object ProgressionProfileMigration {
 
         // Do not open an old DataStore file unless it exists and the current
         // target has not already been committed.
-        val initialTargetExists = targetPrefs.all.containsKey(targetKey)
-        val initialMigrationComplete = targetPrefs.all[migratedKey] == true
-        val legacyDataStoreJson = if (!initialTargetExists && !initialMigrationComplete) {
+        val initialValues = targetPrefs.all
+        val initialTargetExists = initialValues.containsKey(targetKey)
+        val initialMigrationComplete = initialValues[migratedKey] == true
+        val initialMigrationBlocked = initialValues["legacy_profile_migration_blocked_v1"] == true
+        val legacyDataStoreJson = if (
+            !initialTargetExists && !initialMigrationComplete && !initialMigrationBlocked
+        ) {
             readLegacyDataStoreJson(appContext, profileId)
         } else {
             null
@@ -61,10 +65,11 @@ internal object ProgressionProfileMigration {
                 error("Les données actuelles du Coach ont un format invalide ; les sources historiques sont conservées.")
             }
             val migrationComplete = currentValues[migratedKey] == true
+            val migrationBlocked = currentValues["legacy_profile_migration_blocked_v1"] == true
 
             val baseProfile = when {
                 currentEncoded != null -> decodeRequired(currentEncoded, profileId, "profil actuel")
-                migrationComplete -> ProgressionPlayerProfile(profileId = profileId)
+                migrationComplete || migrationBlocked -> ProgressionPlayerProfile(profileId = profileId)
                 else -> {
                     val dataStoreProfile = decodeOptional(
                         legacyDataStoreJson,
@@ -83,7 +88,7 @@ internal object ProgressionProfileMigration {
             }
 
             val inventoryValues = legacyInventoryPrefs.all
-            val importedInventory = if (migrationComplete) emptyList() else buildList {
+            val importedInventory = if (migrationComplete || migrationBlocked) emptyList() else buildList {
                 if (baseProfile.confirmedStock("forticlad cores") == null) {
                     (inventoryValues["forticlad_cores"] as? Number)?.let {
                         add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
@@ -103,10 +108,12 @@ internal object ProgressionProfileMigration {
                 )
             }
 
-            val hasLegacyProfile = !migrationComplete &&
+            val hasLegacyProfile = !migrationComplete && !migrationBlocked &&
                 (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
             val hasLegacyInventory = importedInventory.isNotEmpty()
-            if ((currentEncoded != null && !migrationComplete) || hasLegacyProfile || hasLegacyInventory) {
+            if ((currentEncoded != null && (!migrationComplete || migrationBlocked)) ||
+                hasLegacyProfile || hasLegacyInventory
+            ) {
                 check(
                     targetPrefs.edit()
                         .putString(targetKey, ProgressionProfileCodec.encode(mergedProfile))
