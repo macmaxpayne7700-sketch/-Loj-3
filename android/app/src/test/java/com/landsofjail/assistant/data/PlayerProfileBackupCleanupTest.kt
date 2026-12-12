@@ -68,4 +68,33 @@ class PlayerProfileBackupCleanupTest {
         assertFalse(interruptedTemp.exists())
         assertTrue(unrelated.isFile)
     }
+
+    @Test
+    fun cleanupPreservesAllImagesWhenProfilePreferencesAreCorruptedAndOnlyDeletesOwnedZipTemps() {
+        val imageFolder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possibleReference = File(imageFolder, "${"d".repeat(64)}.bin").apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+        }
+        val interruptedImage = File(imageFolder, "${"e".repeat(64)}.tmp").apply {
+            writeBytes(byteArrayOf(4, 5))
+        }
+        val ownedZip = File(context.cacheDir, "loj-profile-backup-interrupted.zip").apply {
+            writeBytes(byteArrayOf(6))
+        }
+        val unrelatedZip = File(context.cacheDir, "user-export.zip").apply {
+            writeBytes(byteArrayOf(7))
+        }
+        context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+            .edit()
+            .putString("player_profiles_v1", "{invalid-json")
+            .commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(1, deleted)
+        assertTrue(possibleReference.isFile)
+        assertTrue(interruptedImage.isFile)
+        assertFalse(ownedZip.exists())
+        assertTrue(unrelatedZip.isFile)
+    }
 }
