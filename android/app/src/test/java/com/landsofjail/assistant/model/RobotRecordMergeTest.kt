@@ -111,4 +111,48 @@ class RobotRecordMergeTest {
         assertEquals(1, saved.size)
         assertTrue(saved.single().niveau == "60")
     }
+
+    @Test
+    fun valiantAndScorpioRemainDistinctRobotIdentities() {
+        val merged = mergeRobotRecords(
+            existing = listOf(
+                RobotRecord(nom = "Valiant", niveau = "60"),
+                RobotRecord(nom = "Scorpio", niveau = "40")
+            ),
+            incoming = listOf(
+                RobotRecord(nom = " VALIANT ", rarete = "Legendary"),
+                RobotRecord(nom = "SCORPIO", rarete = "Epic")
+            )
+        )
+
+        assertEquals(2, merged.size)
+        assertEquals("60", merged.single { it.nom == "Valiant" }.niveau)
+        assertEquals("Legendary", merged.single { it.nom == "Valiant" }.rarete)
+        assertEquals("40", merged.single { it.nom == "Scorpio" }.niveau)
+        assertEquals("Epic", merged.single { it.nom == "Scorpio" }.rarete)
+    }
+
+    @Test
+    fun distinctUnknownRobotNamesAreNotCollapsedIntoOneIdentity() {
+        val merged = mergeRobotRecords(
+            existing = listOf(RobotRecord(nom = "Pluto", niveau = "30")),
+            incoming = listOf(RobotRecord(nom = "Pluto Prime", niveau = "20"))
+        )
+
+        assertEquals(2, merged.size)
+        assertEquals(setOf("Pluto", "Pluto Prime"), merged.map { it.nom }.toSet())
+    }
+
+    @Test
+    fun canonicalIdentityNormalizesUnicodeAccentsCaseAndPunctuation() {
+        assertEquals(
+            canonicalRobotIdentity("Phantom Cat"),
+            canonicalRobotIdentity("  PHANTOM-CAT  ")
+        )
+        assertEquals(
+            canonicalRobotIdentity("Chat Fantôme"),
+            canonicalRobotIdentity("CHAT FANTOME")
+        )
+    }
+
 }
