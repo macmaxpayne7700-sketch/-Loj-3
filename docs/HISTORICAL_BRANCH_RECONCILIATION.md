@@ -61,8 +61,8 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Workflows historiques classés selon leur rôle et leur coût.
 - [x] Nombre de tests historiques/cible comparé ; manques instrumentés explicités.
 - [x] Migrations Supabase inventoriées et rapprochées par version en lecture seule.
-- [ ] Comparer assertion par assertion les 13 paires de tests de même nom.
-- [ ] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
+- [x] Comparer assertion par assertion les 13 paires de tests de même nom.
+- [x] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
 - [ ] Vérifier les fixtures réelles de migration progression/Forticlad et les invariants de workspace/ownership.
 - [ ] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
 - [ ] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
@@ -136,3 +136,16 @@ Le rapprochement des arbres Git confirme 13 chemins communs entre les 46 tests h
 - **`ProgressionCatalogTest`** : différences métier confirmées et détaillées plus haut : cible Gate limitée au niveau 7 alors que l'historique documente des durées/coûts connus aux niveaux 8–10 ; plusieurs plafonds de bâtiments cash-only sont également plus bas sur la cible. Le test historique n'est pas interchangeable ; les données doivent être arbitrées séparément, sans réintroduire de coûts estimés comme valeurs exactes.
 
 Les 13 paires sont donc comparées ; 10 sont identiques, une conserve les assertions avec 3 ajouts, une est adaptée au nouveau schéma et une révèle des différences de catalogue métier à arbitrer.
+
+
+## Migration réelle progression / Forticlad — écart confirmé, clôture bloquée
+
+La comparaison des sources de stockage confirme une migration historique non couverte :
+
+1. L'ancienne `ProgressionProfileStore` écrit le JSON `profile_json` dans le DataStore Preferences `progression_profile_<id>.preferences_pb` et garde le marqueur `legacy_migration_complete`. Sa première migration lit aussi `progression_profile_<id}` SharedPreferences (clé `profile`) et `forticlad_inventory_<id}` (clés `forticlad_cores`, `advanced_cores`).
+2. La cible actuelle `ProgressionCoachScreen.loadProgressionProfile()` lit `loj_assistant` (clé `progression_profile_<id>`) puis, si nécessaire, `progression_profile_<id}` SharedPreferences (clé `profile`). Elle valide/déplace cette ancienne clé SharedPreferences sous verrou et commit.
+3. La cible ne lit pas le fichier DataStore Preferences historique `progression_profile_<id>.preferences_pb`, ni les clés `forticlad_cores` / `advanced_cores` de `forticlad_inventory_<id}`. Les tests actuels `LegacyProfileMigrationTest` concernent surtout les préférences legacy du compte `lands_of_jail_account_v1`; ils ne créent pas de vrai fichier DataStore historique et ne vérifient pas ce stock Forticlad séparé.
+
+**Risque confirmé :** un utilisateur ayant utilisé l'ancien `ProgressionProfileStore` peut retrouver un profil progression vide dans la cible, et perdre le stock Forticlad indépendant, car ces données restent dans des magasins que le lecteur cible ne consulte pas. Le test de round-trip du modèle et la migration de schéma JSON ne démontrent pas la migration du conteneur DataStore Preferences.
+
+**Correction requise avant clôture du point 2 :** ajouter une migration compatible avec le vrai fichier DataStore historique et ses clés, migrer aussi le stock Forticlad séparé sans écraser des observations plus récentes, conserver les sources jusqu'à confirmation du commit cible, puis ajouter des fixtures créées avec l'ancien format (profil normal, profil vide, JSON invalide, ID ancien atypique, stocks Forticlad partiels/complets, cible déjà renseignée, interruption/reprise). Ne pas supprimer ni réinitialiser les fichiers historiques avant validation. Aucun code de migration n'a encore été modifié dans ce lot.
