@@ -292,7 +292,10 @@ internal fun CloudPlayerProfileBackupCard(
                                 message = payloadProblem ?: say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
                                 isError = true
                             } else {
-                                onRestoreProfile(\n                                    profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }),\n                                    cloud.ownerUserId\n                                )
+                                onRestoreProfile(
+                                    profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }),
+                                    cloud.ownerUserId
+                                )
                                 selected = null
                             }
                         }.onFailure {
