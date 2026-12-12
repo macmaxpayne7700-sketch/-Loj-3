@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.data
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
