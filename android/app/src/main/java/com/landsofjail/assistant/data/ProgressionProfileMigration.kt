@@ -27,7 +27,6 @@ import java.io.File
 internal object ProgressionProfileMigration {
     private const val TARGET_PREFERENCES = "loj_assistant"
     private const val PROFILE_JSON = "profile_json"
-    private const val MIGRATION_COMPLETE = "legacy_migration_complete"
     private val profileIdPattern = Regex("[A-Za-z0-9_-]{8,80}")
     private val profileJsonKey = stringPreferencesKey(PROFILE_JSON)
     private val stores = mutableMapOf<String, DataStore<Preferences>>()
