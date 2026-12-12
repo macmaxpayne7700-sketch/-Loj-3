@@ -225,3 +225,9 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - L'ancien ID de destination peut rester physiquement dans les préférences legacy, mais le marqueur empêche sa migration vers les profils restaurés. Il n'est ni supprimé ni réattribué pendant l'import.
 - Statut : correction et tests écrits, non exécutés. À confirmer pendant la campagne Release finale ; aucun workflow Actions ni build n'a été lancé.
 
+
+### Migration legacy après restauration ZIP — lot DG
+- Ajout d'un test ciblé dans `LegacyProfileMigrationTest` : lorsque `legacy_profile_migration_blocked_v1` est actif après restauration ZIP, les anciennes préférences de la tablette (héros et espace alliance) ne sont pas fusionnées dans le profil restauré.
+- Le test vérifie aussi que les préférences legacy de destination restent intactes : le mécanisme de blocage ne détruit pas la source locale.
+- Ce test complète les tests d'import ZIP du marqueur cloud d'alliance ; il ne remplace pas un essai réel de redémarrage sur tablette.
+- Test ajouté mais non exécuté. Aucun build, APK ou workflow Actions lancé.
