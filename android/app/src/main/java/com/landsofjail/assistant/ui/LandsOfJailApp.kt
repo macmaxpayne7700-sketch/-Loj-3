@@ -2075,6 +2075,7 @@ fun LandsOfJailAssistantApp(
 
                 when (currentTab) {
                     AssistantTab.TABLEAU -> DashboardScreenExtracted(
+                        profileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
@@ -2113,7 +2114,15 @@ fun LandsOfJailAssistantApp(
                         analysesCount = analyses.size,
                         latestAnalysis = analyses.firstOrNull(),
                         onOpenHistory = { currentTab = AssistantTab.HISTORIQUE },
-                        onPickImage = { imagePicker.launch(arrayOf("image/*")) }
+                        onPickImage = { imagePicker.launch(arrayOf("image/*")) },
+                        onOpenHeroes = { currentTab = AssistantTab.HEROS },
+                        onOpenRobots = { currentTab = AssistantTab.ROBOTS },
+                        onOpenResources = { currentTab = AssistantTab.RESSOURCES },
+                        onOpenEvents = { currentTab = AssistantTab.CONSEILS },
+                        onOpenCodes = { currentTab = AssistantTab.CODES },
+                        onOpenIdeas = { currentTab = AssistantTab.IDEES },
+                        onOpenAlliance = { currentTab = AssistantTab.ALLIANCE },
+                        onOpenSettings = { currentTab = AssistantTab.PARAMETRES }
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { index, original, updated ->
                         updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it }
