@@ -759,3 +759,12 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Le verrou `BackupStorageCoordinator` protège les écritures ; un autosave qui avait déjà acquis le verrou termine avant la transition, et les générations anciennes en attente deviennent obsolètes.
 - Limite restante : ceci sécurise le changement entre profils locaux. Cela ne démontre pas encore l'isolation globale de chaque préférence par compte Supabase ni la migration complète des espaces de routines/développement.
 - Tests unitaires et tests appareil à ajouter/exécuter en campagne finale ; aucune exécution, aucun build/APK/Actions dans ce lot.
+
+
+### Lot AI — inventaire des préférences globales restantes
+
+- La routine hors-jeu actuelle est stockée sous `loj_assistant` / `routine_items_v1`, donc au niveau application, pas dans `SavedPlayerProfile`. Elle est également incluse comme snapshot global dans l'archive ZIP. Le changement de profil local ne la change pas.
+- Aucun composant ou stockage `development_tracker` / `WorkspaceStorageNamespace.ProfileStore.DEVELOPMENT_TRACKER` n'a été retrouvé dans l'arbre Kotlin de la branche cible ; ne pas créer un magasin vide ni migrer des clés historiques sans source de données actuelle.
+- Le cache des codes cadeaux (`gift_codes_cache_v1`) et les préférences d'interface/permissions restent des données globales ou Android, non des données joueur à migrer automatiquement.
+- Décision produit encore nécessaire avant migration : garder la routine comme planning partagé entre profils ou la rendre propre à chaque profil/compte. En attendant, conserver le stockage et le ZIP global existants pour ne pas déplacer ni perdre la routine.
+- La machine d'état historique Workspace ne doit donc pas être branchée à un renommage global des préférences : il faut d'abord établir le périmètre exact des données joueur vs globales.
