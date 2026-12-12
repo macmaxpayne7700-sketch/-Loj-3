@@ -65,7 +65,7 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [x] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test.
 - [ ] Vérifier les fixtures réelles de migration progression/Forticlad et les invariants de workspace/ownership.
 - [ ] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture.
-- [ ] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
+- [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
 
 ## Interdictions conservées pour cette phase
 
@@ -149,3 +149,24 @@ La comparaison des sources de stockage confirme une migration historique non cou
 **Risque confirmé :** un utilisateur ayant utilisé l'ancien `ProgressionProfileStore` peut retrouver un profil progression vide dans la cible, et perdre le stock Forticlad indépendant, car ces données restent dans des magasins que le lecteur cible ne consulte pas. Le test de round-trip du modèle et la migration de schéma JSON ne démontrent pas la migration du conteneur DataStore Preferences.
 
 **Correction requise avant clôture du point 2 :** ajouter une migration compatible avec le vrai fichier DataStore historique et ses clés, migrer aussi le stock Forticlad séparé sans écraser des observations plus récentes, conserver les sources jusqu'à confirmation du commit cible, puis ajouter des fixtures créées avec l'ancien format (profil normal, profil vide, JSON invalide, ID ancien atypique, stocks Forticlad partiels/complets, cible déjà renseignée, interruption/reprise). Ne pas supprimer ni réinitialiser les fichiers historiques avant validation. Aucun code de migration n'a encore été modifié dans ce lot.
+
+
+## Documentation et ressources visuelles — comparaison des branches clôturée
+
+| Élément historique | État comparé à la cible | Décision |
+|---|---|---|
+| `docs/ANDROID_RESTORE_AUDIT_2026-12-09.md` (branche espagnole historique) | Le fichier existe bien dans `audit/amelioraciones-android`, avec cinq chantiers (export, import, images, cloud, dashboard) et plusieurs mises à jour jusqu'au 10 décembre. Il n'est pas présent dans la branche cible. | Conserver comme journal historique ; ses contrôles doivent être rapprochés du plan actuel `ANDROID_FINAL_TEST_AND_APK_PLAN.md` et du registre #5, pas recopier le journal complet. |
+| `docs/FCM_SETUP.md` | Le guide indique la migration `20261208110000_alliance_push_tokens.sql`, alors que l'historique distant consulté expose `20261209090443_alliance_push_tokens`. | Réviser avant toute réutilisation ; ne pas appliquer la migration mentionnée sans comparaison SQL. |
+| `android/BUILDING.md` | Décrit un déclenchement automatique du workflow Android et un repli Debug lorsque la signature stable manque. La cible utilise un workflow Release manuel et un workflow de contrôle Debug distinct ; le Release ne doit pas produire un APK de repli non signé stable. | Archiver ou réécrire pour refléter les workflows actuels avant de le présenter comme procédure. |
+| `BACKEND_DEPLOYMENT.md` et section Render de `MOBILE_ONLY_ARCHITECTURE.md` | Décrivent Render/Express comme backend/API officiel actif. Le chantier Web/backend est en pause et ces affirmations ne sont pas la référence opérationnelle actuelle. | Conserver le principe Android natif/local-first ; réviser ou archiver les détails d'hébergement. |
+| `docs/ocr/building-panel-ocr-contract.md`, `russian-ocr-engine-evaluation.md`, `screenshot-corpus-manifest.md` | Documents de référence utiles pour les frontières de panneaux, l'OCR russe et les règles d'admission du corpus. Ils contiennent des états de recherche/corpus historiques et ne prouvent pas à eux seuls la qualité actuelle de l'OCR. | Préserver comme sources de conception ; actualiser les états et les fixtures avant de les utiliser comme critères de validation actuels. |
+| `docs/RECHERCHE_CAPTURES_JEU_2026-11-26.md`, `docs/RECHERCHE_SOURCES_LOJ_2026-11-25.md` | Registres de provenance des captures et sources communautaires, datés de novembre. | Préserver pour la traçabilité ; revalider chaque source/date avant d'intégrer une donnée de jeu. |
+| `docs/IA_CONTINUE_GRATUITE.md` | Feuille de route IA local-first et sans coût obligatoire ; certaines options sont futures et ne doivent pas être prises pour des fonctions livrées. | Conserver comme orientation, sans déclencher de veille/cron ou de consommation API. |
+
+### Ressources Android
+
+Les ressources web (six captures racine, dix images AI Studio, cinq images applicatives et favicon) ont les mêmes blobs dans les branches historiques et la cible ; elles ne sont pas à recopier. L'inventaire `docs/ASSET_INVENTORY.md` est complété pour les icônes Android.
+
+La cible contient l'icône de base et quatre variantes saisonnières (printemps, été, automne, hiver), et le test `SeasonalLauncherIconTest` couvre les douze mois. L'ancienne branche contient en plus `ic_launcher_viking.xml`, absent de la cible et sans alias ni test d'activation dans la cible : décision de ne pas le porter sans demande produit explicite. L'icône de base cible a également un blob différent de l'ancienne icône ; conserver le visuel cible actuel.
+
+Le périmètre des docs et ressources comparés est consigné ; les documents historiques utiles restent des références à mettre à jour, pas des procédures actuelles.
