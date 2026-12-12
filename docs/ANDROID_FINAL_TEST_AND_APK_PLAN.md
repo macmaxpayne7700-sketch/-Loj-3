@@ -67,7 +67,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `PlayerProfileBackupArchiveTest` vérifie que l’export refuse un état de minuterie contradictoire ou une saisie invalide avant de toucher au fichier de destination.
 - `PlayerProfileBackupArchiveTest` vérifie également le rejet des noms de profil vides/trop longs et des identifiants invalides avant toute modification du fichier de destination ; la même validation d’identité est appelée à l’import.
 - Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
-- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers reste inchangé. L’inventaire courant contient 31 fichiers de tests. Les tests n’ont pas encore été exécutés.
+- Les cas de non-régression ZIP/profils sont ajoutés aux fichiers de tests existants. Le nouveau fichier `CloudProfileBatchIdentityTest` porte l’inventaire global à 31 fichiers. Les tests n’ont pas encore été exécutés.
 
 ### Couverture renforcée — migration du Coach historique
 
