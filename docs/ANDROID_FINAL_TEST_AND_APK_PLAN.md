@@ -410,3 +410,15 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - Correctif de portée appliqué : le digest vérifié est conservé après le nettoyage du fichier ZIP temporaire avant construction du rapport.
 - Limite : la preuve n'est pas encore consommée par une interface d'adoption. La confirmation doit revalider le digest du document SAF et relire le profil/session/ownership sous verrou avant commit. Le champ du manifeste n'est pas un substitut à ces contrôles.
 - État : code et assertions ajoutés ; tests non exécutés. Aucun build/APK/Actions lancé.
+
+
+### Adoption explicite — transaction de vérification ajoutée (lot U)
+
+- Nouveau service `ProfileOwnershipAdoption.adoptAfterVerifiedBackup` : exécute la transaction sous `BackupStorageCoordinator.withExclusive`.
+- La session est relue via le fournisseur injecté à l'intérieur du verrou ; la fonction ne peut donc pas réutiliser un identifiant de session capturé avant une attente.
+- Le document SAF est relu et son SHA-256 comparé au digest de l'export ; le profil courant est ensuite relu depuis les préférences et son empreinte canonique comparée à celle approuvée lors de l'export.
+- Le registre d'ownership est relu sous verrou ; seuls les profils legacy/guest peuvent être adoptés, et le marqueur d'appartenance est écrit par commit durable.
+- Confirmation absente, session indisponible, archive altérée, profil absent/modifié, registre invalide ou commit refusé bloquent l'adoption. L'ancien marqueur reste intact si le commit échoue.
+- Tests Robolectric écrits pour adoption réussie, archive modifiée, snapshot modifié, confirmation absente et session absente.
+- **Limite restante :** le service transactionnel et ses tests sont ajoutés, mais le parcours Compose qui lie le bouton d'export, le rapport obtenu et la boîte de confirmation n'est pas encore branché. Ne pas présenter l'adoption comme disponible dans l'interface.
+- État : code/tests écrits ; non exécutés. Aucun build, APK ou workflow Actions lancé.
