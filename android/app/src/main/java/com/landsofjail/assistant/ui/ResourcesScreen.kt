@@ -255,6 +255,9 @@ internal fun ResourcesScreenExtracted(
                     AppLanguage.ZH -> listOf("当前战力", "未识别", "尚未识别资源。请使用上方的建筑计算或英雄计算来规划下一阶段。", "不确定", "显示内容已截断")
                     AppLanguage.DE -> listOf("Aktuelle Stärke", "Nicht erfasst", "Noch keine Ressourcen erfasst. Nutze oben die Gebäude- oder Heldenberechnung für die nächsten Stufen.", "Unsicher", "Anzeige gekürzt")
                     AppLanguage.EN -> listOf("Current power", "Not captured", "No resources captured yet. Use Building Calculator or Hero Calculator above to plan your next upgrades.", "Uncertain", "display truncated")
+                    AppLanguage.IT -> listOf("Potenza attuale", "Non acquisita", "Nessuna risorsa acquisita. Usa il calcolatore edifici o eroi qui sopra per pianificare i prossimi potenziamenti.", "Incerto", "visualizzazione troncata")
+                    AppLanguage.JA -> listOf("現在の戦力", "未取得", "資源データはまだ取得されていません。上の建物またはヒーロー計算機で次の強化を計画してください。", "不確実", "表示を省略")
+                    AppLanguage.KO -> listOf("현재 전투력", "수집되지 않음", "아직 수집된 자원이 없습니다. 위의 건물 또는 영웅 계산기를 사용해 다음 업그레이드를 계획하세요.", "불확실", "표시가 잘림")
                 }
                 item {
                     Text(
@@ -509,43 +512,43 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）" }, fontWeight = FontWeight.SemiBold)
-                            Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）"; AppLanguage.IT -> "Frammenti eroe ($starFrom★ → $starTo★)"; AppLanguage.JA -> "ヒーローの欠片（$starFrom★ → $starTo★）"; AppLanguage.KO -> "영웅 조각 ($starFrom★ → $starTo★)" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。"; AppLanguage.IT -> "Totale da 1★ a 5★: 1.075 frammenti (+10 per il reclutamento). Soglia consigliata per 4★: 475."; AppLanguage.JA -> "1★から5★まで合計1,075個（募集用に+10個）。4★の推奨目安：475個。"; AppLanguage.KO -> "1★~5★ 총 1,075개 조각(+모집용 10개). 권장 4★ 기준: 475개." })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     starFrom = (starFrom + 1) % 5
                                     if (starTo <= starFrom) starTo = starFrom + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "Départ : $starFrom★"; AppLanguage.EN -> "From: $starFrom★"; AppLanguage.DE -> "Von: $starFrom★"; AppLanguage.RU -> "От: $starFrom★"; AppLanguage.TR -> "Başlangıç: $starFrom★"; AppLanguage.ZH -> "起始：$starFrom★" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Départ : $starFrom★"; AppLanguage.EN -> "From: $starFrom★"; AppLanguage.DE -> "Von: $starFrom★"; AppLanguage.RU -> "От: $starFrom★"; AppLanguage.TR -> "Başlangıç: $starFrom★"; AppLanguage.ZH -> "起始：$starFrom★"; AppLanguage.IT -> "Da: $starFrom★"; AppLanguage.JA -> "開始：$starFrom★"; AppLanguage.KO -> "시작: $starFrom★" }) }
                                 Button(onClick = {
                                     starTo = if (starTo >= 5) starFrom + 1 else starTo + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "Cible : $starTo★"; AppLanguage.EN -> "Target: $starTo★"; AppLanguage.DE -> "Ziel: $starTo★"; AppLanguage.RU -> "Цель: $starTo★"; AppLanguage.TR -> "Hedef: $starTo★"; AppLanguage.ZH -> "目标：$starTo★" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Cible : $starTo★"; AppLanguage.EN -> "Target: $starTo★"; AppLanguage.DE -> "Ziel: $starTo★"; AppLanguage.RU -> "Цель: $starTo★"; AppLanguage.TR -> "Hedef: $starTo★"; AppLanguage.ZH -> "目标：$starTo★"; AppLanguage.IT -> "Obiettivo: $starTo★"; AppLanguage.JA -> "目標：$starTo★"; AppLanguage.KO -> "목표: $starTo★" }) }
                             }
                             OutlinedTextField(
                                 value = ownedShardsText,
                                 onValueChange = { ownedShardsText = it.filter { ch -> ch.isDigit() } },
-                                label = { Text(when (currentLang) { AppLanguage.FR -> "Éclats en stock"; AppLanguage.EN -> "Shards owned"; AppLanguage.DE -> "Vorhandene Fragmente"; AppLanguage.RU -> "Осколки в наличии"; AppLanguage.TR -> "Mevcut parçalar"; AppLanguage.ZH -> "已有碎片" }) },
+                                label = { Text(when (currentLang) { AppLanguage.FR -> "Éclats en stock"; AppLanguage.EN -> "Shards owned"; AppLanguage.DE -> "Vorhandene Fragmente"; AppLanguage.RU -> "Осколки в наличии"; AppLanguage.TR -> "Mevcut parçalar"; AppLanguage.ZH -> "已有碎片"; AppLanguage.IT -> "Frammenti posseduti"; AppLanguage.JA -> "所持している欠片"; AppLanguage.KO -> "보유 조각" }) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Text(when (currentLang) { AppLanguage.FR -> "Requis : $totalShards éclats · Manquants : $missing"; AppLanguage.EN -> "Required: $totalShards shards · Missing: $missing"; AppLanguage.DE -> "Benötigt: $totalShards Fragmente · Fehlend: $missing"; AppLanguage.RU -> "Требуется: $totalShards · Не хватает: $missing"; AppLanguage.TR -> "Gerekli: $totalShards parça · Eksik: $missing"; AppLanguage.ZH -> "需要：${totalShards}个碎片 · 缺少：$missing" }, fontWeight = FontWeight.Medium)
+                            Text(when (currentLang) { AppLanguage.FR -> "Requis : $totalShards éclats · Manquants : $missing"; AppLanguage.EN -> "Required: $totalShards shards · Missing: $missing"; AppLanguage.DE -> "Benötigt: $totalShards Fragmente · Fehlend: $missing"; AppLanguage.RU -> "Требуется: $totalShards · Не хватает: $missing"; AppLanguage.TR -> "Gerekli: $totalShards parça · Eksik: $missing"; AppLanguage.ZH -> "需要：${totalShards}个碎片 · 缺少：$missing"; AppLanguage.IT -> "Necessari: $totalShards frammenti · Mancanti: $missing"; AppLanguage.JA -> "必要数：$totalShards個 · 不足：$missing"; AppLanguage.KO -> "필요: $totalShards개 · 부족: $missing" }, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）"; AppLanguage.IT -> "Manuali delle truppe (liv. $tomeFrom → $tomeTo)"; AppLanguage.JA -> "部隊の書（レベル $tomeFrom → $tomeTo）"; AppLanguage.KO -> "부대 서적 (레벨 $tomeFrom → $tomeTo)" }, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     tomeFrom = (tomeFrom + 1) % 6
                                     if (tomeTo <= tomeFrom) tomeTo = tomeFrom + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "De : $tomeFrom"; AppLanguage.EN -> "From: $tomeFrom"; AppLanguage.DE -> "Von: $tomeFrom"; AppLanguage.RU -> "От: $tomeFrom"; AppLanguage.TR -> "Başlangıç: $tomeFrom"; AppLanguage.ZH -> "起始：$tomeFrom" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "De : $tomeFrom"; AppLanguage.EN -> "From: $tomeFrom"; AppLanguage.DE -> "Von: $tomeFrom"; AppLanguage.RU -> "От: $tomeFrom"; AppLanguage.TR -> "Başlangıç: $tomeFrom"; AppLanguage.ZH -> "起始：$tomeFrom"; AppLanguage.IT -> "Da: $tomeFrom"; AppLanguage.JA -> "開始：$tomeFrom"; AppLanguage.KO -> "시작: $tomeFrom" }) }
                                 Button(onClick = {
                                     tomeTo = if (tomeTo >= 6) tomeFrom + 1 else tomeTo + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "À : $tomeTo"; AppLanguage.EN -> "To: $tomeTo"; AppLanguage.DE -> "Bis: $tomeTo"; AppLanguage.RU -> "До: $tomeTo"; AppLanguage.TR -> "Bitiş: $tomeTo"; AppLanguage.ZH -> "目标：$tomeTo" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "À : $tomeTo"; AppLanguage.EN -> "To: $tomeTo"; AppLanguage.DE -> "Bis: $tomeTo"; AppLanguage.RU -> "До: $tomeTo"; AppLanguage.TR -> "Bitiş: $tomeTo"; AppLanguage.ZH -> "目标：$tomeTo"; AppLanguage.IT -> "A: $tomeTo"; AppLanguage.JA -> "終了：$tomeTo"; AppLanguage.KO -> "목표: $tomeTo" }) }
                             }
-                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom" })
-                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom"; AppLanguage.IT -> "Sigillo della Saggezza: $totalWisdom"; AppLanguage.JA -> "知恵の印：$totalWisdom"; AppLanguage.KO -> "지혜의 인장: $totalWisdom" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge"; AppLanguage.IT -> "Sigillo della Conoscenza: $totalKnowledge"; AppLanguage.JA -> "知識の印：$totalKnowledge"; AppLanguage.KO -> "지식의 인장: $totalKnowledge" })
                             Text(
                                 "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
                                 style = MaterialTheme.typography.bodySmall
@@ -648,6 +651,9 @@ internal fun ResourcesScreenExtracted(
                                 AppLanguage.ZH -> "启动所有已启用计时器"
                                 AppLanguage.DE -> "Alle aktiven Zyklen starten"
                                 AppLanguage.EN -> "Start All Active Cycles"
+                                AppLanguage.IT -> "Avvia tutti i cicli attivi"
+                                AppLanguage.JA -> "有効なサイクルをすべて開始"
+                                AppLanguage.KO -> "활성화된 모든 주기 시작"
                             }
                         )
                     }
@@ -785,8 +791,8 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device." }, style = MaterialTheme.typography.bodySmall)
+                            Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation"; AppLanguage.IT -> "Preparazione SvS"; AppLanguage.JA -> "SvS準備"; AppLanguage.KO -> "SvS 준비" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device."; AppLanguage.IT -> "Spunta le attività man mano che le completi. I progressi vengono salvati su questo dispositivo."; AppLanguage.JA -> "準備ができた項目にチェックを入れてください。進捗はこの端末に保存されます。"; AppLanguage.KO -> "준비를 마칠 때마다 체크하세요. 진행 상황은 이 기기에 저장됩니다." }, style = MaterialTheme.typography.bodySmall)
                             svsChecklistLabels.forEachIndexed { index, label ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
@@ -806,13 +812,13 @@ internal fun ResourcesScreenExtracted(
                                     Text(label, modifier = Modifier.weight(1f))
                                 }
                             }
-                            Text(when (currentLang) { AppLanguage.FR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés"; AppLanguage.TR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} hazırlık tamamlandı"; AppLanguage.RU -> "Выполнено: ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} из ${svsChecklistLabels.size}"; AppLanguage.ZH -> "已完成 ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 项准备"; AppLanguage.DE -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} Vorbereitungen erledigt"; AppLanguage.EN -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparations completed" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés"; AppLanguage.TR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} hazırlık tamamlandı"; AppLanguage.RU -> "Выполнено: ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} из ${svsChecklistLabels.size}"; AppLanguage.ZH -> "已完成 ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 项准备"; AppLanguage.DE -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} Vorbereitungen erledigt"; AppLanguage.EN -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparations completed"; AppLanguage.IT -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparativi completati"; AppLanguage.JA -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 項目完了"; AppLanguage.KO -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size}개 준비 완료" }, fontWeight = FontWeight.SemiBold)
                             OutlinedButton(
                                 onClick = {
                                     onSvsPreparationChecksChange(List(svsChecklistLabels.size) { false })
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation" }) }
+                            ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation"; AppLanguage.IT -> "Azzera preparazione"; AppLanguage.JA -> "準備状況をリセット"; AppLanguage.KO -> "준비 상태 초기화" }) }
                         }
                     }
                 }
@@ -826,6 +832,9 @@ internal fun ResourcesScreenExtracted(
                     AppLanguage.ZH -> listOf("我的目标", "设定个人目标。目标保存在此设备上。", "战力目标", "部队目标", "资源目标")
                     AppLanguage.DE -> listOf("Meine Ziele", "Lege persönliche Ziele fest. Sie werden auf diesem Gerät gespeichert.", "Kraftziel", "Truppenziel", "Ressourcenziel")
                     AppLanguage.EN -> listOf("My goals", "Set your personal goals. They are saved on this device.", "Power goal", "Troop goal", "Resource goal")
+                    AppLanguage.IT -> listOf("I miei obiettivi", "Imposta i tuoi obiettivi personali. Sono salvati su questo dispositivo.", "Obiettivo potenza", "Obiettivo truppe", "Obiettivo risorse")
+                    AppLanguage.JA -> listOf("自分の目標", "個人目標を設定します。目標はこの端末に保存されます。", "戦力目標", "部隊目標", "資源目標")
+                    AppLanguage.KO -> listOf("내 목표", "개인 목표를 설정하세요. 이 기기에 저장됩니다.", "전투력 목표", "병력 목표", "자원 목표")
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {
