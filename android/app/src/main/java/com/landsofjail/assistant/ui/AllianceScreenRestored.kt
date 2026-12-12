@@ -34,9 +34,6 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceMessage
 import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceJoinRequest
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
-import com.landsofjail.assistant.model.trialCageLeaderOffensiveScore
-import com.landsofjail.assistant.model.trialCageOffensiveScore
-import com.landsofjail.assistant.model.trialCageParticipantCandidates
 import com.landsofjail.assistant.model.AppLanguage
 import kotlinx.coroutines.launch
 
@@ -60,8 +57,6 @@ internal fun AllianceScreenRestored(
     var rank by remember(workspace.ownProfile.rank) { mutableStateOf(workspace.ownProfile.rank) }
     var memberName by remember { mutableStateOf("") }
     var memberPower by remember { mutableStateOf("") }
-    var memberCageSkills by remember { mutableStateOf("") }
-    var ownCageSkills by remember(workspace.ownProfile.heroSkillSummary) { mutableStateOf(workspace.ownProfile.heroSkillSummary) }
     var memberRank by remember { mutableStateOf(AllianceRank.R1) }
     var expanded by remember { mutableStateOf(false) }
 
@@ -91,7 +86,7 @@ internal fun AllianceScreenRestored(
             allianceName = alliance.trim(),
             rank = rank,
             powerText = currentPowerText,
-            heroSkillSummary = ownCageSkills.ifBlank { heroes.joinToString("\n") { it.nom } },
+            heroSkillSummary = heroes.joinToString("\n") { it.nom },
             robotSummary = robots.joinToString(", ") { it.nom }
         )
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
@@ -144,8 +139,6 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    OutlinedTextField(ownCageSkills, { ownCageSkills = it }, label = { Text("Compétences Cage confirmées (tes 3 héros, W1–W3)") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
-                    Text("Format : 1er/2e/3e héros : Nom — Cage W1/W2/W3 niv. 5 : description exacte. Seules les compétences confirmées comptent.", style = MaterialTheme.typography.bodySmall)
                     Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance") }
                 }
             }
@@ -156,7 +149,6 @@ internal fun AllianceScreenRestored(
                     Text("Roster local · ${workspace.members.size} membre(s)", style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(memberName, { memberName = it }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(memberPower, { memberPower = it }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(memberCageSkills, { memberCageSkills = it }, label = { Text("Compétence Cage W1 confirmée") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                     var memberMenu by remember { mutableStateOf(false) }
                     TextButton(onClick = { memberMenu = true }) { Text("Rang à attribuer : ${memberRank.name} ▾") }
                     DropdownMenu(memberMenu, { memberMenu = false }) {
@@ -167,58 +159,21 @@ internal fun AllianceScreenRestored(
                             val updated = workspace.members + AlliancePlayerProfile(
                                 id = "local-${System.currentTimeMillis()}",
                                 playerName = memberName.trim(), server = server.trim(),
-                                allianceName = alliance.trim(), rank = memberRank, powerText = memberPower.trim(),
-                                heroSkillSummary = memberCageSkills.trim()
+                                allianceName = alliance.trim(), rank = memberRank, powerText = memberPower.trim()
                             )
                             persist(updated)
-                            memberName = ""; memberPower = ""; memberCageSkills = ""
+                            memberName = ""; memberPower = ""
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Ajouter au roster") }
                 }
             }
         }
-        item {
-            val leaderScore = trialCageLeaderOffensiveScore(workspace.ownProfile)
-            val candidates = trialCageParticipantCandidates(workspace.members, workspace.ownProfile.id)
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Cage d’essai · préparation du ralliement", style = MaterialTheme.typography.titleMedium)
-                    Text("Score offensif du leader (3 héros confirmés) : $leaderScore")
-                    Text("Participants recommandés (W1 confirmé, maximum 4) :", style = MaterialTheme.typography.bodyMedium)
-                    if (candidates.isEmpty()) Text("Aucun participant éligible : ajoutez une compétence Cage W1 explicitement confirmée.")
-                    candidates.forEachIndexed { index, candidate ->
-                        Text("${index + 1}. ${candidate.playerName} · score ${trialCageOffensiveScore(candidate)} · W1 niv. ${com.landsofjail.assistant.model.trialCageFirstWarSkillLevel(candidate)}")
-                    }
-                    Text("Le classement est une aide heuristique, pas une prédiction des dégâts réels. Les effets défensifs, conditionnels non résolus et la létalité seule sont exclus.", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
         items(workspace.members, key = { it.id }) { member ->
-            var skillDraft by remember(member.id, member.heroSkillSummary) {
-                mutableStateOf(member.heroSkillSummary)
-            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(member.playerName, style = MaterialTheme.typography.titleMedium)
                     Text("${member.rank.name} · ${member.powerText.ifBlank { "Puissance non renseignée" }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(
-                        skillDraft,
-                        { skillDraft = it },
-                        label = { Text("Compétence Cage W1 confirmée") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
-                    )
-                    Text("Score offensif W1 : ${trialCageOffensiveScore(member.copy(heroSkillSummary = skillDraft))}", style = MaterialTheme.typography.bodySmall)
-                    Button(
-                        enabled = skillDraft != member.heroSkillSummary,
-                        onClick = {
-                            persist(workspace.members.map {
-                                if (it.id == member.id) it.copy(heroSkillSummary = skillDraft) else it
-                            })
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Enregistrer les compétences") }
                     TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text("Retirer du roster local") }
                 }
             }
