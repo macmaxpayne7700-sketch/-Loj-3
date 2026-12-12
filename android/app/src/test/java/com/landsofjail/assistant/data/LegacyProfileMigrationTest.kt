@@ -1,6 +1,17 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
+import com.landsofjail.assistant.model.PlayerResourceStock
+import com.landsofjail.assistant.model.ProgressionDomain
+import com.landsofjail.assistant.model.ProgressionLevelRecord
+import com.landsofjail.assistant.model.ProgressionObjective
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.ProgressionProfileCodec
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.HeroRecord
@@ -195,6 +206,131 @@ class LegacyProfileMigrationTest {
 
         assertEquals(listOf(restored), result)
         assertEquals(Json.encodeToString(listOf(destinationHero)), legacyPrefs.getString("heroes", "[]"))
+    }
+
+
+    @Test
+    fun historicalProgressionDataStoreAndForticladStocksAreImportedWithoutDeletingSources() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-001"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 1_250L)
+            .putLong("advanced_cores", 80L).commit()
+
+        val historical = ProgressionPlayerProfile(
+            profileId = profileId,
+            objectives = listOf(
+                ProgressionObjective("building-warden-20", ProgressionDomain.BUILDING, "warden_office", 20, true, 10L)
+            ),
+            levels = listOf(ProgressionLevelRecord("warden_office", 16, true, 20L)),
+            resourceStocks = listOf(PlayerResourceStock("wood", 500L, true, 30L))
+        )
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        oldStore.edit {
+            it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(historical)
+            it[booleanPreferencesKey("legacy_migration_complete")] = true
+        }
+
+        val migrated = ProgressionProfileMigration.load(context, profileId)
+
+        assertEquals(historical.objectives, migrated.objectives)
+        assertEquals(16, migrated.confirmedLevel("warden_office"))
+        assertEquals(500L, migrated.confirmedStock("wood"))
+        assertEquals(1_250L, migrated.confirmedStock("forticlad cores"))
+        assertEquals(80L, migrated.confirmedStock("advanced forticlad cores"))
+        assertEquals(
+            ProgressionProfileCodec.encode(historical),
+            oldStore.data.first()[stringPreferencesKey("profile_json")]
+        )
+        assertEquals(1_250L, oldInventory.getLong("forticlad_cores", -1L))
+        assertEquals(true, targetPrefs.getBoolean("progression_profile_migrated_$profileId", false))
+    }
+
+    @Test
+    fun currentProgressionValuesWinAndOnlyMissingForticladStockIsImported() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-002"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        val current = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 18, true, 200L)),
+            resourceStocks = listOf(
+                PlayerResourceStock("wood", 900L, true, 210L),
+                PlayerResourceStock("forticlad cores", 100L, true, 220L)
+            )
+        )
+        targetPrefs.edit()
+            .putString("progression_profile_$profileId", ProgressionProfileCodec.encode(current))
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 1_250L)
+            .putLong("advanced_cores", 80L).commit()
+
+        val historical = current.copy(
+            levels = listOf(ProgressionLevelRecord("warden_office", 12, true, 100L)),
+            resourceStocks = listOf(PlayerResourceStock("wood", 400L, true, 100L))
+        )
+        ProgressionProfileMigration.legacyDataStore(context, profileId).edit {
+            it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(historical)
+        }
+
+        val migrated = ProgressionProfileMigration.load(context, profileId)
+
+        assertEquals(18, migrated.confirmedLevel("warden_office"))
+        assertEquals(900L, migrated.confirmedStock("wood"))
+        assertEquals(100L, migrated.confirmedStock("forticlad cores"))
+        assertEquals(80L, migrated.confirmedStock("advanced forticlad cores"))
+    }
+
+    @Test
+    fun corruptHistoricalProgressionDataIsRetainedAndDoesNotCreateAnEmptyTarget() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-003"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        oldStore.edit { it[stringPreferencesKey("profile_json")] = "{broken" }
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals("{broken", oldStore.data.first()[stringPreferencesKey("profile_json")])
+    }
+
+    @Test
+    fun legacySharedPreferencesProgressionProfileAndPartialInventoryAreImported() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-004"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyProfilePrefs = context.getSharedPreferences("progression_profile_$profileId", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        val historical = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 14, true, 100L))
+        )
+        legacyProfilePrefs.edit().clear()
+            .putString("profile", ProgressionProfileCodec.encode(historical)).commit()
+        oldInventory.edit().clear().putLong("advanced_cores", 35L).commit()
+
+        val migrated = ProgressionProfileMigration.load(context, profileId)
+
+        assertEquals(14, migrated.confirmedLevel("warden_office"))
+        assertEquals(35L, migrated.confirmedStock("advanced forticlad cores"))
+        assertEquals(ProgressionProfileCodec.encode(historical), legacyProfilePrefs.getString("profile", null))
+    }
+
+    @Test
+    fun progressionMigrationRejectsUnsafeProfileIdsBeforeOpeningLegacyStores() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val result = runCatching { ProgressionProfileMigration.load(context, "../profile") }
+        assertTrue(result.isFailure)
     }
 
 }
