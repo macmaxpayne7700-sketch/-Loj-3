@@ -123,3 +123,9 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le nettoyage ne supprime désormais que les fichiers temporaires portant exactement une empreinte SHA-256 de 64 caractères suivie de `.tmp`.
 - Le test de nettoyage vérifie en plus qu'un ZIP sans rapport dans le cache et un fichier temporaire sans nom d'empreinte sont conservés.
 - Test ajouté/modifié, non exécuté.
+
+### Lot AT — échec d'écriture SAF pendant l'export
+
+- Nouveau test : `failedSafExportRemovesItsStagedArchiveAndPreservesUnrelatedCacheFiles()`.
+- Il construit une archive temporaire valide, force ensuite l'échec d'écriture vers une URI de répertoire, puis vérifie que le ZIP temporaire est supprimé et qu'un fichier ZIP sans rapport reste intact.
+- Test écrit, non exécuté.
