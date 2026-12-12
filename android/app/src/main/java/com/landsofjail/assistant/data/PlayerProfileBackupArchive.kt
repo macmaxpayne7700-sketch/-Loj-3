@@ -188,7 +188,12 @@ object PlayerProfileBackupArchive {
     fun fingerprintProfile(profile: SavedPlayerProfile): String =
         ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
 
-    /** Export is read-only with respect to app preferences and writes only to the chosen SAF URI. */
+    /**
+     * Export writes only to the chosen SAF URI, except for the one-time Coach migration:
+     * validated legacy per-profile Coach data is moved into the current preference store
+     * under the storage lock so it can be included in the archive. No other player data
+     * or unrelated local preferences are changed by export.
+     */
     fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
