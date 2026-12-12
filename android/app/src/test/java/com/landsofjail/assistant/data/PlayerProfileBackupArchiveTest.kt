@@ -847,6 +847,35 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun rejectedImportRemovesItsStagedSourceArchive() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet01", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet01")
+            .commit()
+        val invalidSource = File(context.cacheDir, "not-a-valid-profile-backup.zip").apply {
+            writeBytes("not a ZIP archive".toByteArray())
+        }
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(invalidSource))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet01", prefs.getString("active_profile_id", null))
+        assertTrue(
+            "Rejected import must remove its temporary staged ZIP",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-check-") && it.name.endsWith(".zip")
+            }
+        )
+    }
+
+    @Test
     fun startupCleanupDeletesOnlyUnreferencedRestoredImages() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
