@@ -76,6 +76,14 @@ Module Gradle : `:app` sous le dossier `android/`
 - Le verrou global `legacy_profile_migration_blocked_v1` posé après une restauration ZIP bloque aussi la migration des anciens stores du terminal de destination ; un profil restauré garde la priorité et les données de l'appareil ne sont pas fusionnées. Les fichiers historiques ne sont pas supprimés. En cas d'échec du commit cible, la migration échoue sans effacer les sources ; le chargement du Coach reste bloqué plutôt que d'afficher un profil vide et d'autoriser un écrasement.
 - Sept scénarios ajoutés au fichier existant ; l'inventaire reste à 31 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
 
+### Preuve de sauvegarde avant adoption d’un profil historique
+
+- Le rapport d’export ZIP possède maintenant un constructeur interne : le code appelant ne peut pas fabriquer librement un rapport de sauvegarde prétendument vérifié.
+- `PlayerProfileBackupArchive.verifyExportedArchive` relit le document SAF au moment où l’adoption est confirmée, applique la limite physique de 160 Mio et compare le SHA-256 complet aux octets validés lors de l’export.
+- `fingerprintProfile` centralise la sérialisation canonique (`encodeDefaults=true`) utilisée pour l’empreinte du profil source ; l’export et le futur contrôle de fraîcheur doivent utiliser cette même fonction.
+- Deux tests sont ajoutés : document intact puis modifié après export, et URI illisible / empreinte mal formée. Ils sont écrits mais non exécutés.
+- Cette étape ne crée pas encore le dialogue d’adoption ni le commit atomique du marqueur de propriété : l’adoption explicite reste non disponible dans l’interface.
+
 ### Couverture renforcée — notifications d’alliance après déconnexion
 
 - Le service FCM vérifie maintenant la permission de notification, la présence d’un corps de message et l’existence d’une session Supabase locale avant d’afficher une annonce.
