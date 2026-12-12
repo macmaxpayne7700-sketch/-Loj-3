@@ -580,3 +580,8 @@ La branche cible expose maintenant `SupabaseAuthRepository.withSessionLock`, qui
 Le parseur local reconnaissait les libellés français/anglais, mais manquait plusieurs libellés courants des langues déjà traitées par le routage OCR. Ajout d'alias espagnols, italiens et russes pour nourriture, bois, acier, carburant, diamants et or : `comida/cibo/еда`, `madera/legno/дерево`, `acero/acciaio/сталь`, `gasolina/benzina/бензин`, `diamantes/diamanti/алмазы`, `oro/золото`.
 
 Nouveau test `MultilingualResourceOcrRegressionTest` : six ressources russes, six premières ressources espagnoles/italiennes sans double comptage de catégories, et séparation puissance explicitement libellée / ressources russes. Ce lot améliore les alias textuels uniquement ; il ne prétend pas résoudre les écarts historiques de géométrie OCR, bâtiments ou robots. Tests non exécutés.
+
+
+## Lot AC — libellés allemands de ressources
+
+Extension des alias OCR aux libellés allemands : `Nahrung`, `Holz`, `Stahl`, `Benzin`, `Diamanten` et `Gold`. Le test multilingue couvre désormais également ces six libellés et vérifie que les quantités restent affectées à leurs catégories respectives. Il s'agit toujours d'une reconnaissance textuelle, pas d'une validation de captures réelles. Tests non exécutés.
