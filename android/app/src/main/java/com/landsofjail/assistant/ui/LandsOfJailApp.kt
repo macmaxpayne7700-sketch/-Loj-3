@@ -1072,27 +1072,28 @@ fun LandsOfJailAssistantApp(
             try {
                 val restoredResult = runCatching {
                     val ownershipStore = ProfileOwnershipStore(profilePreferences)
-                    withContext(Dispatchers.IO) {
-                        BackupStorageCoordinator.withExclusive {
-                            // Re-read both the session and ownership registry inside the
-                            // exclusive section. A stale pre-lock registry could otherwise
-                            // overwrite a newer owner marker during a concurrent restore.
-                            BackupStorageCoordinator.invalidatePendingAutosaves()
-                            val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
-                            val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
-                                profileId = restored.id,
-                                cloudOwnerUserId = cloudOwnerUserId,
-                                authenticatedUserId = authenticatedUserId
-                            )
-                            val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
-                                ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
-                            val editor = profilePreferences.edit()
-                                .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
-                                .putString("active_profile_id", restored.id)
-                                .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
-                            ownershipStore.writeTo(editor, acceptedOwnership.registry)
-                            check(editor.commit()) {
-                                "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
+                    // Lock order is session -> profile storage, matching explicit adoption.
+                    // This prevents sign-out/account switch between owner verification and commit.
+                    authRepository.withSessionLock {
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                BackupStorageCoordinator.invalidatePendingAutosaves()
+                                val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
+                                val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
+                                    profileId = restored.id,
+                                    cloudOwnerUserId = cloudOwnerUserId,
+                                    authenticatedUserId = authenticatedUserId
+                                )
+                                val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
+                                    ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
+                                val editor = profilePreferences.edit()
+                                    .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                    .putString("active_profile_id", restored.id)
+                                    .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
+                                ownershipStore.writeTo(editor, acceptedOwnership.registry)
+                                check(editor.commit()) {
+                                    "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
+                                }
                             }
                         }
                     }
