@@ -264,7 +264,7 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 Comparaison des blobs et des noms de tests entre les deux branches anglaises et la cible :
 
 - 8 fichiers sont strictement identiques en blob dans GitHub 1, GitHub 2 et la cible : `SeasonalLauncherIconTest`, `OnDeviceIdeaTranslatorTest`, `ProgressionCatalogTest`, `ResearchCatalogTest`, `SvSScoreCalculatorTest`, `TroopTrainingCatalogTest`, `RobotPortraitMatcherTest`, `AllianceVerificationTimestampTest`.
-- `ProgressionCoachTest` et `ResearchPlannerTest` sont identiques entre GitHub 2 et la cible ; GitHub 1 avait respectivement 13 et 7 tests, contre 14 et 21 dans la cible.
+- `ProgressionCoachTest` et `ResearchPlannerTest` sont identiques entre GitHub 2 et la cible ; GitHub 1 avait respectivement 13 et 4 tests, contre 14 et 10 dans la cible (comptage direct des annotations `@Test`).
 - `ScreenRecognitionEngineTest` est identique entre GitHub 2 et la cible ; GitHub 1 avait 25 tests, la cible en a 26 (ajout des libellés de puissance italien/japonais/coréen).
 - `GiftCodeRepositoryTest` : GitHub 1 avait 21 tests, GitHub 2 en avait 23, la cible en a 26. Les ajouts cibles couvrent les variantes de casse et les limites de lecture de source ; aucune assertion historique n'a disparu par nom.
 - `ProgressionPlayerProfileTest` : GitHub 1 avait 28 tests, GitHub 2 et la cible en ont 40. Les 12 ajouts cibles portent sur validation stricte du codec, migration schema 1/2, isolation des modes, observations confirmées/incertaines et inventaire Forticlad.
@@ -284,3 +284,18 @@ Relecture des fichiers complets sur GitHub 2 `audit/ameliorations-android` et la
 | `ProgressionPlayerProfileTest` | 40 fonctions dans chaque version et mêmes noms de fonctions ; le blob cible diffère. La cible porte le codec strict, les observations/provenances, la migration de schéma, l'isolation du mode par profil et les règles Forticlad. | Le simple appariement des noms ne prouve pas l'équivalence des assertions. Comparaison des corps et des assertions restant à terminer. |
 
 Ce lot prouve donc trois équivalences intégrales supplémentaires parmi les 13 paires de même chemin. Il ne clôt pas encore le rapprochement des cinq paires qui diffèrent ni les versions GitHub 1. Aucun test n'a été exécuté, aucun build/APK/Actions n'a été lancé et aucune migration Supabase n'a été rejouée.
+
+
+### Vérification croisée avec GitHub 1 — lot D
+
+Comptage direct des fonctions annotées `@Test` et comparaison des noms entre GitHub 1 `audit/ameliorations-android` et la cible :
+
+| Fichier | GitHub 1 | Cible | Tests cibles sans homonyme GitHub 1 | Tests GitHub 1 absents de la cible |
+|---|---:|---:|---|---|
+| `ProgressionCoachTest` | 13 | 14 | `japaneseAndKoreanResourceNamesAreCanonicalizedForCostsAndStocks` | Aucun |
+| `ResearchPlannerTest` | 4 | 10 | Six ajouts : prerequisite déjà au-dessus du niveau requis ; cible déjà au maximum entier ; arrondi exact des diamants ; précision des durées longues avec bonus de recherche et retour ; précision maximale du coût diamants. | Aucun |
+| `ScreenRecognitionEngineTest` | 25 | 26 | `recognizesItalianJapaneseAndKoreanNumericPowerLabels` | Aucun |
+| `GiftCodeRepositoryTest` | 21 | 26 | Cinq ajouts : variantes de codes sensibles à la casse, plus les trois tests de limites de lecture. | Aucun |
+| `ProgressionPlayerProfileTest` | 28 | 40 | Douze ajouts : codec strict, migration schéma 1/2, isolation des modes par profil, provenance des observations, règles d'éligibilité des stocks et inventaire manuel Forticlad. | Aucun |
+
+Aucun nom de test de GitHub 1 n'est absent de la cible dans ces cinq fichiers. Ce constat est une comparaison de présence et de noms, pas une preuve que chaque corps/assertion est identique : les fichiers dont les blobs diffèrent restent à comparer ligne par ligne. Correction importante du relevé précédent : `ResearchPlannerTest` compte 4 tests GitHub 1 et 10 dans la cible, et non 7/21. Les trois autres paires strictement identiques déjà relevées restent confirmées. Aucun test n'a été exécuté.
