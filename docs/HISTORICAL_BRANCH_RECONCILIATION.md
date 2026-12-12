@@ -36,9 +36,10 @@ Les quatre branches historiques identifiées sont les variantes `audit/ameliorac
 
 ## Matrice des tests historiques
 
-L'inventaire automatisé de la branche GitHub 2 `audit/ameliorations-android` compte 46 fichiers de tests Kotlin ; la cible en compte 33. Treize noms de fichiers sont identiques, ce qui ne suffit pas à démontrer l'équivalence des assertions. Trente-trois chemins historiques ne sont pas présents sous le même chemin dans la cible ; plusieurs sont remplacés ou renommés.
+L'inventaire des quatre branches a été revérifié sur leurs arbres GitHub : GitHub 2 `audit/ameliorations-android` contient 41 fichiers de tests Kotlin (13 chemins communs à la cible, 28 chemins historiques sans chemin identique) ; GitHub 1 `audit/ameliorations-android` en contient 33 (13 chemins communs, 20 chemins historiques sans chemin identique) ; GitHub 2 `audit/amelioraciones-android` contient un test distinct `AccountBackupArchiveTest.kt` ; GitHub 1 `audit/amelioraciones-android` n'a aucun fichier `src/test` Kotlin. La cible actuelle contient 33 fichiers. Les 13 chemins communs ne prouvent pas à eux seuls l'équivalence des assertions. Les deux inventaires anglais et le test ZIP espagnol doivent être rapprochés des contrats actuels, sans compter deux fois les mêmes chemins.
 
 Tests/invariants historiques à rapprocher en priorité :
+| `AccountBackupArchiveTest` (branche espagnole GitHub 2) | `PlayerProfileBackupArchiveTest` et les contrôles d'export/import dans `LandsOfJailApp` | Remplacement de l'ancien format mono-compte par l'archive multi-profils actuelle. Profils, routines et secrets sont couverts par la cible ; le round-trip d'une routine personnalisée en pause vient d'être ajouté. Les captures historiques sont archivées, mais la file d'analyse en attente n'est pas transférée : l'export cible refuse tant qu'une capture ou une analyse reste en attente. L'ancien journal de reprise couvrait deux magasins de préférences ; la cible utilise un seul commit atomique pour le snapshot de profil/routines/progression, avec nettoyage des images orphelines au démarrage. Il reste à exécuter les tests et à simuler une mort de processus au point d'import. |
 - `LocalProfileOwnershipPolicyTest` et tests Workspace : ownership, migration et namespaces.
 - `IdempotentHistoryTest` : absence de doublons lors des restaurations/reprises.
 - `RobotProfileMergeTest` / `RobotIdentityTest` : alias, valeurs fiables et incertaines, identité stable.
@@ -238,3 +239,20 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 - Un profil déjà attribué à un autre compte ne peut pas être remplacé par cette restauration. L'attribution au compte propriétaire est vérifiée avant le commit.
 - Trois tests Robolectric supplémentaires couvrent l'attribution persistée, le changement de compte et la non-réattribution d'un profil appartenant déjà à un autre compte. Ces tests ne sont pas exécutés.
 - Limite restante : l'adoption explicite des profils invités/historiques avec export ZIP vérifié et empreinte de snapshot n'a pas encore d'interface ni de parcours intégré ; la synchronisation de ces profils demeure bloquée par conception.
+
+
+### Vérification des branches de tests — inventaire corrigé
+
+- GitHub 2 `audit/ameliorations-android` : 41 fichiers ; 13 mêmes chemins que la cible, 28 chemins historiques distincts.
+- GitHub 1 `audit/ameliorations-android` : 33 fichiers ; 13 mêmes chemins que la cible, 20 chemins historiques distincts.
+- GitHub 2 `audit/amelioraciones-android` : 1 fichier spécifique, `AccountBackupArchiveTest.kt`.
+- GitHub 1 `audit/amelioraciones-android` : aucun test Kotlin sous `android/app/src/test`.
+- Cible `android/rebuild-from-main` : 33 fichiers ; le dernier ajout de fonction de test ZIP ne crée pas de nouveau fichier.
+- La comparaison des 13 paires communes reste partielle. Les nombres de chemins distincts des deux branches anglaises ne doivent pas être additionnés comme des fonctions uniques sans dédoublonner leurs contenus.
+
+### Portage du test ZIP historique espagnol
+
+- Le format historique mono-compte `AccountBackupArchive` est remplacé par `PlayerProfileBackupArchive` multi-profils. Les tests cibles couvrent les profils, les images de l'historique, les routines, le filtrage des secrets, les sommes SHA-256, le refus des captures inaccessibles et la non-substitution en cas d'archive invalide.
+- La file d'analyses en attente n'est pas transportée dans le ZIP cible. Ce n'est pas une omission silencieuse : le parcours d'export refuse de démarrer ou de terminer si une capture, une analyse ou une validation est en attente. L'utilisateur doit terminer ou ignorer la file avant l'export.
+- L'ancien test de journal d'import interrompu couvre deux magasins de préférences séparés. Le format cible regroupe profils, routines, progression et marqueurs de migration dans un seul `SharedPreferences.Editor.commit()` ; les images sont préparées avant ce commit et le nettoyage de démarrage retire les images orphelines. Le test de mort réelle du processus reste à ajouter.
+- Un nouveau test vérifie le round-trip d'une routine personnalisée en pause (27 minutes, 7 minutes restantes, échéance nulle). Il est écrit mais non exécuté.
