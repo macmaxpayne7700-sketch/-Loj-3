@@ -648,7 +648,7 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Ajout des commandes d’épinglage et de suppression avec confirmation. Supprimer une annonce ne prétend pas effacer les notifications déjà distribuées.
 
 ### AI — récupération d’adhésion, demandes et synchronisation du roster
-- Ajout d’une récupération des adhésions cloud du compte connecté, avec possibilité de relier une adhésion existante sans devoir retrouver un ancien code d’invitation.
+- Ajout d’une récupération des adhésions cloud du compte connecté, avec possibilité de relier une adhésion existante sans devoir retrouver un ancien code d’invitation. L’état cloud de l’écran est réinitialisé lorsque le compte authentifié change, pour éviter de conserver le roster de l’utilisateur précédent.
 - Ajout de la lecture des propres demandes d’adhésion (pending/approved/rejected), de l’envoi d’une demande par serveur/tag/pseudo/rang souhaité et du lien de l’alliance après approbation.
 - L’interface masque création, invitation et nouvelle demande lorsqu’une adhésion cloud existante est détectée, afin d’éviter les doubles adhésions accidentelles depuis l’application.
 - Après approbation par R4/R5, le roster et les vérifications sont rechargés immédiatement.
