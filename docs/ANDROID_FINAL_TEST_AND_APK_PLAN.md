@@ -185,3 +185,13 @@ L’APK final n’est déclaré prêt que si :
 - les contrôles manuels téléphone/tablette et restauration sont concluants.
 
 En cas d’échec, conserver les rapports et l’APK stable précédent, corriger sur la branche de travail, puis relancer uniquement la campagne nécessaire. Ne jamais annoncer une validation appareil si elle n’a pas réellement été faite.
+
+
+### Complément audit — identité stable pendant une sauvegarde cloud multi-profils
+
+- Le contrôle du code confirme que `game_account_profiles` est protégé par RLS : chaque opération SQL REST est limitée au `user_id` de la session authentifiée. Cette protection reste indispensable, mais elle ne garantit pas à elle seule qu'un lot local complet soit envoyé vers un seul compte.
+- `CloudPlayerProfileBackupCard` appelle `syncGameAccountProfile()` successivement pour chaque profil. Cette méthode appelle `refreshSession()` à chaque profil ; le mutex de session protège le renouvellement, mais est libéré avant la requête REST d'enregistrement. Si un autre compte se connecte entre deux profils, un même lot peut être réparti entre plusieurs comptes. La RLS empêchera une écriture hors identité du jeton utilisé, mais n'empêche pas ce fractionnement.
+- Avant d'élargir la synchronisation, concevoir une API de sauvegarde de lot qui épingle l'identité authentifiée au début et conserve une section critique cohérente pendant tous les renouvellements et envois. Ne pas simplement comparer l'identité avant chaque appel : cela laisserait une fenêtre de course entre la comparaison et la requête. Éviter les verrous réentrants en séparant proprement les primitives internes de renouvellement sans verrou et l'API publique sérialisée.
+- La sauvegarde doit également utiliser un instantané immuable du lot. Les objets `localProfiles` sont capturés par la composition ; vérifier que des modifications locales pendant l'envoi ne produisent pas un résultat déclaré « complet » alors qu'un état plus récent existe déjà. Signaler explicitement si l'instantané envoyé n'est plus celui actuellement stocké.
+- Tests requis : (1) connexion compte A, démarrage d'un lot de plusieurs profils, tentative de connexion compte B entre deux requêtes ; aucun profil du lot ne doit être écrit sous B ; (2) déconnexion pendant le lot ; (3) échec réseau au milieu puis reprise ; (4) modification locale après création de l'instantané ; (5) vérification RLS lecture/écriture croisée A/B ; (6) aucun changement de compte ne doit faire apparaître une sauvegarde partielle comme réussie.
+- Statut : défaut de conception/concurrence confirmé par lecture statique. Aucun code ni schéma Supabase modifié ; aucun test, déploiement ou build exécuté. À traiter avec la séparation invité/compte et l'adoption explicite des profils locaux.
