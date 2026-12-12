@@ -40,7 +40,7 @@ import kotlinx.serialization.json.Json
 internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
-    onRestoreProfile: (SavedPlayerProfile) -> Unit
+    onRestoreProfile: (SavedPlayerProfile, String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -292,7 +292,7 @@ internal fun CloudPlayerProfileBackupCard(
                                 message = payloadProblem ?: say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
                                 isError = true
                             } else {
-                                onRestoreProfile(profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }))
+                                onRestoreProfile(\n                                    profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }),\n                                    cloud.ownerUserId\n                                )
                                 selected = null
                             }
                         }.onFailure {
