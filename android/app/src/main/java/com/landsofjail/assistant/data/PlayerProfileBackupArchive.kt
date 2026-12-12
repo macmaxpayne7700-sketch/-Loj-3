@@ -138,7 +138,7 @@ object PlayerProfileBackupArchive {
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
     private val LOCAL_PROGRESS_PREFERENCE_KEYS = setOf(
-        "goal_power", "goal_troops", "goal_resources"
+        "goal_power", "goal_troops", "goal_resources", "profile_progress_migrated_v1"
     ) + (0..4).map { "svs_prep_check_$it" }
     private val PROGRESSION_PREFERENCE_KEY = Regex("progression_profile_([A-Za-z0-9_-]{8,80})")
     private val PROGRESSION_MIGRATION_KEY = Regex("progression_profile_migrated_([A-Za-z0-9_-]{8,80})")
@@ -743,7 +743,7 @@ object PlayerProfileBackupArchive {
             require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null || migrationMatch != null) {
                 "La sauvegarde contient une préférence de progression non autorisée."
             }
-            val expectedType = if (key.startsWith("svs_prep_check_") || migrationMatch != null) "boolean" else "string"
+            val expectedType = if (key.startsWith("svs_prep_check_") || migrationMatch != null || key == "profile_progress_migrated_v1") "boolean" else "string"
             val wrapper = snapshot.getJSONObject(key)
             require(wrapper.optString("type") == expectedType) {
                 "Type de préférence de progression invalide."
