@@ -327,7 +327,10 @@ internal fun AllianceScreenRestored(
                             Button(
                                 enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) &&
                                     alliance.trim().isNotEmpty() && player.trim().isNotEmpty() &&
-                                    myJoinRequests.none { it.status == "pending" },
+                                    myJoinRequests.none { request ->
+                                        request.status == "pending" ||
+                                            (request.status == "approved" && myMemberships.none { it.allianceId == request.allianceId })
+                                    },
                                 onClick = {
                                     scope.launch {
                                         cloudBusy = true
