@@ -1182,7 +1182,8 @@ class SupabaseAuthRepository(context: Context) {
         val profileId: String,
         val profileName: String,
         val stateJson: String,
-        val updatedAt: String
+        val updatedAt: String,
+        val ownerUserId: String
     )
 
     /**
@@ -1210,7 +1211,10 @@ class SupabaseAuthRepository(context: Context) {
                             profileId = obj["profile_id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             profileName = obj["profile_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             stateJson = obj["state"]?.toString() ?: "{}",
-                            updatedAt = obj["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                            updatedAt = obj["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                            // RLS scopes this response to the authenticated user whose ID
+                            // was captured for this request; retain it for safe restore attribution.
+                            ownerUserId = active.user_id
                         )
                     }
                 }
