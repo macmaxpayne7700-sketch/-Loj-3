@@ -139,7 +139,7 @@ class ProfileOwnershipStoreTest {
         )
 
         assertEquals(AdoptionBlock.SNAPSHOT_CHANGED, (rejected as AdoptionResult.Blocked).reason)
-        assertFalse(store.persist((store.read())))
+        assertFalse(preferences.contains(ProfileOwnershipStore.KEY))
         assertFalse(store.canSync(profileId, accountId))
     }
 
