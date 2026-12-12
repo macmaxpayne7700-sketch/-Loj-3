@@ -26,7 +26,6 @@ private fun translatedIdeaUiText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
-    AppLanguage.IT -> it
 }
 
 private data class IdeaTranslationState(
