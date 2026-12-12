@@ -57,6 +57,37 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun verifiedExportCanBeRecheckedAndChangedArchiveIsRejected() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit()
+        val archive = File(context.cacheDir, "verified-adoption.zip")
+        val report = PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        assertTrue(PlayerProfileBackupArchive.verifyExportedArchive(
+            context, Uri.fromFile(archive), report.verifiedArchiveSha256
+        ))
+        assertEquals(
+            ProfileOwnershipRegistry.fingerprint(Json { encodeDefaults = true }.encodeToString(profile)),
+            report.profileFingerprints[profile.id]
+        )
+        archive.appendBytes(byteArrayOf(0x55))
+        assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(
+            context, Uri.fromFile(archive), report.verifiedArchiveSha256
+        ))
+    }
+
+    @Test
+    fun exportedArchiveRecheckRejectsUnreadableUriAndMalformedDigest() {
+        val missing = Uri.fromFile(File(context.cacheDir, "missing-adoption-backup.zip"))
+        assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(context, missing, "a".repeat(64)))
+        assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(context, missing, "not-a-sha256"))
+    }
+
+    @Test
     fun progressionCoachLegacyProfileIsMigratedAndTransferredByZip() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
