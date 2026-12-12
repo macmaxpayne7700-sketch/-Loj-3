@@ -1,0 +1,161 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
+import com.landsofjail.assistant.model.PlayerResourceStock
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.ProgressionProfileCodec
+import com.landsofjail.assistant.model.mergeProgressionStocks
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import java.io.File
+
+/**
+ * Imports the previous per-profile DataStore and Forticlad SharedPreferences
+ * into the current local-first Coach store.
+ *
+ * Source stores are intentionally retained: the target commit is the only
+ * migration checkpoint, and a failed commit can safely be retried.
+ */
+internal object ProgressionProfileMigration {
+    private const val TARGET_PREFERENCES = "loj_assistant"
+    private const val PROFILE_JSON = "profile_json"
+    private const val MIGRATION_COMPLETE = "legacy_migration_complete"
+    private val profileIdPattern = Regex("[A-Za-z0-9_-]{8,80}")
+    private val profileJsonKey = stringPreferencesKey(PROFILE_JSON)
+    private val stores = mutableMapOf<String, DataStore<Preferences>>()
+
+    suspend fun load(context: Context, profileId: String): ProgressionPlayerProfile {
+        require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
+        val appContext = context.applicationContext
+        val targetPrefs = appContext.getSharedPreferences(TARGET_PREFERENCES, Context.MODE_PRIVATE)
+        val targetKey = "progression_profile_$profileId"
+        val migratedKey = "progression_profile_migrated_$profileId"
+        val legacyProfilePrefs = appContext.getSharedPreferences(targetKey, Context.MODE_PRIVATE)
+        val legacyInventoryPrefs = appContext.getSharedPreferences(
+            "forticlad_inventory_$profileId",
+            Context.MODE_PRIVATE
+        )
+
+        // Do not open an old DataStore file unless it exists and the current
+        // target has not already been committed.
+        val initialTargetExists = targetPrefs.all.containsKey(targetKey)
+        val initialMigrationComplete = targetPrefs.all[migratedKey] == true
+        val legacyDataStoreJson = if (!initialTargetExists && !initialMigrationComplete) {
+            readLegacyDataStoreJson(appContext, profileId)
+        } else {
+            null
+        }
+
+        return BackupStorageCoordinator.withExclusive {
+            val currentValues = targetPrefs.all
+            val currentEncoded = currentValues[targetKey] as? String
+            if (currentValues.containsKey(targetKey) && currentEncoded == null) {
+                error("Les données actuelles du Coach ont un format invalide ; les sources historiques sont conservées.")
+            }
+            val migrationComplete = currentValues[migratedKey] == true
+
+            val baseProfile = when {
+                currentEncoded != null -> decodeRequired(currentEncoded, profileId, "profil actuel")
+                migrationComplete -> ProgressionPlayerProfile(profileId = profileId)
+                else -> {
+                    val dataStoreProfile = decodeOptional(
+                        legacyDataStoreJson,
+                        profileId,
+                        "ancien DataStore"
+                    )
+                    val legacyEncoded = legacyProfilePrefs.all["profile"] as? String
+                    val sharedPreferencesProfile = decodeOptional(
+                        legacyEncoded,
+                        profileId,
+                        "anciennes SharedPreferences"
+                    )
+                    dataStoreProfile ?: sharedPreferencesProfile
+                        ?: ProgressionPlayerProfile(profileId = profileId)
+                }
+            }
+
+            val inventoryValues = legacyInventoryPrefs.all
+            val importedInventory = buildList {
+                if (baseProfile.confirmedStock("forticlad cores") == null) {
+                    (inventoryValues["forticlad_cores"] as? Number)?.let {
+                        add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                    }
+                }
+                if (baseProfile.confirmedStock("advanced forticlad cores") == null) {
+                    (inventoryValues["advanced_cores"] as? Number)?.let {
+                        add(PlayerResourceStock("advanced forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                    }
+                }
+            }
+            val mergedProfile = if (importedInventory.isEmpty()) {
+                baseProfile
+            } else {
+                baseProfile.copy(
+                    resourceStocks = mergeProgressionStocks(baseProfile.resourceStocks, importedInventory)
+                )
+            }
+
+            val hasLegacyProfile = !migrationComplete &&
+                (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
+            val hasLegacyInventory = importedInventory.isNotEmpty()
+            if (currentEncoded != null || hasLegacyProfile || hasLegacyInventory) {
+                check(
+                    targetPrefs.edit()
+                        .putString(targetKey, ProgressionProfileCodec.encode(mergedProfile))
+                        .putBoolean(migratedKey, true)
+                        .commit()
+                ) {
+                    "Impossible de valider la migration du Coach ; les données historiques sont conservées."
+                }
+            }
+            mergedProfile
+        }
+    }
+
+    private suspend fun readLegacyDataStoreJson(context: Context, profileId: String): String? {
+        val file = context.preferencesDataStoreFile("progression_profile_$profileId.preferences_pb")
+        if (!file.isFile) return null
+        return legacyDataStore(context, profileId).data.first()[profileJsonKey]
+    }
+
+    /** Shared instance also lets Robolectric create genuine legacy DataStore fixtures. */
+    internal fun legacyDataStore(context: Context, profileId: String): DataStore<Preferences> {
+        require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
+        val file: File = context.applicationContext.preferencesDataStoreFile(
+            "progression_profile_$profileId.preferences_pb"
+        )
+        return synchronized(stores) {
+            stores.getOrPut(file.absolutePath) {
+                PreferenceDataStoreFactory.create(
+                    scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                    produceFile = { file }
+                )
+            }
+        }
+    }
+
+    private fun decodeOptional(
+        encoded: String?,
+        profileId: String,
+        source: String
+    ): ProgressionPlayerProfile? {
+        if (encoded.isNullOrBlank()) return null
+        return decodeRequired(encoded, profileId, source)
+    }
+
+    private fun decodeRequired(
+        encoded: String,
+        profileId: String,
+        source: String
+    ): ProgressionPlayerProfile =
+        ProgressionProfileCodec.decodeOrNull(encoded, profileId)
+            ?: error("Données $source invalides ou associées à un autre profil ; migration interrompue sans suppression.")
+}
