@@ -231,3 +231,12 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Le test vérifie aussi que les préférences legacy de destination restent intactes : le mécanisme de blocage ne détruit pas la source locale.
 - Ce test complète les tests d'import ZIP du marqueur cloud d'alliance ; il ne remplace pas un essai réel de redémarrage sur tablette.
 - Test ajouté mais non exécuté. Aucun build, APK ou workflow Actions lancé.
+
+
+### Lots DI–DJ — cohérence d'identité pendant une sauvegarde cloud multi-profils
+- Relecture du code actif : `CloudPlayerProfileBackupCard` valide le lot complet, construit les JSON avant le premier envoi et sauvegarde localement le snapshot ; les profils sont ensuite envoyés séquentiellement par `syncGameAccountProfile()`.
+- Écart confirmé : chaque appel individuel obtient sa session via `refreshSession()`, dont le mutex ne couvre que le renouvellement. Il est libéré avant la requête REST ; le lot complet n'est donc pas lié à une identité immuable. Un changement de compte entre deux profils peut répartir un seul lot entre deux utilisateurs. Le RLS par `user_id` protège chaque ligne mais ne garantit pas la cohérence du lot.
+- Ne pas corriger par un simple contrôle `user_id` avant chaque envoi : il subsisterait une course entre le contrôle et la requête. La correction doit sérialiser l'opération multi-profils avec les opérations qui changent l'identité (connexion, déconnexion, remplacement/renouvellement de session) et utiliser une identité/session figée pour tout le lot, avec vérification avant/après les appels réseau. Définir un ordre unique des verrous pour éviter les interblocages.
+- Prévoir une abstraction de transport HTTP et de stockage de session injectables avant les tests déterministes ; le dépôt instancie actuellement son client HTTP et son stockage Android directement.
+- Tests à ajouter : A→B avant le premier envoi ; tentative de changement de compte pendant le profil 2/N ; déconnexion pendant le lot ; échec réseau au milieu puis reprise ; réponse RLS 401/403 ; session expirée ; garantir qu'aucune ligne du lot n'est écrite sous B si le lot a commencé sous A.
+- État : risque confirmé par lecture statique ; correction architecturale et tests encore à faire. Aucun code applicatif, schéma SQL ou donnée Supabase modifié. Aucun test/build/Actions exécuté.
