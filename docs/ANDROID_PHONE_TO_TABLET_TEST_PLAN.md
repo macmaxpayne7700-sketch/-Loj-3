@@ -172,3 +172,8 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - L’import valide maintenant d’abord le conteneur avec `ZipFile`, puis conserve la lecture bornée et les contrôles de contenu/checksum existants.
 - Test ajouté : `truncatedZipCentralDirectoryIsRejectedWithoutReplacingTabletProfiles()`. Il retire le terminateur ZIP d’une archive et vérifie le rejet ainsi que la conservation des profils et du profil actif tablette.
 - Commits code/test : `859990a`, `b4328ed`. Test écrit, non exécuté.
+
+### Complément lot BA — nettoyage après rejet du ZIP tronqué
+
+- Le même test vérifie maintenant que le fichier source temporaire `loj-import-check-*.zip` est supprimé après le rejet du central directory absent, en plus de préserver les profils et le profil actif de la tablette.
+- Commit test complémentaire : `1ea0426`. Test non exécuté.
