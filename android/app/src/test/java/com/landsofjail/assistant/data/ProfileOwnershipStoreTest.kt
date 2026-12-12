@@ -101,4 +101,46 @@ class ProfileOwnershipStoreTest {
         assertFalse(store.canSync(profileId, otherAccount))
     }
 
+
+    @Test
+    fun profilePayloadAndOwnershipMarkerAreInvisibleUntilTheSameCommit() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val accepted = store.read().assignRestoredCloudProfile(
+            profileId, accountId, accountId
+        ) as AdoptionResult.Accepted
+
+        val editor = preferences.edit()
+            .putString("player_profiles_v1", """[{"id":"$profileId","name":"Restored"}]""")
+        store.writeTo(editor, accepted.registry)
+
+        // Neither half of the restore is visible before commit.
+        assertFalse(preferences.contains("player_profiles_v1"))
+        assertFalse(store.canSync(profileId, accountId))
+
+        assertTrue(editor.commit())
+        val reopened = ProfileOwnershipStore(preferences)
+        assertTrue(preferences.getString("player_profiles_v1", "").contains(profileId))
+        assertTrue(reopened.canSync(profileId, accountId))
+    }
+
+    @Test
+    fun rejectedAdoptionCannotPersistAnOwnershipMarker() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val fingerprint = ProfileOwnershipRegistry.fingerprint("before")
+        val rejected = store.read().adoptLegacyProfile(
+            profileId,
+            accountId,
+            ProfileOwnershipRegistry.fingerprint("after"),
+            fingerprint,
+            backupVerified = true,
+            explicitlyConfirmed = true
+        )
+
+        assertEquals(AdoptionBlock.SNAPSHOT_CHANGED, (rejected as AdoptionResult.Blocked).reason)
+        assertFalse(store.persist((store.read())))
+        assertFalse(store.canSync(profileId, accountId))
+    }
+
 }
