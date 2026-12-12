@@ -471,6 +471,16 @@ data class ForticladBuildingProgress(
     val targetLevel: Int = 1
 )
 
+/** Canonical UI/calculation bounds for one Forticlad building progress row. */
+fun normalizeForticladBuildingProgress(
+    progress: ForticladBuildingProgress
+): ForticladBuildingProgress {
+    val level = progress.level.coerceIn(0, 10)
+    val completed = progress.completedStages.coerceIn(0, 4)
+    val target = if (level >= 10) 10 else progress.targetLevel.coerceIn(level + 1, 10)
+    return progress.copy(level = level, completedStages = completed, targetLevel = target)
+}
+
 @Serializable
 data class ForticladLabProgress(
     val tier1: Int = 0,
