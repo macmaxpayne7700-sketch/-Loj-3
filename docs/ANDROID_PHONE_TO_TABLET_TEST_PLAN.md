@@ -423,3 +423,14 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les données Coach legacy sont migrées vers le stockage courant sous verrou avant capture ; les données malformées font échouer l'export au lieu de produire une sauvegarde incomplète.
 - Aucun écart confirmé dans cette correspondance statique. La preuve finale reste l'exécution des tests et la comparaison sur deux appareils.
 - Aucun test/build/Actions exécuté.
+
+
+### Lot BW — contrôle transactionnel de la restauration et reprise après échec
+
+- Relecture du chemin d'import après extraction : toutes les images référencées sont vérifiées par SHA-256, écrites dans des fichiers temporaires, synchronisées sur disque, relues puis renommées avant publication des références de profil.
+- Les références d'image externes au ZIP sont rejetées ; chaque référence d'archive doit correspondre à une entrée restaurée.
+- L'import prend un snapshot unique des préférences précédentes, prépare une seule transaction SharedPreferences et utilise `commit()` avant d'annoncer le succès.
+- En cas d'échec du commit, le code restaure profils, profil actif, journaux, routines, préférences de progression et marqueurs de migration ; si le rollback échoue également, les nouvelles images sont conservées pour éviter de casser des références potentiellement déjà persistées.
+- En cas d'exception avant commit, les images nouvellement créées sont supprimées. Les images déjà présentes ne sont ni écrasées ni supprimées.
+- Les contrôles statiques ne permettent pas de prouver la résistance à une coupure d'alimentation/processus au milieu de l'opération ni un échec réel de SharedPreferences. Ces deux scénarios restent explicitement à tester/injecter avant de déclarer la restauration entièrement validée.
+- Aucun défaut de code confirmé dans ce lot ; aucun test/build/Actions exécuté.
