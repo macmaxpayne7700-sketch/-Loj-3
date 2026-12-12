@@ -344,5 +344,10 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - Un registre local persistant `player_profile_ownership_v1` est ajouté. Les profils historiques sans marqueur restent `UnclaimedLegacy`, les nouveaux profils sont marqués `Guest`, et un registre corrompu échoue en mode fermé.
 - La création d'un profil invité n'est autorisée qu'après commit du marqueur local. Le commit des préférences est contrôlé.
 - La sauvegarde cloud refuse désormais tout le lot avant le premier envoi si chaque profil n'est pas attribué explicitement au même UUID que la session Supabase courante. Aucun profil historique ou invité n'est adopté implicitement.
-- `ProfileOwnershipRegistryTest` contient 12 scénarios de politique (adoption, compte correspondant, séparation invité/compte, empreinte et données invalides). `ProfileOwnershipStoreTest` ajoute 4 tests Robolectric de persistance, profil historique non réclamé, type de préférence corrompu et séparation des comptes. Ils ne sont pas exécutés.
+- `ProfileOwnershipRegistryTest` contient 12 scénarios de politique (adoption, compte correspondant, séparation invité/compte, empreinte et données invalides). `ProfileOwnershipStoreTest` ajoute 7 tests Robolectric : persistance, profil historique non réclamé, type de préférence corrompu, séparation des comptes, attribution après restauration cloud, changement de compte et refus de réattribuer un profil déjà détenu. Ils ne sont pas exécutés.
 - Bloquants restants : interface d'adoption explicite avec export ZIP vérifié et empreinte de snapshot ; persistance atomique de l'attribution après restauration cloud ; tests Robolectric de stockage/corruption/commit ; tests d'intégration de changement de compte pendant un lot.
+
+
+- La restauration d'un profil cloud conserve l'identifiant du compte authentifié au moment de la lecture RLS. Le callback compare cet identifiant au compte courant et refuse si la session a changé.
+- Le profil restauré et son marqueur de propriétaire sont maintenant enregistrés dans le même commit SharedPreferences, sous le verrou exclusif de sauvegarde. Un profil appartenant déjà à un autre compte est refusé.
+- Trois nouveaux tests Robolectric ont été ajoutés pour ces règles ; ils ne sont pas exécutés.
