@@ -14,6 +14,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.landsofjail.assistant.data.SupabaseAuthRepository
@@ -55,6 +59,7 @@ internal fun AllianceScreenRestored(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val cloud = remember(context) { SupabaseAuthRepository(context) }
+    val cloudUserId = cloud.currentSession()?.user_id.orEmpty()
     var server by remember(workspace.server) { mutableStateOf(workspace.server) }
     var alliance by remember(workspace.allianceName) { mutableStateOf(workspace.allianceName) }
     var player by remember(workspace.ownProfile.playerName) { mutableStateOf(workspace.ownProfile.playerName) }
@@ -625,7 +630,7 @@ internal fun AllianceScreenRestored(
                                             Text(
                                                 "Profil mis à jour : " + formatAllianceVerificationTimestamp(
                                                     updatedAt,
-                                                    locale = java.util.Locale.forLanguageTag(currentLang.code)
+                                                    locale = java.util.Locale.forLanguageTag(language.code)
                                                 ),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
