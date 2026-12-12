@@ -332,3 +332,8 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Correction : lecture UTF-8 en flux avec plafond strict de 4 Mio par source, contrôle avant chaque écriture dans le tampon et fermeture du flux dans tous les cas. Une réponse trop volumineuse devient une erreur de source ; les autres catalogues peuvent continuer et le mécanisme existant conserve le snapshot précédent si toutes les sources échouent.
 - Tests ajoutés : contenu exactement à la limite accepté, dépassement refusé, limite non positive refusée.
 - État : code et tests ajoutés ; tests non exécutés. Aucun build ni workflow Actions lancé. Le plafond est par source ; avec huit téléchargements simultanés, la mémoire tampon de réponses est bornée à environ 32 Mio, hors overhead.
+
+
+### Bloqueur P0 — ownership local avant synchronisation cloud
+
+L'audit du parcours actif confirme que le garde d'identité de session du lot cloud ne suffit pas : `CloudPlayerProfileBackupCard` envoie encore toute la liste locale à la session courante sans vérifier le propriétaire local de chaque profil. La migration legacy est appelée au chargement initial sans attribution explicite. Le marqueur `legacy_profile_migration_blocked_v1` est bien posé dans la transaction d'import ZIP et restauré lors du rollback ; il ne remplace pas un ownership général. Ne pas adopter automatiquement les profils legacy/ZIP. Avant validation finale, implémenter une adoption explicite et réversible avec backup ZIP vérifié + empreinte, isolation invité/compte, validation du propriétaire et de la session avant chaque écriture, puis ajouter les sept scénarios listés dans `HISTORICAL_BRANCH_RECONCILIATION.md` (lot D). Aucune de ces validations n'est considérée comme passée.
