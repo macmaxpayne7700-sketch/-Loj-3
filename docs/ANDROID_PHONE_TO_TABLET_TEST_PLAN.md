@@ -215,3 +215,12 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - À tester sur appareil : ouvrir le sélecteur d'export puis annuler ; vérifier que le menu redevient utilisable. Refaire avec le sélecteur d'import, puis sélectionner un ZIP et vérifier que l'import démarre normalement. Vérifier enfin qu'un export et un import ne peuvent pas être lancés simultanément.
 - Le verrou doit être libéré aussi bien après annulation qu'après sélection d'un document.
 - Commit UI : `44b3087`. Contrôle statique effectué ; test UI, compilation et essai réel SAF non exécutés.
+
+
+### Complément SAF — échec du lancement du sélecteur
+
+- Si Android refuse le lancement du sélecteur (exception immédiate du launcher), le verrou d'interface doit être libéré sans attendre un callback qui ne viendra pas.
+- Le parcours d'adoption doit aussi effacer l'identifiant de profil temporaire afin qu'une tentative suivante ne réutilise pas un profil périmé.
+- Le code réinitialise désormais le verrou et expose le message d'erreur dans l'interface pour les trois lancements (import, export, adoption).
+- Vérification statique seulement ; simulation d'un échec du launcher et compilation restent à faire.
+- Commit : `3f189cc`.
