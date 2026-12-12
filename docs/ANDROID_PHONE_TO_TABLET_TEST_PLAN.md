@@ -151,3 +151,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Nouveau test : `rejectedImportRemovesItsStagedSourceArchive()`.
 - Il fournit un fichier qui n'est pas un ZIP, vérifie que l'import échoue sans modifier les profils ni le profil actif de la tablette, puis vérifie que le fichier temporaire privé `loj-import-check-*.zip` créé pendant la lecture est supprimé.
 - Test écrit, non exécuté.
+
+### Lot AY — confirmation d’import exhaustive
+
+- La boîte de confirmation avant ouverture du sélecteur ZIP énumère désormais explicitement les données remplacées : profils, historiques, captures, Coach, routines, préparation SvS et données d’alliance prises en charge.
+- Elle précise que l’authentification et les autres préférences locales propres à la tablette sont conservées.
+- Objectif : éviter qu’un utilisateur confirme sans comprendre que l’import remplace aussi les routines et progressions, et pas uniquement les profils visibles.
+- Commit UI : `d6fc084`. Vérification visuelle et test UI encore nécessaires.
