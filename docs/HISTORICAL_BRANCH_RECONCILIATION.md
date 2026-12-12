@@ -605,3 +605,33 @@ Il faut distinguer le sélecteur de langue de l'OCR :
 - Russe, allemand, chinois, français et anglais : présents dans le modèle de langue, avec des couvertures OCR différentes ; cela ne prouve pas une traduction complète de tous les écrans.
 
 **Décision :** ne pas annoncer neuf langues entièrement prises en charge. La couverture complète doit être mesurée séparément pour l'interface, les libellés OCR, les dictionnaires du jeu et les tests sur captures réelles. Aucun changement de sélecteur n'est fait dans ce lot.
+
+
+## Lot AG — nouveau tableau de bord Android (12/12/2026)
+
+La cible `android/rebuild-from-main` conserve désormais un véritable écran d'accueil organisé en centre de commande, au lieu de placer les réglages de capture en première section.
+
+### Présentation livrée dans le code
+- En-tête du profil actif avec son nom et le sélecteur de langue.
+- Vue d'ensemble avec quatre cartes Héros, Robots, Ressources et Captures ; chaque carte ouvre directement l'écran correspondant.
+- Neuf accès rapides : Héros, Robots, Ressources, Événements, Codes cadeaux, Idées, Alliance, Paramètres et Historique.
+- Cartes de raccourci localisées en FR/EN/DE/TR/RU/ZH.
+- Dernière capture et son aperçu conservés ; la carte capture/détection et les autorisations sont déplacées après la vue d'ensemble et les accès rapides, sans retirer les commandes existantes.
+- Puissance, niveau Prison/QG, incertitude et rôle joueur conservés.
+- Contenu centré avec largeur maximale 1000 dp ; grille des raccourcis à deux colonnes sur téléphone/largeur compacte et trois colonnes à partir de 720 dp.
+- Navigation des raccourcis reliée aux onglets existants dans `LandsOfJailApp.kt`.
+
+### Fonctions vérifiées déjà présentes — pas de duplication
+- Onglets Paramètres, Idées et Codes déjà déclarés et raccordés.
+- Codes identifiés comme codes cadeaux Land of Jail.
+- Sous-onglets Ressources Préparation SvS, Objectifs et Journal événements présents.
+- Les cartes Héros et Robots, l'édition manuelle des héros, le CRUD robots, la déconnexion confirmée dans `SupabaseAccountCard` et les fonctions d'export/import restent inchangés par ce lot.
+- L'espace Alliance est seulement accessible par le raccourci ; son chantier de restauration/validation est le point 1 séparé et n'est pas traité ici.
+
+### Couverture / limites
+- Nouveau `DashboardLayoutTest.kt` : deux tests du seuil de largeur (2 colonnes jusqu'à 719 dp ; 3 colonnes dès 720 dp).
+- Vérification statique des callbacks : les neuf raccourcis et les quatre cartes de synthèse pointent vers les onglets attendus.
+- Tests non exécutés ; pas de compilation, APK ou workflow Actions. Rendu réel, navigation tactile, portrait/paysage, tablette et restauration d'état restent à valider pendant la campagne finale.
+- Aucun changement sur `main`, les branches historiques, Web ou Supabase.
+
+**Statut du point 2 — tableau de bord : présentation et navigation implémentées, test de breakpoint écrit, validation d'exécution/appareil différée à la campagne finale. Le point 1 Alliance/roster n'a pas été commencé.**
