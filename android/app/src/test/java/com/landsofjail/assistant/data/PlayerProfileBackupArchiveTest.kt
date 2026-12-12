@@ -879,6 +879,12 @@ class PlayerProfileBackupArchiveTest {
         assertTrue("A ZIP missing its central-directory terminator must be rejected", result.isFailure)
         assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
         assertEquals("tablet01", prefs.getString("active_profile_id", null))
+        assertTrue(
+            "Truncated ZIP rejection must also clean the staged source",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-check-") && it.name.endsWith(".zip")
+            }
+        )
     }
 
     @Test
