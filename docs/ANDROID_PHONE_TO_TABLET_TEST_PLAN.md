@@ -348,3 +348,11 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les marqueurs absents restent compatibles avec les anciens profils locaux ; un registre corrompu bloque les opérations sensibles au lieu d'autoriser la synchronisation.
 - Aucun défaut supplémentaire confirmé ; aucune modification du code nécessaire pour ce lot.
 - Revue statique seulement : tests, compilation et appareil restent à faire lors de la validation finale.
+
+
+### Lot BO — contrôles physiques du ZIP et preuve de sauvegarde relue
+
+- Revue croisée de `MaxBytesInputStream`, de l'export SAF et des tests associés.
+- Confirmé : la limite s'applique aux octets physiques du fichier, y compris au remplissage après les entrées ZIP ; `skip()` et mark/reset ne permettent pas de contourner le compteur ; l'export est d'abord assemblé dans le cache privé, puis relu depuis l'URI SAF et comparé (taille + SHA-256) avant d'être déclaré réussi.
+- Les tests statiques couvrent dépassement avec octets finaux, limite zéro, plages de lecture invalides, skip, mark/reset et relecture d'un ZIP modifié après export.
+- Aucun défaut additionnel confirmé dans ce périmètre. Tests présents mais non exécutés ; validation Android réelle toujours différée à la passe Release finale.
