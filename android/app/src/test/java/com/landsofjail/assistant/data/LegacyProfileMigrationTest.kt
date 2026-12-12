@@ -334,4 +334,31 @@ class LegacyProfileMigrationTest {
         assertTrue(result.isFailure)
     }
 
+
+    @Test
+    fun completedMigrationDoesNotReimportStaleHistoricalStores() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-005"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("progression_profile_$profileId")
+            .putBoolean("progression_profile_migrated_$profileId", true).commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 999L).commit()
+        val oldProfile = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 10, true, 10L))
+        )
+        ProgressionProfileMigration.legacyDataStore(context, profileId).edit {
+            it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(oldProfile)
+        }
+
+        val loaded = ProgressionProfileMigration.load(context, profileId)
+
+        assertEquals(emptyList<ProgressionObjective>(), loaded.objectives)
+        assertEquals(null, loaded.confirmedLevel("warden_office"))
+        assertEquals(null, loaded.confirmedStock("forticlad cores"))
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(999L, oldInventory.getLong("forticlad_cores", -1L))
+    }
+
 }
