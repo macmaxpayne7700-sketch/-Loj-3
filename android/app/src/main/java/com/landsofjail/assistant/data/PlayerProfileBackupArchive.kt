@@ -167,10 +167,16 @@ object PlayerProfileBackupArchive {
         val profiles: Int,
         val images: Int,
         val createdAt: String,
-        /** SHA-256 of the exact archive bytes successfully read back from the SAF provider. */
-        val verifiedArchiveSha256: String,
-        /** Fingerprints of the exact local profile snapshots represented in this archive. */
-        val profileFingerprints: Map<String, String>
+        /**
+         * Export-only proof: SHA-256 of the exact archive bytes read back from SAF.
+         * Imports leave this empty because they do not create a new archive.
+         */
+        val verifiedArchiveSha256: String = "",
+        /**
+         * Export-only fingerprints of the exact local profile snapshots represented
+         * in the archive. Imports leave this empty.
+         */
+        val profileFingerprints: Map<String, String> = emptyMap()
     )
 
     private data class ImageBytes(val entryName: String, val bytes: ByteArray)
