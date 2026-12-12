@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
@@ -42,30 +43,6 @@ import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.mergeProgressionStocks
 
 private const val PROGRESSION_PREFS = "loj_assistant"
-
-private fun loadProgressionProfile(context: Context, profileId: String): ProgressionPlayerProfile {
-    require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
-    val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
-    val key = "progression_profile_$profileId"
-    val migratedKey = "progression_profile_migrated_$profileId"
-    val legacyPrefs = context.getSharedPreferences(key, Context.MODE_PRIVATE)
-    val encoded = BackupStorageCoordinator.withExclusive {
-        prefs.getString(key, null) ?: if (prefs.getBoolean(migratedKey, false)) {
-            null
-        } else {
-            legacyPrefs.getString("profile", null)?.also { legacy ->
-                check(ProgressionProfileCodec.decodeOrNull(legacy, profileId) != null) {
-                    "Données du Coach historiques invalides."
-                }
-                check(prefs.edit().putString(key, legacy).putBoolean(migratedKey, true).commit()) {
-                    "Impossible de migrer les données du Coach."
-                }
-                legacyPrefs.edit().remove("profile").commit()
-            }
-        }
-    }
-    return ProgressionProfileCodec.decodeOrDefault(encoded, profileId)
-}
 
 private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
     require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
@@ -128,13 +105,25 @@ fun ProgressionCoachScreen(
 ) {
     val context = LocalContext.current
     var profile by remember(context, profileId) {
-        mutableStateOf(loadProgressionProfile(context, profileId))
+        mutableStateOf(ProgressionPlayerProfile(profileId = profileId))
     }
+    var profileLoaded by remember(context, profileId) { mutableStateOf(false) }
     var selectedDomain by remember(profileId) { mutableStateOf(ProgressionDomain.BUILDING) }
     var targetId by remember(profileId) { mutableStateOf("warden_office") }
     var currentLevel by remember(profileId) { mutableStateOf("") }
     var targetLevel by remember(profileId) { mutableStateOf("") }
-    var statusMessage by remember(profileId) { mutableStateOf("") }
+    var statusMessage by remember(context, profileId) { mutableStateOf("") }
+
+    LaunchedEffect(context, profileId) {
+        profileLoaded = false
+        statusMessage = ""
+        try {
+            profile = ProgressionProfileMigration.load(context, profileId)
+            profileLoaded = true
+        } catch (error: Exception) {
+            statusMessage = error.message ?: "Impossible de charger les données du Coach. Les anciennes données sont conservées."
+        }
+    }
     val supportedBuildingGoal = profile.objectives.firstOrNull {
         it.domain == ProgressionDomain.BUILDING &&
             it.targetId.trim().lowercase() in setOf(
@@ -192,7 +181,8 @@ fun ProgressionCoachScreen(
 
     // Keep the coach inventory synchronized with every new resource capture.
     // Empty or uncertain OCR observations cannot erase confirmed quantities.
-    LaunchedEffect(profileId, resources) {
+    LaunchedEffect(profileId, resources, profileLoaded) {
+        if (!profileLoaded) return@LaunchedEffect
         val now = System.currentTimeMillis()
         val observedStocks = resources.mapNotNull { resource ->
             val quantity = resource.quantiteNumerique?.takeIf { it.isFinite() && it >= 0 }?.toLong()
@@ -259,6 +249,7 @@ fun ProgressionCoachScreen(
                         )
                     }
                     Button(
+                        enabled = profileLoaded,
                         onClick = {
                             val target = targetLevel.toIntOrNull()
                             val current = currentLevel.toIntOrNull()
@@ -334,7 +325,7 @@ fun ProgressionCoachScreen(
                             tr = "Ana hedef", ru = "Основная цель", zh = "主要目标", it = "Obiettivo principale"),
                             color = MaterialTheme.colorScheme.primary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = {
+                            Button(enabled = profileLoaded, onClick = {
                                 profile = profile.copy(objectives = profile.objectives.map {
                                     it.copy(isPrimary = it.id == goal.id)
                                 }, updatedAtEpochMillis = System.currentTimeMillis())
@@ -343,7 +334,7 @@ fun ProgressionCoachScreen(
                                 Text(text(fr = "Principal", en = "Make primary", de = "Als Hauptziel", tr = "Ana yap",
                                     ru = "Сделать главной", zh = "设为主要目标", it = "Imposta principale"))
                             }
-                            Button(onClick = {
+                            Button(enabled = profileLoaded, onClick = {
                                 profile = profile.copy(objectives = profile.objectives.filterNot { it.id == goal.id }
                                     .mapIndexed { i, item -> if (i == 0) item.copy(isPrimary = true) else item },
                                     updatedAtEpochMillis = System.currentTimeMillis())
