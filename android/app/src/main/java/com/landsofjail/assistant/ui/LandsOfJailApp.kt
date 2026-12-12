@@ -697,7 +697,8 @@ fun LandsOfJailAssistantApp(
     val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
     val initialProfileLoad = remember {
         runCatching {
-            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            BackupStorageCoordinator.withExclusive {
+                val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
             val migrated = LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
             val activeId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
@@ -761,7 +762,8 @@ fun LandsOfJailAssistantApp(
                 }
                 withLink
             } else profilesWithProgress
-            Triple(profilesWithCloudLink, activeId, false)
+                Triple(profilesWithCloudLink, activeId, false)
+            }
         }.getOrElse {
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
         }
