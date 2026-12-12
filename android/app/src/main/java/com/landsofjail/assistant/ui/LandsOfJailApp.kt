@@ -37,6 +37,7 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
