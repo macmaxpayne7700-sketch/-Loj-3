@@ -34,6 +34,7 @@ class AllianceProfileSyncWiringTest {
         assertTrue(repository.contains("/rest/v1/player_profiles?on_conflict=user_id"))
         assertTrue(repository.contains("put(\"hero_data\""))
         assertTrue(repository.contains("put(\"robot_data\""))
+        assertTrue(!repository.contains("put(\"troop_data\", buildJsonObject { put(\"status\", \"not_provided\")"))
     }
 
     @Test
