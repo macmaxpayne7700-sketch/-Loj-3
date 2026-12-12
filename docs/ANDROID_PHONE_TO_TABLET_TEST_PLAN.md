@@ -158,3 +158,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Elle précise que l’authentification et les autres préférences locales propres à la tablette sont conservées.
 - Objectif : éviter qu’un utilisateur confirme sans comprendre que l’import remplace aussi les routines et progressions, et pas uniquement les profils visibles.
 - Commit UI : `d6fc084`. Vérification visuelle et test UI encore nécessaires.
+
+### Lot AZ — contrat réel de l’export et migration Coach
+
+- Le commentaire de l’export précise maintenant l’exception à la lecture seule : une migration Coach ponctuelle peut déplacer des données historiques validées vers le stockage actuel afin de les inclure dans le ZIP.
+- Les autres données joueur et préférences locales ne sont pas modifiées par l’export.
+- Le test `progressionCoachLegacyProfileIsMigratedAndTransferredByZip()` couvre le transfert/migration ; non exécuté.
+- Commit documentation du code : `0ae8b4e`.
