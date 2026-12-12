@@ -55,6 +55,12 @@ Le projet distant `land-of-jail-assistant` expose 34 migrations appliquées. La 
 
 La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences doivent être comparées au contenu exact des migrations appliquées et aux objets distants (tables, RPC, grants, RLS) avant toute décision. Ne pas copier/rejouer ces migrations et ne modifier aucune donnée, politique ou schéma pendant cette réconciliation.
 
+## Ownership cloud — concurrence de restauration (12 décembre 2026)
+
+Le chemin de restauration cloud relisait auparavant la session et le registre d'ownership avant d'entrer dans `BackupStorageCoordinator.withExclusive`. Une autre opération pouvait donc modifier le registre entre cette lecture et le commit, puis être écrasée par le snapshot obsolète. La vérification de session et la lecture du registre sont désormais effectuées dans la section exclusive, juste avant la construction du même `SharedPreferences.Editor` que le profil restauré. Le payload du profil, le profil actif, l'historique Gorille et le marqueur de propriétaire restent appliqués par un seul `commit()`.
+
+Les tests de store ajoutés couvrent le fait que les deux parties d'une restauration ne deviennent visibles qu'après le commit et qu'une adoption rejetée ne persiste aucun marqueur. Ces tests sont écrits mais non exécutés. La lecture de session ne verrouille pas le mécanisme interne de changement de session ; cette correction réduit la fenêtre de course et empêche surtout l'écrasement d'un registre d'ownership plus récent, mais une garantie atomique entre le stockage d'authentification et les préférences de profils nécessiterait un verrou partagé au niveau du dépôt d'authentification.
+
 ## Conditions de clôture du point 2
 
 - [x] Arbres des branches historiques et de la cible inventoriés.
