@@ -17,7 +17,7 @@ Module Gradle : `:app` sous le dossier `android/`
 
 ## État technique constaté à la préparation
 
-- 30 fichiers de tests unitaires présents dans `android/app/src/test`.
+- 31 fichiers de tests unitaires présents dans `android/app/src/test`.
 - Aucun fichier sous `android/app/src/androidTest` : pas de suite instrumentée/emulateur actuellement configurée.
 - Dépendances de test : JUnit 4.13.2 et Robolectric 4.14.1.
 - Java cible : 17 ; Android compile/target SDK : 35 ; minimum SDK : 26.
@@ -27,7 +27,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - La signature Release dépend des quatre secrets GitHub : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Leur disponibilité et leur validité ne peuvent être confirmées que par la campagne finale.
 - Le workflow Release vérifie déjà la présence du keystore et de l’alias avant compilation ; un APK debug ne doit jamais être présenté comme mise à jour stable.
 
-### Inventaire des 30 fichiers de tests présents
+### Inventaire des 31 fichiers de tests présents
 
 - `SeasonalLauncherIconTest`
 - `CaptureInboxValueParserTest`
@@ -35,6 +35,7 @@ Module Gradle : `:app` sous le dossier `android/`
 - `ScreenCaptureSourceCleanupTest`
 - `BackupStorageCoordinatorTest`
 - `CloudProfilePayloadValidatorTest`
+- `CloudProfileBatchIdentityTest`
 - `GiftCodeRepositoryTest`
 - `LegacyProfileMigrationTest`
 - `OnDeviceIdeaTranslatorTest`
@@ -66,14 +67,14 @@ Module Gradle : `:app` sous le dossier `android/`
 - `PlayerProfileBackupArchiveTest` vérifie que l’export refuse un état de minuterie contradictoire ou une saisie invalide avant de toucher au fichier de destination.
 - `PlayerProfileBackupArchiveTest` vérifie également le rejet des noms de profil vides/trop longs et des identifiants invalides avant toute modification du fichier de destination ; la même validation d’identité est appelée à l’import.
 - Un scénario d’import modifie volontairement le manifeste et son SHA-256 pour injecter un identifiant invalide puis un nom vide ; chaque archive doit être refusée sans remplacer les profils déjà présents sur la tablette.
-- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers reste inchangé. L’inventaire courant contient 30 fichiers de tests. Les tests n’ont pas encore été exécutés.
+- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers reste inchangé. L’inventaire courant contient 31 fichiers de tests. Les tests n’ont pas encore été exécutés.
 
 ### Couverture renforcée — migration du Coach historique
 
 - La migration lit le format réel DataStore Preferences des anciennes versions et les deux clés de l'inventaire Forticlad séparé.
 - Les tests Robolectric de `LegacyProfileMigrationTest` vérifient les données de progression, la priorité du profil actuel, le complément de stocks partiels, la conservation des sources et le rejet d'un JSON corrompu ou d'un identifiant dangereux.
 - Le verrou global `legacy_profile_migration_blocked_v1` posé après une restauration ZIP bloque aussi la migration des anciens stores du terminal de destination ; un profil restauré garde la priorité et les données de l'appareil ne sont pas fusionnées. Les fichiers historiques ne sont pas supprimés. En cas d'échec du commit cible, la migration échoue sans effacer les sources ; le chargement du Coach reste bloqué plutôt que d'afficher un profil vide et d'autoriser un écrasement.
-- Sept scénarios ajoutés au fichier existant ; l'inventaire reste à 30 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
+- Sept scénarios ajoutés au fichier existant ; l'inventaire reste à 31 fichiers de tests. Aucun test/build/Actions n'a été exécuté.
 
 ### Couverture renforcée — notifications d’alliance après déconnexion
 
@@ -147,7 +148,7 @@ Le workflow Release doit rester `workflow_dispatch` uniquement et limité à cet
 
 ## Vérifications manuelles sur appareils
 
-Ces vérifications ne sont pas couvertes par les 30 fichiers de tests unitaires :
+Ces vérifications ne sont pas couvertes par les 31 fichiers de tests unitaires :
 
 ### Installation et mise à jour
 - Installer l’APK Release signé par-dessus la version stable existante, sans désinstallation.
@@ -202,17 +203,17 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 
 ### Complément audit — identité stable pendant une sauvegarde cloud multi-profils
 
-- Le contrôle du code confirme que `game_account_profiles` est protégé par RLS : chaque opération SQL REST est limitée au `user_id` de la session authentifiée. Cette protection reste indispensable, mais elle ne garantit pas à elle seule qu'un lot local complet soit envoyé vers un seul compte.
-- `CloudPlayerProfileBackupCard` appelle `syncGameAccountProfile()` successivement pour chaque profil. Cette méthode appelle `refreshSession()` à chaque profil ; le mutex de session protège le renouvellement, mais est libéré avant la requête REST d'enregistrement. Si un autre compte se connecte entre deux profils, un même lot peut être réparti entre plusieurs comptes. La RLS empêchera une écriture hors identité du jeton utilisé, mais n'empêche pas ce fractionnement.
-- Avant d'élargir la synchronisation, concevoir une API de sauvegarde de lot qui épingle l'identité authentifiée au début et conserve une section critique cohérente pendant tous les renouvellements et envois. Ne pas simplement comparer l'identité avant chaque appel : cela laisserait une fenêtre de course entre la comparaison et la requête. Éviter les verrous réentrants en séparant proprement les primitives internes de renouvellement sans verrou et l'API publique sérialisée.
-- La sauvegarde doit également utiliser un instantané immuable du lot. Les objets `localProfiles` sont capturés par la composition ; vérifier que des modifications locales pendant l'envoi ne produisent pas un résultat déclaré « complet » alors qu'un état plus récent existe déjà. Signaler explicitement si l'instantané envoyé n'est plus celui actuellement stocké.
-- Tests requis : (1) connexion compte A, démarrage d'un lot de plusieurs profils, tentative de connexion compte B entre deux requêtes ; aucun profil du lot ne doit être écrit sous B ; (2) déconnexion pendant le lot ; (3) échec réseau au milieu puis reprise ; (4) modification locale après création de l'instantané ; (5) vérification RLS lecture/écriture croisée A/B ; (6) aucun changement de compte ne doit faire apparaître une sauvegarde partielle comme réussie.
-- Statut : défaut de conception/concurrence confirmé par lecture statique. Aucun code ni schéma Supabase modifié ; aucun test, déploiement ou build exécuté. À traiter avec la séparation invité/compte et l'adoption explicite des profils locaux.
-
+- Le défaut de fractionnement du lot est maintenant protégé par `CloudProfileBatchIdentity`. La carte sauvegarde d'abord son instantané local, capture ensuite l'identifiant du compte connecté et le transmet à chaque envoi de profil ainsi qu'à la lecture cloud finale.
+- Chaque méthode renouvelle la session puis compare l'identifiant obtenu à celui du lot avant de construire la requête. Le corps REST (`user_id`) et l'en-tête Authorization proviennent du même objet `Session` immuable : un changement de compte après cette vérification ne peut pas faire basculer la requête déjà construite vers le nouveau compte.
+- Si le compte change entre deux profils, l'envoi suivant échoue avant toute écriture sous le nouveau compte ; les profils déjà envoyés restent sous le compte initial et l'interface indique un lot partiel. Si le compte change avant la lecture finale, celle-ci échoue aussi au lieu d'afficher la liste du nouveau compte comme résultat du lot.
+- Cette protection empêche le mélange de comptes, mais ne rend pas le lot atomique : une partie peut déjà être enregistrée sur le compte initial avant une déconnexion/changement de compte. Le comportement de reprise reste à valider.
+- `CloudProfileBatchIdentityTest` couvre le même compte après renouvellement, le rejet d'un changement de compte et l'absence de compte initial. Trois tests ajoutés ; non exécutés.
+- Tests d'intégration encore requis avec transport HTTP et stockage de session injectables : changement A→B avant le profil 2, déconnexion pendant le lot, panne après N profils, modification locale pendant l'envoi, et vérification que chaque requête émise associe toujours le même `user_id` au jeton Authorization correspondant.
+- Statut : garde d'identité implémentée et tests unitaires du garde ajoutés ; intégration réseau non testée. La propriété invité/compte des profils locaux reste un chantier distinct et non résolu.
 
 ### Complément audit — testabilité du dépôt d'authentification Supabase
 
-- L'inventaire des sources de tests ne contient aucune classe `SupabaseAuthRepositoryTest` ni test dédié aux opérations REST de sauvegarde/lecture cloud. Les 30 fichiers actuels couvrent d'autres composants ; les tests de concurrence d'authentification mentionnés plus haut restent donc à créer.
+- L'inventaire des sources de tests ne contient aucune classe `SupabaseAuthRepositoryTest` ni test dédié aux opérations REST de sauvegarde/lecture cloud. Les 31 fichiers actuels couvrent d'autres composants ; les tests de concurrence d'authentification mentionnés plus haut restent donc à créer.
 - `SupabaseAuthRepository` construit directement son `OkHttpClient` et lit directement les préférences Android dans son constructeur. Les réponses HTTP, erreurs réseau et changements d'identité pendant une requête ne disposent pas actuellement d'un point d'injection visible pour des tests déterministes.
 - Avant d'ajouter les tests de lot cloud, prévoir une petite seam de test : client HTTP injectable (ou interface de transport étroite) et stockage de session isolable, avec les implémentations de production inchangées. Éviter de tester la concurrence par temporisations arbitraires ou en appelant le vrai backend.
 - Couvrir ensuite : refresh/session concurrente avec signOut, authentification A/B pendant un lot, HTTP 401/400, panne réseau après N profils, erreur RLS, réponse malformée et absence de jeton. Les tests doivent vérifier les requêtes réellement émises (Authorization et user_id) et l'état final des préférences.
