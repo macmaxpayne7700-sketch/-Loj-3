@@ -246,3 +246,24 @@ Limites restantes avant validation finale :
 - Après génération de l’APK final seulement, l’utilisateur fera ce test réel ; aucune demande de test anticipée.
 
 Cette revue est statique : elle ne vaut ni compilation réussie ni validation sur appareil.
+
+
+### Précontrôle statique de la chaîne APK Release — 12 décembre 2026
+
+Inspection de `.github/workflows/android-apk.yml` et de `android/app/build.gradle.kts`, sans déclencher le workflow.
+
+Éléments confirmés dans la configuration :
+- Déclenchement manuel uniquement (`workflow_dispatch`) et garde qui limite le job à `android/rebuild-from-main`.
+- Environnement Java 17, Android SDK / Build Tools 35 et Gradle 8.11.1 ; cohérent avec AGP 8.8.0.
+- Le keystore, son mot de passe, l’alias et le mot de passe de clé sont obligatoires ; l’étape de préparation vérifie le Base64 et l’alias avant les tâches Gradle.
+- Ordre prévu : tests unitaires Release, lint Release, compilation APK Release, puis vérification apksigner, zipalign, métadonnées et SHA-256.
+- Le modèle OCR russe et sa licence sont récupérés depuis un commit amont épinglé, puis vérifiés par taille et empreinte Git blob avant d’être intégrés aux assets.
+- Firebase reste optionnel si `google-services.json` n’est pas présent ; aucune clé Firebase n’est nécessaire pour compiler le parcours local de transfert ZIP.
+- Les artefacts de rapports et l’APK signé sont publiés séparément ; les anciennes APK sont nettoyées seulement après publication de la nouvelle.
+
+Points qui ne peuvent pas être certifiés sans exécution :
+- Résultat réel des tests, de lint, de la compilation et de la signature Release.
+- Présence et validité des quatre secrets GitHub dans le dépôt cible, et correspondance du certificat avec l’APK déjà installé sur les appareils.
+- Disponibilité réseau effective du modèle OCR épinglé au moment du build.
+
+Décision : la chaîne est configurée pour une exécution contrôlée et manuelle. Ne pas lancer avant que la revue statique du code et des tests soit terminée ; une seule exécution complète sera alors utilisée pour tests, lint, compilation et publication de l’APK.
