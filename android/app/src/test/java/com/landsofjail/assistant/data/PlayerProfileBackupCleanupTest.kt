@@ -95,6 +95,7 @@ class PlayerProfileBackupCleanupTest {
         assertTrue(possibleReference.isFile)
         assertTrue(interruptedImage.isFile)
         assertFalse(ownedZip.exists())
+        assertFalse(interruptedImportZip.exists())
         assertTrue(unrelatedZip.isFile)
     }
 }
