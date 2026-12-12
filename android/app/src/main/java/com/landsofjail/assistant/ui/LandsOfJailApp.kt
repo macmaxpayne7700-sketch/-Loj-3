@@ -1061,20 +1061,21 @@ fun LandsOfJailAssistantApp(
             pauseProfileAutosave = true
             try {
                 val restoredResult = runCatching {
-                    val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
                     val ownershipStore = ProfileOwnershipStore(profilePreferences)
-                    val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
-                        profileId = restored.id,
-                        cloudOwnerUserId = cloudOwnerUserId,
-                        authenticatedUserId = authenticatedUserId
-                    )
-                    val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
-                        ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
                     withContext(Dispatchers.IO) {
                         BackupStorageCoordinator.withExclusive {
-                            // Invalidate queued snapshots while holding the same lock as
-                            // the profile + ownership commit. Neither can be half-applied.
+                            // Re-read both the session and ownership registry inside the
+                            // exclusive section. A stale pre-lock registry could otherwise
+                            // overwrite a newer owner marker during a concurrent restore.
                             BackupStorageCoordinator.invalidatePendingAutosaves()
+                            val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
+                            val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
+                                profileId = restored.id,
+                                cloudOwnerUserId = cloudOwnerUserId,
+                                authenticatedUserId = authenticatedUserId
+                            )
+                            val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
+                                ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
                             val editor = profilePreferences.edit()
                                 .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                 .putString("active_profile_id", restored.id)
