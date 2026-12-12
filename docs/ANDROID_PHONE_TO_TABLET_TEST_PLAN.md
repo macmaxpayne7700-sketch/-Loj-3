@@ -92,3 +92,12 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le fichier image que l’import venait de créer doit être supprimé ; les fichiers préexistants ne doivent pas être touchés.
 - Test ajouté : `failedProfileReferenceAfterImageRestoreDeletesNewImagesAndPreservesTabletData()`.
 - Ce test est écrit mais pas encore exécuté.
+
+
+### Cas automatisé ajouté — conservation des captures préexistantes
+
+- Une capture de l’archive peut déjà exister sur la tablette et être vérifiée par son SHA-256.
+- Si l’import échoue ensuite sur une référence de capture absente, le nettoyage ne doit pas supprimer cette capture préexistante.
+- Le test vérifie également que les profils et le profil actif de la tablette restent inchangés.
+- Test ajouté : `failedImportKeepsPreexistingVerifiedImageEvenWhenProfileReferenceIsInvalid()`.
+- Test écrit, non exécuté.
