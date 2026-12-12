@@ -413,3 +413,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les captures d'écran utilisent un flux séparé `OpenMultipleDocuments` et tentent de prendre la permission persistante de lecture ; l'archive de transfert n'en dépend pas car ses images sont copiées dans l'espace privé et incluses dans le ZIP.
 - Aucun défaut supplémentaire confirmé dans ce parcours statique. La compatibilité réelle des fournisseurs SAF, les annulations et les interruptions restent à valider sur appareil après production de l'APK.
 - Aucun test/build/Actions exécuté.
+
+
+### Lot BV — inventaire des données de progression et frontière des secrets
+
+- Contrôle croisé du modèle `ProgressionPlayerProfile` et du sérialiseur d'archive : les préférences Coach par profil (`progression_profile_<id>` et marqueurs de migration), objectifs, niveaux, stocks, observations du calculateur et données Forticlad sont inclus dans le snapshot local de progression.
+- Les préférences de progression locales globales (objectifs de puissance/troupes/ressources et cases de préparation SvS) sont également incluses ; à l'import, les anciennes clés de progression présentes sur la tablette sont retirées avant d'appliquer le snapshot source, y compris lorsque le snapshot est vide.
+- La liste d'exclusion distingue les données de progression des autres préférences ; le filtre de clés sensibles s'applique aussi à l'export générique et à la validation à l'import. Les jetons et données d'authentification ne sont pas transférés.
+- Les données Coach legacy sont migrées vers le stockage courant sous verrou avant capture ; les données malformées font échouer l'export au lieu de produire une sauvegarde incomplète.
+- Aucun écart confirmé dans cette correspondance statique. La preuve finale reste l'exécution des tests et la comparaison sur deux appareils.
+- Aucun test/build/Actions exécuté.
