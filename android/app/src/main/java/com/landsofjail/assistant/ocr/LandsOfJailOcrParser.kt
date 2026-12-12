@@ -105,9 +105,9 @@ object LandsOfJailOcrParser {
         var power: PowerMetric? = null
         var wardenLevel: String? = null
 
-        val powerRegex = Regex("""(?:puissance|power|comb\.?\s*power|cp)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
+        val powerRegex = Regex("""(?:puissance|power|comb\.?\s*power|cp|мощь)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
         val levelRegex = Regex("""(?:niv\.?|lv\.?|level)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
-        val wardenRegex = Regex("""(?:warden\s*office|bureau\s*du\s*directeur|prison|qg|hq)\s*(?:niv\.?|lv\.?|level)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
+        val wardenRegex = Regex("""(?:warden\s*office|bureau\s*du\s*directeur|prison|qg|hq|офис\s+начальника)\s*(?:niv\.?|lv\.?|level|ур\.?)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
 
         val resourcePatterns = listOf(
             "Nourriture (Food)" to Regex("""(?:nourriture|food|vivres)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
@@ -119,7 +119,11 @@ object LandsOfJailOcrParser {
         )
 
         for (line in lines) {
-            wardenRegex.find(line)?.let { match ->
+            val normalizedWardenLine = line.replace(
+                Regex("""ур\.?\s*([0-9]+)\s*(офис\s+начальника)""", RegexOption.IGNORE_CASE),
+                "$2 ур. $1"
+            )
+            wardenRegex.find(normalizedWardenLine)?.let { match ->
                 if (wardenLevel == null) {
                     wardenLevel = "Niv. ${match.groupValues[1]}"
                 }
