@@ -437,6 +437,7 @@ class PlayerProfileBackupArchiveTest {
             .putString("goal_power", "125M")
             .putString("goal_troops", "80M")
             .putString("goal_resources", "900M")
+            .putBoolean("profile_progress_migrated_v1", true)
             .putBoolean("svs_prep_check_0", true)
             .putBoolean("svs_prep_check_4", true)
             .putString("auth_token", "keep-local-only")
@@ -491,6 +492,7 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("125M", prefs.getString("goal_power", null))
         assertEquals("80M", prefs.getString("goal_troops", null))
         assertEquals("900M", prefs.getString("goal_resources", null))
+        assertTrue(prefs.getBoolean("profile_progress_migrated_v1", false))
         assertTrue(prefs.getBoolean("svs_prep_check_0", false))
         assertTrue(prefs.getBoolean("svs_prep_check_4", false))
         val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
