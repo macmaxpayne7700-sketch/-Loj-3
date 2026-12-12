@@ -186,3 +186,13 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - La fixture utilise maintenant `same-id01` pour les deux profils : l'identifiant est valide isolément et seul le doublon doit provoquer le rejet.
 - Commit : `fa7687480b8f74f75fedd459e45a9c83443a98ca`.
 - Test corrigé mais non exécuté ; aucun build ni workflow Actions lancé.
+
+
+### Lot BC — empêcher les restaurations ZIP concurrentes dans l’interface
+
+- La revue de `LandsOfJailApp.kt` a montré que l’écran pouvait rouvrir le menu d’import pendant qu’une première restauration était encore en cours (lecture ZIP, commit puis rechargement Compose).
+- Ajout de l’état `isBackupImporting`, activé dès le retour du sélecteur SAF et libéré dans un `finally` après le traitement et le rechargement UI.
+- Le callback refuse un second import si un import/export est déjà actif ou si les sauvegardes automatiques sont déjà suspendues. Les actions d’import, export et adoption sont désactivées pendant la restauration.
+- En cas d’échec du rechargement UI après un commit réussi, l’autosave reste suspendu comme auparavant ; le verrou d’import est néanmoins libéré, et la condition `pauseProfileAutosave` empêche de lancer un nouvel import sur un état mémoire périmé.
+- Commits UI : `d83cc4f`, puis reformatage du bloc de traitement `d09be21`.
+- Vérification statique uniquement ; test UI, compilation et appareil non exécutés.
