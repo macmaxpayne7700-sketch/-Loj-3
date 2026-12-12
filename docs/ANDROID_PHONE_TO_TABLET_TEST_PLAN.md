@@ -356,3 +356,13 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Confirmé : la limite s'applique aux octets physiques du fichier, y compris au remplissage après les entrées ZIP ; `skip()` et mark/reset ne permettent pas de contourner le compteur ; l'export est d'abord assemblé dans le cache privé, puis relu depuis l'URI SAF et comparé (taille + SHA-256) avant d'être déclaré réussi.
 - Les tests statiques couvrent dépassement avec octets finaux, limite zéro, plages de lecture invalides, skip, mark/reset et relecture d'un ZIP modifié après export.
 - Aucun défaut additionnel confirmé dans ce périmètre. Tests présents mais non exécutés ; validation Android réelle toujours différée à la passe Release finale.
+
+
+### Lot BP — relecture SAF, URI de document et reprise UI après import
+
+- Revue croisée du sélecteur Android SAF dans `LandsOfJailApp.kt`, de `PlayerProfileBackupArchive.kt` et des tests ZIP.
+- Import : le sélecteur utilise `OpenDocument` avec les types ZIP/octet-stream ; l'URI est consommée immédiatement par le traitement d'import, qui copie le flux dans un ZIP temporaire privé avant toute analyse. Aucun accès différé à cette URI n'est requis après l'import.
+- Export : le document créé par `CreateDocument` est écrit depuis un ZIP préparé dans le cache privé, puis relu via le fournisseur SAF ; `digestStream` ferme bien le flux et compare taille + SHA-256.
+- Retour UI : les opérations concurrentes sont recontrôlées au retour du sélecteur ; l'import bloque les autosauvegardes, recharge les profils après commit et conserve la pause si le rechargement échoue, afin d'éviter l'écrasement par un ancien état mémoire.
+- Échec ou annulation du sélecteur : les états d'interface sont réinitialisés ; les erreurs de lancement sont remontées. Les URI ne sont pas conservées pour un usage ultérieur, donc aucune permission persistante supplémentaire n'est nécessaire dans ce flux.
+- Aucun défaut supplémentaire confirmé ; aucun changement Kotlin nécessaire pour ce lot. Tests, compilation, fournisseur SAF réel et appareil restent à valider pendant la passe finale.
