@@ -36,7 +36,7 @@ Les quatre branches historiques identifiées sont les variantes `audit/ameliorac
 
 ## Matrice des tests historiques
 
-L'inventaire automatisé de la branche GitHub 2 `audit/ameliorations-android` compte 46 fichiers de tests Kotlin ; la cible en compte 30. Treize noms de fichiers sont identiques, ce qui ne suffit pas à démontrer l'équivalence des assertions. Trente-trois chemins historiques ne sont pas présents sous le même chemin dans la cible ; plusieurs sont remplacés ou renommés.
+L'inventaire automatisé de la branche GitHub 2 `audit/ameliorations-android` compte 46 fichiers de tests Kotlin ; la cible en compte 33. Treize noms de fichiers sont identiques, ce qui ne suffit pas à démontrer l'équivalence des assertions. Trente-trois chemins historiques ne sont pas présents sous le même chemin dans la cible ; plusieurs sont remplacés ou renommés.
 
 Tests/invariants historiques à rapprocher en priorité :
 - `LocalProfileOwnershipPolicyTest` et tests Workspace : ownership, migration et namespaces.
@@ -222,7 +222,7 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 ## Ownership local — implémentation progressive (12 décembre 2026)
 
 - `ProfileOwnershipRegistry` et ses 12 tests unitaires définissent les états `UnclaimedLegacy`, `Guest`, `Account(userId)` et `Invalid`, l'adoption explicite avec sauvegarde vérifiée/confirmation/empreinte stable, et le contrôle de compte lors d'une restauration cloud.
-- `ProfileOwnershipStore` persiste les marqueurs dans `player_profile_ownership_v1`. Une préférence absente laisse les anciens profils non réclamés ; une préférence illisible ou corrompue bloque toute attribution. Le stockage utilise `commit()` et limite le registre à 100 profils.
+- `ProfileOwnershipStore` persiste les marqueurs dans `player_profile_ownership_v1`. Une préférence absente laisse les anciens profils non réclamés ; une préférence illisible ou corrompue bloque toute attribution. Le stockage utilise `commit()` et limite le registre à 100 profils. `ProfileOwnershipStoreTest` ajoute 4 tests Robolectric de persistance et de fermeture en cas de préférence corrompue ; ils ne sont pas exécutés.
 - La création d'un nouveau profil enregistre désormais son état `Guest` avant de l'ajouter à l'état actif. En cas d'échec de persistance, la création est refusée.
 - L'envoi cloud est désormais refusé avant la première écriture distante si un seul profil local n'est pas explicitement attribué au compte actuellement connecté. Cela protège les profils historiques et invités contre l'envoi implicite au compte du moment.
 - Limite restante importante : l'écran d'adoption explicite n'est pas encore raccordé ; les anciens profils non réclamés et les profils invités restent donc volontairement non synchronisables. L'attribution locale après restauration cloud n'est pas encore persistée. Ne pas annoncer la synchronisation multi-comptes comme terminée.
