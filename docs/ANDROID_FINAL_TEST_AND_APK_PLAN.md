@@ -77,6 +77,8 @@ Module Gradle : `:app` sous le dossier `android/`
 
 - L'enregistrement d'un jeton FCM et la déconnexion sont maintenant sérialisés par un même mutex : une inscription déjà en cours doit finir avant la suppression distante, et une inscription qui attend la déconnexion ne peut pas réutiliser la session supprimée. Ce contrôle est statique ; le scénario réseau concurrent reste à valider avec un compte de test.
 
+- Le parcours de déconnexion est également sérialisé avec le renouvellement du jeton de session. Sans ce verrou partagé, un renouvellement pouvait lire l'ancienne session juste avant la déconnexion, puis réécrire les nouveaux jetons après l'effacement local. Le test final devra provoquer simultanément un renouvellement et une déconnexion, puis vérifier que la session reste absente sur disque.
+
 ### Lacunes à traiter avant la campagne finale
 
 - Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
