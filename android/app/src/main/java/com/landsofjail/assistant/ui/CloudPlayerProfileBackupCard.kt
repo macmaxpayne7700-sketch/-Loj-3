@@ -121,6 +121,19 @@ internal fun CloudPlayerProfileBackupCard(
                                 require(localProfiles.all { it.name.trim().length in 1..32 }) {
                                     "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
                                 }
+                                val batchIdentity = CloudProfileBatchIdentity(
+                                    auth.currentSession()?.user_id.orEmpty()
+                                )
+                                require(batchIdentity.userId.isNotBlank()) {
+                                    "Connecte-toi avant de sauvegarder les profils dans le cloud."
+                                }
+                                val ownershipStore = ProfileOwnershipStore(prefs)
+                                val profilesWithoutOwnership = localProfiles.filterNot {
+                                    ownershipStore.canSync(it.id, batchIdentity.userId)
+                                }
+                                require(profilesWithoutOwnership.isEmpty()) {
+                                    "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé. L'adoption sécurisée sera ajoutée séparément."
+                                }
                                 // Validate the complete batch locally before the first remote write.
                                 val cloudPayloads = localProfiles.map { profile ->
                                     val cloudSafe = profile.copy(
@@ -150,9 +163,6 @@ internal fun CloudPlayerProfileBackupCard(
                                             .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
                                     }
                                 }
-                                val batchIdentity = CloudProfileBatchIdentity(
-                                    auth.currentSession()?.user_id.orEmpty()
-                                )
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
