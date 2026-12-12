@@ -1423,10 +1423,16 @@ class PlayerProfileBackupArchiveTest {
         val tabletProfiles = json.encodeToString(
             listOf(SavedPlayerProfile(id = "tablet001", name = "Profil tablette"))
         )
+        val tabletCoach = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "tablet001")
+        )
         prefs.edit()
             .putString("player_profiles_v1", tabletProfiles)
             .putString("active_profile_id", "tablet001")
             .putString("gorilla_damage_log_v1", """[{"id":"tablet-log"}]""")
+            .putString("goal_power", "777M")
+            .putString("progression_profile_tablet001", tabletCoach)
+            .putBoolean("progression_profile_migrated_tablet001", true)
             .commit()
 
         val result = runCatching {
@@ -1437,6 +1443,9 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
         assertEquals("tablet001", prefs.getString("active_profile_id", null))
         assertEquals("""[{"id":"tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
+        assertEquals("777M", prefs.getString("goal_power", null))
+        assertEquals(tabletCoach, prefs.getString("progression_profile_tablet001", null))
+        assertTrue(prefs.getBoolean("progression_profile_migrated_tablet001", false))
         assertFalse(File(context.filesDir, "profile-backup-images/$imageFileName").exists())
     }
 
