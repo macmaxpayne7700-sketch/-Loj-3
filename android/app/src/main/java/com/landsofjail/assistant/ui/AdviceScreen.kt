@@ -189,18 +189,18 @@ internal fun AdviceScreenExtracted(
                             .groupBy { Triple(it.gorilla, it.bonus.trim().lowercase(), "${it.shield}/${it.bomber}/${it.shooter}") }
                             .filterValues { it.size >= 2 }
                         Text(gorillaUiText(currentLang, "Comparaison des ratios (même gorille et même bonus)", "Ratio comparison (same Gorilla and same bonus)", "Verhältnisvergleich (gleicher Gorilla und gleicher Bonus)", "Oran karşılaştırması (aynı goril ve aynı bonus)", "比例比较（同一只大猩猩、相同加成）", "比例比较（同一只大猩猩、相同加成）", "Confronto dei rapporti (stesso Gorilla e stesso bonus)", "比率比較（同じゴリラ・同じボーナス）", "비율 비교(같은 고릴라 및 같은 보너스)"), fontWeight = FontWeight.Medium)
-                        Text("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                        Text(gorillaUiText(currentLang, "Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", "Average shown after at least two attempts with the same declared bonus and ratio.", "Der Durchschnitt wird nach mindestens zwei Versuchen mit demselben angegebenen Bonus und Verhältnis angezeigt.", "Aynı belirtilen bonus ve oranla en az iki denemeden sonra ortalama gösterilir.", "至少使用相同加成和比例进行两次尝试后，才会显示平均值。", "至少使用相同加成和比例进行两次尝试后，才会显示平均值。", "La media viene mostrata dopo almeno due tentativi con lo stesso bonus dichiarato e lo stesso rapporto.", "同じボーナスと比率で2回以上挑戦すると平均値が表示されます。", "동일한 보너스와 비율로 최소 두 번 도전한 후 평균이 표시됩니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         if (comparableRuns.isEmpty()) {
-                            Text("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gorillaUiText(currentLang, "Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnittswerte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "添加两次使用相同加成的可比较尝试，即可查看平均值。", "添加两次使用相同加成的可比较尝试，即可查看平均值。", "Aggiungi due tentativi confrontabili con lo stesso bonus per visualizzare le medie.", "平均を表示するには、同じボーナスで比較可能な挑戦を2回追加してください。", "평균을 보려면 동일한 보너스로 비교 가능한 도전을 두 번 추가하세요."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
                             comparableRuns.forEach { (key, group) ->
                                 val average = group.sumOf { it.damage } / group.size
                                 val best = group.maxOf { it.damage }
                                 Text("${key.first} · ${group.first().bonus} · Ratio ${key.third}", style = MaterialTheme.typography.bodySmall)
-                                Text("Moyenne : ${numberFormat.format(average)} · Meilleur : ${numberFormat.format(best)} · ${group.size} essais", color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
+                                Text(gorillaUiText(currentLang, "Moyenne : ${numberFormat.format(average)} · Meilleur : ${numberFormat.format(best)} · ${group.size} essais", "Average: ${numberFormat.format(average)} · Best: ${numberFormat.format(best)} · ${group.size} attempts", "Durchschnitt: ${numberFormat.format(average)} · Bestwert: ${numberFormat.format(best)} · ${group.size} Versuche", "Ortalama: ${numberFormat.format(average)} · En iyi: ${numberFormat.format(best)} · ${group.size} deneme", "平均：${numberFormat.format(average)} · 最佳：${numberFormat.format(best)} · ${group.size} 次尝试", "平均：${numberFormat.format(average)} · 最佳：${numberFormat.format(best)} · ${group.size} 次尝试", "Media: ${numberFormat.format(average)} · Migliore: ${numberFormat.format(best)} · ${group.size} tentativi", "平均：${numberFormat.format(average)} · 最高：${numberFormat.format(best)} · ${group.size} 回", "평균: ${numberFormat.format(average)} · 최고: ${numberFormat.format(best)} · ${group.size}회"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        Text("Historique : ${gorillaRuns.size} essai(s)", fontWeight = FontWeight.Medium)
+                        Text(gorillaUiText(currentLang, "Historique : ${gorillaRuns.size} essai(s)", "History: ${gorillaRuns.size} attempt(s)", "Verlauf: ${gorillaRuns.size} Versuch(e)", "Geçmiş: ${gorillaRuns.size} deneme", "历史记录：${gorillaRuns.size} 次尝试", "历史记录：${gorillaRuns.size} 次尝试", "Cronologia: ${gorillaRuns.size} tentativi", "履歴：${gorillaRuns.size} 回", "기록: ${gorillaRuns.size}회"), fontWeight = FontWeight.Medium)
                         gorillaRuns.take(5).forEach { run ->
                             Text("${run.gorilla} · ${numberFormat.format(run.damage)} · ${run.shield}/${run.bomber}/${run.shooter}", style = MaterialTheme.typography.bodySmall)
                         }
@@ -227,11 +227,11 @@ internal fun AdviceScreenExtracted(
                 }
             }
             if (selectedMode != AdviceMode.GORILLA_LEGION) {
-                Text("Position dans l'événement", style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gorillaUiText(currentLang, "Position dans l'événement", "Event role", "Rolle im Event", "Etkinlikteki rol", "活动中的位置", "活动中的位置", "Ruolo nell'evento", "イベントでの役割", "이벤트 내 역할"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text("Leader") })
-                    FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text("Participant") })
-                    FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text("Solo") })
+                    FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gorillaUiText(currentLang, "Leader", "Leader", "Anführer", "Lider", "队长", "队长", "Leader", "リーダー", "리더")) })
+                    FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gorillaUiText(currentLang, "Participant", "Participant", "Teilnehmer", "Katılımcı", "参与者", "参与者", "Partecipante", "参加者", "참가자")) })
+                    FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gorillaUiText(currentLang, "Solo", "Solo", "Solo", "Tek başına", "单人", "单人", "In solitaria", "ソロ", "솔로")) })
                 }
             }
             Spacer(Modifier.height(6.dp))
