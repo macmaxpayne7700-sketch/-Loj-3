@@ -564,3 +564,12 @@ Les tests historiques portant sur les géométries, les colonnes statistiques, l
 ## Lot Y — OCR russe du QG
 
 Port partiel et compatible du chantier historique `RussianBuildingAbbreviationOcrTest` : le parser reconnaît maintenant `Мощь` comme libellé de puissance et `Офис начальника` avec `Ур.` pour rattacher le niveau du QG, dans les deux ordres d'affichage. Trois tests couvrent les deux dispositions et l'absence de confusion avec un autre bâtiment. L'ancien modèle `buildingLevels` n'existe pas dans la cible : les niveaux de cuisine, entrepôt, caserne, etc. restent non extraits plutôt que d'être rattachés au QG. Tests non exécutés.
+
+
+## Lot Z — adoption de profil : course de changement de compte neutralisée statiquement
+
+La revue de l'intégration UI a révélé que relire `currentSession()` à l'intérieur du verrou de stockage ne sérialisait pas cette lecture avec `authenticate`, `refreshSession` et `signOut`, qui utilisent `sessionRefreshMutex`. Une course restait donc possible entre la lecture du compte cible et le commit du marqueur local.
+
+La branche cible expose maintenant `SupabaseAuthRepository.withSessionLock`, qui détient le mutex d'authentification pendant l'action suspendue et le libère dans `finally`. Le parcours Compose enveloppe l'adoption transactionnelle avec ce verrou. L'ordre retenu est session → stockage ; le code sous verrou n'effectue pas de réseau. La session est relue pendant que sign-in/refresh/sign-out sont bloqués, puis le service conserve le verrou de stockage pour vérifier le digest ZIP, l'empreinte du profil et committer le registre.
+
+**Statut :** correction source présente, non compilée et non testée. Ajouter à la campagne finale : concurrence sign-out/refresh/adoption, changement de compte pendant SAF, annulation, erreur de commit et contrôle d'absence de deadlock avec import/export. Ce lot ne valide pas encore l'UX sur appareil.
