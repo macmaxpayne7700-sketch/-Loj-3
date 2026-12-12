@@ -70,9 +70,9 @@ internal fun DashboardScreenExtracted(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("CENTRE DE COMMANDEMENT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text("Bienvenue, $profileName", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Ton compte Land of Jail en un coup d’œil.", style = MaterialTheme.typography.bodyMedium)
+                    Text(dashboardText(currentLang, "CENTRE DE COMMANDEMENT", "COMMAND CENTER", "KOMMANDOZENTRALE", "KOMUTA MERKEZİ", "ЦЕНТР УПРАВЛЕНИЯ", "指挥中心"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(dashboardText(currentLang, "Ton compte Land of Jail en un coup d’œil.", "Your Land of Jail account at a glance.", "Dein Land-of-Jail-Konto auf einen Blick.", "Land of Jail hesabına genel bakış.", "Обзор аккаунта Land of Jail.", "一览你的 Land of Jail 账户。"), style = MaterialTheme.typography.bodyMedium)
                     LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLang)
                 }
             }
@@ -80,21 +80,21 @@ internal fun DashboardScreenExtracted(
 
         // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
         item {
-            Text("Vue d'ensemble", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.Groups, contentDescription = null, tint = Color(0xFFF59E0B))
                             Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Héros", style = MaterialTheme.typography.labelSmall)
+                            Text(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = Color(0xFFF59E0B))
                             Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Robots", style = MaterialTheme.typography.labelSmall)
+                            Text(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -103,14 +103,14 @@ internal fun DashboardScreenExtracted(
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Color(0xFFF59E0B))
                             Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Ressources", style = MaterialTheme.typography.labelSmall)
+                            Text(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFFF59E0B))
                             Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Captures", style = MaterialTheme.typography.labelSmall)
+                            Text(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -118,17 +118,17 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Text("Accès rapide", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val shortcuts = listOf(
-                DashboardShortcut("Héros", "Fiches et édition manuelle", Icons.Outlined.Groups, onOpenHeroes),
-                DashboardShortcut("Robots", "Fiches, ajout et modification", Icons.Outlined.SmartToy, onOpenRobots),
-                DashboardShortcut("Ressources", "Inventaire, calculs et objectifs", Icons.Outlined.Inventory2, onOpenResources),
-                DashboardShortcut("Événements", "Conseils et suivi des événements", Icons.Outlined.MilitaryTech, onOpenEvents),
-                DashboardShortcut("Codes", "Codes cadeaux Land of Jail", Icons.Outlined.CardGiftcard, onOpenCodes),
-                DashboardShortcut("Idées", "Proposer et suivre une idée", Icons.Outlined.Lightbulb, onOpenIdeas),
-                DashboardShortcut("Alliance", "Espace et roster", Icons.Outlined.Groups, onOpenAlliance),
-                DashboardShortcut("Paramètres", "Langue, compte et autorisations", Icons.Outlined.Settings, onOpenSettings),
-                DashboardShortcut("Historique", "Retrouver les captures analysées", Icons.Outlined.History, onOpenHistory)
+                DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑"), Icons.Outlined.Groups, onOpenHeroes),
+                DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑"), Icons.Outlined.SmartToy, onOpenRobots),
+                DashboardShortcut(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), dashboardText(currentLang, "Inventaire, calculs et objectifs", "Inventory, calculators and goals", "Inventar, Rechner und Ziele", "Envanter, hesaplayıcılar ve hedefler", "Инвентарь, расчёты и цели", "库存、计算器与目标"), Icons.Outlined.Inventory2, onOpenResources),
+                DashboardShortcut(dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动"), dashboardText(currentLang, "Conseils et suivi des événements", "Event guidance and tracking", "Eventtipps und Verlauf", "Etkinlik rehberi ve takibi", "Советы и отслеживание событий", "活动建议与记录"), Icons.Outlined.MilitaryTech, onOpenEvents),
+                DashboardShortcut(dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码"), dashboardText(currentLang, "Codes cadeaux Land of Jail", "Land of Jail gift codes", "Land-of-Jail-Geschenkcodes", "Land of Jail hediye kodları", "Подарочные коды Land of Jail", "Land of Jail 礼包码"), Icons.Outlined.CardGiftcard, onOpenCodes),
+                DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议"), Icons.Outlined.Lightbulb, onOpenIdeas),
+                DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单"), Icons.Outlined.Groups, onOpenAlliance),
+                DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限"), Icons.Outlined.Settings, onOpenSettings),
+                DashboardShortcut(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"), dashboardText(currentLang, "Retrouver les captures analysées", "Find analyzed captures", "Analysierte Aufnahmen finden", "Analiz edilen görüntüleri bul", "Найти обработанные снимки", "查看已分析截图"), Icons.Outlined.History, onOpenHistory)
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
@@ -397,7 +397,7 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Text("Rôle du joueur", fontWeight = FontWeight.SemiBold)
+            Text(dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家角色"), fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(4.dp))
             PlayerRole.entries.forEach { role ->
                 Row(
@@ -416,6 +416,23 @@ internal fun DashboardScreenExtracted(
     }
 }
 
+
+private fun dashboardText(
+    language: AppLanguage,
+    fr: String,
+    en: String,
+    de: String,
+    tr: String,
+    ru: String,
+    zh: String
+): String = when (language) {
+    AppLanguage.FR -> fr
+    AppLanguage.EN -> en
+    AppLanguage.DE -> de
+    AppLanguage.TR -> tr
+    AppLanguage.RU -> ru
+    AppLanguage.ZH -> zh
+}
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
