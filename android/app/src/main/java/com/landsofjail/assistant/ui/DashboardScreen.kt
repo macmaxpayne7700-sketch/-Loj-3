@@ -62,7 +62,11 @@ internal fun DashboardScreenExtracted(
     var showCaptureSettings by remember { mutableStateOf(false) }
     val allPermissionsGranted = hasUsagePermission && hasOverlayPermission
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -438,6 +442,7 @@ private fun DashboardShortcutCard(
                 Text(title, fontWeight = FontWeight.SemiBold)
                 Text(description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
+        }
         }
     }
 }
