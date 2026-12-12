@@ -443,3 +443,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les tests vérifient la conservation des données tablette sur plusieurs erreurs d'import et la suppression des images créées uniquement pour une restauration rejetée.
 - Deux lacunes restent : pas de test d'injection fiable d'un échec de `SharedPreferences.commit()`, ni de test instrumenté simulant la mort du processus entre publication des images et commit des profils. Ces tests sont à ajouter ou à couvrir par un protocole instrumenté avant validation finale ; les contrôles unitaires existants ne prouvent pas ces deux propriétés.
 - Revue de sources et tests uniquement : aucun test, compilation, lint ni workflow Actions lancé.
+
+
+### Lot BY — cohérence après import et rechargement Compose
+
+- Relecture du callback SAF d'import et de `reloadProfilesAfterBackupRestore()` : le document sélectionné est traité sur IO, les autosaves restent suspendus pendant l'import et le rechargement, les générations d'autosave sont invalidées, et l'écran reprend les profils, profil actif, langue, rôle, héros, robots, ressources, puissance, Forticlad, événements, SvS, objectifs, historique Gorille et espace alliance.
+- Le rechargement vérifie à nouveau les données persistées avant de publier l'état Compose. Si le rechargement échoue après un import validé, l'autosave reste volontairement suspendu et le message demande de fermer puis relancer l'application ; cela évite qu'un ancien état mémoire écrase la sauvegarde restaurée.
+- Les routines sont rechargées par `ResourcesScreen` au moyen de `backupRestoreGeneration`, pendant que l'autosave est suspendu.
+- Les migrations post-import (anciens objectifs/SvS et identifiant d'alliance) utilisent des commits distincts après le commit transactionnel principal. En cas d'échec, l'écran reste en mode protégé ; ce chemin doit être inclus dans les tests de panne et dans le test appareil.
+- Aucun défaut certain supplémentaire trouvé en revue statique. Aucun test, compilation, lint ni workflow Actions lancé.
