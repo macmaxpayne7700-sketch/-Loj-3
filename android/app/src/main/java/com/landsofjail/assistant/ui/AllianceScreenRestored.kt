@@ -101,6 +101,9 @@ internal fun AllianceScreenRestored(
         // Never keep management privileges or another alliance's data while changing links.
         cloudRank = null
         permissions = AllianceUiPermissions()
+        messageToDelete = null
+        announcementPinned = false
+        inviteCode = ""
         cloudMembers = emptyList()
         messages = emptyList()
         pendingRequests = emptyList()
@@ -112,6 +115,7 @@ internal fun AllianceScreenRestored(
                 .onSuccess { rank ->
                     cloudRank = rank
                     permissions = allianceUiPermissions(rank, cloud.isAppDeveloper().getOrDefault(false))
+                    if (!permissions.canManageMessages) announcementPinned = false
                     if (permissions.canManageAlliance) {
                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
                     }
@@ -382,6 +386,8 @@ internal fun AllianceScreenRestored(
                                     cloud.fetchMyAllianceRank(allianceId).onSuccess {
                                         cloudRank = it
                                         permissions = allianceUiPermissions(it, cloud.isAppDeveloper().getOrDefault(false))
+                                        if (!permissions.canManageMessages) announcementPinned = false
+                                        messageToDelete = null
                                     }.onFailure {
                                         cloudRank = null
                                         permissions = AllianceUiPermissions()
@@ -444,6 +450,8 @@ internal fun AllianceScreenRestored(
                                                         cloud.fetchMyAllianceRank(linkedAllianceId).onSuccess { newRank ->
                                                             cloudRank = newRank
                                                             permissions = allianceUiPermissions(newRank, cloud.isAppDeveloper().getOrDefault(false))
+                                                            if (!permissions.canManageMessages) announcementPinned = false
+                                                            messageToDelete = null
                                                         }
                                                         cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                                     }.onFailure { actionStatus = it.message ?: "Transfert R5 impossible." }
