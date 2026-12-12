@@ -72,6 +72,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "主页"
             AppLanguage.DE -> "Start"
             AppLanguage.EN -> "Home"
+            AppLanguage.IT -> "Pagina iniziale"
+            AppLanguage.JA -> "ホーム"
+            AppLanguage.KO -> "홈"
         
             else -> "Home"
         }
@@ -82,6 +85,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "英雄"
             AppLanguage.DE -> "Helden"
             AppLanguage.EN -> "Heroes"
+            AppLanguage.IT -> "Eroi"
+            AppLanguage.JA -> "ヒーロー"
+            AppLanguage.KO -> "영웅"
         
             else -> "Heroes"
         }
@@ -92,6 +98,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "机器人"
             AppLanguage.DE -> "Roboter"
             AppLanguage.EN -> "Robots"
+            AppLanguage.IT -> "Robot"
+            AppLanguage.JA -> "ロボット"
+            AppLanguage.KO -> "로봇"
         
             else -> "Robots"
         }
@@ -102,6 +111,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "资源"
             AppLanguage.DE -> "Ressourc."
             AppLanguage.EN -> "Resources"
+            AppLanguage.IT -> "Risorse"
+            AppLanguage.JA -> "資源"
+            AppLanguage.KO -> "자원"
         
             else -> "Resources"
         }
@@ -112,6 +124,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "活动"
             AppLanguage.DE -> "Events"
             AppLanguage.EN -> "Events"
+            AppLanguage.IT -> "Eventi"
+            AppLanguage.JA -> "イベント"
+            AppLanguage.KO -> "이벤트"
         
             else -> "Events"
         }
@@ -122,6 +137,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "兑换码"
             AppLanguage.DE -> "Codes"
             AppLanguage.EN -> "Codes"
+            AppLanguage.IT -> "Codici"
+            AppLanguage.JA -> "コード"
+            AppLanguage.KO -> "코드"
         
             else -> "Codes"
         }
@@ -132,6 +150,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "建议"
             AppLanguage.DE -> "Ideen"
             AppLanguage.EN -> "Ideas"
+            AppLanguage.IT -> "Idee"
+            AppLanguage.JA -> "アイデア"
+            AppLanguage.KO -> "아이디어"
         
             else -> "Ideas"
         }
@@ -142,6 +163,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "记录"
             AppLanguage.DE -> "Verlauf"
             AppLanguage.EN -> "History"
+            AppLanguage.IT -> "Cronologia"
+            AppLanguage.JA -> "履歴"
+            AppLanguage.KO -> "기록"
         
             else -> "History"
         }
@@ -152,6 +176,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "设置"
             AppLanguage.DE -> "Einstellungen"
             AppLanguage.EN -> "Settings"
+            AppLanguage.IT -> "Impostazioni"
+            AppLanguage.JA -> "設定"
+            AppLanguage.KO -> "설정"
         
             else -> "Settings"
         }
@@ -162,6 +189,9 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "联盟"
             AppLanguage.DE -> "Allianz"
             AppLanguage.EN -> "Alliance"
+            AppLanguage.IT -> "Alleanza"
+            AppLanguage.JA -> "同盟"
+            AppLanguage.KO -> "연맹"
         
             else -> "Alliance"
         }
@@ -179,6 +209,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "库存"
             AppLanguage.DE -> "Inventar"
             AppLanguage.EN -> "Inventory"
+            AppLanguage.IT -> "Inventario"
+            AppLanguage.JA -> "インベントリ"
+            AppLanguage.KO -> "인벤토리"
         
             else -> "Inventory"
         }
@@ -189,6 +222,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "建筑计算"
             AppLanguage.DE -> "Gebäude"
             AppLanguage.EN -> "Buildings Calc"
+            AppLanguage.IT -> "Calcolo edifici"
+            AppLanguage.JA -> "建物計算"
+            AppLanguage.KO -> "건물 계산"
         
             else -> "Buildings Calc"
         }
@@ -199,6 +235,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "Forticlad FC1–10"
             AppLanguage.DE -> "Forticlad FC1–10"
             AppLanguage.EN -> "Forticlad FC1–10"
+            AppLanguage.IT -> "Forticlad FC1–10"
+            AppLanguage.JA -> "フォーティクラッド FC1–10"
+            AppLanguage.KO -> "포티클래드 FC1–10"
         
             else -> "Forticlad FC1–10"
         }
@@ -209,6 +248,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "实验室"
             AppLanguage.DE -> "Labor"
             AppLanguage.EN -> "Lab"
+            AppLanguage.IT -> "Laboratorio"
+            AppLanguage.JA -> "研究所"
+            AppLanguage.KO -> "연구소"
         
             else -> "Lab"
         }
@@ -219,6 +261,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "英雄计算"
             AppLanguage.DE -> "Helden-Rechner"
             AppLanguage.EN -> "Hero Calc"
+            AppLanguage.IT -> "Calcolo eroi"
+            AppLanguage.JA -> "英雄計算"
+            AppLanguage.KO -> "영웅 계산"
         
             else -> "Hero Calc"
         }
@@ -229,6 +274,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "离线循环"
             AppLanguage.DE -> "Offline-Routine"
             AppLanguage.EN -> "Offline Routine"
+            AppLanguage.IT -> "Routine offline"
+            AppLanguage.JA -> "オフラインルーチン"
+            AppLanguage.KO -> "오프라인 루틴"
         
             else -> "Offline Routine"
         }
@@ -239,6 +287,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "SvS 准备"
             AppLanguage.DE -> "SvS-Vorbereitung"
             AppLanguage.EN -> "SvS Prep"
+            AppLanguage.IT -> "Preparazione SvS"
+            AppLanguage.JA -> "SvS準備"
+            AppLanguage.KO -> "SvS 준비"
         
             else -> "SvS Prep"
         }
@@ -249,6 +300,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "目标"
             AppLanguage.DE -> "Ziele"
             AppLanguage.EN -> "Objectives"
+            AppLanguage.IT -> "Obiettivi"
+            AppLanguage.JA -> "目標"
+            AppLanguage.KO -> "목표"
         
             else -> "Objectives"
         }
@@ -259,6 +313,9 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "活动记录"
             AppLanguage.DE -> "Ereignisprotokoll"
             AppLanguage.EN -> "Event journal"
+            AppLanguage.IT -> "Registro eventi"
+            AppLanguage.JA -> "イベント履歴"
+            AppLanguage.KO -> "이벤트 기록"
         
             else -> "Event journal"
         }
