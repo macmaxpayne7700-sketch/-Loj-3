@@ -116,7 +116,7 @@ internal fun AllianceScreenRestored(
         cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
     }
 
-    LaunchedEffect(linkedAllianceId) {
+    LaunchedEffect(linkedAllianceId, cloudUserId) {
         val allianceId = linkedAllianceId
         // Never keep management privileges or another alliance's data while changing links.
         cloudRank = null
