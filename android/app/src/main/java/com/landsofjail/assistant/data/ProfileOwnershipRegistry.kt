@@ -1,0 +1,148 @@
+package com.landsofjail.assistant.data
+
+import java.security.MessageDigest
+import java.util.UUID
+
+sealed class PlayerProfileOwnership {
+    data object UnclaimedLegacy : PlayerProfileOwnership()
+    data object Guest : PlayerProfileOwnership()
+    data class Account(val userId: String) : PlayerProfileOwnership()
+    data object Invalid : PlayerProfileOwnership()
+}
+
+data class ProfileOwnershipRegistry(
+    val markers: Map<String, String> = emptyMap(),
+    val corrupt: Boolean = false
+) {
+    fun ownerOf(profileId: String, hasLocalData: Boolean = true): PlayerProfileOwnership {
+        if (corrupt || !isValidProfileId(profileId)) return PlayerProfileOwnership.Invalid
+        val marker = markers[profileId] ?: return if (hasLocalData) {
+            PlayerProfileOwnership.UnclaimedLegacy
+        } else {
+            PlayerProfileOwnership.Guest
+        }
+        if (marker == GUEST_MARKER) return PlayerProfileOwnership.Guest
+        if (!marker.startsWith(ACCOUNT_PREFIX)) return PlayerProfileOwnership.Invalid
+        val userId = canonicalUuid(marker.removePrefix(ACCOUNT_PREFIX))
+            ?: return PlayerProfileOwnership.Invalid
+        return PlayerProfileOwnership.Account(userId)
+    }
+
+    /** New profiles are guest-local by default; existing ownership is never overwritten. */
+    fun registerNewGuest(profileId: String): ProfileOwnershipRegistry {
+        require(isValidProfileId(profileId)) { "Invalid local profile ID." }
+        if (corrupt || profileId in markers) return this
+        return copy(markers = markers + (profileId to GUEST_MARKER))
+    }
+
+    fun canSync(profileId: String, authenticatedUserId: String): Boolean {
+        val owner = ownerOf(profileId) as? PlayerProfileOwnership.Account ?: return false
+        val sessionId = canonicalUuid(authenticatedUserId) ?: return false
+        return owner.userId == sessionId
+    }
+
+    /**
+     * Adoption is a deliberate operation. The caller must attest that a ZIP backup
+     * was exported and verified, confirm the action, and pass the exact snapshot
+     * fingerprint captured when the confirmation was opened.
+     */
+    fun adoptLegacyProfile(
+        profileId: String,
+        targetUserId: String,
+        currentSnapshotFingerprint: String,
+        approvedSnapshotFingerprint: String,
+        backupVerified: Boolean,
+        explicitlyConfirmed: Boolean
+    ): AdoptionResult {
+        if (corrupt || !isValidProfileId(profileId)) return AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
+        val target = canonicalUuid(targetUserId)
+            ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
+        if (!backupVerified) return AdoptionResult.Blocked(AdoptionBlock.BACKUP_NOT_VERIFIED)
+        if (!explicitlyConfirmed) return AdoptionResult.Blocked(AdoptionBlock.CONFIRMATION_REQUIRED)
+        if (currentSnapshotFingerprint.isBlank() ||
+            currentSnapshotFingerprint != approvedSnapshotFingerprint
+        ) return AdoptionResult.Blocked(AdoptionBlock.SNAPSHOT_CHANGED)
+
+        when (val owner = ownerOf(profileId)) {
+            PlayerProfileOwnership.UnclaimedLegacy, PlayerProfileOwnership.Guest -> Unit
+            is PlayerProfileOwnership.Account -> {
+                if (owner.userId != target) {
+                    return AdoptionResult.Blocked(AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT)
+                }
+                return AdoptionResult.Accepted(this, alreadyOwned = true)
+            }
+            PlayerProfileOwnership.Invalid -> return AdoptionResult.Blocked(AdoptionBlock.INVALID_OWNER)
+        }
+        val updated = copy(markers = markers + (profileId to ACCOUNT_PREFIX + target))
+        return AdoptionResult.Accepted(updated, alreadyOwned = false)
+    }
+
+    /** A fetched cloud row may be attributed only to the same authenticated account. */
+    fun assignRestoredCloudProfile(
+        profileId: String,
+        cloudOwnerUserId: String,
+        authenticatedUserId: String
+    ): AdoptionResult {
+        if (corrupt || !isValidProfileId(profileId)) return AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
+        val cloudOwner = canonicalUuid(cloudOwnerUserId)
+            ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
+        val sessionOwner = canonicalUuid(authenticatedUserId)
+            ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
+        if (cloudOwner != sessionOwner) return AdoptionResult.Blocked(AdoptionBlock.SESSION_MISMATCH)
+        when (val current = ownerOf(profileId)) {
+            is PlayerProfileOwnership.Account -> if (current.userId != cloudOwner) {
+                return AdoptionResult.Blocked(AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT)
+            }
+            PlayerProfileOwnership.Invalid -> return AdoptionResult.Blocked(AdoptionBlock.INVALID_OWNER)
+            PlayerProfileOwnership.Guest, PlayerProfileOwnership.UnclaimedLegacy -> Unit
+        }
+        return AdoptionResult.Accepted(
+            copy(markers = markers + (profileId to ACCOUNT_PREFIX + cloudOwner)),
+            alreadyOwned = currentOwnerIs(cloudOwner, profileId)
+        )
+    }
+
+    companion object {
+        const val GUEST_MARKER = "guest"
+        private const val ACCOUNT_PREFIX = "account:"
+        private val PROFILE_ID = Regex("[A-Za-z0-9_-]{8,80}")
+
+        fun fingerprint(snapshot: String): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(snapshot.toByteArray(Charsets.UTF_8))
+                .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+
+        private fun isValidProfileId(value: String): Boolean =
+            PROFILE_ID.matches(value)
+
+        private fun canonicalUuid(value: String?): String? {
+            if (value.isNullOrBlank() || value != value.trim()) return null
+            return runCatching { UUID.fromString(value).toString() }
+                .getOrNull()
+                ?.takeIf { it.equals(value, ignoreCase = true) }
+        }
+    }
+
+    private fun currentOwnerIs(userId: String, profileId: String): Boolean =
+        markers[profileId] == ACCOUNT_PREFIX + userId
+}
+
+sealed class AdoptionResult {
+    data class Accepted(
+        val registry: ProfileOwnershipRegistry,
+        val alreadyOwned: Boolean
+    ) : AdoptionResult()
+
+    data class Blocked(val reason: AdoptionBlock) : AdoptionResult()
+}
+
+enum class AdoptionBlock {
+    INVALID_PROFILE,
+    INVALID_TARGET_ACCOUNT,
+    BACKUP_NOT_VERIFIED,
+    CONFIRMATION_REQUIRED,
+    SNAPSHOT_CHANGED,
+    OWNED_BY_ANOTHER_ACCOUNT,
+    INVALID_OWNER,
+    SESSION_MISMATCH
+}
