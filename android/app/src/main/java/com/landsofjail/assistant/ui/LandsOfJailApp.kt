@@ -1734,8 +1734,8 @@ fun LandsOfJailAssistantApp(
                 title = { Text("Remplacer les profils de cet appareil ?") },
                 text = {
                     Text(
-                        "L’import remplace les profils joueurs, leurs historiques et leurs captures. " +
-                            "Les données d’authentification et les autres préférences locales sont conservées."
+                        "L’import remplace les profils joueurs, leurs historiques, leurs captures, les données du Coach, les routines, la préparation SvS et les données d’alliance prises en charge par la sauvegarde. " +
+                            "Les données d’authentification et les autres préférences locales de cet appareil sont conservées."
                     )
                 },
                 confirmButton = {
