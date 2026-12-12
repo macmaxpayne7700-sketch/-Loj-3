@@ -133,10 +133,21 @@ Deno.serve(async (request: Request) => {
     if (!notifications?.length) return jsonResponse(200, { sent: 0, skipped: true });
 
     const recipients = [...new Set(notifications.map((row) => row.recipient_user_id))];
+    // Inbox rows may outlive an alliance departure. Never send a stale announcement
+    // to a device whose owner is no longer an active member of the source alliance.
+    const { data: activeMembers, error: memberError } = await admin
+      .from("alliance_members")
+      .select("user_id")
+      .eq("alliance_id", source.alliance_id)
+      .in("user_id", recipients);
+    if (memberError) throw memberError;
+    const activeRecipientIds = [...new Set((activeMembers ?? []).map((row) => row.user_id))];
+    if (!activeRecipientIds.length) return jsonResponse(200, { sent: 0, skipped: true });
+
     const { data: registrations, error: tokenError } = await admin
       .from("alliance_push_tokens")
       .select("id,user_id,fcm_token")
-      .in("user_id", recipients);
+      .in("user_id", activeRecipientIds);
     if (tokenError) throw tokenError;
     if (!registrations?.length) return jsonResponse(200, { sent: 0, registered_devices: 0 });
 
