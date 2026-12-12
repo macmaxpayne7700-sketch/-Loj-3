@@ -1515,7 +1515,8 @@ fun LandsOfJailAssistantApp(
             // The SAF picker can remain open while a new capture or review starts.
             // Recheck on return so an export cannot silently omit newly pending work,
             // including an unconsumed MediaProjection payload or incoming share batch.
-            if (isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
+            if (isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
+                isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" }
             ) {
                 adoptionExportProfileId = null
@@ -1581,6 +1582,7 @@ fun LandsOfJailAssistantApp(
             // The document picker may stay open while new analysis work arrives.
             // Recheck on return before replacing profiles and their associated images.
             if (isBackupExporting || isBackupImporting || pauseProfileAutosave ||
+                isAdoptingProfile || backupExportMutex.isLocked ||
                 isQueueStaging || isAnalyzing || isQueueRunning ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
                 pendingReview != null || pendingReviewCompletion != null ||
