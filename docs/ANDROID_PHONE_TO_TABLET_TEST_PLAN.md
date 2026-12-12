@@ -129,3 +129,11 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Nouveau test : `failedSafExportRemovesItsStagedArchiveAndPreservesUnrelatedCacheFiles()`.
 - Il construit une archive temporaire valide, force ensuite l'échec d'écriture vers une URI de répertoire, puis vérifie que le ZIP temporaire est supprimé et qu'un fichier ZIP sans rapport reste intact.
 - Test écrit, non exécuté.
+
+
+### Lot AU — remplacement des données Coach propres aux profils
+
+- Nouveau test : `zipRestoreReplacesPerProfileCoachDataAndRemovesTabletOnlyProfiles()`.
+- Il exporte deux profils avec leurs données Coach et leurs marqueurs de migration, simule ensuite sur la tablette des données Coach propres à un troisième profil absent de l'archive, puis importe le ZIP.
+- Acceptation : les données et marqueurs des deux profils du téléphone sont restaurés, les clés Coach propres au profil tablette sont supprimées, et le profil actif correspond à l'archive.
+- Test écrit, non exécuté.
