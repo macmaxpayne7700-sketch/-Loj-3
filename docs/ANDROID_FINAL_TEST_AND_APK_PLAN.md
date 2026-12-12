@@ -366,3 +366,9 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - Les quatre tests historiques de `RussianBuildingAbbreviationOcrTest` couvrent 12 bâtiments et le niveau du Bureau du directeur/QG, avec le marqueur cyrillique `Ур.`.
 - Le parseur cible ne retourne pas de niveaux individuels de bâtiments dans `LocalOcrExtraction`; le regex QG actuel ne reconnaît pas « Офис начальника » ni `Ур.`. Le classificateur de catégorie et le moteur Tesseract russe ne prouvent pas l'extraction de ces niveaux.
 - À implémenter/réécrire : parsing russe des libellés + abréviation, séparation QG/bâtiments, fixtures anti-confusion sur 12 cas. Aucun test exécuté.
+
+
+### Rapprochement OCR historique — snapshots robots et parseur complet
+- `RobotProfileSnapshotTest` (5 tests) vérifie isolation par profil, sérialisation, ID, provenance, incertitude par champ, horodatage et recherche d'alias. Le `RobotRecord` cible ne contient pas ID/source/incertitude par champ/horodatage ; les tests de fusion ne prouvent pas ces invariants. Décision produit requise avant d'étendre le modèle.
+- `LandsOfJailOcrParserTest` historique compte 188 tests. La cible a scindé les tests par domaine, mais son parseur local actuel ne prend pas de géométrie OCR, ne retourne pas de niveaux de bâtiments ni de fiches robots. Les 188 scénarios ne sont pas déclarés migrés sur la base de simples suites de routage/nombres.
+- Préparer une matrice de portage assertion par assertion, avec priorité aux non-inventions, aux limites entre panneaux/cartes, aux associations par coordonnées, aux langues et à la séparation HUD/ressources/puissance. Aucun test exécuté.
