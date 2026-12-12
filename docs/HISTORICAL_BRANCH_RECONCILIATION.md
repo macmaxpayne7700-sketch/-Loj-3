@@ -338,3 +338,21 @@ Source historique : GitHub 1 `audit/ameliorations-android`, `RussianBuildingAbbr
 Constat : les tests historiques exigent la séparation du niveau QG/Bureau du directeur et des bâtiments, ainsi que l'extraction de `Ур.` pour cuisine, laboratoire Forticlad, entrepôt, caserne, infirmerie, centre de commandement, porte, centre robots, cour, cellule, communications et usine. Le parseur cible ne retourne pas de collection `buildingLevels`; son modèle `LocalOcrExtraction` ne contient que puissance, ressources, héros et éléments incertains. Son regex QG ne reconnaît pas le libellé russe « Офис начальника » ni le marqueur russe « Ур. ». Les tests de classification de catégories ne prouvent pas l'extraction des niveaux.
 
 **Décision :** écart fonctionnel confirmé, distinct du chantier OCR robots. Ajouter un extracteur de niveaux de bâtiments localisé qui distingue explicitement niveau QG et niveaux individuels, puis réécrire les quatre tests historiques contre le contrat actuel. Ne pas considérer le routage russe ou Tesseract embarqué comme preuve de parsing russe. Aucun code modifié et aucun test exécuté dans ce lot.
+
+
+## RobotProfileSnapshotTest — persistance par profil (lot H, 12/12/2026)
+
+Source historique GitHub 1 : `RobotProfileSnapshotTest.kt`, 5 tests. Ils vérifient : isolation du round-trip JSON de robots entre deux profils, conservation de l'ID stable, source OCR/manuelle, incertitude par champ et horodatage, alias canonique, noms inconnus distincts, recherche d'un robot par alias avec exclusion de l'élément édité.
+
+La cible `RobotRecord` relue dans `GameModels.kt` contient seulement nom, niveau, puissance, rareté, compétences, incertitude globale et raison. Elle n'a ni ID, ni source, ni liste `champsIncertains`, ni `updatedAtIso`. `RobotRecordMergeTest` couvre dix tests de fusion/identité, mais ne couvre pas la sérialisation indépendante de snapshots robots ni la provenance. Les modèles et tests actuels ne permettent donc pas de déclarer ces cinq tests équivalents. Les trois invariants d'alias/noms distincts ont des équivalents partiels ; l'isolation JSON par profil et la conservation des métadonnées n'en ont pas.
+
+**Décision :** conserver explicitement la non-portabilité de l'ID/source/incertitude par champ si le produit cible ne veut pas ces fonctions ; sinon faire évoluer le modèle avec migration rétrocompatible avant de porter les tests. Ne pas ajouter des champs isolément sans décider de leur rôle dans fusion, export ZIP et cloud. Aucun code modifié, aucun test exécuté.
+
+
+## LandsOfJailOcrParserTest — inventaire historique (lot I, 12/12/2026)
+
+Source historique GitHub 1 : `LandsOfJailOcrParserTest.kt`, 188 tests. Répartition thématique indicative par nom de méthode (catégories qui se chevauchent) : 47 puissance/HUD, 54 ressources, 14 héros, 20 robots, 58 bâtiments/niveaux, 32 classification/écrans, 17 parsing numérique. La cible actuelle n'a pas de fichier de test portant ce chemin ; elle a des suites séparées (`OcrCategoryRoutingTest`, `OcrLanguageRoutingTest`, `OcrNumericParsingTest`, `ScreenRecognitionEngineTest`, `RobotRecordMergeTest`).
+
+L'ancien contrat de parseur accepte des boîtes OCR/coordonnées, des matches visuels robots, et retourne notamment des niveaux de bâtiments et fiches robots. Le parseur cible relu dans `LandsOfJailOcrParser.kt` retourne puissance, ressources, héros, incertitudes et catégorie ; il n'expose ni paramètres de géométrie/boîtes, ni `buildingLevels`, ni liste de robots dans `LocalOcrExtraction`. Les suites actuelles de routage/catégorie/nombres ne prouvent pas l'équivalence fonctionnelle de ces 188 scénarios. Des recouvrements existent sur les nombres, la classification, certaines langues et l'identité/fusion robots, mais l'anti-confusion géométrique HUD/bâtiments, niveaux par panneaux, et extraction détaillée des robots restent absents du contrat cible examiné.
+
+**Décision :** ne pas copier ce fichier historique en bloc : son API est incompatible. Construire une matrice de portage des 188 tests vers les nouveaux contrats, conserver les scénarios utiles (en particulier non-invention, anti-fuite, coordonnées et séparation des panneaux), puis ajouter les tests manquants dans les suites spécialisées. Le comptage par thème est indicatif et ne doit pas être additionné. Aucun test exécuté ; comparaison assertion par assertion non terminée.
