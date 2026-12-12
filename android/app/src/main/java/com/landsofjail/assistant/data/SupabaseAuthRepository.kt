@@ -205,60 +205,60 @@ class SupabaseAuthRepository(context: Context) {
     ): Result<AuthOutcome> = withContext(Dispatchers.IO) {
         sessionRefreshMutex.withLock {
             runCatching {
-            val normalizedEmail = email.trim()
-            require(normalizedEmail.contains("@") && normalizedEmail.length <= 254) { "Adresse e-mail invalide." }
-            require(password.length >= 8) { "Le mot de passe doit contenir au moins 8 caractères." }
-            val payload = buildJsonObject {
-                put("email", normalizedEmail)
-                put("password", password)
-                emailRedirectTo?.let { redirect ->
-                    put("options", buildJsonObject { put("emailRedirectTo", redirect) })
-                }
-            }.toString()
-            val request = Request.Builder()
-                .url("$BASE_URL$path")
-                .header("apikey", PUBLISHABLE_KEY)
-                .header("Content-Type", "application/json")
-                .post(payload.toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
-                if (!response.isSuccessful) {
-                    val obj = parsed
-                    val message = obj?.get("msg")?.jsonPrimitive?.contentOrNull
-                        ?: obj?.get("message")?.jsonPrimitive?.contentOrNull
-                        ?: obj?.get("error_description")?.jsonPrimitive?.contentOrNull
-                        ?: "Erreur d'authentification (HTTP ${response.code})."
-                    error(localizeServerError(message))
-                }
-                val obj = parsed ?: error("Réponse d'authentification illisible.")
-                val session = obj["access_token"]?.jsonPrimitive?.contentOrNull
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { access ->
-                    val refresh = obj["refresh_token"]?.jsonPrimitive?.contentOrNull
+                val normalizedEmail = email.trim()
+                require(normalizedEmail.contains("@") && normalizedEmail.length <= 254) { "Adresse e-mail invalide." }
+                require(password.length >= 8) { "Le mot de passe doit contenir au moins 8 caractères." }
+                val payload = buildJsonObject {
+                    put("email", normalizedEmail)
+                    put("password", password)
+                    emailRedirectTo?.let { redirect ->
+                        put("options", buildJsonObject { put("emailRedirectTo", redirect) })
+                    }
+                }.toString()
+                val request = Request.Builder()
+                    .url("$BASE_URL$path")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Content-Type", "application/json")
+                    .post(payload.toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    if (!response.isSuccessful) {
+                        val obj = parsed
+                        val message = obj?.get("msg")?.jsonPrimitive?.contentOrNull
+                            ?: obj?.get("message")?.jsonPrimitive?.contentOrNull
+                            ?: obj?.get("error_description")?.jsonPrimitive?.contentOrNull
+                            ?: "Erreur d'authentification (HTTP ${response.code})."
+                        error(localizeServerError(message))
+                    }
+                    val obj = parsed ?: error("Réponse d'authentification illisible.")
+                    val session = obj["access_token"]?.jsonPrimitive?.contentOrNull
                         ?.takeIf { it.isNotBlank() }
-                    if (refresh == null) null else Session(
-                        access_token = access,
-                        refresh_token = refresh,
-                        token_type = obj["token_type"]?.jsonPrimitive?.contentOrNull ?: "bearer",
-                        expires_in = obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L,
-                        email = obj["user"]?.jsonObject?.get("email")?.jsonPrimitive?.contentOrNull ?: normalizedEmail,
-                        user_id = obj["user"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        ?.let { access ->
+                        val refresh = obj["refresh_token"]?.jsonPrimitive?.contentOrNull
+                            ?.takeIf { it.isNotBlank() }
+                        if (refresh == null) null else Session(
+                            access_token = access,
+                            refresh_token = refresh,
+                            token_type = obj["token_type"]?.jsonPrimitive?.contentOrNull ?: "bearer",
+                            expires_in = obj["expires_in"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 3600L,
+                            email = obj["user"]?.jsonObject?.get("email")?.jsonPrimitive?.contentOrNull ?: normalizedEmail,
+                            user_id = obj["user"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
+                        )
+                    }
+                    session?.let(::saveSession)
+                    AuthOutcome(
+                        session = session,
+                        message = if (session == null) {
+                            if (path.endsWith("/signup")) {
+                                "Compte créé. Une confirmation par e-mail est peut-être nécessaire avant la connexion."
+                            } else {
+                                "La connexion n'a pas fourni de session valide. Réessaie."
+                            }
+                        } else successMessage
                     )
                 }
-                session?.let(::saveSession)
-                AuthOutcome(
-                    session = session,
-                    message = if (session == null) {
-                        if (path.endsWith("/signup")) {
-                            "Compte créé. Une confirmation par e-mail est peut-être nécessaire avant la connexion."
-                        } else {
-                            "La connexion n'a pas fourni de session valide. Réessaie."
-                        }
-                    } else successMessage
-                )
-            }
             }
         }
     }
