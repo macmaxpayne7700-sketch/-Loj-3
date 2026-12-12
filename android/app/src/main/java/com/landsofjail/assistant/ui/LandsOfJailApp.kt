@@ -1762,7 +1762,12 @@ fun LandsOfJailAssistantApp(
                             }
                             showImportConfirm = false
                             isBackupPickerOpen = true
-                            backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                            runCatching {
+                                backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                            }.onFailure { failure ->
+                                isBackupPickerOpen = false
+                                errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur de sauvegarde."
+                            }
                         }
                     ) { Text("Continuer") }
                 },
@@ -1822,7 +1827,12 @@ fun LandsOfJailAssistantApp(
                                             return@DropdownMenuItem
                                         }
                                         isBackupPickerOpen = true
-                                        backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
+                                        runCatching {
+                                            backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
+                                        }.onFailure { failure ->
+                                            isBackupPickerOpen = false
+                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’export."
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
@@ -1836,7 +1846,13 @@ fun LandsOfJailAssistantApp(
                                         }
                                         adoptionExportProfileId = activeProfileId
                                         isBackupPickerOpen = true
-                                        backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
+                                        runCatching {
+                                            backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
+                                        }.onFailure { failure ->
+                                            isBackupPickerOpen = false
+                                            adoptionExportProfileId = null
+                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’adoption."
+                                        }
                                     }
                                 )
                                 DropdownMenuItem(
