@@ -725,3 +725,9 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Aucun merge de branche historique, aucune modification de `main`, aucun changement distant Supabase.
 - Les ports réalisés sont ciblés et adaptés à l'architecture actuelle.
 - Les points 1 à 8 restent inscrits comme écarts ou validations finales ; ne pas considérer la réconciliation globale terminée tant que ces points ne sont pas traités ou explicitement classés « non retenus ».
+
+
+### Comptage après les ports du 12/12
+- Cible actuelle : 45 fichiers de tests unitaires/Robolectric sous `src/test`, plus 1 fichier instrumenté sous `src/androidTest` contenant 3 scénarios.
+- Le test de prétraitement OCR repris de l'historique est exécuté par Robolectric ; les trois scénarios russes nécessitent un émulateur/appareil et n'ont pas été lancés.
+- Les répertoires AndroidTest sont maintenant configurés dans Gradle ; cela ne signifie pas que les tests ont compilé ou réussi.
