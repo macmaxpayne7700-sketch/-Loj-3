@@ -576,3 +576,9 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - Vérifier l'isolement de la liste de robots entre deux `SavedPlayerProfile` lors de la sauvegarde ZIP et de la restauration.
 - Ne pas tester ni annoncer la préservation de portrait URI ou la provenance manuelle par champ comme garantie cible : ces champs n'existent pas dans `RobotRecord` actuel. Si ces fonctions sont retenues, créer d'abord une décision de modèle/migration puis les tests dédiés.
 
+### Validation finale — extraction bâtiments et cartes robots
+
+- Après conception du modèle `buildingLevels` par profil : tester séparément chaque identifiant de bâtiment, niveaux abrégés `Ур.` russes avant/après le nom, bâtiments voisins et absence de fuite de niveau vers le QG ; inclure les 10 bâtiments historiques du test.
+- Après raccordement de l'OCR robot : vérifier séparation des cartes, titres de bâtiments coupés sur 2/3 lignes, rareté/niveau/puissance/bonus/compétences localisés, aucune donnée empruntée à la carte suivante, et compatibilité avec `RobotRecord` + sauvegarde/restauration ZIP.
+- Ne pas réutiliser les anciens tests qui référencent `LocalOcrExtraction.buildingLevels` ou `.robots` tant que ces champs n'existent pas dans le modèle cible.
+
