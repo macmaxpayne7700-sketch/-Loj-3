@@ -20,6 +20,7 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /** Limits physical source bytes, including ZIP padding after the final entry. */
@@ -868,6 +869,16 @@ object PlayerProfileBackupArchive {
             input.use { raw ->
                 stagedInput.outputStream().buffered().use { output ->
                     MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES).copyTo(output)
+                }
+            }
+            // ZipInputStream alone accepts local file headers without proving that the
+            // archive's central directory and end-of-central-directory record are present.
+            // Validate the completed ZIP container first so a truncated tail cannot be
+            // mistaken for a complete backup merely because all local entries were readable.
+            ZipFile(stagedInput).use { archive ->
+                val entryCount = archive.entries().asSequence().count()
+                require(entryCount in 2..MAX_ENTRIES) {
+                    "Archive ZIP incomplète ou contenant un nombre d'entrées invalide."
                 }
             }
             stagedInput.inputStream().buffered().use { staged ->
