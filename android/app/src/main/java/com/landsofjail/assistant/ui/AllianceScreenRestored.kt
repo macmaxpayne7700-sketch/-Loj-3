@@ -630,7 +630,7 @@ internal fun AllianceScreenRestored(
                                             Text(
                                                 "Profil mis à jour : " + formatAllianceVerificationTimestamp(
                                                     updatedAt,
-                                                    locale = java.util.Locale.forLanguageTag(language.code)
+                                                    locale = language.code
                                                 ),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
