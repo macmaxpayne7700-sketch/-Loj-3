@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,7 @@ import com.landsofjail.assistant.model.*
 
 @Composable
 internal fun DashboardScreenExtracted(
+    profileName: String,
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
     hasUsagePermission: Boolean,
@@ -47,15 +49,143 @@ internal fun DashboardScreenExtracted(
     analysesCount: Int,
     latestAnalysis: ScreenshotAnalysis?,
     onOpenHistory: () -> Unit,
-    onPickImage: () -> Unit
+    onPickImage: () -> Unit,
+    onOpenHeroes: () -> Unit,
+    onOpenRobots: () -> Unit,
+    onOpenResources: () -> Unit,
+    onOpenEvents: () -> Unit,
+    onOpenCodes: () -> Unit,
+    onOpenIdeas: () -> Unit,
+    onOpenAlliance: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
     val allPermissionsGranted = hasUsagePermission && hasOverlayPermission
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Spacer(Modifier.height(6.dp))
-            LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLang)
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("CENTRE DE COMMANDEMENT", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text("Bienvenue, $profileName", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text("Ton compte Land of Jail en un coup d’œil.", style = MaterialTheme.typography.bodyMedium)
+                    LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLang)
+                }
+            }
+        }
+
+        // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
+        item {
+            Text("Vue d'ensemble", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Héros", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Robots", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Ressources", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                    Card(Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text("Captures", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            val shortcuts = listOf(
+                DashboardShortcut("Héros", "Fiches et édition manuelle", Icons.Outlined.Groups, onOpenHeroes),
+                DashboardShortcut("Robots", "Fiches, ajout et modification", Icons.Outlined.SmartToy, onOpenRobots),
+                DashboardShortcut("Ressources", "Inventaire, calculs et objectifs", Icons.Outlined.Inventory2, onOpenResources),
+                DashboardShortcut("Événements", "Conseils et suivi des événements", Icons.Outlined.MilitaryTech, onOpenEvents),
+                DashboardShortcut("Codes", "Codes cadeaux Land of Jail", Icons.Outlined.CardGiftcard, onOpenCodes),
+                DashboardShortcut("Idées", "Proposer et suivre une idée", Icons.Outlined.Lightbulb, onOpenIdeas),
+                DashboardShortcut("Alliance", "Espace et roster", Icons.Outlined.Groups, onOpenAlliance),
+                DashboardShortcut("Paramètres", "Langue, compte et autorisations", Icons.Outlined.Settings, onOpenSettings),
+                DashboardShortcut("Historique", "Retrouver les captures analysées", Icons.Outlined.History, onOpenHistory)
+            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth >= 720.dp) 3 else 2
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    shortcuts.chunked(columns).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            line.forEach { shortcut ->
+                                DashboardShortcutCard(
+                                    title = shortcut.title,
+                                    description = shortcut.description,
+                                    icon = shortcut.icon,
+                                    onClick = shortcut.onClick,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Dernière capture analysée (aperçu visuel immédiat + OCR)
+        if (latestAnalysis != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
+                ) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Dernière capture (${latestAnalysis.typeCapture})",
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFF59E0B)
+                            )
+                            TextButton(onClick = onOpenHistory) {
+                                Text("Historique")
+                            }
+                        }
+                        if (latestAnalysis.imageUriString.isNotBlank()) {
+                            AsyncImage(
+                                model = latestAnalysis.imageUriString,
+                                contentDescription = latestAnalysis.resumeCapture,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(160.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                            )
+                        }
+                        Text(
+                            latestAnalysis.resumeCapture,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
         }
 
         // Carte capture & autorisations (les autorisations disparaissent dès qu'elles sont accordées)
@@ -234,86 +364,6 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
-        item {
-            Text("Vue d'ensemble", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = Color(0xFFF59E0B))
-                            Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Héros", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = Color(0xFFF59E0B))
-                            Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Robots", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Color(0xFFF59E0B))
-                            Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Ressources", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFFF59E0B))
-                            Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("Captures", style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Dernière capture analysée (aperçu visuel immédiat + OCR)
-        if (latestAnalysis != null) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Dernière capture (${latestAnalysis.typeCapture})",
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFF59E0B)
-                            )
-                            TextButton(onClick = onOpenHistory) {
-                                Text("Historique")
-                            }
-                        }
-                        if (latestAnalysis.imageUriString.isNotBlank()) {
-                            AsyncImage(
-                                model = latestAnalysis.imageUriString,
-                                contentDescription = latestAnalysis.resumeCapture,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(160.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
-                        }
-                        Text(
-                            latestAnalysis.resumeCapture,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-        }
 
         // Résumé du compte
         item {
@@ -355,6 +405,37 @@ internal fun DashboardScreenExtracted(
                         Text(role.descriptionFr, style = MaterialTheme.typography.bodySmall)
                     }
                 }
+            }
+        }
+    }
+}
+
+
+private data class DashboardShortcut(
+    val title: String,
+    val description: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun DashboardShortcutCard(
+    title: String,
+    description: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(modifier = modifier.clickable(onClick = onClick)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                Text(description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
             }
         }
     }
