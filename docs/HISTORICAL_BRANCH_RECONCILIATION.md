@@ -64,7 +64,7 @@ La liste des versions n'établit pas l'équivalence du SQL. Les 15 différences 
 - [ ] Comparer assertion par assertion les 13 paires de tests de même nom (comparaison partielle seulement ; les équivalences déjà prouvées ne clôturent pas les paires restantes).
 - [ ] Comparer les 33 tests historiques sans chemin identique aux tests équivalents de la cible, puis enregistrer une décision par test (inventaire et premiers rapprochements faits, matrice exhaustive non terminée).
 - [ ] Exécuter les 7 fixtures Robolectric progression/Forticlad déjà ajoutées, puis terminer les invariants de workspace/ownership (adoption explicite, séparation invité/compte, changement de compte pendant synchronisation).
-- [ ] Comparer le SQL exact des 15 migrations à version divergente et les objets distants, sans écriture (l'inventaire des versions est fait ; l'équivalence SQL/objets n'est pas encore démontrée).
+- [x] Comparer le SQL appliqué des 24 migrations historiques et les objets distants, sans écriture : 19 équivalences exactes après normalisation, 3 écarts de présentation et 2 écarts de contenu documentés. Les 15 versions divergentes sont donc rapprochées ; aucun SQL n'a été rejoué. L'écart de validation antislash reste un correctif sécurité distinct à traiter.
 - [x] Vérifier les différences restantes des ressources/docs GitHub 1 vs GitHub 2, puis consigner les décisions de conservation/archivage.
 
 ## Interdictions conservées pour cette phase
@@ -79,7 +79,7 @@ Comparaison du contenu des tests historiques avec les tests et modèles actuels,
 | Test historique | Équivalent actuel constaté | Décision / écart |
 |---|---|---|
 | `IdempotentHistoryTest` | `CaptureAnalysisQueueStoreTest` vérifie les IDs de file dupliqués et la récupération du premier élément valide. | Couverture seulement partielle : la file de capture n'est pas l'historique métier. Les garanties remplacement/préfixe/limite/ID vide de `prependOrReplaceById` ne sont pas prouvées par ce test cible. À réécrire si cette fonction ou cet historique existe encore ; sinon documenter la suppression du contrat. |
-| `LocalProfileOwnershipPolicyTest` | Aucun test de politique d'ownership équivalent dans la cible. | Manquant et bloquant avant synchronisation multi-comptes : invité, héritage non réclamé, marqueur invalide et synchronisation uniquement vers le même UUID doivent être réintroduits avant adoption automatique. |
+| `LocalProfileOwnershipPolicyTest` | `ProfileOwnershipRegistryTest` (12 tests) + `ProfileOwnershipStoreTest` (7 tests Robolectric) couvrent désormais les états invité/non réclamé/compte, les UUID, l'adoption conditionnée, la persistance, la restauration cloud et les changements de compte. | Remplacement partiel intégré ; les tests ne sont pas exécutés. Reste l'interface d'adoption réelle (ZIP vérifié + empreinte + confirmation), l'état de transition du workspace et les tests d'intégration de lot multi-profils. |
 | `WorkspaceMigrationPolicyTest` | `LegacyProfileMigrationTest` vérifie la priorité des données actuelles, la fusion des champs absents, la conservation de l'espace alliance et le blocage après restauration ZIP. | Remplacement partiel uniquement. Il ne couvre pas l'autorisation explicite, l'empreinte du snapshot, la sauvegarde vérifiée, le refus d'un autre propriétaire, l'espace cible déjà occupé ni les types/clefs autorisés. |
 | `WorkspaceStorageNamespaceTest` | Aucun namespace par propriétaire dans le stockage cible. | Ancienne architecture non portée ; les tests de collisions/isolement restent requis si le stockage multi-comptes est introduit. Ne pas recopier le namespace historique sans adapter les clés et magasins actuels. |
 | `WorkspaceTransitionStateTest` | Aucun état de transition Workspace équivalent identifié. | Écart fonctionnel : lors d'un changement de compte, masquer l'ancien espace jusqu'au chargement du bon propriétaire. À réintroduire avec le futur flux d'ownership, pas comme portage isolé. |
@@ -216,7 +216,7 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 6. Restauration cloud : le profil restauré reçoit l'ownership de son compte source uniquement après validation de la session et de l'identifiant distant.
 7. ZIP sur appareil vierge : profils récupérés comme données locales non attribuées/invitées, sans import automatique des anciennes préférences du nouvel appareil.
 
-**Statut :** analyse statique confirmée ; aucune correction d'ownership intégrée, aucun test exécuté. Ce risque est un bloqueur réel avant synchronisation multi-comptes et avant clôture du point 2. Le correctif doit être conçu contre le stockage actuel, pas par simple copie des anciens fichiers.
+**Statut actualisé :** la politique, le registre persistant, le refus d'upload implicite et l'attribution atomique après restauration cloud sont maintenant intégrés sur `android/rebuild-from-main`. Les tests sont écrits mais non exécutés. L'adoption explicite des profils historiques/invités, les transitions de workspace et les tests d'intégration de synchronisation restent bloquants avant clôture du point 2. Le correctif est conçu pour le stockage actuel, sans copie des anciens fichiers.
 
 
 ## Ownership local — implémentation progressive (12 décembre 2026)
@@ -225,7 +225,7 @@ Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlis
 - `ProfileOwnershipStore` persiste les marqueurs dans `player_profile_ownership_v1`. Une préférence absente laisse les anciens profils non réclamés ; une préférence illisible ou corrompue bloque toute attribution. Le stockage utilise `commit()` et limite le registre à 100 profils. `ProfileOwnershipStoreTest` ajoute 4 tests Robolectric de persistance et de fermeture en cas de préférence corrompue ; ils ne sont pas exécutés.
 - La création d'un nouveau profil enregistre désormais son état `Guest` avant de l'ajouter à l'état actif. En cas d'échec de persistance, la création est refusée.
 - L'envoi cloud est désormais refusé avant la première écriture distante si un seul profil local n'est pas explicitement attribué au compte actuellement connecté. Cela protège les profils historiques et invités contre l'envoi implicite au compte du moment.
-- Limite restante importante : l'écran d'adoption explicite n'est pas encore raccordé ; les anciens profils non réclamés et les profils invités restent donc volontairement non synchronisables. L'attribution locale après restauration cloud n'est pas encore persistée. Ne pas annoncer la synchronisation multi-comptes comme terminée.
+- Limite restante importante : l'écran d'adoption explicite n'est pas encore raccordé ; les anciens profils non réclamés et les profils invités restent donc volontairement non synchronisables. L'attribution locale après restauration cloud a depuis été ajoutée atomiquement (voir section suivante). Ne pas annoncer la synchronisation multi-comptes comme terminée.
 - Les nouveaux fichiers de politique et de tests ont été ajoutés, puis le store et les deux points d'intégration ont été commités séparément. Aucun test, build, APK ou workflow Actions n'a été exécuté.
 
 
