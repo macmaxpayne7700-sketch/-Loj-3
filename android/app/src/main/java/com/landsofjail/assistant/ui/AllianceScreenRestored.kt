@@ -58,6 +58,19 @@ internal fun AllianceScreenRestored(
     onSaveWorkspace: (AllianceWorkspace) -> Unit
 ) {
     val context = LocalContext.current
+    fun tr(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String, ja: String, ko: String): String =
+        when (language) {
+            AppLanguage.FR -> fr
+            AppLanguage.EN -> en
+            AppLanguage.DE -> de
+            AppLanguage.TR -> tr
+            AppLanguage.RU -> ru
+            AppLanguage.ZH -> zh
+            AppLanguage.IT -> it
+            AppLanguage.JA -> ja
+            AppLanguage.KO -> ko
+        }
+
     val scope = rememberCoroutineScope()
     val cloud = remember(context) { SupabaseAuthRepository(context) }
     val cloudUserId = cloud.currentSession()?.user_id.orEmpty()
@@ -170,10 +183,10 @@ internal fun AllianceScreenRestored(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("ESPACE ALLIANCE", style = MaterialTheme.typography.titleLarge)
-                    OutlinedTextField(server, { server = it.filter(Char::isDigit).take(6) }, label = { Text("Serveur") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text("Nom de l’alliance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(player, { player = it.take(40) }, label = { Text("Ton pseudo") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    Text(tr("ESPACE ALLIANCE", "ALLIANCE SPACE", "ALLIANZBEREICH", "İTTİFAK ALANI", "ПРОСТРАНСТВО АЛЬЯНСА", "联盟空间", "SPAZIO ALLEANZA", "同盟スペース", "연맹 공간"), style = MaterialTheme.typography.titleLarge)
+                    OutlinedTextField(server, { server = it.filter(Char::isDigit).take(6) }, label = { Text(tr("Serveur", "Server", "Server", "Sunucu", "Сервер", "服务器", "Server", "サーバー", "서버")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text(tr("Nom de l’alliance", "Alliance name", "Allianzname", "İttifak adı", "Название альянса", "联盟名称", "Nome dell’alleanza", "同盟名", "연맹 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                    OutlinedTextField(player, { player = it.take(40) }, label = { Text(tr("Ton pseudo", "Your player name", "Dein Spielername", "Oyuncu adın", "Твоё имя игрока", "你的玩家昵称", "Il tuo nome giocatore", "プレイヤー名", "플레이어 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = { expanded = true }) { Text("Rang : ${rank.name} ▾") }
                         DropdownMenu(expanded, { expanded = false }) {
@@ -182,7 +195,7 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance (local)") }
+                    Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text(tr("Enregistrer mon profil Alliance (local)", "Save my alliance profile (local)", "Mein Allianzprofil speichern (lokal)", "İttifak profilimi kaydet (yerel)", "Сохранить профиль альянса (локально)", "保存我的联盟档案（本地）", "Salva il mio profilo alleanza (locale)", "同盟プロフィールを保存（端末内）", "연맹 프로필 저장(로컬)")) }
                     OutlinedButton(
                         enabled = !cloudBusy && player.isNotBlank(),
                         onClick = {
@@ -206,14 +219,14 @@ internal fun AllianceScreenRestored(
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Synchroniser mon profil avec le roster cloud") }
+                    ) { Text(tr("Synchroniser mon profil avec le roster cloud", "Sync my profile with the cloud roster", "Mein Profil mit dem Cloud-Kader synchronisieren", "Profilimi bulut kadrosuyla eşitle", "Синхронизировать профиль с облачным составом", "将我的档案同步到云端名单", "Sincronizza il profilo con il roster cloud", "プロフィールをクラウド名簿と同期", "프로필을 클라우드 명단과 동기화")) }
                 }
             }
         }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Roster local · ${workspace.members.size} membre(s)", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Roster local · ${workspace.members.size} membre(s)", "Local roster · ${workspace.members.size} member(s)", "Lokaler Kader · ${workspace.members.size} Mitglied(er)", "Yerel kadro · ${workspace.members.size} üye", "Локальный состав · ${workspace.members.size} участн.", "本地名单 · ${workspace.members.size} 名成员", "Roster locale · ${workspace.members.size} membri", "ローカル名簿 · ${workspace.members.size} 人", "로컬 명단 · ${workspace.members.size}명"), style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text("Pseudo du membre") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(memberPower, { memberPower = it.take(32) }, label = { Text("Puissance") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     var memberMenu by remember { mutableStateOf(false) }
@@ -231,7 +244,7 @@ internal fun AllianceScreenRestored(
                             persist(updated)
                             memberName = ""; memberPower = ""
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Ajouter au roster") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(tr("Ajouter au roster", "Add to roster", "Zum Kader hinzufügen", "Kadroya ekle", "Добавить в состав", "添加到名单", "Aggiungi al roster", "名簿に追加", "명단에 추가")) }
                 }
             }
         }
@@ -248,7 +261,7 @@ internal fun AllianceScreenRestored(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Lier l’alliance au cloud", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Lier l’alliance au cloud", "Link alliance to cloud", "Allianz mit der Cloud verknüpfen", "İttifakı buluta bağla", "Связать альянс с облаком", "将联盟关联到云端", "Collega l’alleanza al cloud", "同盟をクラウドにリンク", "연맹을 클라우드에 연결"), style = MaterialTheme.typography.titleMedium)
                     if (linkedAllianceId.isBlank()) {
                         OutlinedButton(enabled = !cloudBusy, onClick = {
                             scope.launch {
@@ -292,7 +305,7 @@ internal fun AllianceScreenRestored(
                                     }.onFailure { cloudStatus = it.message ?: "Création impossible." }
                                     cloudBusy = false
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Créer cette alliance dans le cloud") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Créer cette alliance dans le cloud", "Create this alliance in the cloud", "Diese Allianz in der Cloud erstellen", "Bu ittifakı bulutta oluştur", "Создать этот альянс в облаке", "在云端创建此联盟", "Crea questa alleanza nel cloud", "この同盟をクラウドに作成", "이 연맹을 클라우드에 만들기")) }
 
                             OutlinedTextField(inviteInput, { inviteInput = it.take(256) }, label = { Text("Code d’invitation reçu") }, modifier = Modifier.fillMaxWidth())
                             OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
@@ -307,7 +320,7 @@ internal fun AllianceScreenRestored(
                                 }
                             }, modifier = Modifier.fillMaxWidth()) { Text("Rejoindre avec ce code") }
 
-                            Text("Demander à rejoindre une alliance existante", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Demander à rejoindre une alliance existante", "Request to join an existing alliance", "Beitritt zu einer bestehenden Allianz beantragen", "Mevcut bir ittifaka katılma isteği gönder", "Запросить вступление в существующий альянс", "申请加入现有联盟", "Richiedi di entrare in un’alleanza esistente", "既存の同盟への参加を申請", "기존 연맹 가입 요청"), style = MaterialTheme.typography.titleSmall)
                             ExposedDropdownMenuBox(
                                 expanded = requestedRankExpanded,
                                 onExpandedChange = { requestedRankExpanded = it }
@@ -348,11 +361,11 @@ internal fun AllianceScreenRestored(
                                     }
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text("Demander à rejoindre") }
+                            ) { Text(tr("Demander à rejoindre", "Request to join", "Beitritt beantragen", "Katılma isteği gönder", "Запросить вступление", "申请加入", "Richiedi di entrare", "参加を申請", "가입 요청")) }
                         }
 
                         if (myJoinRequests.isNotEmpty()) {
-                            Text("Mes demandes d’adhésion", style = MaterialTheme.typography.titleSmall)
+                            Text(tr("Mes demandes d’adhésion", "My membership requests", "Meine Beitrittsanfragen", "Katılma isteklerim", "Мои заявки на вступление", "我的加入申请", "Le mie richieste di adesione", "参加申請", "가입 신청"))
                             myJoinRequests.forEach { request ->
                                 Text(
                                     "${request.playerName} · ${request.requestedRank} · " +
@@ -392,7 +405,7 @@ internal fun AllianceScreenRestored(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Annonces de l’alliance", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Annonces de l’alliance", "Alliance announcements", "Allianzankündigungen", "İttifak duyuruları", "Объявления альянса", "联盟公告", "Annunci dell’alleanza", "同盟のお知らせ", "연맹 공지"), style = MaterialTheme.typography.titleMedium)
                     Text(actionStatus, style = MaterialTheme.typography.bodySmall)
                     if (permissions.canManageAlliance) {
                         OutlinedTextField(announcementTitle, { announcementTitle = it }, label = { Text("Titre") }, modifier = Modifier.fillMaxWidth())
@@ -433,7 +446,7 @@ internal fun AllianceScreenRestored(
                                     }.onFailure { actionStatus = it.message ?: "Publication impossible." }
                                     cloudBusy = false
                                 }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Publier l’annonce") }
+                            }, modifier = Modifier.fillMaxWidth()) { Text(tr("Publier l’annonce", "Publish announcement", "Ankündigung veröffentlichen", "Duyuruyu yayınla", "Опубликовать объявление", "发布公告", "Pubblica annuncio", "お知らせを公開", "공지 게시")) }
                     } else {
                         Text("Publication réservée aux rangs R4/R5 confirmés par le serveur.")
                     }
@@ -472,7 +485,7 @@ internal fun AllianceScreenRestored(
             if (permissions.canManageAlliance) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Demandes d’adhésion · R4/R5", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Demandes d’adhésion · R4/R5", "Membership requests · R4/R5", "Beitrittsanfragen · R4/R5", "Katılma istekleri · R4/R5", "Заявки на вступление · R4/R5", "加入申请 · R4/R5", "Richieste di adesione · R4/R5", "参加申請 · R4/R5", "가입 신청 · R4/R5"), style = MaterialTheme.typography.titleMedium)
                     Text("${pendingRequests.size} demande(s) en attente")
                     if (!permissions.canManageAlliance) Text("Validation réservée aux rangs R4/R5 confirmés par le serveur.", style = MaterialTheme.typography.bodySmall)
                     pendingRequests.forEach { request ->
@@ -494,7 +507,7 @@ internal fun AllianceScreenRestored(
                                         }.onFailure { actionStatus = it.message ?: "Validation impossible." }
                                         cloudBusy = false
                                     }
-                                }) { Text("Accepter") }
+                                }) { Text(tr("Accepter", "Accept", "Annehmen", "Kabul et", "Принять", "接受", "Accetta", "承認", "수락")) }
                                 TextButton(enabled = !cloudBusy, onClick = {
                                     scope.launch {
                                         cloudBusy = true
@@ -504,7 +517,7 @@ internal fun AllianceScreenRestored(
                                         }.onFailure { actionStatus = it.message ?: "Refus impossible." }
                                         cloudBusy = false
                                     }
-                                }) { Text("Refuser") }
+                                }) { Text(tr("Refuser", "Decline", "Ablehnen", "Reddet", "Отклонить", "拒绝", "Rifiuta", "拒否", "거절")) }
                             }
                         }
                     }
@@ -516,7 +529,7 @@ internal fun AllianceScreenRestored(
                                 .onFailure { actionStatus = it.message ?: "Chargement impossible." }
                             cloudBusy = false
                         }
-                    }) { Text("Actualiser les demandes") }
+                    }) { Text(tr("Actualiser les demandes", "Refresh requests", "Anfragen aktualisieren", "İstekleri yenile", "Обновить заявки", "刷新申请", "Aggiorna richieste", "申請を更新", "신청 새로고침")) }
                     }
                 }
             }
@@ -524,7 +537,7 @@ internal fun AllianceScreenRestored(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Synchronisation cloud", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Synchronisation cloud", "Cloud sync", "Cloud-Synchronisierung", "Bulut eşitleme", "Облачная синхронизация", "云同步", "Sincronizzazione cloud", "クラウド同期", "클라우드 동기화"), style = MaterialTheme.typography.titleMedium)
                     Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
                         enabled = !cloudBusy,
@@ -651,7 +664,7 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    Text("Notifications de l’alliance", style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Notifications de l’alliance", "Alliance notifications", "Allianzbenachrichtigungen", "İttifak bildirimleri", "Уведомления альянса", "联盟通知", "Notifiche dell’alleanza", "同盟通知", "연맹 알림"), style = MaterialTheme.typography.titleMedium)
                     memberNotifications.forEach { notification ->
                         Card(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
