@@ -391,3 +391,14 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 5. Invalider les autosaves en attente autour de la transaction et tester les courses autosave/adoption, changement de compte, modification du profil après export, archive modifiée, échec de lecture SAF, commit SharedPreferences refusé et double confirmation.
 
 **Décision de sécurité :** ne pas brancher directement le booléen backupVerified sur le résultat d'un picker ou sur l'ouverture d'un URI. La preuve doit provenir du chemin d'export vérifié et rester liée au profil et au snapshot exacts. Aucun changement de code dans ce lot ; tests/build/Actions non exécutés.
+
+
+
+### Première brique implémentée — preuve d'export ZIP par profil
+
+- `PlayerProfileBackupArchive.Report` retourne maintenant le SHA-256 de l'archive exactement relue depuis le fournisseur SAF après écriture, ainsi qu'une empreinte SHA-256 par profil capturée depuis le snapshot local avant réécriture des URI d'images.
+- La table des empreintes de profils est intégrée au manifeste ZIP ; le digest retourné lie donc les octets du manifeste et de `profiles.json` à la preuve d'export.
+- Un test vérifie le format du digest, la présence de chaque ID de profil et l'égalité des empreintes avec les snapshots source attendus.
+- Correctif de portée appliqué : le digest vérifié est conservé après le nettoyage du fichier ZIP temporaire avant construction du rapport.
+- Limite : la preuve n'est pas encore consommée par une interface d'adoption. La confirmation doit revalider le digest du document SAF et relire le profil/session/ownership sous verrou avant commit. Le champ du manifeste n'est pas un substitut à ces contrôles.
+- État : code et assertions ajoutés ; tests non exécutés. Aucun build/APK/Actions lancé.
