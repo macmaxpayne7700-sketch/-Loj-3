@@ -824,3 +824,19 @@ Statut : comparaison statique effectuée ; équivalences et différences documen
 - Robot OCR : l'ancien test de frontière exige une extraction structurée par carte (rareté, niveau, puissance, bonus, compétences, détection de titres de bâtiments sur 2–3 lignes, langues multiples). La cible a des modèles/merges robots et matching portrait, mais `LocalOcrExtraction` ne retourne pas les robots. Il faut une décision d'architecture avant de porter ce test.
 - Statut : écart fonctionnel confirmé, non corrigé dans ce lot. Tests/build/Actions non lancés.
 
+### Lot AN — UsageStats et localisation dynamique : état concret
+
+**UsageStats**
+- L'ancien `UsageStatsDetectorTest` contient 13 scénarios : pause explicite, fenêtre vide, verrou écran, dernier package repris, application suivante, tri d'événements, refus après pause, non-interactif, permission révoquée, cache conditionné par permission/appareil et indépendance de locale turque.
+- La cible n'a pas les helpers historiques `resolveForegroundPackage`, `hasExplicitForegroundExit` ni `resolveEffectiveForegroundPackage`. Elle utilise `UsageForegroundEventState`, avec quatre tests actuels (sortie arrière-plan, transition la plus récente, événements anciens ignorés, retour au premier plan).
+- Le service vérifie l'accès UsageStats avant interrogation et le lot antérieur a ajouté un traitement explicite de `SecurityException` en cas de révocation pendant `queryEvents`. Ce comportement doit être validé par test d'intégration/service, pas déduit des quatre tests du reducer.
+- Décision : ne pas copier les 13 tests tels quels. Ajouter des tests ciblés sur le contrat cible : ordre temporel, transitions pause/stop, écran verrouillé/non interactif, absence d'événement, permission absente/révoquée, exception `queryEvents`, arrêt du service et absence de cache périmé. Garder les essais appareil (Android 26/33/34/35) pour la campagne finale.
+
+**Localisation dynamique**
+- Les tests historiques `ServiceLocalizationTest` et `SecondaryDynamicLocalizationTest` couvrent sept langues FR/EN/DE/TR/RU/ZH/IT et la traduction de termes dynamiques (prérequis, QG, coûts, ressources manquantes, robots).
+- La cible expose actuellement six choix dans le sélecteur : FR, TR, RU, ZH, DE, EN. L'italien n'est pas sélectionnable ; JA/KO ont des routes OCR spécialisées mais ne sont pas des langues UI sélectionnables. Les alias OCR ES/IT n'équivalent pas à une traduction d'interface.
+- Les helpers historiques `resolveServiceText` et `localizedDynamicUiText` ne sont pas présents sous ces noms dans la cible ; les tests ne sont pas portables tels quels. Les textes des services, notifications, dialogues et chaînes générées doivent être inventoriés sur le vrai chemin cible.
+- Décision : conserver les six langues réellement proposées, sauf exigence produit explicite d'ajouter l'italien. Avant d'annoncer « localisation complète », ajouter une matrice par langue pour écrans, services, notifications, erreurs et textes dynamiques, puis tests ciblés sur les fonctions réellement utilisées.
+
+Statut : comparaison statique faite, écarts consignés. Aucun test exécuté, aucun build/Actions.
+
