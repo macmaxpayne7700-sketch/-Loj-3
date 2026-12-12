@@ -1335,7 +1335,8 @@ class SupabaseAuthRepository(context: Context) {
         val payload = prefs.getString("payload", null)
         if (iv == null && payload == null) return null
         if (iv.isNullOrBlank() || payload.isNullOrBlank()) {
-            clearSession()
+            // Reads may run outside sessionRefreshMutex (for example currentSession()).
+            // Never mutate persisted state from this synchronous read path.
             return null
         }
 
@@ -1354,9 +1355,10 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
         }.getOrElse {
-            // A corrupted payload or an invalidated Android Keystore key must not
-            // leave an unusable session behind or block the next sign-in attempt.
-            clearSession()
+            // A corrupted payload or invalidated Keystore key is treated as no session.
+            // Cleanup is intentionally deferred: this read path is synchronous and may
+            // race with authenticate(), which persists a new session under the mutex.
+            // The next successful authentication replaces these values atomically.
             null
         }
     }
