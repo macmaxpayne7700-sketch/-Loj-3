@@ -109,3 +109,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Le nettoyage reste exécuté une seule fois depuis le `LaunchedEffect`, sur `Dispatchers.IO`, avec gestion d’erreur visible dans l’application.
 - L’appel redondant de `MainActivity` et ses imports coroutine inutilisés ont été retirés. Cela évite de scanner deux fois les mêmes fichiers au lancement sans retirer la récupération après interruption.
 - Commits : `6263c2c`, `6164dcf`. Non exécuté / non validé sur appareil.
+
+### Cas automatisé ajouté — captures identiques partagées entre profils
+
+- Deux profils peuvent référencer les mêmes octets d'image.
+- L'export doit stocker une seule entrée image dans le ZIP, puis l'import doit faire pointer les deux analyses vers le même fichier restauré vérifié.
+- Test ajouté : `identicalScreenshotBytesAcrossProfilesAreArchivedOnceAndRestoredForBoth()`.
+- Test écrit, non exécuté.
