@@ -434,3 +434,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - En cas d'exception avant commit, les images nouvellement créées sont supprimées. Les images déjà présentes ne sont ni écrasées ni supprimées.
 - Les contrôles statiques ne permettent pas de prouver la résistance à une coupure d'alimentation/processus au milieu de l'opération ni un échec réel de SharedPreferences. Ces deux scénarios restent explicitement à tester/injecter avant de déclarer la restauration entièrement validée.
 - Aucun défaut de code confirmé dans ce lot ; aucun test/build/Actions exécuté.
+
+
+### Lot BX — couverture des cas de remplacement et de compatibilité ZIP
+
+- Relecture croisée des tests d'archive : migration Coach legacy et absence de données Coach, remplacement des données Coach par profil, suppression des profils uniquement présents sur la tablette, remplacement des objectifs/SvS, effacement des routines et données legacy absentes, conservation des préférences locales et secrets de l'appareil cible.
+- Les scénarios de compatibilité contrôlent aussi l'identifiant d'alliance absent (ne pas reprendre celui de la tablette), les références d'images manquantes/externes, les archives modifiées, les entrées ZIP dupliquées et les archives tronquées.
+- Les tests vérifient la conservation des données tablette sur plusieurs erreurs d'import et la suppression des images créées uniquement pour une restauration rejetée.
+- Deux lacunes restent : pas de test d'injection fiable d'un échec de `SharedPreferences.commit()`, ni de test instrumenté simulant la mort du processus entre publication des images et commit des profils. Ces tests sont à ajouter ou à couvrir par un protocole instrumenté avant validation finale ; les contrôles unitaires existants ne prouvent pas ces deux propriétés.
+- Revue de sources et tests uniquement : aucun test, compilation, lint ni workflow Actions lancé.
