@@ -394,7 +394,9 @@ object PlayerProfileBackupArchive {
 
     /**
      * Fully validates the ZIP and restores image files before atomically replacing
-     * the three player-data preference keys. Other preferences and local secrets survive.
+     * the imported player-data preference snapshot: profiles, active profile, logs,
+     * routines, Coach progress and supported legacy workspace data. Unrelated preferences
+     * and local secrets on the destination device survive.
      */
     fun importFromUri(context: Context, source: Uri): Report =
         BackupStorageCoordinator.withExclusive {
