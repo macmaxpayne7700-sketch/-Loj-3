@@ -2288,7 +2288,20 @@ fun LandsOfJailAssistantApp(
                                             OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                             OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                             robot.competences.forEachIndexed { skillIndex, skill ->
-                                                OutlinedTextField(value = skill.niveau, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { list -> val current = list[index]; list[index] = current.copy(competences = current.competences.toMutableList().also { skills -> skills[skillIndex] = skill.copy(niveau = value) }) } }, label = { Text(skill.nom) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                                OutlinedTextField(
+                                                    value = skill.niveau,
+                                                    onValueChange = { value ->
+                                                        val updatedRobots: MutableList<RobotRecord> = reviewRobots.toMutableList()
+                                                        val currentRobot: RobotRecord = updatedRobots[index]
+                                                        val updatedSkills: MutableList<RobotSkill> = currentRobot.competences.toMutableList()
+                                                        updatedSkills[skillIndex] = skill.copy(niveau = value)
+                                                        updatedRobots[index] = currentRobot.copy(competences = updatedSkills)
+                                                        reviewRobots = updatedRobots
+                                                    },
+                                                    label = { Text(skill.nom) },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
                                             }
                                             if (robot.incertain) Text(robot.raisonIncertitude ?: "Informations à vérifier", color = Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
                                         }
