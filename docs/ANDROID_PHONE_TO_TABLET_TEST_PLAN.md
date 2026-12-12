@@ -452,3 +452,11 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Les routines sont rechargées par `ResourcesScreen` au moyen de `backupRestoreGeneration`, pendant que l'autosave est suspendu.
 - Les migrations post-import (anciens objectifs/SvS et identifiant d'alliance) utilisent des commits distincts après le commit transactionnel principal. En cas d'échec, l'écran reste en mode protégé ; ce chemin doit être inclus dans les tests de panne et dans le test appareil.
 - Aucun défaut certain supplémentaire trouvé en revue statique. Aucun test, compilation, lint ni workflow Actions lancé.
+
+
+### Lot BZ — parité entre le modèle joueur et le ZIP
+
+- Comparaison du modèle `SavedPlayerProfile` avec le payload sérialisé du ZIP : identité/nom, langue et rôle, analyses/captures, héros, robots, ressources, puissance, niveau et bâtiments Forticlad, laboratoire Forticlad, historique Gorille par profil, événements, espace alliance, identifiant cloud d'alliance, cases SvS et trois objectifs sont tous des champs du profil sérialisé.
+- Le payload d'archive ajoute le profil actif, l'historique Gorille global, les préférences historiques compatibles, les routines et les préférences locales du Coach/progression. La configuration JSON utilise `encodeDefaults = true` et `ignoreUnknownKeys = true`, ce qui conserve les valeurs par défaut à l'export et permet une lecture tolérante aux champs futurs inconnus.
+- Aucune divergence de champ entre le modèle courant et le payload ZIP n'a été constatée lors de cette comparaison statique. Cela ne remplace pas un aller-retour export/import exécuté sur deux appareils.
+- Aucun test, build, lint ni workflow Actions lancé.
