@@ -311,3 +311,10 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Mesure à implémenter avant livraison : définir une limite explicite et documentée par lot et par file, dédupliquer avant admission, refuser le lot entier au-delà de la limite sans remplacer l'inbox existante, et conserver les URI refusées accessibles à l'utilisateur autant que le système le permet. Ne pas tronquer silencieusement le lot : cela ferait perdre des captures sans signal clair.
 - Tests à ajouter : lot vide, lot à la limite, limite + 1, doublons, intent SEND simple, SEND_MULTIPLE volumineux, file déjà presque pleine, commit SharedPreferences refusé, reprise après redémarrage ; vérifier qu'aucune URI déjà durable n'est supprimée et qu'aucune copie partielle ne reste orpheline.
 - État : risque statique confirmé ; aucun code modifié, aucun test/build/Actions lancé. Ce contrôle est distinct de la limite de 32 Mio par image et des audits de la file MediaProjection.
+
+
+### Codes cadeaux — limitation des réponses HTTP des sources communautaires
+- L'actualisation interroge jusqu'à huit catalogues en parallèle. Le téléchargement utilisait `readText()` sans limite de taille : une page anormalement volumineuse pouvait consommer une quantité de mémoire disproportionnée, multipliée par les téléchargements simultanés.
+- Correction : lecture UTF-8 en flux avec plafond strict de 4 Mio par source, contrôle avant chaque écriture dans le tampon et fermeture du flux dans tous les cas. Une réponse trop volumineuse devient une erreur de source ; les autres catalogues peuvent continuer et le mécanisme existant conserve le snapshot précédent si toutes les sources échouent.
+- Tests ajoutés : contenu exactement à la limite accepté, dépassement refusé, limite non positive refusée.
+- État : code et tests ajoutés ; tests non exécutés. Aucun build ni workflow Actions lancé. Le plafond est par source ; avec huit téléchargements simultanés, la mémoire tampon de réponses est bornée à environ 32 Mio, hors overhead.
