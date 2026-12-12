@@ -108,7 +108,7 @@ internal fun AdviceScreenExtracted(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text("Rôle : ${playerRole.labelFr}", style = MaterialTheme.typography.bodySmall)
+            Text(gorillaUiText(currentLang, "Rôle : ${playerRole.labelFr}", "Role: ${playerRole.labelFr}", "Rolle: ${playerRole.labelFr}", "Rol: ${playerRole.labelFr}", "角色：${playerRole.labelFr}", "角色：${playerRole.labelFr}", "Ruolo: ${playerRole.labelFr}", "役割：${playerRole.labelFr}", "역할: ${playerRole.labelFr}"), style = MaterialTheme.typography.bodySmall)
             if (selectedMode == AdviceMode.GORILLA_LEGION) {
                 Text(gorillaUiText(currentLang, "Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda gösterilen goril", "游戏中显示的大猩猩", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco", "ゲーム内に表示されるゴリラ", "게임에 표시된 고릴라"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 val gorillaOptions = listOf(
@@ -143,7 +143,7 @@ internal fun AdviceScreenExtracted(
                             OutlinedTextField(value = gorillaBomberInput, onValueChange = { gorillaBomberInput = it.filter(Char::isDigit).take(3) }, label = { Text(gorillaUiText(currentLang, "Bombardiers", "Bombers", "Bomber", "Bombardıman birlikleri", "轰炸兵", "轰炸兵", "Bombardieri", "ボマー", "폭격병")) }, modifier = Modifier.weight(1f), singleLine = true)
                             OutlinedTextField(value = gorillaShooterInput, onValueChange = { gorillaShooterInput = it.filter(Char::isDigit).take(3) }, label = { Text(gorillaUiText(currentLang, "Tireurs", "Shooters", "Schützen", "Nişancılar", "射手", "射手", "Tiratori", "シューター", "사수")) }, modifier = Modifier.weight(1f), singleLine = true)
                         }
-                        Text("Total : $gorillaRatioTotal %", color = if (gorillaRatioTotal == 100) Color(0xFF34D399) else Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                        Text(gorillaUiText(currentLang, "Total : $gorillaRatioTotal %", "Total: $gorillaRatioTotal %", "Gesamt: $gorillaRatioTotal %", "Toplam: $gorillaRatioTotal %", "总计：$gorillaRatioTotal%", "总计：$gorillaRatioTotal%", "Totale: $gorillaRatioTotal %", "合計：$gorillaRatioTotal％", "합계: $gorillaRatioTotal%"), color = if (gorillaRatioTotal == 100) Color(0xFF34D399) else Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
                         OutlinedTextField(value = gorillaHeroesInput, onValueChange = { gorillaHeroesInput = it }, label = { Text(gorillaUiText(currentLang, "Héros utilisés", "Heroes used", "Verwendete Helden", "Kullanılan kahramanlar", "使用的英雄", "使用的英雄", "Eroi utilizzati", "使用したヒーロー", "사용한 영웅")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = gorillaRobotInput, onValueChange = { gorillaRobotInput = it }, label = { Text(gorillaUiText(currentLang, "Robot utilisé", "Robot used", "Verwendeter Roboter", "Kullanılan robot", "使用的机器人", "使用的机器人", "Robot utilizzato", "使用したロボット", "사용한 로봇")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         OutlinedTextField(value = gorillaBonusInput, onValueChange = { gorillaBonusInput = it }, label = { Text(gorillaUiText(currentLang, "Bonus actif (identique pour comparer)", "Active bonus (keep identical for comparison)", "Aktiver Bonus (für den Vergleich identisch halten)", "Aktif bonus (karşılaştırma için aynı olmalı)", "当前加成（比较时保持一致）", "当前加成（比较时保持一致）", "Bonus attivo (uguale per il confronto)", "有効なボーナス（比較時は同じもの）", "활성 보너스(비교 시 동일하게 유지)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -178,7 +178,7 @@ internal fun AdviceScreenExtracted(
                             enabled = selectedGorilla.isNotBlank() && gorillaDamageInput.toLongOrNull()?.let { it > 0 } == true && gorillaRatioTotal == 100
                         ) { Text(gorillaUiText(currentLang, "Enregistrer l’essai", "Save attempt", "Versuch speichern", "Denemeyi kaydet", "保存尝试", "保存尝试", "Salva tentativo", "挑戦を保存", "도전 기록 저장")) }
                         val bestRun = gorillaRuns.filter { it.gorilla == selectedGorilla }.maxByOrNull { it.damage }
-                        Text("Meilleur résultat — $selectedGorilla", fontWeight = FontWeight.Medium)
+                        Text(gorillaUiText(currentLang, "Meilleur résultat — $selectedGorilla", "Best result — $selectedGorilla", "Bestes Ergebnis — $selectedGorilla", "En iyi sonuç — $selectedGorilla", "最佳成绩 — $selectedGorilla", "最佳成绩 — $selectedGorilla", "Miglior risultato — $selectedGorilla", "最高記録 — $selectedGorilla", "최고 기록 — $selectedGorilla"), fontWeight = FontWeight.Medium)
                         if (bestRun == null) {
                             Text(gorillaUiText(currentLang, "Aucun essai enregistré pour ce gorille.", "No attempts recorded for this Gorilla.", "Für diesen Gorilla wurden keine Versuche gespeichert.", "Bu goril için kayıtlı deneme yok.", "尚未记录这只大猩猩的挑战。", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla.", "このゴリラの記録はありません。", "이 고릴라의 기록된 도전이 없습니다."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
@@ -324,9 +324,9 @@ internal fun AdviceScreenExtracted(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Synthèse (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
+                        Text(gorillaUiText(currentLang, "Synthèse (${adviceDate.take(10)})", "Summary (${adviceDate.take(10)})", "Zusammenfassung (${adviceDate.take(10)})", "Özet (${adviceDate.take(10)})", "摘要（${adviceDate.take(10)}）", "摘要（${adviceDate.take(10)}）", "Riepilogo (${adviceDate.take(10)})", "概要（${adviceDate.take(10)}）", "요약 (${adviceDate.take(10)})"), fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
-                        Text("Composition : ${res.compositionRecommandee}")
+                        Text(gorillaUiText(currentLang, "Composition : ${res.compositionRecommandee}", "Lineup: ${res.compositionRecommandee}", "Aufstellung: ${res.compositionRecommandee}", "Dizilim: ${res.compositionRecommandee}", "阵容：${res.compositionRecommandee}", "阵容：${res.compositionRecommandee}", "Formazione: ${res.compositionRecommandee}", "編成：${res.compositionRecommandee}", "편성: ${res.compositionRecommandee}"))
                     }
                 }
             }
@@ -366,7 +366,7 @@ internal fun AdviceScreenExtracted(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Text("Informations incertaines", fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
+                            Text(gorillaUiText(currentLang, "Informations incertaines", "Uncertain information", "Unsichere Informationen", "Belirsiz bilgiler", "不确定的信息", "不确定的信息", "Informazioni incerte", "不確かな情報", "불확실한 정보"), fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
                             res.informationsIncertaines.forEach { info ->
                                 Text("• $info", color = Color(0xFFFEF3C7))
                             }
@@ -376,7 +376,7 @@ internal fun AdviceScreenExtracted(
             }
 
             item {
-                Text("Sources Internet, Photos & Dates", fontWeight = FontWeight.SemiBold)
+                Text(gorillaUiText(currentLang, "Sources Internet, Photos & Dates", "Internet sources, photos & dates", "Internetquellen, Fotos & Daten", "İnternet kaynakları, fotoğraflar ve tarihler", "网络来源、图片和日期", "网络来源、图片和日期", "Fonti Internet, foto e date", "ネット情報源・写真・日付", "인터넷 출처, 사진 및 날짜"), fontWeight = FontWeight.SemiBold)
             }
             items(res.sources) { src ->
                 Card(
