@@ -1,0 +1,57 @@
+package com.landsofjail.assistant.ocr
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class OcrImagePreprocessorRegressionTest {
+
+    @Test
+    fun powerCropKeepsPaleRightEdgeAndRejectsBlueBackgroundAsWhiteInk() {
+        val source = Bitmap.createBitmap(720, 400, Bitmap.Config.ARGB_8888)
+        try {
+            source.eraseColor(Color.BLACK)
+
+            for (x in 100 until 291) {
+                for (y in 90 until 141) source.setPixel(x, y, Color.rgb(80, 130, 220))
+            }
+            for (x in 291 until 328) {
+                for (y in 90 until 141) source.setPixel(x, y, Color.rgb(222, 232, 248))
+            }
+            for (x in 260 until 281) {
+                for (y in 104 until 127) source.setPixel(x, y, Color.WHITE)
+            }
+
+            val crop = OcrImagePreprocessor.createHomePowerBadgeCrop(
+                source,
+                OcrTextBox("VIP4", 330, 100, 380, 130)
+            )
+            assertNotNull("Le crop du badge doit être détecté", crop)
+            val badgeCrop = crop ?: error("Le crop du badge doit être détecté")
+            try {
+                assertEquals(555, badgeCrop.bitmap.width)
+                val paleGradientPixel = badgeCrop.bitmap.getPixel(
+                    (310 - badgeCrop.sourceLeft) * 3,
+                    (115 - badgeCrop.sourceTop) * 3
+                )
+                val whiteDigitPixel = badgeCrop.bitmap.getPixel(
+                    (270 - badgeCrop.sourceLeft) * 3,
+                    (115 - badgeCrop.sourceTop) * 3
+                )
+                assertEquals("Le dégradé bleu pâle doit rester du papier blanc", Color.WHITE, paleGradientPixel)
+                assertEquals("Les chiffres blancs doivent devenir de l'encre noire", Color.BLACK, whiteDigitPixel)
+            } finally {
+                badgeCrop.bitmap.recycle()
+            }
+        } finally {
+            source.recycle()
+        }
+    }
+}
