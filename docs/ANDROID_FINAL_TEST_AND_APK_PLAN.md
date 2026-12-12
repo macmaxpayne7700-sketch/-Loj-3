@@ -75,6 +75,8 @@ Module Gradle : `:app` sous le dossier `android/`
 - `AlliancePushVisibilityTest` couvre les quatre combinaisons utiles : session absente, permission refusée, corps absent et parcours autorisé.
 - Tests ajoutés, mais non exécutés.
 
+- L'enregistrement d'un jeton FCM et la déconnexion sont maintenant sérialisés par un même mutex : une inscription déjà en cours doit finir avant la suppression distante, et une inscription qui attend la déconnexion ne peut pas réutiliser la session supprimée. Ce contrôle est statique ; le scénario réseau concurrent reste à valider avec un compte de test.
+
 ### Lacunes à traiter avant la campagne finale
 
 - Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
