@@ -287,3 +287,12 @@ Décision : la chaîne est configurée pour une exécution contrôlée et manuel
 - Le test d’export existant vérifie que le rapport expose bien une empreinte hexadécimale de 64 caractères et que cette empreinte détecte une modification ultérieure du ZIP.
 - Commit code : `a8dbac0`. Test existant renforcé par le contrôle déjà présent ; aucun test exécuté.
 - Compilation, lint et Actions restent en attente de la passe finale groupée.
+
+
+### Lot BH — revue du verrou commun et des scénarios de régression
+
+- Relecture croisée de `BackupStorageCoordinator`, de l'import transactionnel, du nettoyage de reprise et des tests associés.
+- Confirmé statiquement : import/export/nettoyage partagent le même verrou réentrant ; les générations d'autosauvegarde sont invalidées sous ce verrou avant et après l'import ; le nettoyage des fichiers orphelins ne s'exécute pas en parallèle d'une transaction ZIP.
+- Contrôlé les fixtures critiques : archive de routine volontairement altérée avec checksum recalculé, identifiants dupliqués valides isolément, ZIP sans fin de répertoire central, et conservation des données tablette en cas de rejet.
+- Aucun nouveau défaut confirmé pendant cette passe ; aucune modification de code effectuée.
+- Les tests restent à exécuter. Cette revue ne remplace ni compilation, ni lint, ni validation SAF sur téléphone/tablette.
