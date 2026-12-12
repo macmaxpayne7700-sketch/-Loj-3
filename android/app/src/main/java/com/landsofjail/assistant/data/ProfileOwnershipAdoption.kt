@@ -70,8 +70,8 @@ object ProfileOwnershipAdoption {
             return@withExclusive decision
         }
 
-        // Ownership and profile data are unchanged/committed together. A failed
-        // commit leaves the old ownership marker authoritative.
+        // The profile payload is deliberately not rewritten here; only its ownership
+        // marker changes. A failed durable commit leaves the old marker authoritative.
         val committed = runCatching {
             ownershipStore.writeTo(preferences.edit(), decision.registry).commit()
         }.getOrDefault(false)
