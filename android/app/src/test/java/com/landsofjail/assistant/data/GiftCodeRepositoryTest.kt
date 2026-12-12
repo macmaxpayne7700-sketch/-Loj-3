@@ -419,4 +419,38 @@ class GiftCodeRepositoryTest {
         )
     }
 
+
+    @Test
+    fun giftCodeSourceReaderAcceptsContentAtTheConfiguredLimit() {
+        val content = "x".repeat(64)
+        assertEquals(content, GiftCodeRepository.readBoundedUtf8(
+            java.io.ByteArrayInputStream(content.toByteArray(Charsets.UTF_8)),
+            maxBytes = content.toByteArray(Charsets.UTF_8).size
+        ))
+    }
+
+    @Test
+    fun giftCodeSourceReaderRejectsContentBeyondTheConfiguredLimit() {
+        val input = java.io.ByteArrayInputStream("12345".toByteArray(Charsets.UTF_8))
+        try {
+            GiftCodeRepository.readBoundedUtf8(input, maxBytes = 4)
+            throw AssertionError("Oversized source should be rejected.")
+        } catch (expected: java.io.IOException) {
+            assertTrue(expected.message.orEmpty().contains("4 MiB"))
+        }
+    }
+
+    @Test
+    fun giftCodeSourceReaderRejectsNonPositiveLimits() {
+        try {
+            GiftCodeRepository.readBoundedUtf8(
+                java.io.ByteArrayInputStream(byteArrayOf()),
+                maxBytes = 0
+            )
+            throw AssertionError("A zero-byte limit should be rejected.")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message.orEmpty().contains("positive"))
+        }
+    }
+
 }
