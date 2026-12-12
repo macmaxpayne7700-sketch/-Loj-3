@@ -525,3 +525,18 @@ La cible n'a plus de classe UsageStatsDetector isolée ; GameForegroundMonitorSe
 
 **Décision :** la logique pure de transition est couverte partiellement ; les dix anciens scénarios ne sont pas équivalents aux quatre tests reducer. Garder les tests d'intégration API 26/33/34/35, écran verrouillé, keyguard, révocation Usage Access et cycle de vie service dans la campagne finale. Aucun test exécuté.
 
+
+
+## Lot U — adoption de profil legacy sous preuve ZIP (12/12/2026)
+
+Le socle d'adoption est maintenant implémenté dans `ProfileOwnershipAdoption` :
+- verrou exclusif autour de la relecture session/ownership/profil et de la transaction ;
+- session fournie par un callback appelé à l'intérieur du verrou ;
+- relecture SAF et comparaison du digest SHA-256 exact ;
+- empreinte canonique du profil courant comparée à celle du rapport d'export ;
+- refus de l'absence de confirmation, d'une session absente, d'un profil absent/modifié ou d'une archive altérée ;
+- commit durable du seul registre d'ownership après acceptation, sans réaffecter un profil déjà possédé par un autre compte.
+
+Tests Robolectric ajoutés pour succès, archive altérée, profil modifié, absence de confirmation et session absente. La suite n'a pas été exécutée.
+
+**Écart restant :** l'écran Compose n'enchaîne pas encore export → conservation du rapport/URI → confirmation explicite → appel du service. Le mécanisme de sécurité existe, mais l'adoption reste indisponible depuis l'interface. Pas de tests/build/Actions.
