@@ -51,13 +51,15 @@ internal fun HeroesScreenExtracted(
     var editRole by remember { mutableStateOf("") }
 
     val labels = when (language) {
-        AppLanguage.FR -> listOf("Catalogue des héros", "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.", "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler")
+        AppLanguage.FR -> listOf("Catalogue des héros", labels[1], "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler")
         AppLanguage.EN -> listOf("Hero catalog", "Online catalog unavailable: previously saved heroes remain accessible.", "No heroes available. Analyze a screenshot of your hero page to get started.", "To obtain", "HERO IN YOUR PROFILE", "HERO NOT YET UNLOCKED", "Level", "Not reported", "Stars", "Power", "Not reported", "Role", "Check", "some data is uncertain", "Your hero's skills", "Level, stars and power will be filled in after you analyze your in-game hero page.", "Max power at 5★", "Best for", "Hero skills", "Open wiki page", "Edit manually", "Close", "Name", "Stars", "Power", "Role", "Save", "Cancel")
         AppLanguage.DE -> listOf("Heldenkatalog", "Online-Katalog nicht verfügbar: bereits gespeicherte Helden bleiben zugänglich.", "Keine Helden verfügbar. Analysiere einen Screenshot deiner Heldenseite, um zu beginnen.", "Zu erhalten", "HELD IN DEINEM PROFIL", "HELD NOCH NICHT FREIGESCHALTET", "Level", "Nicht angegeben", "Sterne", "Stärke", "Nicht angegeben", "Rolle", "Prüfen", "einige Daten sind unsicher", "Fähigkeiten deines Helden", "Level, Sterne und Stärke werden nach der Analyse deiner Heldenseite im Spiel eingetragen.", "Maximale Stärke bei 5★", "Ideal für", "Heldenfähigkeiten", "Wiki-Seite öffnen", "Manuell bearbeiten", "Schließen", "Name", "Sterne", "Stärke", "Rolle", "Speichern", "Abbrechen")
         AppLanguage.RU -> listOf("Каталог героев", "Онлайн-каталог недоступен: сохранённые герои остаются доступны.", "Герои не найдены. Для начала проанализируйте снимок страницы героя в игре.", "Получить", "ГЕРОЙ В ВАШЕМ ПРОФИЛЕ", "ГЕРОЙ ЕЩЁ НЕ ОТКРЫТ", "Уровень", "Не указано", "Звёзды", "Мощь", "Не указано", "Роль", "Проверить", "некоторые данные неточны", "Навыки вашего героя", "Уровень, звёзды и мощь появятся после анализа страницы героя в игре.", "Макс. мощь при 5★", "Лучше всего для", "Навыки героя", "Открыть страницу вики", "Изменить вручную", "Закрыть", "Имя", "Звёзды", "Мощь", "Роль", "Сохранить", "Отмена")
         AppLanguage.TR -> listOf("Kahraman kataloğu", "Çevrimiçi katalog kullanılamıyor: kayıtlı kahramanlara erişilebilir.", "Kullanılabilir kahraman yok. Başlamak için oyun içindeki kahraman sayfanın ekran görüntüsünü analiz et.", "Elde et", "PROFİLİNDEKİ KAHRAMAN", "HENÜZ AÇILMAMIŞ KAHRAMAN", "Seviye", "Belirtilmedi", "Yıldız", "Güç", "Belirtilmedi", "Rol", "Kontrol et", "bazı veriler kesin değil", "Kahramanının yetenekleri", "Seviye, yıldız ve güç oyun içi kahraman sayfanı analiz ettiğinde doldurulacak.", "5★ maksimum güç", "Şunlar için ideal", "Kahraman yetenekleri", "Wiki sayfasını aç", "Elle düzenle", "Kapat", "Ad", "Yıldız", "Güç", "Rol", "Kaydet", "İptal")
-        AppLanguage.ZH -> listOf("英雄目录", "在线目录不可用：已保存的英雄仍可访问。", "没有可用英雄。请先分析游戏内英雄页面截图。", "待获取", "已拥有英雄", "尚未解锁英雄", "等级", "未填写", "星级", "战力", "未填写", "定位", "请核实", "部分数据不确定", "英雄技能", "分析游戏内英雄页面后，将填写等级、星级和战力。", "5★最高战力", "适合用途", "英雄技能", "打开维基页面", "手动编辑", "关闭", "名称", "星级", "战力", "定位", "保存", "取消")
-    }
+        AppLanguage.ZH -> listOf("英雄目录", "在线目录不可用：已保存的英雄仍可访问。", "没有可用英雄。请先分析游戏内英雄页面截图。", "待获取", "已拥有英雄", "尚未解锁英雄", "等级", "未填写", "星级", "战力", "未填写", "定位", "请核实", "部分数据不确定", "英雄技能", "分析游戏内英雄页面后，将填写等级、星级和战力。", "5★最高战力", "适合用途", "英雄技能", "打开维基页面", "手动编辑", "关闭", "名称", "星级", "战力", "定位", "保存", "取消"),
+        AppLanguage.IT -> listOf("Catalogo eroi", "Catalogo online non disponibile: gli eroi già salvati restano accessibili.", "Nessun eroe disponibile. Analizza uno screenshot della pagina degli eroi per iniziare.", "Da ottenere", "EROE NEL TUO PROFILO", "EROE NON ANCORA SBLOCCATO", "Livello", "Non indicato", "Stelle", "Potenza", "Non indicata", "Ruolo", "Verifica", "alcuni dati sono incerti", "Abilità del tuo eroe", "Livello, stelle e potenza saranno compilati dopo aver analizzato la pagina dell'eroe nel gioco.", "Potenza massima a 5★", "Ideale per", "Abilità dell'eroe", "Apri la pagina wiki", "Modifica manualmente", "Chiudi", "Nome", "Stelle", "Potenza", "Ruolo", "Salva", "Annulla", "Dettagli non disponibili."),
+        AppLanguage.JA -> listOf("ヒーローカタログ", "オンラインカタログを利用できません。保存済みのヒーローは引き続き表示できます。", "ヒーローがいません。ゲーム内のヒーローページのスクリーンショットを分析してください。", "獲得可能", "プロフィール所持ヒーロー", "未解放のヒーロー", "レベル", "未入力", "星", "戦力", "未入力", "役割", "確認", "一部のデータは不確かです", "ヒーロースキル", "ゲーム内のヒーローページを分析すると、レベル・星・戦力が入力されます。", "星5の最大戦力", "適した用途", "ヒーローのスキル", "Wikiページを開く", "手動で編集", "閉じる", "名前", "星", "戦力", "役割", "保存", "キャンセル", "詳細を取得できません。"),
+        AppLanguage.KO -> listOf("영웅 카탈로그", "온라인 카탈로그를 사용할 수 없습니다. 저장된 영웅은 계속 확인할 수 있습니다.", "사용 가능한 영웅이 없습니다. 게임 내 영웅 페이지 스크린샷을 분석해 시작하세요.", "획득 대상", "프로필에 보유한 영웅", "아직 잠금 해제되지 않은 영웅", "레벨", "입력되지 않음", "별", "전투력", "입력되지 않음", "역할", "확인", "일부 데이터는 불확실합니다", "영웅 스킬", "게임 내 영웅 페이지를 분석하면 레벨, 별, 전투력이 입력됩니다.", "5★ 최대 전투력", "추천 용도", "영웅 스킬", "위키 페이지 열기", "수동 편집", "닫기", "이름", "별", "전투력", "역할", "저장", "취소", "세부 정보를 사용할 수 없습니다.")    }
 
     LaunchedEffect(language, repository) {
         isLoadingCatalog = true
@@ -67,7 +69,7 @@ internal fun HeroesScreenExtracted(
                 catalogError = null
             }
             .onFailure {
-                catalogError = it.message ?: "Catalogue indisponible."
+                catalogError = it.message ?: labels[1]
             }
         isLoadingCatalog = false
     }
@@ -102,7 +104,7 @@ internal fun HeroesScreenExtracted(
         scope.launch {
             repository.fetchHeroDetails(entry.nom, language)
                 .onSuccess { selectedDetails = it }
-                .onFailure { detailsError = it.message ?: "Détails non disponibles." }
+                .onFailure { detailsError = it.message ?: labels[28] }
             isLoadingDetails = false
         }
     }
@@ -347,7 +349,7 @@ internal fun HeroesScreenExtracted(
     editingHero?.let { original ->
         AlertDialog(
             onDismissRequest = { editingHero = null },
-            title = { Text("Modifier ${original.nom}") },
+            title = { Text("${labels[20]} : ${original.nom}") },
             text = {
                 Column(
                     modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
