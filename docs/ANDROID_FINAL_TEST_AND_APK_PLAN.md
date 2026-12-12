@@ -90,6 +90,8 @@ Module Gradle : `:app` sous le dossier `android/`
 ### Lacunes à traiter avant la campagne finale
 
 - Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
+- Ajouter un test ciblé du lecteur de session : préférences partielles et payload/clé illisibles doivent retourner `null` sans effacer une session valide écrite en parallèle ; la lecture synchrone ne doit jamais muter le stockage.
+- Ajouter un test de la fonction `send-alliance-push` vérifiant qu’un destinataire encore présent dans l’ancienne boîte de réception mais ayant quitté l’alliance ne reçoit plus de push. Le filtre des membres actifs est en place, mais la fonction n’a pas été déployée ni testée.
 - Ajouter des tests de non-régression sur les parcours qui auront été modifiés dans les prochains lots ; ne pas recopier des tests qui couvrent déjà la même règle.
 - Les autorisations Usage Access et MediaProjection, le comportement du service Android, les notifications, les overlays et l’installation/mise à jour exigent des essais sur appareil ; aucun `androidTest` n’existe actuellement.
 - Le transfert téléphone → tablette et la restauration des images doivent être validés sur deux appareils physiques avec une archive réelle de sauvegarde.
@@ -116,7 +118,7 @@ Le workflow Release doit rester `workflow_dispatch` uniquement et limité à cet
 
 ## Vérifications manuelles sur appareils
 
-Ces vérifications ne sont pas couvertes par les 29 fichiers de tests unitaires :
+Ces vérifications ne sont pas couvertes par les 30 fichiers de tests unitaires :
 
 ### Installation et mise à jour
 - Installer l’APK Release signé par-dessus la version stable existante, sans désinstallation.
