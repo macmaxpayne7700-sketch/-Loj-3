@@ -137,3 +137,10 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 - Il exporte deux profils avec leurs données Coach et leurs marqueurs de migration, simule ensuite sur la tablette des données Coach propres à un troisième profil absent de l'archive, puis importe le ZIP.
 - Acceptation : les données et marqueurs des deux profils du téléphone sont restaurés, les clés Coach propres au profil tablette sont supprimées, et le profil actif correspond à l'archive.
 - Test écrit, non exécuté.
+
+
+### Lot AV — conservation des données Coach si l'import ZIP échoue
+
+- Le test `failedProfileReferenceAfterImageRestoreDeletesNewImagesAndPreservesTabletData()` vérifie maintenant aussi que les objectifs de progression, les données Coach propres au profil tablette et leur marqueur de migration restent inchangés quand une référence de capture invalide fait échouer l'import.
+- Cela couvre explicitement la non-modification des préférences de progression de la tablette avant la validation complète de l'archive.
+- Test écrit, non exécuté.
