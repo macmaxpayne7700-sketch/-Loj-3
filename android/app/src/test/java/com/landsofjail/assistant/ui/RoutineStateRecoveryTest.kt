@@ -58,6 +58,28 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun invalidRoutineFieldsAreQuarantinedInsteadOfSilentlyCoerced() {
+        val invalidRows = listOf(
+            """{"id":"g1","minutes":0,"enabled":true}""",
+            """{"id":"g1","minutes":"30","enabled":true}""",
+            """{"id":"g1","minutes":30,"enabled":"true"}""",
+            """{"id":"g1","minutes":30,"enabled":true,"endsAtMs":-1}""",
+            """{"id":"g1","minutes":30,"enabled":false,"endsAtMs":1234,"pausedRemainingMs":500}""",
+            """{"id":"g1","minutes":30,"enabled":true,"durationInput":"30min"}"""
+        )
+
+        invalidRows.forEach { row ->
+            preferences.edit().clear().putString(ROUTINE_STATE_KEY, "[$row]").commit()
+
+            val restored = loadAndroidRoutineItems(context)
+
+            assertEquals(defaultAndroidRoutineItems(), restored)
+            assertEquals("[$row]", preferences.getString("routine_items_corrupt_backup_v1", null))
+            assertEquals("[$row]", preferences.getString(ROUTINE_STATE_KEY, null))
+        }
+    }
+
+    @Test
     fun routinePreferenceWithUnexpectedTypeIsQuarantined() {
         preferences.edit().putInt(ROUTINE_STATE_KEY, 42).commit()
 
