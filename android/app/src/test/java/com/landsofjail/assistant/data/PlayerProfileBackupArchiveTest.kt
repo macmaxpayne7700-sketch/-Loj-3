@@ -1016,6 +1016,36 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun exportRejectsInvalidProfileNamesAndIdentifiersBeforeTouchingDestination() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val invalidProfiles = listOf(
+            SavedPlayerProfile(id = "profile-main", name = ""),
+            SavedPlayerProfile(id = "profile-main", name = "N".repeat(33)),
+            SavedPlayerProfile(id = "bad/id", name = "Profil")
+        )
+
+        invalidProfiles.forEachIndexed { index, profile ->
+            prefs.edit()
+                .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+                .putString("active_profile_id", profile.id)
+                .remove("routine_items_v1")
+                .commit()
+
+            val destination = File(context.cacheDir, "invalid-profile-identity-$index.zip")
+            val originalBytes = byteArrayOf(51, 52, 53, index.toByte())
+            destination.writeBytes(originalBytes)
+
+            val result = runCatching {
+                PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destination))
+            }
+
+            assertTrue(result.isFailure)
+            assertArrayEquals(originalBytes, destination.readBytes())
+        }
+    }
+
     @Test
     fun exportRejectsInvalidLegacyPreferenceSnapshotBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
