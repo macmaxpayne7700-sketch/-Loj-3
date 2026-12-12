@@ -82,6 +82,12 @@ class PlayerProfileBackupArchiveTest {
             .putString("player_profiles_v1", tabletProfiles)
             .putString("active_profile_id", "tablet0001")
             .putString("gorilla_damage_log_v1", """[{"id":"tablet-log"}]""")
+            .putString("legacy_account_preferences_v1", """{"tablet_account":{"type":"string","value":"keep"}}""")
+            .putString("legacy_routine_preferences_v1", """{"tablet_routine":{"type":"string","value":"keep"}}""")
+            .putString("routine_items_v1", """[{"id":"g1","minutes":5,"enabled":true}]""")
+            .putString("restored_cloud_alliance_id", "tablet-alliance-id")
+            .putBoolean("legacy_profile_migration_blocked_v1", false)
+            .putBoolean("profile_cloud_alliance_migrated_v1", true)
             .commit()
 
         var commits = 0
@@ -98,6 +104,12 @@ class PlayerProfileBackupArchiveTest {
             assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
             assertEquals("tablet0001", prefs.getString("active_profile_id", null))
             assertEquals("""[{"id":"tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
+            assertEquals("""{"tablet_account":{"type":"string","value":"keep"}}""", prefs.getString("legacy_account_preferences_v1", null))
+            assertEquals("""{"tablet_routine":{"type":"string","value":"keep"}}""", prefs.getString("legacy_routine_preferences_v1", null))
+            assertEquals("""[{"id":"g1","minutes":5,"enabled":true}]""", prefs.getString("routine_items_v1", null))
+            assertEquals("tablet-alliance-id", prefs.getString("restored_cloud_alliance_id", null))
+            assertFalse(prefs.getBoolean("legacy_profile_migration_blocked_v1", true))
+            assertTrue(prefs.getBoolean("profile_cloud_alliance_migrated_v1", false))
         } finally {
             PlayerProfileBackupArchive.restoreCommitForTesting = null
         }
