@@ -731,3 +731,20 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Cible actuelle : 45 fichiers de tests unitaires/Robolectric sous `src/test`, plus 1 fichier instrumenté sous `src/androidTest` contenant 3 scénarios.
 - Le test de prétraitement OCR repris de l'historique est exécuté par Robolectric ; les trois scénarios russes nécessitent un émulateur/appareil et n'ont pas été lancés.
 - Les répertoires AndroidTest sont maintenant configurés dans Gradle ; cela ne signifie pas que les tests ont compilé ou réussi.
+
+
+### Lots AF–AG — résolveur calculateur et historique idempotent
+
+- Le résolveur CalculatorDataResolver était déjà intégré dans CalculatorDataPolicy.kt de la branche cible : modes MANUAL/AUTOMATIC/MIXED, priorité aux corrections manuelles en MIXED, exclusion des OCR incertains, conflit sur valeurs différentes au même horodatage et libération explicite de l'override.
+- Port des 10 scénarios historiques du résolveur vers CalculatorDataResolverTest.kt pour verrouiller le comportement réel de la cible. Aucun doublon de classe de production n'a été ajouté.
+- Port de prependOrReplaceById dans IdempotentHistory.kt, avec identifiant non vide, remplacement par ID stable, déduplication et limite optionnelle.
+- mergeNewAnalysis utilise maintenant cet helper avec l'ID stable de ScreenshotAnalysis, afin qu'une reprise/relecture de la même capture remplace son entrée au lieu de créer une seconde ligne d'historique.
+- Ajout des six tests historiques d'idempotence : remplacement, insertion en tête, déduplication, limite, ID vide et limite non positive.
+- Les tests sont écrits mais non exécutés. Aucun build, APK ou workflow Actions lancé.
+
+### Workspace — décision de portage après comparaison
+
+- Le trio historique WorkspaceMigrationPolicy / WorkspaceStorageNamespace / WorkspaceTransitionState n'est pas présent tel quel dans la cible.
+- La cible possède déjà un registre d'appartenance par profil (PlayerProfileOwnership) et une transaction d'adoption/restore, mais l'écran Alliance ne constitue pas à lui seul une isolation de toutes les préférences joueur par compte.
+- Ne pas copier la politique historique de migration : ses clés et son propriétaire LocalProfileOwnership ne correspondent pas au registre actuel PlayerProfileOwnership, et une migration des préférences globales vers des espaces nommés exigerait un inventaire exhaustif et une preuve ZIP avant toute écriture.
+- Écart conservé ouvert : concevoir une machine d'état de changement de workspace réellement branchée au chargement, à l'affichage, aux autosaves et aux leases cloud. La simple addition d'une classe pure non utilisée ne fermerait pas le risque.
