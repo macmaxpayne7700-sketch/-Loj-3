@@ -16,7 +16,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +45,7 @@ import com.landsofjail.assistant.model.AppLanguage
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AllianceScreenRestored(
     language: AppLanguage,
@@ -630,7 +631,7 @@ internal fun AllianceScreenRestored(
                                             Text(
                                                 "Profil mis à jour : " + formatAllianceVerificationTimestamp(
                                                     updatedAt,
-                                                    locale = language.code
+                                                    locale = java.util.Locale.forLanguageTag(language.code)
                                                 ),
                                                 style = MaterialTheme.typography.bodySmall
                                             )
