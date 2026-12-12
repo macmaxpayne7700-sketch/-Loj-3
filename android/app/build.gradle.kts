@@ -98,7 +98,7 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-korean:16.0.1")
 
     // Local Cyrillic OCR fallback for Russian game screenshots (no cloud/API key).
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+    implementation("com.github.adaptech-cz.Tesseract4Android:tesseract4android:4.9.0")
 
 
     testImplementation("junit:junit:4.13.2")
