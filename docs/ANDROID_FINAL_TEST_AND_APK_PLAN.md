@@ -582,3 +582,9 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - Après raccordement de l'OCR robot : vérifier séparation des cartes, titres de bâtiments coupés sur 2/3 lignes, rareté/niveau/puissance/bonus/compétences localisés, aucune donnée empruntée à la carte suivante, et compatibilité avec `RobotRecord` + sauvegarde/restauration ZIP.
 - Ne pas réutiliser les anciens tests qui référencent `LocalOcrExtraction.buildingLevels` ou `.robots` tant que ces champs n'existent pas dans le modèle cible.
 
+### Tests finaux — UsageStats et localisation
+
+- UsageStats : tester la résolution temporelle des événements, pause/stop, verrouillage/non-interactif, événements absents ou désordonnés, permission absente puis révoquée pendant `queryEvents`, exception de sécurité, arrêt effectif du service et absence de package en cache périmé. Compléter par essais sur Android 26, 33, 34 et 35.
+- Localisation UI : la liste actuelle du sélecteur est FR/TR/RU/ZH/DE/EN (six langues). Ne pas compter les routes OCR JA/KO ni les alias OCR ES/IT comme langues d'interface.
+- Pour chaque langue sélectionnable, vérifier écrans, textes de service, notifications, dialogues, erreurs et contenu dynamique (prérequis, niveaux, coûts, ressources, robots). L'italien reste hors sélecteur tant qu'une décision produit ne l'ajoute pas.
+
