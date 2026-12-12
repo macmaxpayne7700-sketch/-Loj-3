@@ -96,6 +96,8 @@ Module Gradle : `:app` sous le dossier `android/`
 - Ajouter des tests de non-régression sur les parcours qui auront été modifiés dans les prochains lots ; ne pas recopier des tests qui couvrent déjà la même règle.
 - Les autorisations Usage Access et MediaProjection, le comportement du service Android, les notifications, les overlays et l’installation/mise à jour exigent des essais sur appareil ; aucun `androidTest` n’existe actuellement.
 - Le transfert téléphone → tablette et la restauration des images doivent être validés sur deux appareils physiques avec une archive réelle de sauvegarde.
+- La restauration d'un profil cloud a déjà une protection dédiée : elle bloque si le stockage local est en erreur ou si la file de capture/analyse est active, conserve les autres profils, ne réattache que les images locales dont l'identifiant d'analyse correspond, invalide les autosaves en attente sous `BackupStorageCoordinator.withExclusive`, puis valide la préférence avec `commit()`. Le test final doit vérifier le scénario où un autosave est déjà en attente pendant la restauration, ainsi que l'échec du commit ; aucun test instrumenté de ce parcours Compose n'est encore présent.
+- La restauration cloud n'importe pas les URI d'images envoyées par le serveur : elles sont vidées côté carte puis seules les URI locales reconnues sont réassociées. Les images absentes doivent rester absentes sans faire échouer le profil entier.
 - Le build dépend d’un téléchargement réseau du modèle OCR russe épinglé et de la vérification de son empreinte ; le runner final doit avoir accès à GitHub raw.
 - Les secrets de signature ne sont pas lisibles par l’audit ; seul le contrôle de pré-vol du workflow final pourra établir qu’ils sont présents et utilisables.
 
