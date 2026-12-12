@@ -422,3 +422,11 @@ Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry
 - Tests Robolectric écrits pour adoption réussie, archive modifiée, snapshot modifié, confirmation absente et session absente.
 - **Limite restante :** le service transactionnel et ses tests sont ajoutés, mais le parcours Compose qui lie le bouton d'export, le rapport obtenu et la boîte de confirmation n'est pas encore branché. Ne pas présenter l'adoption comme disponible dans l'interface.
 - État : code/tests écrits ; non exécutés. Aucun build, APK ou workflow Actions lancé.
+
+
+### Forticlad — normalisation pure et tests de bornes (lot V)
+
+- Extraction de `normalizeForticladBuildingProgress` dans le modèle : niveau 0–10, étapes terminées 0–4, cible strictement supérieure au niveau courant et plafonnée à 10 ; niveau 10 conserve cible 10.
+- `ResourcesScreen` utilise désormais cette fonction unique pour normaliser les données avant calcul du coût, au lieu de dupliquer les règles dans le composable.
+- Tests unitaires écrits pour données valides, valeurs négatives/excessives, cible invalide et niveau maximal.
+- État : tests écrits, non exécutés. Aucun build/APK/Actions lancé.
