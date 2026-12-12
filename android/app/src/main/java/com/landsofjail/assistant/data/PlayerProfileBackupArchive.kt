@@ -817,7 +817,9 @@ object PlayerProfileBackupArchive {
         folder.listFiles()?.forEach { file ->
             val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@forEach
             if (canonical.parentFile != canonicalFolder) return@forEach
-            val isTemporary = file.isFile && file.name.endsWith(".tmp")
+            // Delete only temp files created by the SHA-256 staging protocol; never
+            // sweep arbitrary files merely because they share the private directory.
+            val isTemporary = file.isFile && file.name.matches(Regex("[0-9a-f]{64}\\.tmp"))
             val isUnreferencedBackupImage = file.isFile &&
                 file.name.matches(Regex("[0-9a-f]{64}\\.bin")) &&
                 canonical.path !in referencedPaths
