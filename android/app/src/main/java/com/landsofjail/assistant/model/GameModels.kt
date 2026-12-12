@@ -34,7 +34,7 @@ enum class AdviceMode(
         apiId = "trial_cage",
         searchKeyword = "cage",
         wikiSlugs = listOf("/events/ultimate-trial/", "/guides/ultimate-trial/", "/events/"),
-        labelFr = "Cage d’essai",
+        labelFr = "Trial Cage",
         labelTr = "Deneme Kafesi",
         labelRu = "Испытание клетки",
         labelZh = "终极试炼",
@@ -119,7 +119,7 @@ enum class AdviceMode(
 
     fun briefFor(lang: AppLanguage): String = when (this) {
         TRIAL_CAGE -> when (lang) {
-            AppLanguage.FR -> "Objectif : course aux dégâts. Ada est un soutien offensif de ralliement ; Edwin est un Shooter polyvalent. Le bonus Solo catalogué est PV +16 %. Ne pas choisir des bonus PV/DEF/survie sans effet offensif Cage confirmé ; la létalité seule n’est pas comptée dans le score Cage. Comparez les ratios 0/10/90, 1/9/90 et 0/0/100 à héros, équipement et effectif constants."
+            AppLanguage.FR -> "Objectif : maximiser les dégâts infligés. Priorisez attaque, létalité, dégâts de compétence, réduction de défense ennemie et attaques de zone. Les bonus défensifs ne sont pas prioritaires s’ils n’augmentent pas les dégâts."
             AppLanguage.TR -> "Ön safa Shieldbearers, arkaya Shooters koyun. Ralli Lideri ile Katılımcı becerilerini ayırın."
             AppLanguage.RU -> "Ставьте Shieldbearers вперёд, а Shooters назад. Разделяйте героев лидера и участников."
             AppLanguage.ZH -> "前排放置盾兵英雄，后排放置射手输出，区分集结队长与跟车规则。"
