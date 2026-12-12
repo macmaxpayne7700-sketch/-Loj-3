@@ -227,7 +227,50 @@ object PlayerProfileBackupArchive {
      * under the storage lock so it can be included in the archive. No other player data
      * or unrelated local preferences are changed by export.
      */
-    fun exportToUri(context: Context, destination: Uri): Report =
+    /**
+     * Prepare every profile's legacy Coach/Forticlad data before taking the final
+     * archive snapshot. The suspending migration must run outside the synchronous
+     * ReentrantLock; it acquires that lock only for its durable preference commit.
+     *
+     * The profile list is checked again under the export lock. If it changed while
+     * legacy DataStore files were being read, retry so a newly-added profile cannot
+     * be silently omitted from the migration pass.
+     */
+    suspend fun exportToUriWithLegacyMigration(context: Context, destination: Uri): Report {
+        val app = context.applicationContext
+        repeat(3) {
+            val profileIds = BackupStorageCoordinator.withExclusive {
+                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val rawProfiles = prefs.getString(PROFILES_KEY, "[]")
+                    ?: error("La liste des profils est invalide. Export annulé.")
+                val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+                validateProfileIdentity(profiles)
+                profiles.map { profile -> profile.id }
+            }
+
+            profileIds.forEach { profileId ->
+                ProgressionProfileMigration.load(app, profileId)
+            }
+
+            val report = BackupStorageCoordinator.withExclusive {
+                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                val rawProfiles = prefs.getString(PROFILES_KEY, "[]")
+                    ?: error("La liste des profils est invalide. Export annulé.")
+                val currentProfiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+                validateProfileIdentity(currentProfiles)
+                if (currentProfiles.map { profile -> profile.id } != profileIds) {
+                    null
+                } else {
+                    exportToUriLocked(app, destination)
+                }
+            }
+            if (report != null) return report
+        }
+        error("Les profils ont changé pendant la préparation de la sauvegarde. Relance l’export.")
+    }
+
+    /** Synchronous low-level export retained for deterministic archive unit tests. */
+    internal fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
     private fun exportToUriLocked(context: Context, destination: Uri): Report {
