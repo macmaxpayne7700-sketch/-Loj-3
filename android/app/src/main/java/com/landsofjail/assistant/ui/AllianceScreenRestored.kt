@@ -83,17 +83,19 @@ internal fun AllianceScreenRestored(
     var messageToDelete by remember { mutableStateOf<AllianceMessage?>(null) }
     var actionStatus by remember { mutableStateOf("") }
 
+    fun buildOwnProfile(): AlliancePlayerProfile = AlliancePlayerProfile(
+        id = workspace.ownProfile.id,
+        playerName = player.trim(),
+        server = server.trim(),
+        allianceName = alliance.trim(),
+        rank = rank,
+        powerText = currentPowerText,
+        heroSkillSummary = heroes.joinToString("\n") { it.nom },
+        robotSummary = robots.joinToString(", ") { it.nom }
+    )
+
     fun persist(members: List<AlliancePlayerProfile> = workspace.members) {
-        val own = AlliancePlayerProfile(
-            id = workspace.ownProfile.id,
-            playerName = player.trim(),
-            server = server.trim(),
-            allianceName = alliance.trim(),
-            rank = rank,
-            powerText = currentPowerText,
-            heroSkillSummary = heroes.joinToString("\n") { it.nom },
-            robotSummary = robots.joinToString(", ") { it.nom }
-        )
+        val own = buildOwnProfile()
         onSaveWorkspace(workspace.copy(server = server.trim(), allianceName = alliance.trim(), ownProfile = own, members = members))
     }
 
@@ -152,7 +154,31 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance") }
+                    Button(onClick = { persist() }, modifier = Modifier.fillMaxWidth()) { Text("Enregistrer mon profil Alliance (local)") }
+                    OutlinedButton(
+                        enabled = !cloudBusy && player.isNotBlank(),
+                        onClick = {
+                            val own = buildOwnProfile()
+                            onSaveWorkspace(workspace.copy(
+                                server = server.trim(),
+                                allianceName = alliance.trim(),
+                                ownProfile = own
+                            ))
+                            scope.launch {
+                                cloudBusy = true
+                                cloud.syncPlayerProfile(own, heroes).onSuccess {
+                                    cloudStatus = "Profil joueur synchronisé dans le roster cloud."
+                                    if (linkedAllianceId.isNotBlank()) {
+                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                    }
+                                }.onFailure {
+                                    cloudStatus = it.message ?: "Synchronisation du profil joueur impossible."
+                                }
+                                cloudBusy = false
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Synchroniser mon profil avec le roster cloud") }
                 }
             }
         }
