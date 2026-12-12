@@ -53,3 +53,25 @@ data class AllianceWorkspace(
     val ownProfile: AlliancePlayerProfile = AlliancePlayerProfile(),
     val members: List<AlliancePlayerProfile> = emptyList()
 )
+
+
+/** UI capabilities derived from the server-confirmed alliance rank, never from a locally selected rank. */
+data class AllianceUiPermissions(
+    val canManageAlliance: Boolean = false,
+    val canManageRanks: Boolean = false,
+    val canManageMessages: Boolean = false
+)
+
+fun allianceUiPermissions(serverRank: String?, isAppDeveloper: Boolean): AllianceUiPermissions {
+    val rank = serverRank?.trim()?.uppercase()
+    val isR4 = rank == "R4"
+    val isR5 = rank == "R5"
+    val developerR4 = isAppDeveloper && isR4
+    val officer = isR4 || isR5
+    val elevatedManager = isR5 || developerR4
+    return AllianceUiPermissions(
+        canManageAlliance = officer,
+        canManageRanks = elevatedManager,
+        canManageMessages = elevatedManager
+    )
+}
