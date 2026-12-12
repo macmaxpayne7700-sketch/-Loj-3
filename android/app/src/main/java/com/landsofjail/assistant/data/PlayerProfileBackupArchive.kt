@@ -132,6 +132,19 @@ object PlayerProfileBackupArchive {
         }
     }
 
+    internal fun validateProfileIdentity(profiles: List<SavedPlayerProfile>) {
+        validateProfileCount(profiles.size)
+        require(profiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
+            "La sauvegarde contient un identifiant de profil invalide."
+        }
+        require(profiles.map { it.id }.distinct().size == profiles.size) {
+            "La sauvegarde contient des identifiants de profil en double."
+        }
+        require(profiles.all { it.name.trim().length in 1..32 }) {
+            "Chaque nom de profil doit contenir de 1 à 32 caractères."
+        }
+    }
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -170,10 +183,7 @@ object PlayerProfileBackupArchive {
         var preferenceSnapshot = prefs.all.toMap()
         val rawProfiles = preferenceSnapshot[PROFILES_KEY] as? String ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-        validateProfileCount(profiles.size)
-        require(profiles.all { it.id.isNotBlank() } && profiles.map { it.id }.distinct().size == profiles.size) {
-            "Les profils contiennent un identifiant vide ou en double. Export annulé."
-        }
+        validateProfileIdentity(profiles)
 
         // Migrate old per-profile Coach files before taking the archive snapshot.
         profiles.forEach { profile ->
@@ -396,11 +406,7 @@ object PlayerProfileBackupArchive {
         payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         payload.routineItemsJson?.let(::validateRoutineItems)
-        validateProfileCount(payload.profiles.size)
-        require(payload.profiles.all { it.id.isNotBlank() } &&
-            payload.profiles.map { it.id }.distinct().size == payload.profiles.size) {
-            "La sauvegarde contient un identifiant de profil vide ou dupliqué."
-        }
+        validateProfileIdentity(payload.profiles)
         require(payload.profiles.any { it.id == payload.activeProfileId }) {
             "Le profil actif indiqué est absent de la sauvegarde."
         }
