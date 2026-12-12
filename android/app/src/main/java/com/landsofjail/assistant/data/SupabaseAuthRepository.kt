@@ -71,6 +71,20 @@ class SupabaseAuthRepository(context: Context) {
         val createdAt: String
     )
 
+    data class AllianceMembership(
+        val allianceId: String,
+        val rank: String
+    )
+
+    data class MyAllianceJoinRequest(
+        val id: String,
+        val allianceId: String,
+        val playerName: String,
+        val requestedRank: String,
+        val status: String,
+        val createdAt: String
+    )
+
     data class AllianceMessage(
         val id: String,
         val authorUserId: String,
@@ -527,6 +541,64 @@ class SupabaseAuthRepository(context: Context) {
         callAllianceRpc("accept_alliance_invite", buildJsonObject {
             put("p_token", normalizedToken)
         }).getOrThrow()
+    }
+
+    /** Recover all server-confirmed alliance memberships for the signed-in user. */
+    suspend fun fetchMyAllianceMemberships(): Result<List<AllianceMembership>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val active = refreshSession().getOrThrow()
+            require(isUuid(active.user_id)) { "Compte Supabase invalide." }
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/v1/alliance_members?select=alliance_id,game_rank&user_id=eq.${active.user_id}&order=created_at.asc")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                json.parseToJsonElement(body).jsonArray.mapNotNull { row ->
+                    val obj = row.jsonObject
+                    val allianceId = obj["alliance_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    if (!isUuid(allianceId)) null else AllianceMembership(
+                        allianceId = allianceId,
+                        rank = obj["game_rank"]?.jsonPrimitive?.contentOrNull
+                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") } ?: "R1"
+                    )
+                }
+            }
+        }
+    }
+
+    /** Reads only the signed-in user's own join requests, including their review status. */
+    suspend fun fetchMyAllianceJoinRequests(): Result<List<MyAllianceJoinRequest>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val active = refreshSession().getOrThrow()
+            require(isUuid(active.user_id)) { "Compte Supabase invalide." }
+            val request = Request.Builder()
+                .url("$BASE_URL/rest/v1/alliance_join_requests?select=id,alliance_id,player_name,requested_rank,status,created_at&user_id=eq.${active.user_id}&order=created_at.desc&limit=20")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .get().build()
+            client.newCall(request).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                json.parseToJsonElement(body).jsonArray.mapNotNull { row ->
+                    val obj = row.jsonObject
+                    val id = obj["id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    val allianceId = obj["alliance_id"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    if (!isUuid(id) || !isUuid(allianceId)) null else MyAllianceJoinRequest(
+                        id = id,
+                        allianceId = allianceId,
+                        playerName = obj["player_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                        requestedRank = obj["requested_rank"]?.jsonPrimitive?.contentOrNull
+                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") } ?: "R1",
+                        status = obj["status"]?.jsonPrimitive?.contentOrNull
+                            ?.lowercase()?.takeIf { it in setOf("pending", "approved", "rejected") } ?: "pending",
+                        createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    )
+                }
+            }
+        }
     }
 
     /** A player can request membership, but cannot assign their own effective alliance rank. */
