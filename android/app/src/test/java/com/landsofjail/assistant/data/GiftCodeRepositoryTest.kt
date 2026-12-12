@@ -436,7 +436,7 @@ class GiftCodeRepositoryTest {
             GiftCodeRepository.readBoundedUtf8(input, maxBytes = 4)
             throw AssertionError("Oversized source should be rejected.")
         } catch (expected: java.io.IOException) {
-            assertTrue(expected.message.orEmpty().contains("4 MiB"))
+            assertTrue(expected.message.orEmpty().contains("size limit"))
         }
     }
 
