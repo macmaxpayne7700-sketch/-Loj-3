@@ -337,3 +337,12 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 ### Bloqueur P0 — ownership local avant synchronisation cloud
 
 L'audit du parcours actif confirme que le garde d'identité de session du lot cloud ne suffit pas : `CloudPlayerProfileBackupCard` envoie encore toute la liste locale à la session courante sans vérifier le propriétaire local de chaque profil. La migration legacy est appelée au chargement initial sans attribution explicite. Le marqueur `legacy_profile_migration_blocked_v1` est bien posé dans la transaction d'import ZIP et restauré lors du rollback ; il ne remplace pas un ownership général. Ne pas adopter automatiquement les profils legacy/ZIP. Avant validation finale, implémenter une adoption explicite et réversible avec backup ZIP vérifié + empreinte, isolation invité/compte, validation du propriétaire et de la session avant chaque écriture, puis ajouter les sept scénarios listés dans `HISTORICAL_BRANCH_RECONCILIATION.md` (lot D). Aucune de ces validations n'est considérée comme passée.
+
+
+### Ownership des profils locaux — garde-fou avant validation cloud
+
+- Un registre local persistant `player_profile_ownership_v1` est ajouté. Les profils historiques sans marqueur restent `UnclaimedLegacy`, les nouveaux profils sont marqués `Guest`, et un registre corrompu échoue en mode fermé.
+- La création d'un profil invité n'est autorisée qu'après commit du marqueur local. Le commit des préférences est contrôlé.
+- La sauvegarde cloud refuse désormais tout le lot avant le premier envoi si chaque profil n'est pas attribué explicitement au même UUID que la session Supabase courante. Aucun profil historique ou invité n'est adopté implicitement.
+- `ProfileOwnershipRegistryTest` contient 12 scénarios de politique (adoption, compte correspondant, séparation invité/compte, empreinte et données invalides). Ils ne sont pas exécutés.
+- Bloquants restants : interface d'adoption explicite avec export ZIP vérifié et empreinte de snapshot ; persistance atomique de l'attribution après restauration cloud ; tests Robolectric de stockage/corruption/commit ; tests d'intégration de changement de compte pendant un lot.
