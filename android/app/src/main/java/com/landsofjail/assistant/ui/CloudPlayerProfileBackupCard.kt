@@ -227,7 +227,7 @@ internal fun CloudPlayerProfileBackupCard(
                     Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna", "更新", "새로고침"))
                 }
             }
-            if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
+            if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…", "同期中…", "동기화 중…"), color = Color(0xFF93C5FD))
             message?.let { Text(it, color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall) }
             cloudProfiles.forEach { cloud ->
                 Card(
@@ -264,7 +264,9 @@ internal fun CloudPlayerProfileBackupCard(
                         "“${cloud.profileName}” eklenir veya yalnızca aynı kimlikli yerel profilin yerini alır. Diğer profiller korunur. Ekran görüntüleri dahil değildir.",
                         "Профиль «${cloud.profileName}» будет добавлен или заменит только локальный профиль с тем же ID. Остальные сохранятся. Изображения не включены.",
                         "“${cloud.profileName}” 将新增，或仅替换相同 ID 的本地档案。其他档案保留。不包含截图图片。",
-                        "“${cloud.profileName}” verrà aggiunto o sostituirà solo il profilo locale con lo stesso ID. Gli altri restano. Le immagini non sono incluse."
+                        "“${cloud.profileName}” verrà aggiunto o sostituirà solo il profilo locale con lo stesso ID. Gli altri restano. Le immagini non sono incluse.",
+                        "「${cloud.profileName}」を追加するか、同じ ID のローカルプロフィールのみを置き換えます。他のプロフィールは保持されます。スクリーンショット画像は含まれません。",
+                        "“${cloud.profileName}” 프로필을 추가하거나 동일한 ID의 로컬 프로필만 교체합니다. 다른 프로필은 유지됩니다. 스크린샷 이미지는 포함되지 않습니다."
                     )
                 )
             },
