@@ -177,3 +177,12 @@ Les tests unitaires/Robolectric ne prouvent pas le comportement de chaque fourni
 
 - Le même test vérifie maintenant que le fichier source temporaire `loj-import-check-*.zip` est supprimé après le rejet du central directory absent, en plus de préserver les profils et le profil actif de la tablette.
 - Commit test complémentaire : `1ea0426`. Test non exécuté.
+
+
+### Lot BB — fixture de doublons réellement valide
+
+- La revue des tests a trouvé que `exportRejectsDuplicateProfileIdsBeforeTouchingDestination()` utilisait `same-id`, un identifiant de 7 caractères alors que le contrat exige au moins 8 caractères.
+- Le test pouvait donc réussir en déclenchant le rejet d'identifiant invalide, sans atteindre le contrôle de doublon.
+- La fixture utilise maintenant `same-id01` pour les deux profils : l'identifiant est valide isolément et seul le doublon doit provoquer le rejet.
+- Commit : `fa7687480b8f74f75fedd459e45a9c83443a98ca`.
+- Test corrigé mais non exécuté ; aucun build ni workflow Actions lancé.
