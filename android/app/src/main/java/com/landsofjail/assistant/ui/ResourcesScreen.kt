@@ -327,17 +327,18 @@ internal fun ResourcesScreenExtracted(
                         completedStages = 0,
                         targetLevel = (forticladLevel + 1).coerceIn(1, 10)
                     )
-                    val currentLevel = progress.level.coerceIn(0, 10)
-                    val target = if (currentLevel >= 10) 10 else progress.targetLevel.coerceIn(currentLevel + 1, 10)
+                    val normalized = normalizeForticladBuildingProgress(progress)
+                    val currentLevel = normalized.level
+                    val target = normalized.targetLevel
                     var fc = 0L
                     var afc = 0L
                     for (level in (currentLevel + 1)..target) {
                         val cost = costs[level - 1]
-                        val stages = if (level == currentLevel + 1) 5 - progress.completedStages.coerceIn(0, 4) else 5
+                        val stages = if (level == currentLevel + 1) 5 - normalized.completedStages else 5
                         fc += cost.first.toLong() * stages
                         afc += cost.second.toLong() * stages
                     }
-                    Triple(name, progress.copy(targetLevel = target), fc to afc)
+                    Triple(name, normalized, fc to afc)
                 }
                 val totalFc = computed.sumOf { it.third.first }
                 val totalAfc = computed.sumOf { it.third.second }
