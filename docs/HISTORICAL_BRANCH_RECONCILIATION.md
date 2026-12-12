@@ -778,3 +778,23 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Le verrou est conservé jusqu’au retour du commit local ; un sign-out ou une nouvelle authentification attend donc la fin de la restauration. En cas de session différente du propriétaire cloud, la restauration reste refusée.
 - Statut : correctif de code présent, non compilé/non testé. Ajouter à la campagne finale les scénarios restauration vs sign-out, restauration vs nouvelle connexion, mismatch de propriétaire, échec de commit et annulation coroutine. Aucun build, test ou workflow Actions lancé.
 
+### Lot AK — décision fonctionnelle sur les trois composants Workspace historiques
+
+Comparaison directe des sources de `audit/ameliorations-android` avec le modèle cible :
+
+- `WorkspaceMigrationPolicy` migre une liste de clés SharedPreferences historiques (`alliance_workspace`, `analyses`, `heroes`, `resources`, `current_power`, `local_game_profiles_v1`, `active_game_profile_v1`) vers un namespace par propriétaire. Dans la cible, ces données joueur sont déjà des champs de `SavedPlayerProfile` dans `player_profiles_v1` ; recopier ces clés créerait un deuxième chemin de vérité et risquerait de réintroduire des valeurs globales obsolètes. Les enums/markers de l'ancienne politique ne sont pas ceux du `ProfileOwnershipRegistry` actuel.
+- `WorkspaceStorageNamespace` crée des fichiers de préférences distincts par compte et par store `OFFLINE_ROUTINE`/`DEVELOPMENT_TRACKER`. La routine cible est explicitement partagée au niveau application (`routine_items_v1`) et transférée comme snapshot global dans le ZIP ; aucun `development_tracker` actif n'a été retrouvé. Le namespace historique ne doit donc pas être porté sans décision produit sur la routine.
+- `WorkspaceTransitionState` masque le workspace pendant un changement d'identité et invalide les leases de synchronisation. La cible n'a pas de workspace racine unique par session : elle conserve plusieurs profils locaux simultanément et permet de choisir le profil actif indépendamment du compte connecté. Ajouter cette machine d'état seule ne protégerait ni les écrans ni les autosaves puisqu'elle ne serait pas branchée aux vrais points de lecture/écriture.
+
+Garanties actuelles réellement repérées :
+- `ProfileOwnershipRegistry` distingue profil invité, legacy non réclamé, compte et marqueur invalide ; la synchronisation est autorisée seulement pour le propriétaire exact.
+- `CloudProfileBatchIdentity` épingle les envois multi-profils au compte de départ ; les appels suivants arrêtent le lot si le compte change. Trois tests existent (refresh même compte, changement de compte, session initiale absente), non exécutés.
+- `switchGameProfile` invalide les autosaves en attente avant de changer de profil et recharge les champs de l'autre `SavedPlayerProfile` ; les analyses en cours bloquent le changement.
+- Le lot AJ verrouille maintenant la restauration cloud avec `withSessionLock` avant le verrou de stockage, empêchant un sign-out ou une nouvelle connexion entre contrôle d'ownership et commit.
+
+Décision : **ne pas porter** les trois fichiers historiques en l'état. Le modèle local multi-profils cible est la bonne source de vérité ; l'ownership et les opérations cloud doivent rester des contrôles autour de ces profils, pas créer un deuxième stockage par compte.
+
+Limite explicitement non close : les profils locaux restent présents et consultables sur l'appareil après changement de session ; le registre empêche leur synchronisation par un autre compte, mais ne masque pas les profils locaux selon la session. Si l'exigence produit devient « un compte connecté ne doit pas voir les profils locaux appartenant à un autre compte », il faudra concevoir une vraie transition intégrée à l'écran racine, au chargement, aux autosaves et aux leases cloud, avec écran verrouillé pendant le chargement. Ce n'est pas démontré ni implémenté par la simple politique historique.
+
+Statut : comparaison fonctionnelle des trois sources effectuée ; décision de non-port motivée. Les tests de concurrence restent à exécuter dans la campagne finale. Aucun test/build/Actions, aucune modification `main`, branche historique ou Supabase.
+
