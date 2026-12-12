@@ -274,3 +274,10 @@ En cas d’échec, conserver les rapports et l’APK stable précédent, corrige
 - Tests finaux : destruction pendant que l'invite est visible, arrêt depuis notification, arrêt depuis la barre flottante, puis vérifier absence de notification d'analyse résiduelle ; vérifier aussi que la notification FGS est retirée.
 - Limite : Android ne garantit pas `onDestroy()` lors d'une suppression brutale du processus ; ce correctif ne prétend pas nettoyer une notification après un kill brutal.
 - État : correction statique committée ; tests non exécutés.
+
+
+### Précondition Release — empreinte du certificat stable
+- Relecture du workflow `android-apk.yml` : il exige les quatre secrets de signature, décode le keystore, vérifie l'alias/mot de passe avec `keytool -list`, puis vérifie la signature cryptographique de l'APK avec `apksigner` et son alignement ZIP.
+- Lacune restante : le workflow ne compare pas l'empreinte SHA-256 du certificat de l'APK à une empreinte stable connue provenant de l'APK actuellement installé ou du keystore de référence. Une autre clé valide configurée par erreur pourrait donc produire un APK cryptographiquement valide mais impossible à installer comme mise à jour.
+- Avant le déclenchement Release final, relever l'empreinte SHA-256 du certificat de référence depuis une source de confiance (APK actuellement installé ou keystore validé), la faire confirmer, puis ajouter une comparaison stricte dans le workflow. Ne pas inventer ni déduire cette empreinte à partir du seul succès de `apksigner verify`.
+- Statut : précondition de livraison identifiée, aucun secret ni workflow modifié. À résoudre avant la publication de l'APK final.
