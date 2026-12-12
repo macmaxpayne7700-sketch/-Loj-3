@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.CloudProfileBatchIdentity
 import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AppLanguage
@@ -138,6 +139,9 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                     Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                 }
+                                val batchIdentity = CloudProfileBatchIdentity(
+                                    auth.currentSession()?.user_id.orEmpty()
+                                )
                                 withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
                                         // The cloud upload snapshot is authoritative for this write.
@@ -153,11 +157,12 @@ internal fun CloudPlayerProfileBackupCard(
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
                                         profileName = profileName,
-                                        stateJson = stateJson
+                                        stateJson = stateJson,
+                                        expectedUserId = batchIdentity.userId
                                     ).getOrThrow()
                                     uploadedCount += 1
                                 }
-                                auth.fetchGameAccountProfiles().getOrThrow()
+                                auth.fetchGameAccountProfiles(expectedUserId = batchIdentity.userId).getOrThrow()
                             }
                             result.onSuccess {
                                 cloudProfiles = it
