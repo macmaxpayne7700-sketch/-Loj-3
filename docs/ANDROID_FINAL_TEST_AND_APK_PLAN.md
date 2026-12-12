@@ -508,7 +508,7 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 ## Campagne finale — Alliance et roster
 
 - [ ] Exécuter `AllianceUiPermissionsTest`, `AllianceAnnouncementSecurityTest`, `AllianceProfileSyncWiringTest` et `AllianceMembershipRecoveryTest`.
-- [ ] Vérifier connexion/déconnexion puis récupération des adhésions cloud et liaison d’une adhésion existante.
+- [ ] Vérifier connexion/déconnexion et changement de compte pendant que l’écran Alliance est ouvert : aucun roster ou message du compte précédent ne doit rester affiché ; récupérer ensuite les adhésions cloud et lier l’adhésion existante.
 - [ ] Tester création d’alliance, invitation, acceptation d’un code et demande d’adhésion par serveur/tag ; suivre pending, approved et rejected.
 - [ ] Après approbation, vérifier que l’adhésion apparaît et que le bouton de liaison ouvre le bon roster.
 - [ ] Vérifier que le profil actif se synchronise vers `player_profiles`, que héros/robots/puissance sont visibles selon les droits RLS et que les données de troupes préexistantes ne sont pas écrasées.
