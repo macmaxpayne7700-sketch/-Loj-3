@@ -1019,13 +1019,15 @@ class PlayerProfileBackupArchiveTest {
     @Test
     fun exportRejectsDuplicateProfileIdsBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        // Keep the duplicate ID valid in isolation so this test reaches the
+        // duplicate-identity guard rather than failing the minimum-length check.
         val duplicateProfiles = listOf(
-            SavedPlayerProfile(id = "same-id", name = "Premier"),
-            SavedPlayerProfile(id = "same-id", name = "Second")
+            SavedPlayerProfile(id = "same-id01", name = "Premier"),
+            SavedPlayerProfile(id = "same-id01", name = "Second")
         )
         prefs.edit()
             .putString("player_profiles_v1", json.encodeToString(duplicateProfiles))
-            .putString("active_profile_id", "same-id")
+            .putString("active_profile_id", "same-id01")
             .commit()
         val destination = File(context.cacheDir, "existing-duplicate-backup.zip")
         val originalBytes = byteArrayOf(4, 3, 2, 1)
