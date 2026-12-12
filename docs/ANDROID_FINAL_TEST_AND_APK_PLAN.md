@@ -516,3 +516,12 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] Vérifier boîte de notifications personnelle, marquage comme lu, broadcast durable, push, membres ayant quitté l’alliance et suppression d’une annonce sans effacement indu des notifications déjà reçues.
 - [ ] Vérifier les profils visibles et les placeholders selon les règles RLS R1–R5.
 - [ ] Ne déclarer le point Alliance entièrement fermé qu’après décision et migration serveur pour unicité d’adhésion, sortie/exclusion, parité du socle de migrations et RLS de `private.app_developers`.
+
+
+## Réconciliation historique — nouveaux tests à exécuter en campagne finale
+
+- [ ] `OcrImagePreprocessorRegressionTest` (Robolectric) : vérifier la conservation du bord pâle du badge et l'exclusion du fond bleu.
+- [ ] `RussianTessdataAssetInstrumentedTest` (appareil/émulateur) : vérifier l'asset épinglé, la reconnaissance cyrillique locale et l'extraction des six catégories de ressources russes.
+- [ ] Compiler les sources `androidTest` et vérifier la configuration `AndroidJUnitRunner` ; aucune exécution n'a été faite pendant la réconciliation.
+- [ ] Adapter ou classer sans port direct les anciens tests CaptureRestore, MainActivitySmoke et ResourceNestedLists selon les API et l'interface actuelles.
+- [ ] Décider du port du résolveur MANUAL/AUTOMATIC/MIXED, de l'historique idempotent et de la machine d'état Workspace avant de déclarer l'ancienne couverture fonctionnelle réconciliée.
