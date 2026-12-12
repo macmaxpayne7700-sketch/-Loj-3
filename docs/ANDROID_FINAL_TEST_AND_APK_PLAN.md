@@ -525,3 +525,11 @@ Ajouter à la validation finale les captures de ressources en russe, espagnol et
 - [ ] Compiler les sources `androidTest` et vérifier la configuration `AndroidJUnitRunner` ; aucune exécution n'a été faite pendant la réconciliation.
 - [ ] Adapter ou classer sans port direct les anciens tests CaptureRestore, MainActivitySmoke et ResourceNestedLists selon les API et l'interface actuelles.
 - [ ] Décider du port du résolveur MANUAL/AUTOMATIC/MIXED, de l'historique idempotent et de la machine d'état Workspace avant de déclarer l'ancienne couverture fonctionnelle réconciliée.
+
+
+### Lots AF–AG — calculateur et historique idempotent
+
+- [ ] CalculatorDataResolverTest : 10 scénarios MANUAL/AUTOMATIC/MIXED, priorité manuelle, captures incertaines, conflits d'horodatage, libération d'override et isolation des clés de profils.
+- [ ] IdempotentHistoryTest : 6 scénarios de remplacement/déduplication par ID, insertion en tête, limite, identifiant vide et limite invalide.
+- [ ] Vérifier sur appareil qu'une capture rejouée ne crée pas de doublon dans l'historique et que les images locales restent associées au bon ID.
+- [ ] Workspace : tests d'intégration de changement de compte, écran masqué pendant transition, invalidation des autosaves/leases, échec de chargement et reprise après déconnexion. Ne pas considérer le simple port d'une machine d'état pure comme preuve d'isolation.
