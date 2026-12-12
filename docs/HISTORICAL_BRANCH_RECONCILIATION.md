@@ -748,3 +748,14 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - La cible possède déjà un registre d'appartenance par profil (PlayerProfileOwnership) et une transaction d'adoption/restore, mais l'écran Alliance ne constitue pas à lui seul une isolation de toutes les préférences joueur par compte.
 - Ne pas copier la politique historique de migration : ses clés et son propriétaire LocalProfileOwnership ne correspondent pas au registre actuel PlayerProfileOwnership, et une migration des préférences globales vers des espaces nommés exigerait un inventaire exhaustif et une preuve ZIP avant toute écriture.
 - Écart conservé ouvert : concevoir une machine d'état de changement de workspace réellement branchée au chargement, à l'affichage, aux autosaves et aux leases cloud. La simple addition d'une classe pure non utilisée ne fermerait pas le risque.
+
+
+### Lot AH — isolation lors du changement et de la création de profil
+
+- Correction d'une course d'autosave : l'identifiant du profil à sauvegarder est maintenant capturé avant le passage sur IO et réutilisé pour le snapshot, la liste persistée et `active_profile_id`. Une sauvegarde ne peut plus mélanger le contenu du profil A avec l'identifiant du profil B relu plus tard.
+- `switchGameProfile` invalide les générations d'autosave en attente avant de changer de profil ; un ancien travail différé ne peut donc pas écraser le profil nouvellement actif.
+- La création d'un nouveau profil réinitialise désormais aussi les champs auparavant oubliés : journal d'événements, espace Alliance, lien cloud Alliance, cases SvS, objectifs, langue et rôle. Ces valeurs ne peuvent plus rester héritées du profil précédent dans l'état Compose.
+- La création invalide également les autosaves en attente avant de basculer vers le nouveau profil.
+- Le verrou `BackupStorageCoordinator` protège les écritures ; un autosave qui avait déjà acquis le verrou termine avant la transition, et les générations anciennes en attente deviennent obsolètes.
+- Limite restante : ceci sécurise le changement entre profils locaux. Cela ne démontre pas encore l'isolation globale de chaque préférence par compte Supabase ni la migration complète des espaces de routines/développement.
+- Tests unitaires et tests appareil à ajouter/exécuter en campagne finale ; aucune exécution, aucun build/APK/Actions dans ce lot.
