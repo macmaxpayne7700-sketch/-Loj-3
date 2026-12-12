@@ -385,4 +385,17 @@ class EventStrategyGuidanceTest {
     }
 
 
+    @Test
+    fun trialCageAcceptsExplicitEnglishFirstHeroSkillAndRejectsGenericWarText() {
+        val confirmed = AlliancePlayerProfile(
+            heroSkillSummary = "1st hero: Tyronn — Cage W1 level 5: damage received by enemy troops +25%"
+        )
+        val generic = AlliancePlayerProfile(
+            heroSkillSummary = "First hero: Phoenix — W1 level 5: allied damage +25%"
+        )
+        assertTrue(trialCageOffensiveScore(confirmed) > 0)
+        assertEquals(0, trialCageOffensiveScore(generic))
+        assertEquals(5, trialCageFirstWarSkillLevel(confirmed))
+    }
+
 }
