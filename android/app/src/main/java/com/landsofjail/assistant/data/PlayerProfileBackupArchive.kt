@@ -335,6 +335,7 @@ object PlayerProfileBackupArchive {
 
         // Build and close the complete archive in private cache before touching the user-selected file.
         val stagedArchive = File.createTempFile("loj-profile-backup-", ".zip", app.cacheDir)
+        var verifiedArchiveSha256: String? = null
         try {
             stagedArchive.outputStream().buffered().use { stream ->
                 ZipOutputStream(stream).use { zip ->
@@ -364,6 +365,7 @@ object PlayerProfileBackupArchive {
             require(writtenArchive == expectedArchive) {
                 "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
             }
+            verifiedArchiveSha256 = writtenArchive
         } finally {
             stagedArchive.delete()
         }
@@ -371,7 +373,7 @@ object PlayerProfileBackupArchive {
             profiles = profiles.size,
             images = imageBytes.values.map { it.entryName }.distinct().size,
             createdAt = createdAt,
-            verifiedArchiveSha256 = expectedArchive,
+            verifiedArchiveSha256 = requireNotNull(verifiedArchiveSha256) { "Archive non vérifiée." },
             profileFingerprints = profileFingerprints
         )
     }
