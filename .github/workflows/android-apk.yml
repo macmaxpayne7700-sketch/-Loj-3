@@ -31,11 +31,29 @@ jobs:
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          test -d "$SDK_ROOT" || { echo "::error::Android SDK introuvable : $SDK_ROOT"; exit 1; }
           SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          fi
+          test -n "$SDKMANAGER" && test -x "$SDKMANAGER" || {
+            echo "::error::sdkmanager introuvable ou non exécutable dans $SDK_ROOT."
+            exit 1
+          }
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || {
+            echo "::error::Impossible d'accepter les licences Android SDK."
+            exit 1
+          }
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$SDK_ROOT/build-tools/35.0.0/apksigner" || {
+            echo "::error::apksigner 35.0.0 absent après installation Android SDK."
+            exit 1
+          }
+          test -x "$SDK_ROOT/build-tools/35.0.0/zipalign" || {
+            echo "::error::zipalign 35.0.0 absent après installation Android SDK."
+            exit 1
+          }
+          test -x "$SDK_ROOT/build-tools/35.0.0/aapt" || {
+            echo "::error::aapt 35.0.0 absent après installation Android SDK."
+            exit 1
+          }
 
       - name: Installer Gradle 8.11.1
         run: |
