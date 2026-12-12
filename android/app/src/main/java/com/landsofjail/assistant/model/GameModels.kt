@@ -187,7 +187,6 @@ data class HeroSkill(
     val raisonIncertitude: String? = null
 )
 
-@Serializable
 /**
  * Replace only the hero row selected for editing. The expected value guards against
  * a stale index if the roster changed while the edit dialog was open.
@@ -202,6 +201,7 @@ fun updateHeroAtIndex(
     return existing.toMutableList().also { it[index] = updated }
 }
 
+@Serializable
 data class HeroRecord(
     val nom: String,
     val niveau: Int? = null,
