@@ -59,6 +59,12 @@ Module Gradle : `:app` sous le dossier `android/`
 - `ScreenshotBitmapDecoderTest`
 - `UsageForegroundEventStateTest`
 
+### Couverture renforcée pendant la préparation
+
+- `RoutineStateRecoveryTest` vérifie maintenant que les durées hors limites, les types JSON incorrects, les horodatages négatifs, les états pause/échéance contradictoires et les saisies de durée mal formées sont mis en quarantaine sans écraser la valeur d’origine.
+- `PlayerProfileBackupArchiveTest` vérifie que l’export refuse un état de minuterie contradictoire ou une saisie invalide avant de toucher au fichier de destination.
+- Ces nouveaux cas sont ajoutés à des fichiers de tests existants : le nombre de fichiers de tests reste à 29. Les tests n’ont pas encore été exécutés.
+
 ### Lacunes à traiter avant la campagne finale
 
 - Ajouter des tests de panne/injection pour l’échec réel de `SharedPreferences.commit()` et la reprise après mort brutale pendant une importation ZIP.
