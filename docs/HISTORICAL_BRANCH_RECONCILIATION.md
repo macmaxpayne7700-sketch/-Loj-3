@@ -585,3 +585,10 @@ Nouveau test `MultilingualResourceOcrRegressionTest` : six ressources russes, si
 ## Lot AC — libellés allemands de ressources
 
 Extension des alias OCR aux libellés allemands : `Nahrung`, `Holz`, `Stahl`, `Benzin`, `Diamanten` et `Gold`. Le test multilingue couvre désormais également ces six libellés et vérifie que les quantités restent affectées à leurs catégories respectives. Il s'agit toujours d'une reconnaissance textuelle, pas d'une validation de captures réelles. Tests non exécutés.
+
+
+## Lot AD — OCR turc et correction du fixture allemand
+
+Ajout des alias turcs de ressources au parseur local : `Yiyecek` (nourriture), `Odun` (bois), `Çelik` (acier), `Benzin` (carburant), `Elmas` (diamants) et `Altın` (or). Un test vérifie les six catégories, les quantités et l'absence de puissance inventée.
+
+La revue du lot a aussi repéré que le test allemand utilisait des séquences littérales `\\n` au lieu de véritables retours à la ligne ; le fixture est corrigé pour exercer six lignes OCR distinctes. Tests non exécutés ; aucune compilation, APK ou Action lancée.
