@@ -372,3 +372,22 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - `RobotProfileSnapshotTest` (5 tests) vérifie isolation par profil, sérialisation, ID, provenance, incertitude par champ, horodatage et recherche d'alias. Le `RobotRecord` cible ne contient pas ID/source/incertitude par champ/horodatage ; les tests de fusion ne prouvent pas ces invariants. Décision produit requise avant d'étendre le modèle.
 - `LandsOfJailOcrParserTest` historique compte 188 tests. La cible a scindé les tests par domaine, mais son parseur local actuel ne prend pas de géométrie OCR, ne retourne pas de niveaux de bâtiments ni de fiches robots. Les 188 scénarios ne sont pas déclarés migrés sur la base de simples suites de routage/nombres.
 - Préparer une matrice de portage assertion par assertion, avec priorité aux non-inventions, aux limites entre panneaux/cartes, aux associations par coordonnées, aux langues et à la séparation HUD/ressources/puissance. Aucun test exécuté.
+
+
+### Adoption explicite — contrat technique après audit de l'archive ZIP
+
+Relecture du code actif (PlayerProfileBackupArchive.kt, ProfileOwnershipRegistry.kt, ProfileOwnershipStore.kt) :
+
+- L'export est déjà exécuté sous BackupStorageCoordinator.withExclusive. Il capture les préférences en snapshot, encode profiles.json, calcule les SHA-256 de chaque entrée, construit le ZIP, puis relit le document SAF et compare le SHA-256 de l'archive relue à celui de l'archive préparée. Un export n'est donc pas déclaré réussi si le fournisseur SAF ne restitue pas les mêmes octets.
+- Cette vérification prouve l'intégrité de l'archive écrite, mais le Report public ne retourne ni l'identifiant du profil exporté ni son empreinte de snapshot. Le ZIP exporte la collection complète de profils ; il ne constitue pas encore une preuve typée attachée à un profil donné.
+- ProfileOwnershipRegistry.fingerprint(snapshot) fournit SHA-256 d'une chaîne, et adoptLegacyProfile(...) exige déjà backup vérifié, confirmation explicite et égalité entre empreinte actuelle et empreinte approuvée. Mais aucun parcours UI ne construit aujourd'hui une preuve issue du ZIP puis ne la consomme sous verrou.
+- Le stockage de l'ownership peut écrire le registre dans le même SharedPreferences.Editor que les données du profil. Cela donne le mécanisme de commit atomique local nécessaire, mais il faut relire le registre et le profil dans la section exclusive au moment de l'adoption.
+
+**Contrat à implémenter avant d'activer l'adoption :**
+1. Sous verrou exclusif, capturer le profil ciblé et calculer une empreinte canonique déterministe de ses données réellement exportées (pas du nom affiché ni d'un objet mutable).
+2. Exporter le ZIP et exiger le succès de la relecture SAF déjà présente. Produire une preuve interne liée à l'ID du profil, à l'empreinte capturée et au digest de l'archive effectivement relue ; ne jamais accepter un simple booléen UI « sauvegarde faite ».
+3. À la confirmation utilisateur, reprendre le verrou, relire la session authentifiée, le registre d'ownership et le snapshot courant ; refuser si la session, l'owner ou l'empreinte a changé, si le registre est corrompu, ou si la preuve ne correspond pas au profil.
+4. Appeler la politique adoptLegacyProfile avec la confirmation explicite, puis enregistrer le marqueur et toutes données concernées dans un seul commit contrôlé. En cas d'échec, ne pas annoncer l'adoption.
+5. Invalider les autosaves en attente autour de la transaction et tester les courses autosave/adoption, changement de compte, modification du profil après export, archive modifiée, échec de lecture SAF, commit SharedPreferences refusé et double confirmation.
+
+**Décision de sécurité :** ne pas brancher directement le booléen backupVerified sur le résultat d'un picker ou sur l'ouverture d'un URI. La preuve doit provenir du chemin d'export vérifié et rester liée au profil et au snapshot exacts. Aucun changement de code dans ce lot ; tests/build/Actions non exécutés.
