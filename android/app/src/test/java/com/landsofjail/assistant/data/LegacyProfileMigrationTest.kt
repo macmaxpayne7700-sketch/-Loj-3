@@ -162,4 +162,41 @@ class LegacyProfileMigrationTest {
         assertEquals(legacyPower, migrated.single().currentPower)
     }
 
+
+    @Test
+    fun zipRestoreMigrationBlockPreventsDestinationLegacyDataFromBeingMerged() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().putBoolean("legacy_profile_migration_blocked_v1", true).commit()
+        legacyPrefs.edit().clear().commit()
+
+        val restored = SavedPlayerProfile(
+            id = "profile-source",
+            name = "Profil source",
+            heroes = listOf(HeroRecord(nom = "Héros source", niveauTexte = "90"))
+        )
+        val destinationHero = HeroRecord(nom = "Héros tablette", niveauTexte = "50")
+        val destinationWorkspace = AllianceWorkspace(
+            server = "999",
+            allianceName = "Ancienne tablette",
+            ownProfile = AlliancePlayerProfile(playerName = "Ancien joueur")
+        )
+        legacyPrefs.edit()
+            .putString("heroes", Json.encodeToString(listOf(destinationHero)))
+            .putString("alliance_workspace", Json.encodeToString(destinationWorkspace))
+            .commit()
+
+        val result = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(restored),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(listOf(restored), result)
+        assertEquals(listOf(destinationHero), Json.decodeFromString<List<HeroRecord>>(
+            legacyPrefs.getString("heroes", "[]") ?: "[]"
+        ))
+    }
+
 }
