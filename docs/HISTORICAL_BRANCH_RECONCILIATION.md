@@ -191,3 +191,29 @@ La table distante `supabase_migrations.schema_migrations` conserve `statements`.
 - Les RPC publiques inspectées sont `SECURITY INVOKER`, sans exécution `anon`; les fonctions privilégiées résident dans `private`, sont `SECURITY DEFINER` avec `search_path = ''` et ne sont pas exécutables par `anon`. Le trigger de nettoyage des pièces jointes n'est pas directement exécutable par les rôles applicatifs.
 
 Aucune migration, requête d'écriture, modification de politique, fonction ou donnée n'a été exécutée. Le rapprochement SQL et objets distants est terminé ; l'écart de validation antislash reste un point de correction distinct, non appliqué.
+
+
+## Contrôle de l'ownership sur le parcours réellement actif — lot D
+
+Lecture croisée effectuée sur le HEAD courant, sans modification du comportement :
+
+- `LegacyProfileMigration.migrateIfNeeded()` vérifie bien `legacy_profile_migration_blocked_v1` et le retour immédiat après restauration ZIP est donc prévu. Le parcours d'import ZIP pose ce marqueur dans la même transaction que les profils et le restaure aussi lors du rollback : le risque antérieurement noté « marqueur peut-être absent après ZIP » est levé par le code actuel.
+- En revanche, hors ZIP, `LandsOfJailApp` appelle la migration legacy pendant le chargement initial, avant toute preuve d'ownership local. La migration fusionne les préférences historiques dans le premier profil disponible (ou crée le profil principal) sans propriétaire invité/compte, sauvegarde vérifiée ni confirmation explicite. Le marqueur ZIP empêche une fusion précise, mais ne constitue pas un système général d'ownership.
+- `CloudPlayerProfileBackupCard` prend toute la liste `localProfiles`, la valide et l'envoie à la session Supabase active. Le garde `CloudProfileBatchIdentity` empêche désormais la poursuite du lot si l'identité de session change entre les profils ; il ne vérifie toutefois pas à qui appartiennent les profils locaux. Un profil invité ou un ancien profil non attribué peut donc encore être envoyé au compte actuellement connecté.
+- La restauration cloud ajoute/remplace un profil local, mais aucun marqueur de propriétaire local n'est encore attaché au stockage `player_profiles_v1`. Le modèle historique de namespace par compte n'est pas branché sur ce stockage.
+
+### Décision P0
+
+Ne pas réutiliser les quatre classes historiques telles quelles : leur allowlist de préférences et leurs namespaces ne correspondent pas au stockage multi-profils actuel. Avant de réactiver/étendre l'envoi cloud, concevoir un propriétaire au niveau de chaque profil (ou une collection strictement isolée), avec états « invité », « non attribué » et « compte UUID ». Les profils ZIP importés et les données legacy sans preuve restent non attribués ; ils ne sont jamais revendiqués par la seule présence d'une session. Une adoption vers un compte exige une sauvegarde ZIP vérifiée, une empreinte stable du snapshot, une confirmation explicite et un refus si le profil cible existe déjà ou appartient à un autre compte. Le lot d'envoi doit capturer l'identité du propriétaire local et celle de la session, puis revalider les deux avant chaque écriture et avant d'afficher la réussite.
+
+### Tests bloquants à ajouter avant clôture du point 2
+
+1. Données legacy non attribuées + compte A connecté : aucune adoption ni écriture cloud implicite.
+2. Profil invité + compte A/B : aucun envoi tant que l'adoption n'a pas été confirmée.
+3. Adoption refusée, snapshot modifié, backup non vérifié ou cible déjà occupée : aucun changement et source conservée.
+4. Profil explicitement attribué à A + session B : aucun upload ni restauration vers l'espace local A.
+5. Changement A vers B au milieu d'un lot : arrêt avant le profil suivant ; un lot partiel est signalé, jamais présenté comme atomique.
+6. Restauration cloud : le profil restauré reçoit l'ownership de son compte source uniquement après validation de la session et de l'identifiant distant.
+7. ZIP sur appareil vierge : profils récupérés comme données locales non attribuées/invitées, sans import automatique des anciennes préférences du nouvel appareil.
+
+**Statut :** analyse statique confirmée ; aucune correction d'ownership intégrée, aucun test exécuté. Ce risque est un bloqueur réel avant synchronisation multi-comptes et avant clôture du point 2. Le correctif doit être conçu contre le stockage actuel, pas par simple copie des anciens fichiers.
