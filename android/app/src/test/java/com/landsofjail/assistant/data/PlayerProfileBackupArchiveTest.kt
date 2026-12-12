@@ -1662,4 +1662,35 @@ class PlayerProfileBackupArchiveTest {
         assertArrayEquals(imageBytes, restoredFile.readBytes())
     }
 
+
+    @Test
+    fun failedSafExportRemovesItsStagedArchiveAndPreservesUnrelatedCacheFiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+        val unrelated = File(context.cacheDir, "user-document.zip").apply {
+            writeBytes(byteArrayOf(31, 32, 33))
+        }
+        val destinationDirectory = File(context.cacheDir, "not-a-document").apply {
+            mkdirs()
+        }
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(destinationDirectory))
+        }
+
+        assertTrue("Writing to a directory URI must fail", result.isFailure)
+        assertTrue("Unrelated cache content must remain untouched", unrelated.exists())
+        assertTrue(
+            "The staged ZIP must be deleted even when writing to the selected URI fails",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-profile-backup-") && it.name.endsWith(".zip")
+            }
+        )
+    }
+
 }
