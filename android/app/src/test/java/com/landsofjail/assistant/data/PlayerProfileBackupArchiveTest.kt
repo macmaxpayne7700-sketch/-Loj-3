@@ -58,6 +58,82 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+    private fun createSimpleBackupArchive(fileName: String): File {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val source = SavedPlayerProfile(id = "source0001", name = "Profil source")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(source)))
+            .putString("active_profile_id", source.id)
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+        return File(context.cacheDir, fileName).also {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(it))
+        }
+    }
+
+    @Test
+    fun failedRestoreCommitRunsSuccessfulRollbackAndPreservesTabletState() {
+        val archive = createSimpleBackupArchive("commit-failure-rollback.zip")
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet0001", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet0001")
+            .putString("gorilla_damage_log_v1", """[{"id":"tablet-log"}]""")
+            .commit()
+
+        var commits = 0
+        PlayerProfileBackupArchive.restoreCommitForTesting = { editor ->
+            commits++
+            if (commits == 1) false else editor.commit()
+        }
+        try {
+            val result = runCatching {
+                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+            }
+            assertTrue(result.isFailure)
+            assertEquals(2, commits)
+            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+            assertEquals("tablet0001", prefs.getString("active_profile_id", null))
+            assertEquals("""[{"id":"tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
+        } finally {
+            PlayerProfileBackupArchive.restoreCommitForTesting = null
+        }
+    }
+
+    @Test
+    fun failedRestoreCommitAndFailedRollbackReportUncertainStateWithoutThrowingAwayData() {
+        val archive = createSimpleBackupArchive("double-commit-failure.zip")
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet0002", name = "Tablette intacte"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet0002")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        var commits = 0
+        PlayerProfileBackupArchive.restoreCommitForTesting = {
+            commits++
+            false
+        }
+        try {
+            val result = runCatching {
+                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+            }
+            assertTrue(result.isFailure)
+            assertEquals(2, commits)
+            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+            assertEquals("tablet0002", prefs.getString("active_profile_id", null))
+        } finally {
+            PlayerProfileBackupArchive.restoreCommitForTesting = null
+        }
+    }
+
     @Test
     fun verifiedExportCanBeRecheckedAndChangedArchiveIsRejected() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
