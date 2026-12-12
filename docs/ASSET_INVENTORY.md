@@ -89,3 +89,14 @@ Ce résultat ne prouve pas que ces fichiers sont inutilisés : ils peuvent être
 - [ ] Si des images sont réellement inutilisées, déplacer vers une archive documentaire dédiée ou supprimer après confirmation par références et historique.
 - [ ] Garder les données privées et les sauvegardes des joueurs hors du dépôt Git.
 
+
+
+## Icônes Android (périmètre distinct des 22 ressources web ci-dessus)
+
+Dans `android/app/src/main/res/drawable/`, la cible contient :
+- `ic_launcher.xml` : icône de base actuelle.
+- `ic_launcher_spring.xml`, `ic_launcher_summer.xml`, `ic_launcher_autumn.xml`, `ic_launcher_winter.xml` : quatre variantes saisonnières.
+
+`SeasonalLauncherIconTest` vérifie la correspondance des douze mois avec ces quatre alias. L'ancienne branche historique contenait aussi `ic_launcher_viking.xml`, mais cette ressource n'existe plus dans la cible et aucun alias/test actuel ne l'active. Elle n'est pas réintroduite sans décision produit explicite.
+
+Ces cinq ressources XML Android ne sont pas comprises dans le total de 22 fichiers visuels web listés plus haut.
