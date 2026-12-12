@@ -351,3 +351,5 @@ L'audit du parcours actif confirme que le garde d'identité de session du lot cl
 - La restauration d'un profil cloud conserve l'identifiant du compte authentifié au moment de la lecture RLS. Le callback compare cet identifiant au compte courant et refuse si la session a changé.
 - Le profil restauré et son marqueur de propriétaire sont maintenant enregistrés dans le même commit SharedPreferences, sous le verrou exclusif de sauvegarde. Un profil appartenant déjà à un autre compte est refusé.
 - Trois nouveaux tests Robolectric ont été ajoutés pour ces règles ; ils ne sont pas exécutés.
+
+- `PlayerProfileBackupArchiveTest` ajoute `exportAndImportPreservesPausedCustomizedRoutineTimer` : le round-trip conserve une routine personnalisée activée en pause, sa durée, le temps restant et l'absence d'échéance active. Test écrit mais non exécuté.
