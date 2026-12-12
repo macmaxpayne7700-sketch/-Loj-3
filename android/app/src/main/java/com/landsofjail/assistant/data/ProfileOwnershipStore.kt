@@ -45,18 +45,24 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
         read().canSync(profileId, authenticatedUserId)
 
     @Synchronized
-    fun persist(registry: ProfileOwnershipRegistry): Boolean {
-        if (registry.corrupt || registry.markers.size > MAX_PROFILES) return false
-        if (registry.markers.any { (id, _) ->
-                !id.matches(PROFILE_ID) ||
-                    registry.ownerOf(id, hasLocalData = false) == PlayerProfileOwnership.Invalid
-            }) return false
+    fun writeTo(editor: SharedPreferences.Editor, registry: ProfileOwnershipRegistry): SharedPreferences.Editor {
+        require(!registry.corrupt && registry.markers.size <= MAX_PROFILES) {
+            "Invalid profile ownership registry."
+        }
+        require(registry.markers.all { (id, _) ->
+            id.matches(PROFILE_ID) &&
+                registry.ownerOf(id, hasLocalData = false) != PlayerProfileOwnership.Invalid
+        }) { "Invalid profile ownership marker." }
         val json = JSONObject()
         registry.markers.toSortedMap().forEach { (profileId, marker) ->
             json.put(profileId, marker)
         }
-        return preferences.edit().putString(KEY, json.toString()).commit()
+        return editor.putString(KEY, json.toString())
     }
+
+    @Synchronized
+    fun persist(registry: ProfileOwnershipRegistry): Boolean =
+        runCatching { writeTo(preferences.edit(), registry).commit() }.getOrDefault(false)
 
     companion object {
         const val KEY = "player_profile_ownership_v1"
