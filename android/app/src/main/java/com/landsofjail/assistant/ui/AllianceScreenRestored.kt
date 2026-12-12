@@ -127,7 +127,7 @@ internal fun AllianceScreenRestored(
         cloud.fetchMyAllianceMemberships().onSuccess {
             myMemberships = it
             myMembershipsLoaded = true
-            cloudStatus = if (it.isEmpty()) tr("Aucune adhésion cloud existante trouvée.", "No existing cloud memberships found.", "Keine bestehenden Cloud-Mitgliedschaften gefunden.", "Mevcut bulut ittifak üyeliği bulunamadı.", "Существующие облачные членства не найдены.", "未找到现有云端联盟成员关系。", "Nessuna appartenenza cloud esistente trovata.", "既存のクラウド同盟メンバーシップはありません。", "기존 클라우드 연맹 가입 정보를 찾을 수 없습니다.") else "${it.size} adhésion(s) cloud récupérée(s)."
+            cloudStatus = if (it.isEmpty()) tr("Aucune adhésion cloud existante trouvée.", "No existing cloud memberships found.", "Keine bestehenden Cloud-Mitgliedschaften gefunden.", "Mevcut bulut ittifak üyeliği bulunamadı.", "Существующие облачные членства не найдены.", "未找到现有云端联盟成员关系。", "Nessuna appartenenza cloud esistente trovata.", "既存のクラウド同盟メンバーシップはありません。", "기존 클라우드 연맹 가입 정보를 찾을 수 없습니다.") else tr("${it.size} adhésion(s) cloud récupérée(s).", "${it.size} cloud membership(s) retrieved.", "${it.size} Cloud-Mitgliedschaft(en) abgerufen.", "${it.size} bulut ittifak üyeliği alındı.", "Получено облачных членств: ${it.size}.", "已获取 ${it.size} 个云端联盟成员关系。", "Recuperate ${it.size} appartenenze cloud.", "クラウドの所属情報を${it.size}件取得しました。", "클라우드 연맹 가입 정보 ${it.size}개를 가져왔습니다.")
         }.onFailure {
             myMembershipsLoaded = false
             cloudStatus = it.message ?: tr("Impossible de récupérer les adhésions du compte.", "Unable to retrieve account memberships.", "Kontomitgliedschaften konnten nicht abgerufen werden.", "Hesap üyelikleri alınamadı.", "Не удалось получить членство аккаунта.", "无法获取账号联盟成员关系。", "Impossibile recuperare le appartenenze dell’account.", "アカウントの所属情報を取得できません。", "계정 가입 정보를 가져오지 못했습니다.")
@@ -546,7 +546,7 @@ internal fun AllianceScreenRestored(
                                 cloudBusy = true
                                 val allianceId = linkedAllianceId
                                 if (allianceId.isBlank()) {
-                                    cloudStatus = "Aucune alliance cloud liée. Le roster local reste disponible."
+                                    cloudStatus = tr("Aucune alliance cloud liée. Le roster local reste disponible.", "No cloud alliance is linked. The local roster remains available.", "Keine Cloud-Allianz verknüpft. Die lokale Mitgliederliste bleibt verfügbar.", "Bağlı bir bulut ittifakı yok. Yerel üye listesi kullanılabilir durumda.", "Облачный альянс не привязан. Локальный список участников доступен.", "未关联云端联盟。本地成员列表仍可使用。", "Nessuna alleanza cloud collegata. L’elenco locale dei membri resta disponibile.", "クラウド同盟がリンクされていません。ローカルメンバー一覧は引き続き利用できます。", "연결된 클라우드 연맹이 없습니다. 로컬 명단은 계속 사용할 수 있습니다.")
                                 } else {
                                     cloud.fetchMyAllianceRank(allianceId).onSuccess {
                                         cloudRank = it
@@ -556,32 +556,32 @@ internal fun AllianceScreenRestored(
                                     }.onFailure {
                                         cloudRank = null
                                         permissions = AllianceUiPermissions()
-                                        cloudStatus = it.message ?: "Lecture du rang cloud impossible."
+                                        cloudStatus = it.message ?: tr("Lecture du rang cloud impossible.", "Unable to load the cloud rank.", "Cloud-Rang konnte nicht geladen werden.", "Bulut rütbesi yüklenemedi.", "Не удалось загрузить облачный ранг.", "无法读取云端职位。", "Impossibile leggere il grado cloud.", "クラウドの役職を読み込めませんでした。", "클라우드 직급을 불러오지 못했습니다.")
                                     }
                                     cloud.fetchAllianceRoster(allianceId).onSuccess { fetched ->
                                         cloudMembers = fetched
-                                        cloudStatus = "${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées."
-                                    }.onFailure { cloudStatus = it.message ?: "Lecture du roster cloud impossible." }
+                                        cloudStatus = tr("${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées.", "${fetched.size} member(s) retrieved from the cloud. Local data was not overwritten.", "${fetched.size} Mitglied(er) aus der Cloud abgerufen. Lokale Daten wurden nicht überschrieben.", "Buluttan ${fetched.size} üye alındı. Yerel verilerin üzerine yazılmadı.", "Из облака получено участников: ${fetched.size}. Локальные данные не перезаписаны.", "已从云端获取 ${fetched.size} 名成员。本地数据未被覆盖。", "Recuperati ${fetched.size} membri dal cloud. I dati locali non sono stati sovrascritti.", "クラウドからメンバーを${fetched.size}人取得しました。ローカルデータは上書きされていません。", "클라우드에서 회원 ${fetched.size}명을 가져왔습니다. 로컬 데이터는 덮어쓰지 않았습니다.")
+                                    }.onFailure { cloudStatus = it.message ?: tr("Lecture du roster cloud impossible.", "Unable to load the cloud roster.", "Cloud-Mitgliederliste konnte nicht geladen werden.", "Bulut üye listesi yüklenemedi.", "Не удалось загрузить облачный список участников.", "无法读取云端成员列表。", "Impossibile leggere l’elenco membri cloud.", "クラウドのメンバー一覧を読み込めませんでした。", "클라우드 회원 명단을 불러오지 못했습니다.") }
                                     if (permissions.canManageAlliance) {
                                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
-                                            .onFailure { cloudStatus = it.message ?: "Lecture des annonces impossible." }
+                                            .onFailure { cloudStatus = it.message ?: tr("Lecture des annonces impossible.", "Unable to load announcements.", "Ankündigungen konnten nicht geladen werden.", "Duyurular yüklenemedi.", "Не удалось загрузить объявления.", "无法读取公告。", "Impossibile leggere gli annunci.", "お知らせを読み込めませんでした。", "공지사항을 불러오지 못했습니다.") }
                                         cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-                                            .onFailure { cloudStatus = it.message ?: "Lecture des demandes impossible." }
+                                            .onFailure { cloudStatus = it.message ?: tr("Lecture des demandes impossible.", "Unable to load requests.", "Anfragen konnten nicht geladen werden.", "İstekler yüklenemedi.", "Не удалось загрузить заявки.", "无法读取申请。", "Impossibile leggere le richieste.", "申請を読み込めませんでした。", "요청을 불러오지 못했습니다.") }
                                         cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
-                                            .onFailure { cloudStatus = it.message ?: "Lecture des vérifications impossible." }
+                                            .onFailure { cloudStatus = it.message ?: tr("Lecture des vérifications impossible.", "Unable to load verifications.", "Überprüfungen konnten nicht geladen werden.", "Doğrulamalar yüklenemedi.", "Не удалось загрузить проверки.", "无法读取验证信息。", "Impossibile leggere le verifiche.", "確認情報を読み込めませんでした。", "확인 정보를 불러오지 못했습니다.") }
                                     } else {
                                         messages = emptyList()
                                         pendingRequests = emptyList()
                                         profileVerifications = emptyList()
                                     }
                                     cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
-                                        .onFailure { cloudStatus = it.message ?: "Lecture des notifications impossible." }
+                                        .onFailure { cloudStatus = it.message ?: tr("Lecture des notifications impossible.", "Unable to load notifications.", "Benachrichtigungen konnten nicht geladen werden.", "Bildirimler yüklenemedi.", "Не удалось загрузить уведомления.", "无法读取通知。", "Impossibile leggere le notifiche.", "通知を読み込めませんでした。", "알림을 불러오지 못했습니다.") }
                                 }
                                 cloudBusy = false
                             }
                         }
-                    ) { Text(if (cloudBusy) "Synchronisation…" else "Actualiser depuis le cloud") }
-                    cloudRank?.let { Text("Rang cloud confirmé : $it") }
+                    ) { Text(if (cloudBusy) tr("Synchronisation…", "Syncing…", "Synchronisierung…", "Eşitleniyor…", "Синхронизация…", "正在同步…", "Sincronizzazione…", "同期中…", "동기화 중…") else tr("Actualiser depuis le cloud", "Refresh from cloud", "Aus der Cloud aktualisieren", "Buluttan yenile", "Обновить из облака", "从云端刷新", "Aggiorna dal cloud", "クラウドから更新", "클라우드에서 새로고침")) }
+                    cloudRank?.let { Text(tr("Rang cloud confirmé : $it", "Confirmed cloud rank: $it", "Bestätigter Cloud-Rang: $it", "Onaylanan bulut rütbesi: $it", "Подтверждённый облачный ранг: $it", "已确认的云端职位：$it", "Grado cloud confermato: $it", "確認済みクラウド役職：$it", "확인된 클라우드 직급: $it")) }
                     cloudMembers.forEach { member ->
                         var rankMenuOpen by remember(member.id) { mutableStateOf(false) }
                         var selectedRank by remember(member.id, member.rank) { mutableStateOf(member.rank) }
