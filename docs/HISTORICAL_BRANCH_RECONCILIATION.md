@@ -768,3 +768,13 @@ La cible `android/rebuild-from-main` conserve désormais un véritable écran d'
 - Le cache des codes cadeaux (`gift_codes_cache_v1`) et les préférences d'interface/permissions restent des données globales ou Android, non des données joueur à migrer automatiquement.
 - Décision produit encore nécessaire avant migration : garder la routine comme planning partagé entre profils ou la rendre propre à chaque profil/compte. En attendant, conserver le stockage et le ZIP global existants pour ne pas déplacer ni perdre la routine.
 - La machine d'état historique Workspace ne doit donc pas être branchée à un renommage global des préférences : il faut d'abord établir le périmètre exact des données joueur vs globales.
+
+### Lot AJ — restauration cloud verrouillée sur la session authentifiée
+
+- Audit du chemin `restoreCloudPlayerProfile` : la session et le registre d’ownership étaient relus dans `BackupStorageCoordinator.withExclusive`, mais le verrou commun aux opérations d’authentification n’était pas tenu pendant le commit.
+- Une déconnexion ou un changement de compte pouvait donc se produire entre la vérification de `authenticatedUserId` et le commit local. La lecture « sous verrou de stockage » ne suffisait pas à stabiliser l’identité.
+- Correction sur `android/rebuild-from-main` : la restauration prend maintenant `authRepository.withSessionLock` avant `BackupStorageCoordinator.withExclusive`, puis vérifie l’identité, attribue l’ownership et commit le profil + propriétaire dans le même éditeur.
+- Ordre de verrouillage explicite : session → stockage, identique au flux d’adoption ZIP. Aucun appel réseau n’est effectué dans cette section critique.
+- Le verrou est conservé jusqu’au retour du commit local ; un sign-out ou une nouvelle authentification attend donc la fin de la restauration. En cas de session différente du propriétaire cloud, la restauration reste refusée.
+- Statut : correctif de code présent, non compilé/non testé. Ajouter à la campagne finale les scénarios restauration vs sign-out, restauration vs nouvelle connexion, mismatch de propriétaire, échec de commit et annulation coroutine. Aucun build, test ou workflow Actions lancé.
+
