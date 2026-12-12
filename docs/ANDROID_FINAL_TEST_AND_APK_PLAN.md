@@ -469,3 +469,8 @@ La revue statique du parcours Compose a identifié une course que le simple appe
 Correctif source ajouté : `SupabaseAuthRepository.withSessionLock` maintient le même `sessionRefreshMutex` que l'authentification pendant toute la transaction d'adoption ; l'action relit la session sous ce verrou et conserve ensuite le verrou de stockage pour revérifier ZIP/profil et committer le marqueur. L'ordre est session → stockage ; aucun appel réseau n'est effectué dans cette section. Le helper libère le mutex dans `finally`, y compris si la coroutine est annulée.
 
 À vérifier en campagne finale : compilation Kotlin, absence de deadlock avec restauration/import, sign-out et refresh concurrents, annulation coroutine, compte A→B pendant le picker, et échec de commit. Aucun test ni build exécuté dans ce lot.
+
+
+### Lot AB — campagne OCR multilingue
+
+Ajouter à la validation finale les captures de ressources en russe, espagnol et italien, avec quantités entières, séparateurs locaux, alias doublons et présence simultanée d'une puissance explicitement libellée. Vérifier que les libellés alternatifs d'une même ressource ne créent pas plusieurs entrées et qu'aucune quantité n'est promue en puissance. Le test unitaire source a été ajouté mais n'a pas été exécuté ; les captures réelles restent nécessaires pour valider la qualité OCR en appareil.
