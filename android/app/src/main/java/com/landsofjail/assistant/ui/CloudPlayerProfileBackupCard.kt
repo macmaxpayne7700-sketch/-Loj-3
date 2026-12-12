@@ -63,6 +63,9 @@ internal fun CloudPlayerProfileBackupCard(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
+            AppLanguage.IT -> it
+            AppLanguage.JA -> en
+            AppLanguage.KO -> en
         }
 
     Card(
