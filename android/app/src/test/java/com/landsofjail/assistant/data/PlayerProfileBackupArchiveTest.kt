@@ -1299,6 +1299,89 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("""[{"id":"keep-tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
     }
 
+
+    @Test
+    fun failedProfileReferenceAfterImageRestoreDeletesNewImagesAndPreservesTabletData() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceImage = File(context.cacheDir, "source-image-for-late-reference-failure.jpg").apply {
+            writeBytes(byteArrayOf(7, 6, 5, 4, 3, 2, 1))
+        }
+        val sourceProfiles = listOf(
+            SavedPlayerProfile(
+                id = "source001",
+                name = "Profil source",
+                analyses = listOf(
+                    ScreenshotAnalysis(
+                        id = "source-analysis",
+                        imageUriString = Uri.fromFile(sourceImage).toString()
+                    )
+                )
+            )
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(sourceProfiles))
+            .putString("active_profile_id", "source001")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val validArchive = File(context.cacheDir, "late-reference-source.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(validArchive))
+        val entries = linkedMapOf<String, ByteArray>()
+        ZipInputStream(validArchive.inputStream()).use { input ->
+            while (true) {
+                val entry = input.nextEntry ?: break
+                entries[entry.name] = input.readBytes()
+                input.closeEntry()
+            }
+        }
+        val imageEntry = entries.keys.single { it.startsWith("images/") }
+        val imageFileName = imageEntry.removePrefix("images/")
+        val payload = String(entries.getValue("profiles.json"), Charsets.UTF_8)
+        val archivedReference = Regex("lojbackup://images/[0-9a-f]{64}\\.bin")
+            .find(payload)?.value ?: error("Référence d'image exportée introuvable.")
+        val invalidPayload = payload.replace(
+            archivedReference,
+            "lojbackup://images/${"f".repeat(64)}.bin"
+        )
+        entries["profiles.json"] = invalidPayload.toByteArray(Charsets.UTF_8)
+        val manifest = org.json.JSONObject(
+            String(entries.getValue("manifest.json"), Charsets.UTF_8)
+        )
+        val profileDigest = MessageDigest.getInstance("SHA-256")
+            .digest(entries.getValue("profiles.json"))
+            .joinToString("") { "%02x".format(it) }
+        manifest.getJSONObject("checksums_sha256").put("profiles.json", profileDigest)
+        entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+
+        val malformedArchive = File(context.cacheDir, "late-reference-invalid.zip")
+        ZipOutputStream(malformedArchive.outputStream()).use { output ->
+            entries.forEach { (name, bytes) ->
+                output.putNextEntry(ZipEntry(name))
+                output.write(bytes)
+                output.closeEntry()
+            }
+        }
+
+        val tabletProfiles = json.encodeToString(
+            listOf(SavedPlayerProfile(id = "tablet001", name = "Profil tablette"))
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", tabletProfiles)
+            .putString("active_profile_id", "tablet001")
+            .putString("gorilla_damage_log_v1", """[{"id":"tablet-log"}]""")
+            .commit()
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(malformedArchive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet001", prefs.getString("active_profile_id", null))
+        assertEquals("""[{"id":"tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
+        assertFalse(File(context.filesDir, "profile-backup-images/$imageFileName").exists())
+    }
+
     @Test
     fun zipPathTraversalIsRejectedBeforeReplacingExistingProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
