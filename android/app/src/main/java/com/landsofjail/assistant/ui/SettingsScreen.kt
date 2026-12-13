@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
 
 @Composable
 internal fun SettingsScreenExtracted(
@@ -48,7 +49,7 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
-    onRestoreCloudProfile: (SavedPlayerProfile, String) -> Unit
+    onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
