@@ -370,37 +370,33 @@ class GameForegroundMonitorService : Service() {
                         require(jpegBytes.isNotEmpty()) { "La capture JPEG est vide." }
                         // Une capture sans fichier privé vérifié ne doit pas être publiée :
                         // elle serait impossible à restaurer après fermeture du processus.
-                        val savedUri = saveCaptureToInternalFile(jpegBytes)
-                        require(savedUri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
-                        savedCaptureUri = savedUri
-                        // Keep the capture attached to the profile selected when the
-                        // user opened the system consent prompt, even if the UI changes later.
+                        // Serialize file creation and inbox publication as one backup-visible
+                        // operation. An export cannot pass its inbox guard between these steps.
                         val activeProfileId = captureProfileId
-                        val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
-                        val pendingKey = "pending_screen_captures_$activeProfileId"
-                        val legacyKey = "pending_screen_capture_$activeProfileId"
-                        val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
+                        val savedUri = BackupStorageCoordinator.withExclusive {
+                            val uri = saveCaptureToInternalFile(jpegBytes)
+                            require(uri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
+                            savedCaptureUri = uri
+                            val queuePreferences = getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
+                            val pendingKey = "pending_screen_captures_$activeProfileId"
+                            val legacyKey = "pending_screen_capture_$activeProfileId"
+                            val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
 
-                        fun quarantinePendingValue(label: String, value: Any?) {
-                            if (value == null || queuePreferences.contains(quarantineKey)) return
-                            val backup = org.json.JSONObject()
-                                .put("key", label)
-                                .put("original_type", value.javaClass.name)
-                                .put("original_value", value.toString())
-                                .toString()
-                            check(queuePreferences.edit().putString(quarantineKey, backup).commit()) {
-                                "Impossible de préserver l'ancienne file des captures d'écran."
+                            fun quarantinePendingValue(label: String, value: Any?) {
+                                if (value == null || queuePreferences.contains(quarantineKey)) return
+                                val backup = org.json.JSONObject()
+                                    .put("key", label)
+                                    .put("original_type", value.javaClass.name)
+                                    .put("original_value", value.toString())
+                                    .toString()
+                                check(queuePreferences.edit().putString(quarantineKey, backup).commit()) {
+                                    "Impossible de préserver l'ancienne file des captures d'écran."
+                                }
                             }
-                        }
 
-                        BackupStorageCoordinator.withExclusive {
                             val storedPending = queuePreferences.all[pendingKey]
                             val parsedPending = CaptureInboxValueParser.parse(storedPending)
-                            if (parsedPending.isCorrupt) {
-                                quarantinePendingValue(pendingKey, storedPending)
-                            }
-                            val pendingUris = parsedPending.uris
-    
+                            if (parsedPending.isCorrupt) quarantinePendingValue(pendingKey, storedPending)
                             val storedLegacy = queuePreferences.all[legacyKey]
                             val parsedLegacy = CaptureInboxValueParser.parse(storedLegacy)
                             val legacyPendingUri = when {
@@ -411,17 +407,15 @@ class GameForegroundMonitorService : Service() {
                                 }
                                 else -> parsedLegacy.uris.singleOrNull()
                             }
-                            val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
+                            val mergedPendingUris = (parsedPending.uris + listOfNotNull(legacyPendingUri, uri)).distinct()
                             check(
                                 queuePreferences.edit()
-                                    .putString(
-                                        pendingKey,
-                                        org.json.JSONArray(mergedPendingUris).toString()
-                                    )
+                                    .putString(pendingKey, org.json.JSONArray(mergedPendingUris).toString())
                                     .remove(legacyKey)
                                     .commit()
                             ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
                             inboxCommitted = true
+                            uri
                         }
 
                         // The durable JPEG is the source of truth; do not retain a second
