@@ -1493,7 +1493,30 @@ class SupabaseAuthRepository(context: Context) {
             pending.sizeBytes in 1L..(160L * 1024L * 1024L) &&
             pending.offset in 0L..pending.sizeBytes
         ) { "État de reprise du transfert ZIP invalide ; il est conservé pour diagnostic." }
+        if (pending.uploadUrl.isNotBlank()) validateTusUploadUrl(pending.uploadUrl)
         return pending
+    }
+
+    /**
+     * Never forward the authenticated Supabase bearer token to a host supplied by a
+     * redirect or an invalid persisted resume record. Supabase documents this exact
+     * direct-storage host and resumable endpoint for TUS uploads.
+     */
+    private fun validateTusUploadUrl(rawUrl: String): String {
+        val uri = runCatching { java.net.URI(rawUrl) }.getOrNull()
+            ?: error("URL de reprise TUS invalide.")
+        require(
+            uri.scheme.equals("https", ignoreCase = true) &&
+                uri.host.equals("cegtwxvidiiqgyfqzdix.storage.supabase.co", ignoreCase = true) &&
+                uri.port in setOf(-1, 443) &&
+                uri.userInfo == null &&
+                uri.query == null &&
+                uri.fragment == null &&
+                uri.rawPath.startsWith("/storage/v1/upload/resumable/") &&
+                uri.rawPath.removePrefix("/storage/v1/upload/resumable/").isNotBlank() &&
+                !uri.rawPath.contains("..")
+        ) { "L'URL de reprise TUS ne correspond pas au serveur Storage attendu." }
+        return uri.toASCIIString()
     }
 
     /** Lists only ZIP archives belonging to the currently authenticated user. */
@@ -1752,8 +1775,9 @@ class SupabaseAuthRepository(context: Context) {
             if (!response.isSuccessful) error(extractApiError(body, response.code))
             val location = response.header("Location")
                 ?: error("Le serveur n'a pas fourni l'URL de transfert TUS.")
-            response.request.url.resolve(location)?.toString()
+            val resolved = response.request.url.resolve(location)?.toString()
                 ?: error("URL de transfert TUS invalide.")
+            validateTusUploadUrl(resolved)
         }
     }
 
