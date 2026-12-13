@@ -61,7 +61,10 @@ internal fun ResourcesScreenExtracted(
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
         runCatching { loadAndroidRoutineItems(routineContext) }
-            .fold({ it to false }, { defaultAndroidRoutineItems() to true })
+            .fold({ it to false }, {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                defaultAndroidRoutineItems() to true
+            })
     }
     var routineItems by remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }
     var routineLoadFailed by remember(routineContext) { mutableStateOf(initialRoutineLoad.second) }
@@ -169,6 +172,7 @@ internal fun ResourcesScreenExtracted(
                     routineLoadFailed = false
                 }
                 .onFailure {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
                     routineLoadFailed = true
                 }
             routineLoadedRestoreGeneration = backupRestoreGeneration
@@ -192,6 +196,7 @@ internal fun ResourcesScreenExtracted(
                 }
                 if (committed != null) check(committed) { "Échec de l’enregistrement durable des routines." }
             }.onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 routineLoadFailed = true
             }
         }
