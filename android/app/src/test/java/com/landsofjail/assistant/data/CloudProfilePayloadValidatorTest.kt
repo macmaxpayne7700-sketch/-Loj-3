@@ -92,4 +92,21 @@ class CloudProfilePayloadValidatorTest {
         )
     }
 
+    @Test
+    fun rejectsNegativeObjectiveCreationTimestampInCloudPayload() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            objectives = listOf(
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    "goal-1", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    "warden_office", 10, createdAtEpochMillis = -1L
+                )
+            )
+        )
+        assertEquals(
+            "Horodatage de progression invalide.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
 }
