@@ -563,8 +563,16 @@ internal fun persistAnalysisQueue(
  * Refuse transfer while unresolved or quarantined captures exist on any profile.
  */
 internal fun hasUnresolvedCaptureBackupState(
-    preferences: android.content.SharedPreferences
+    preferences: android.content.SharedPreferences,
+    sharedInboxPreferences: android.content.SharedPreferences
 ): Boolean {
+    val sharedInbox = sharedInboxPreferences.all
+    if (sharedInbox.containsKey("pending_uris_corrupt_backup_v1")) return true
+    if (sharedInbox.containsKey("pending_uris")) {
+        val parsed = CaptureInboxValueParser.parse(sharedInbox["pending_uris"])
+        if (parsed.isCorrupt || parsed.uris.isNotEmpty()) return true
+    }
+
     val snapshot = preferences.all
     if (snapshot.keys.any {
         it.startsWith("queue_corrupt_backup_") ||
@@ -870,6 +878,9 @@ fun LandsOfJailAssistantApp(
 
     val analysisQueuePreferences = remember(context) {
         context.getSharedPreferences("capture_analysis_queue_v1", android.content.Context.MODE_PRIVATE)
+    }
+    val sharedScreenshotInboxPreferences = remember(context) {
+        context.getSharedPreferences("pending_shared_screenshot_inbox_v1", android.content.Context.MODE_PRIVATE)
     }
     var isAnalyzing by remember { mutableStateOf(false) }
     var singleAnalysisPercent by remember { mutableIntStateOf(0) }
@@ -1554,7 +1565,7 @@ fun LandsOfJailAssistantApp(
             if (isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
                 isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
-                hasUnresolvedCaptureBackupState(analysisQueuePreferences)
+                hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)
             ) {
                 adoptionExportProfileId = null
                 scope.launch {
@@ -1623,7 +1634,7 @@ fun LandsOfJailAssistantApp(
                 isAdoptingProfile || backupExportMutex.isLocked ||
                 isQueueStaging || isAnalyzing || isQueueRunning ||
                 analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
-                hasUnresolvedCaptureBackupState(analysisQueuePreferences) ||
+                hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
                 pendingReview != null || pendingReviewCompletion != null ||
                 capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
             ) {
@@ -1791,7 +1802,7 @@ fun LandsOfJailAssistantApp(
                     TextButton(
                         enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                         onClick = {
-                            if (isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences)) {
+                            if (isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
                                 return@TextButton
                             }
@@ -1857,7 +1868,7 @@ fun LandsOfJailAssistantApp(
                                     enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
-                                        if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences)) {
+                                        if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
@@ -1875,7 +1886,7 @@ fun LandsOfJailAssistantApp(
                                     enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                     onClick = {
                                         showBackupMenu = false
-                                        if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences)) {
+                                        if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
                                             scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant de préparer l’adoption.") }
                                             return@DropdownMenuItem
                                         }
