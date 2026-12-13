@@ -274,12 +274,17 @@ internal fun CloudPlayerProfileBackupCard(
                             message = null
                             var staged: File? = null
                             val result = runCatching {
-                                val prepared = withContext(Dispatchers.IO) {
-                                    PlayerProfileBackupArchive.exportToCacheFile(context)
+                                val resumed = auth.resumePendingPlayerProfileArchiveUpload().getOrThrow()
+                                if (resumed != null) {
+                                    auth.fetchPlayerProfileArchives().getOrThrow()
+                                } else {
+                                    val prepared = withContext(Dispatchers.IO) {
+                                        PlayerProfileBackupArchive.exportToCacheFile(context)
+                                    }
+                                    staged = prepared.first
+                                    auth.uploadPlayerProfileArchive(prepared.first).getOrThrow()
+                                    auth.fetchPlayerProfileArchives().getOrThrow()
                                 }
-                                staged = prepared.first
-                                auth.uploadPlayerProfileArchive(prepared.first).getOrThrow()
-                                auth.fetchPlayerProfileArchives().getOrThrow()
                             }
                             result.onSuccess { archives ->
                                 staged?.delete()
@@ -295,7 +300,8 @@ internal fun CloudPlayerProfileBackupCard(
                                 )
                                 isError = false
                             }.onFailure { failure ->
-                                staged?.delete()
+                                // Keep the durable source ZIP when TUS has recorded a pending
+                                // upload; the next tap resumes from the server-confirmed offset.
                                 message = failure.message ?: say(
                                     "Échec du transfert ZIP. Les données locales n'ont pas été supprimées.",
                                     "ZIP transfer failed. Local data was not deleted.",
