@@ -342,8 +342,8 @@ internal fun ResourcesScreenExtracted(
                 }
                 val totalFc = computed.sumOf { it.third.first }
                 val totalAfc = computed.sumOf { it.third.second }
-                val ownedFc = resources.firstOrNull { it.nom.contains("forticlad", true) && it.nom.contains("core", true) && !it.nom.contains("advanced", true) }?.quantiteNumerique?.toLong()
-                val ownedAfc = resources.firstOrNull { it.nom.contains("forticlad", true) && (it.nom.contains("advanced", true) || it.nom.contains("avancé", true)) }?.quantiteNumerique?.toLong()
+                val ownedFc = resources.firstOrNull { it.nom.contains("forticlad", true) && it.nom.contains("core", true) && !it.nom.contains("advanced", true) }?.quantiteNumerique.toNonNegativeWholeLongOrNull()
+                val ownedAfc = resources.firstOrNull { it.nom.contains("forticlad", true) && (it.nom.contains("advanced", true) || it.nom.contains("avancé", true)) }?.quantiteNumerique.toNonNegativeWholeLongOrNull()
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
