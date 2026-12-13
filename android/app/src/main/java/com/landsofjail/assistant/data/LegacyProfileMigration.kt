@@ -76,6 +76,13 @@ object LegacyProfileMigration {
             emptyList<GorillaDamageRecord>()
         )
 
+        val quarantinedKeys = legacy.all.keys.filter { it.startsWith("legacy_corrupt_") }
+        check(quarantinedKeys.isEmpty()) {
+            "Des données historiques sont illisibles et ont été mises en quarantaine : " +
+                quarantinedKeys.joinToString().take(240) +
+                ". Les valeurs sources sont conservées ; restaure ou récupère ces données avant de poursuivre."
+        }
+
         val hasLegacyData = combinedAnalyses.isNotEmpty() || heroes.isNotEmpty() ||
             resources.isNotEmpty() || power != null || robots.isNotEmpty() ||
             gorillaRuns.isNotEmpty() || allianceWorkspace != AllianceWorkspace()
