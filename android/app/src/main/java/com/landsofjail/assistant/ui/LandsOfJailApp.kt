@@ -2363,10 +2363,14 @@ fun LandsOfJailAssistantApp(
                                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)), modifier = Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                             Text("Robot ${index + 1}", fontWeight = FontWeight.SemiBold)
-                                            OutlinedTextField(value = robot.nom, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(nom = value) } }, label = { Text("Nom du robot") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.niveau.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(niveau = value) } }, label = { Text("Niveau") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.nom, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(nom = value) } }, label = { Text("Nom du robot") }, singleLine = true, enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.niveau.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(niveau = value) } }, label = { Text("Niveau") }, singleLine = true, enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth())
                                             robot.competences.forEachIndexed { skillIndex, skill ->
                                                 OutlinedTextField(
                                                     value = skill.niveau,
@@ -2380,6 +2384,7 @@ fun LandsOfJailAssistantApp(
                                                     },
                                                     label = { Text(skill.nom) },
                                                     singleLine = true,
+                                                    enabled = !isCommittingReview,
                                                     modifier = Modifier.fillMaxWidth()
                                                 )
                                             }
@@ -2387,7 +2392,7 @@ fun LandsOfJailAssistantApp(
                                         }
                                     }
                                 }
-                                TextButton(onClick = { reviewRobots = reviewRobots + RobotRecord(nom = "") }) { Text("＋ Ajouter un robot") }
+                                TextButton(enabled = !isCommittingReview, onClick = { reviewRobots = reviewRobots + RobotRecord(nom = "") }) { Text("＋ Ajouter un robot") }
                                 reviewHeroes.forEachIndexed { index, hero ->
                                     Card(
                                         colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)),
@@ -2402,7 +2407,8 @@ fun LandsOfJailAssistantApp(
                                                 },
                                                 label = { Text("Nom") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.niveau?.toString() ?: "",
@@ -2414,21 +2420,24 @@ fun LandsOfJailAssistantApp(
                                                 },
                                                 label = { Text("Niveau") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.etoiles.orEmpty(),
                                                 onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(etoiles = value) } },
                                                 label = { Text("Étoiles") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.puissanceHero.orEmpty(),
                                                 onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(puissanceHero = value) } },
                                                 label = { Text("Puissance") },
                                                 singleLine = true,
-                                                modifier = Modifier.fillMaxWidth()
+                                                enabled = !isCommittingReview,
+                                                    modifier = Modifier.fillMaxWidth()
                                             )
                                             hero.competences.forEachIndexed { skillIndex, skill ->
                                                 OutlinedTextField(
@@ -2445,6 +2454,7 @@ fun LandsOfJailAssistantApp(
                                                     },
                                                     label = { Text(skill.nom) },
                                                     singleLine = true,
+                                                    enabled = !isCommittingReview,
                                                     modifier = Modifier.fillMaxWidth()
                                                 )
                                             }
