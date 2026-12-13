@@ -143,6 +143,7 @@ object LandsOfJailOcrParser {
                     }
             } catch (error: Throwable) {
                 closeRecognizer()
+                if (shouldRethrowFatalOcrError(error)) throw error
                 cont.tryResumeWithException(error)?.let(cont::completeResume)
             }
         }
