@@ -418,7 +418,8 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         val legacySnapshot = legacyStored as? String
         val legacyValues = when {
             legacyStored == null -> JSONObject("{}")
-            legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }.getOrElse {
+            legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrElse {
                 val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
                 if (!appPrefs.contains(backupKey)) {
                     check(appPrefs.edit().putString(backupKey, legacySnapshot).commit()) {
@@ -504,15 +505,17 @@ private const val MAX_QUEUED_CAPTURE_FILE_BYTES = 32L * 1024L * 1024L
  * the same 32 MiB bound used when the source was first copied.
  */
 internal fun isRestorableQueuedCaptureFile(file: File, captureDirectory: File): Boolean {
-    val canonicalDirectory = runCatching { captureDirectory.canonicalFile }.getOrNull() ?: return false
-    val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: return false
+    val canonicalDirectory = runCatching { captureDirectory.canonicalFile }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return false
+    val canonicalFile = runCatching { file.canonicalFile }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return false
     if (!canonicalFile.path.startsWith(canonicalDirectory.path + File.separator)) return false
     if (!canonicalFile.isFile || !canonicalFile.canRead()) return false
     val length = canonicalFile.length()
     if (length !in 1L..MAX_QUEUED_CAPTURE_FILE_BYTES) return false
     return runCatching {
         canonicalFile.inputStream().use { it.read() >= 0 }
-    }.getOrDefault(false)
+    }.onFailure(::rethrowFatalAppStorageFailure).getOrDefault(false)
 }
 
 internal fun loadPersistedAnalysisQueue(
@@ -561,12 +564,14 @@ internal fun loadPersistedAnalysisQueue(
                 containsInvalidEntry = true
                 continue
             }
-            val uri = runCatching { Uri.parse(item.optString("uri")) }.getOrNull()
+            val uri = runCatching { Uri.parse(item.optString("uri")) }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrNull()
             if (uri == null || uri.scheme != "file" || uri.path.isNullOrBlank()) {
                 containsInvalidEntry = true
                 continue
             }
-            val file = runCatching { File(uri.path!!).canonicalFile }.getOrNull()
+            val file = runCatching { File(uri.path!!).canonicalFile }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrNull()
             if (file == null || !isRestorableQueuedCaptureFile(file, captureDir)) {
                 containsInvalidEntry = true
                 continue
@@ -656,7 +661,8 @@ internal fun hasUnresolvedCaptureBackupState(
     }.forEach { key ->
         val raw = snapshot[key] ?: return@forEach
         if (raw !is String) return true
-        val entries = runCatching { JSONArray(raw) }.getOrNull() ?: return true
+        val entries = runCatching { JSONArray(raw) }
+            .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return true
         for (index in 0 until entries.length()) {
             val item = entries.optJSONObject(index) ?: return true
             if (item.optString("status", "waiting") !in setOf("done", "skipped")) return true
@@ -741,7 +747,8 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
     if (!directory.exists() && !directory.mkdirs()) {
         error("Impossible de créer le dossier des captures.")
     }
-    val mimeType = runCatching { context.contentResolver.getType(source) }.getOrNull()?.lowercase()
+    val mimeType = runCatching { context.contentResolver.getType(source) }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull()?.lowercase()
     val sourceExtension = source.lastPathSegment
         ?.substringAfterLast('.', "")
         ?.lowercase()
@@ -970,7 +977,11 @@ fun LandsOfJailAssistantApp(
         return true
     }
     val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
-    var giftCodeSnapshot by remember { mutableStateOf(runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }.getOrElse { GiftCodeRepository.initialSnapshot() }) }
+    var giftCodeSnapshot by remember { mutableStateOf(
+        runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }
+            .onFailure(::rethrowFatalAppStorageFailure)
+            .getOrElse { GiftCodeRepository.initialSnapshot() }
+    ) }
     var giftCodesRefreshing by remember { mutableStateOf(false) }
     fun refreshGiftCodes() {
         if (giftCodesRefreshing) return
@@ -1450,7 +1461,7 @@ fun LandsOfJailAssistantApp(
             rethrowCancellationOrFatalAppStorageFailure(remoteFailure)
             val bitmap = runCatching {
                 decodeScreenshotBitmap(context, stableImageUri)
-            }.getOrNull()
+            }.onFailure(::rethrowFatalAppStorageFailure).getOrNull()
             onProgress(65)
             val ocrRaw = if (bitmap != null) {
                 try {
@@ -1533,7 +1544,10 @@ fun LandsOfJailAssistantApp(
                 stagingResult.second.firstOrNull()?.let { errorMessage = it }
                 if (staged.isNotEmpty() && !replaceAnalysisQueue(analysisQueue + staged)) {
                     withContext(Dispatchers.IO) {
-                        staged.forEach { item -> runCatching { File(item.uri.path.orEmpty()).delete() } }
+                        staged.forEach { item ->
+                            runCatching { File(item.uri.path.orEmpty()).delete() }
+                                .onFailure(::rethrowFatalAppStorageFailure)
+                        }
                     }
                     return@staging
                 }
