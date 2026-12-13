@@ -31,22 +31,39 @@ internal object ProgressionProfileMigration {
     private val profileJsonKey = stringPreferencesKey(PROFILE_JSON)
     private val stores = mutableMapOf<String, DataStore<Preferences>>()
 
-    suspend fun load(context: Context, profileId: String): ProgressionPlayerProfile =
-        BackupStorageCoordinator.withExclusive {
-            loadLocked(context, profileId, ensureBackupCheckpoint = false)
+    suspend fun load(context: Context, profileId: String): ProgressionPlayerProfile {
+        val legacyDataStoreJson = readLegacyDataStoreIfNeeded(context, profileId)
+        return BackupStorageCoordinator.withExclusive {
+            loadLocked(context, profileId, legacyDataStoreJson, ensureBackupCheckpoint = false)
         }
+    }
 
     /**
      * Called only by the ZIP exporter while it already owns BackupStorageCoordinator's lock.
      * It migrates legacy DataStore/SharedPreferences/inventory first, then records an empty
      * Coach snapshot too, so a destination device cannot resurrect stale local Coach data.
      */
-    internal suspend fun loadForBackup(context: Context, profileId: String): ProgressionPlayerProfile =
-        loadLocked(context, profileId, ensureBackupCheckpoint = true)
+    internal suspend fun loadForBackup(context: Context, profileId: String): ProgressionPlayerProfile {
+        val legacyDataStoreJson = readLegacyDataStoreIfNeeded(context, profileId)
+        return loadLocked(context, profileId, legacyDataStoreJson, ensureBackupCheckpoint = true)
+    }
 
-    private suspend fun loadLocked(
+    private suspend fun readLegacyDataStoreIfNeeded(context: Context, profileId: String): String? {
+        require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
+        val appContext = context.applicationContext
+        val values = appContext.getSharedPreferences(TARGET_PREFERENCES, Context.MODE_PRIVATE).all
+        val targetKey = "progression_profile_$profileId"
+        val migratedKey = "progression_profile_migrated_$profileId"
+        if (values.containsKey(targetKey) || values[migratedKey] == true ||
+            values["legacy_profile_migration_blocked_v1"] == true
+        ) return null
+        return readLegacyDataStoreJson(appContext, profileId)
+    }
+
+    private fun loadLocked(
         context: Context,
         profileId: String,
+        legacyDataStoreJson: String?,
         ensureBackupCheckpoint: Boolean
     ): ProgressionPlayerProfile {
         require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
@@ -59,18 +76,6 @@ internal object ProgressionProfileMigration {
             "forticlad_inventory_$profileId",
             Context.MODE_PRIVATE
         )
-
-        val initialValues = targetPrefs.all
-        val initialTargetExists = initialValues.containsKey(targetKey)
-        val initialMigrationComplete = initialValues[migratedKey] == true
-        val initialMigrationBlocked = initialValues["legacy_profile_migration_blocked_v1"] == true
-        val legacyDataStoreJson = if (
-            !initialTargetExists && !initialMigrationComplete && !initialMigrationBlocked
-        ) {
-            readLegacyDataStoreJson(appContext, profileId)
-        } else {
-            null
-        }
 
         val currentValues = targetPrefs.all
         val currentEncoded = currentValues[targetKey] as? String
