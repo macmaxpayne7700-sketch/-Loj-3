@@ -12,6 +12,7 @@ import org.json.JSONObject
 internal object CaptureInboxQuarantine {
     private const val VERSION = 1
     private const val MAX_QUARANTINE_BYTES = 256 * 1024
+    private const val MAX_QUARANTINE_ENTRIES = 512
 
     fun preserveAndRemove(
         preferences: SharedPreferences,
@@ -28,6 +29,10 @@ internal object CaptureInboxQuarantine {
                 .put("original_type", originalValue.javaClass.name)
                 .put("original_value", originalValue.toString())
         )
+        // Bound both storage and parsing work; on exhaustion the source inbox
+        // remains untouched so that recovery data is never silently discarded.
+        if (entries.length() > MAX_QUARANTINE_ENTRIES) return false
+
         val journal = JSONObject()
             .put("version", VERSION)
             .put("entries", entries)
