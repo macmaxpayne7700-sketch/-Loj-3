@@ -469,6 +469,25 @@ internal fun areSharedScreenshotUrisDurablyQueued(
     return sharedUris.all { it.toString() in durableSources }
 }
 
+private const val MAX_QUEUED_CAPTURE_FILE_BYTES = 32L * 1024L * 1024L
+
+/**
+ * A persisted queue entry is recoverable only while its staged source is still
+ * inside the private capture directory, is a readable regular file, and fits
+ * the same 32 MiB bound used when the source was first copied.
+ */
+internal fun isRestorableQueuedCaptureFile(file: File, captureDirectory: File): Boolean {
+    val canonicalDirectory = runCatching { captureDirectory.canonicalFile }.getOrNull() ?: return false
+    val canonicalFile = runCatching { file.canonicalFile }.getOrNull() ?: return false
+    if (!canonicalFile.path.startsWith(canonicalDirectory.path + File.separator)) return false
+    if (!canonicalFile.isFile || !canonicalFile.canRead()) return false
+    val length = canonicalFile.length()
+    if (length !in 1L..MAX_QUEUED_CAPTURE_FILE_BYTES) return false
+    return runCatching {
+        canonicalFile.inputStream().use { it.read() >= 0 }
+    }.getOrDefault(false)
+}
+
 internal fun loadPersistedAnalysisQueue(
     context: android.content.Context,
     preferences: android.content.SharedPreferences,
@@ -521,7 +540,7 @@ internal fun loadPersistedAnalysisQueue(
                 continue
             }
             val file = runCatching { File(uri.path!!).canonicalFile }.getOrNull()
-            if (file == null || !file.path.startsWith(captureDir.path + File.separator) || !file.isFile) {
+            if (file == null || !isRestorableQueuedCaptureFile(file, captureDir)) {
                 containsInvalidEntry = true
                 continue
             }
