@@ -19,6 +19,7 @@ class RoutineStateRecoveryTest {
         context = RuntimeEnvironment.getApplication()
         preferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
+        context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     @Test
@@ -77,6 +78,31 @@ class RoutineStateRecoveryTest {
             assertEquals("[$row]", preferences.getString("routine_items_corrupt_backup_v1", null))
             assertEquals("[$row]", preferences.getString(ROUTINE_STATE_KEY, null))
         }
+    }
+
+    @Test
+    fun legacyPausedTimerDoesNotRestoreAnActiveDeadlineAtTheSameTime() {
+        context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("minutes_g1", 45)
+            .putBoolean("enabled_g1", true)
+            .putLong("end_g1", 5_000L)
+            .putLong("paused_g1", 12_000L)
+            .commit()
+
+        val migrated = loadAndroidRoutineItems(context)
+        val harvest = migrated.single { it.id == "g1" }
+
+        assertEquals(45, harvest.minutes)
+        assertEquals(null, harvest.endsAtMs)
+        assertEquals(12_000L, harvest.pausedRemainingMs)
+
+        val persisted = preferences.getString(ROUTINE_STATE_KEY, null)
+        assertTrue(persisted != null)
+        val reloaded = decodeRoutineItems(persisted!!, defaultAndroidRoutineItems())
+            .single { it.id == "g1" }
+        assertEquals(null, reloaded.endsAtMs)
+        assertEquals(12_000L, reloaded.pausedRemainingMs)
     }
 
     @Test
