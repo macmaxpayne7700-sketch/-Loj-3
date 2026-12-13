@@ -54,6 +54,13 @@ class SupabaseAuthRepository(context: Context) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
         .build()
+    // TUS upload URLs are strictly validated against our Storage host. Disable
+    // automatic redirects as well: a 307/308 must never replay a private ZIP body
+    // to a different host, even if a future proxy or edge response is misconfigured.
+    private val tusClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
     private val json = Json { ignoreUnknownKeys = true }
 
     @Serializable
@@ -1710,7 +1717,7 @@ class SupabaseAuthRepository(context: Context) {
                         .header("Content-Type", "application/offset+octet-stream")
                         .patch(FileSegmentRequestBody(file, offset, length))
                         .build()
-                    client.newCall(patch).execute().use { response ->
+                    tusClient.newCall(patch).execute().use { response ->
                         if (response.isSuccessful) {
                             val next = response.header("Upload-Offset")?.toLongOrNull()
                                 ?: error("Le serveur n'a pas confirmé la position du transfert.")
@@ -1780,7 +1787,7 @@ class SupabaseAuthRepository(context: Context) {
             .header("x-upsert", "false")
             .post(ByteArray(0).toRequestBody(null))
             .build()
-        return client.newCall(create).execute().use { response ->
+        return tusClient.newCall(create).execute().use { response ->
             val body = response.body?.string().orEmpty()
             if (!response.isSuccessful) error(extractApiError(body, response.code))
             val location = response.header("Location")
@@ -1799,7 +1806,7 @@ class SupabaseAuthRepository(context: Context) {
             .header("Tus-Resumable", "1.0.0")
             .head()
             .build()
-        return client.newCall(request).execute().use { response ->
+        return tusClient.newCall(request).execute().use { response ->
             if (response.code == 404 || response.code == 410) {
                 throw TusUploadExpiredException()
             }
