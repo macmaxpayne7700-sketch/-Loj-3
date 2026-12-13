@@ -221,7 +221,7 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    val obj = runCatching { json.parseToJsonElement(body).jsonObject }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
                     val serverMessage = obj?.get("msg")?.jsonPrimitive?.contentOrNull
                         ?: obj?.get("message")?.jsonPrimitive?.contentOrNull
                         ?: "Impossible de renvoyer le mail (HTTP ${response.code})."
@@ -259,7 +259,7 @@ class SupabaseAuthRepository(context: Context) {
                     .build()
                 client.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
-                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
                     if (!response.isSuccessful) {
                         val obj = parsed
                         val message = obj?.get("msg")?.jsonPrimitive?.contentOrNull
@@ -312,7 +312,7 @@ class SupabaseAuthRepository(context: Context) {
                     .build()
                 client.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
-                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
                     if (!response.isSuccessful) {
                         if (response.code == 400 || response.code == 401) {
                             clearSessionIfCurrent(current)
@@ -506,7 +506,7 @@ class SupabaseAuthRepository(context: Context) {
 
                 memberships.filterNot { it.first == active.user_id }.map { (userId, rawRank) ->
                     val profile = profilesById[userId]?.jsonObject
-                    val rank = runCatching { AllianceRank.valueOf(rawRank) }.getOrDefault(AllianceRank.R1)
+                    val rank = runCatching { AllianceRank.valueOf(rawRank) }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrDefault(AllianceRank.R1)
                     val heroSummary = profile?.get("hero_data")?.let { element ->
                         runCatching {
                             element.jsonArray.joinToString("\n") { heroElement ->
@@ -522,16 +522,16 @@ class SupabaseAuthRepository(context: Context) {
                                                 skill["description"]?.jsonPrimitive?.contentOrNull.orEmpty()
                                             ).filter { it.isNotBlank() }.joinToString(" ")
                                         }
-                                    }.getOrDefault("")
+                                    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrDefault("")
                                 }.orEmpty()
                                 if (skills.isBlank()) name else "$name: $skills"
                             }.take(6000)
-                        }.getOrDefault("")
+                        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrDefault("")
                     }.orEmpty()
                     val robotSummary = profile?.get("robot_data")?.let { element ->
                         runCatching {
                             element.jsonObject["summary"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                        }.getOrDefault("")
+                        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrDefault("")
                     }.orEmpty()
                     AlliancePlayerProfile(
                         id = userId,
@@ -847,7 +847,7 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
-                val delivery = runCatching { org.json.JSONObject(body) }.getOrNull()
+                val delivery = runCatching { org.json.JSONObject(body) }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
                     ?: error("Réponse de livraison push invalide.")
                 val sent = delivery.optInt("sent", 0)
                 val failed = delivery.optInt("failed", 0)
@@ -1039,7 +1039,7 @@ class SupabaseAuthRepository(context: Context) {
                         )
                     }
                 }
-            }.getOrNull()?.groupBy { it.requestId }?.let { grouped ->
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()?.groupBy { it.requestId }?.let { grouped ->
                 requests.map { request -> request.copy(replyHistory = grouped[request.id].orEmpty()) }
             } ?: requests
 
@@ -1183,7 +1183,7 @@ class SupabaseAuthRepository(context: Context) {
                 client.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) error(extractApiError(body, response.code))
-                    runCatching { json.parseToJsonElement(body).jsonPrimitive.contentOrNull }
+                    runCatching { json.parseToJsonElement(body).jsonPrimitive.contentOrNull }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
                         .getOrNull()?.takeIf { it.isNotBlank() }
                         ?: error("Le serveur n'a pas retourné le résultat attendu.")
                 }
@@ -1258,7 +1258,7 @@ class SupabaseAuthRepository(context: Context) {
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
-                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    val parsed = runCatching { json.parseToJsonElement(body).jsonObject }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
                     val message = parsed?.get("message")?.jsonPrimitive?.contentOrNull
                         ?: parsed?.get("details")?.jsonPrimitive?.contentOrNull
                         ?: parsed?.get("hint")?.jsonPrimitive?.contentOrNull
@@ -1904,7 +1904,7 @@ class SupabaseAuthRepository(context: Context) {
             sessionRefreshMutex.withLock {
                 runCatching {
                 val session = readSession()
-                if (session != null) runCatching { unregisterFcmTokenForSession(session) }
+                if (session != null) runCatching { unregisterFcmTokenForSession(session) }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
                 try {
                     if (session != null) {
                         val request = Request.Builder()
