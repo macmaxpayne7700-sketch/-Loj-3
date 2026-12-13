@@ -2173,4 +2173,37 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+
+    @Test
+    fun legacyIntegerPreferenceValuesMustBeExactAndWithinRange() {
+        validateLegacyPreferenceValue("int", 12)
+        validateLegacyPreferenceValue("long", 12L)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("int", 12.5)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("int", 2147483648L)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("long", java.math.BigDecimal("9223372036854775808"))
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("long", java.math.BigDecimal("1.25"))
+        }
+    }
+
+    @Test
+    fun legacyFloatAndStringSetPreferencesRejectInvalidValues() {
+        validateLegacyPreferenceValue("float", 1.25)
+        validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put("two"))
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("float", Double.POSITIVE_INFINITY)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("float", Double.MAX_VALUE)
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put(2))
+        }
+    }
 }
