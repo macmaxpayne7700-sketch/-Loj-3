@@ -127,4 +127,26 @@ class CaptureInboxQuarantineTest {
         )
     }
 
+    @Test
+    fun refusesOversizedEscapedValueBeforeBuildingJournalAndKeepsSource() {
+        val prefs = preferences()
+        val oversizedEscapedValue = "\u0001".repeat(50_000)
+        val emptyJournal = """{"version":1,"entries":[]}"""
+        prefs.edit()
+            .putString("inbox", oversizedEscapedValue)
+            .putString("quarantine", emptyJournal)
+            .commit()
+
+        assertFalse(
+            CaptureInboxQuarantine.preserveAndRemove(
+                prefs,
+                "inbox",
+                "quarantine",
+                oversizedEscapedValue
+            )
+        )
+        assertEquals(oversizedEscapedValue, prefs.getString("inbox", null))
+        assertEquals(emptyJournal, prefs.getString("quarantine", null))
+    }
+
 }
