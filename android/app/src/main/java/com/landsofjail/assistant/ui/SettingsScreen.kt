@@ -1,5 +1,7 @@
 package com.landsofjail.assistant.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +68,7 @@ internal fun SettingsScreenExtracted(
         }
 
     var languageMenuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Card(Modifier.fillMaxWidth()) {
@@ -105,6 +110,22 @@ internal fun SettingsScreenExtracted(
                 onRestoreProfile = onRestoreCloudProfile,
                 onRestoreArchive = onRestoreCloudArchive
             )
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        androidx.compose.material3.Icon(Icons.Outlined.ShoppingCart, contentDescription = null)
+                        Text(t("Boutique de recharge", "Recharge store", "Auflade-Shop", "Yükleme mağazası", "Магазин пополнения", "充值商店"), style = MaterialTheme.typography.titleMedium)
+                    }
+                    Text(t("Acheter des Gold Cuffs sur le site GamerMall. Le paiement et la livraison sont gérés par le site externe.", "Buy Gold Cuffs on the GamerMall website. Payment and delivery are handled by the external site.", "Gold Cuffs auf der GamerMall-Website kaufen. Zahlung und Lieferung erfolgen über die externe Website.", "GamerMall web sitesinden Gold Cuffs satın alın. Ödeme ve teslimat harici site tarafından yönetilir.", "Покупайте Gold Cuffs на сайте GamerMall. Оплата и доставка выполняются на внешнем сайте.", "在 GamerMall 网站购买 Gold Cuffs。付款和发货由外部网站处理。"))
+                    Button(onClick = {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gamermall.net/global/loj/recharge")))
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(t("Ouvrir la boutique de recharge", "Open recharge store", "Auflade-Shop öffnen", "Yükleme mağazasını aç", "Открыть магазин пополнения", "打开充值商店"))
+                    }
+                }
+            }
         }
         item {
             Card(Modifier.fillMaxWidth()) {
