@@ -145,10 +145,7 @@ internal fun CloudPlayerProfileBackupCard(
                                 val cloudPayloads = withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
                                         BackupStorageCoordinator.invalidatePendingAutosaves()
-                                        check(prefs.edit()
-                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
-                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
-                                        localProfiles.map { profile ->
+                                        val validatedPayloads = localProfiles.map { profile ->
                                             val cloudSafe = profile.copy(
                                                 analyses = profile.analyses.map { it.copy(imageUriString = "") }
                                             )
@@ -174,6 +171,12 @@ internal fun CloudPlayerProfileBackupCard(
                                             }
                                             Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                         }
+                                        // Persist the matching local player-profile snapshot only after
+                                        // every cloud payload (including Coach data) has passed validation.
+                                        check(prefs.edit()
+                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
+                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
+                                        validatedPayloads
                                     }
                                 }
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
