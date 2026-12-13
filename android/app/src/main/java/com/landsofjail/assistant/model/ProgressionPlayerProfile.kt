@@ -26,6 +26,7 @@ data class ProgressionObjective(
     init {
         require(id.isNotBlank() && targetId.isNotBlank())
         require(targetLevel >= 0)
+        require(createdAtEpochMillis >= 0L)
     }
 }
 
@@ -38,6 +39,7 @@ data class ProgressionLevelRecord(
 ) {
     init {
         require(itemId.isNotBlank() && level >= 0)
+        require(updatedAtEpochMillis >= 0L)
     }
 }
 
