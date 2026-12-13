@@ -854,4 +854,37 @@ class ProgressionPlayerProfileTest {
         val second = ProgressionObjective("second", ProgressionDomain.BUILDING, "gate", 4, isPrimary = true)
         assertNull(selectUnambiguousPrimaryOrSingleObjective(listOf(first, second)))
     }
+
+    @Test
+    fun calculatorStockTimestampComesFromResolvedObservationNotNewerUncertainDuplicate() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:stock:food",
+                    value = "1200",
+                    source = CalculatorValueSource.MANUAL_ENTRY,
+                    updatedAtEpochMillis = 1_000L,
+                    confidence = 1f,
+                    manualOverride = true
+                ),
+                CalculatorFieldObservation(
+                    fieldKey = "progression:stock:food",
+                    value = "1200",
+                    source = CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = 5_000L,
+                    confidence = null,
+                    manualOverride = false
+                )
+            ),
+            calculatorDataMode = CalculatorDataMode.MIXED
+        )
+
+        val stock = profile.calculatorResourceStocks().single()
+
+        assertEquals(1_200L, stock.quantity)
+        assertTrue(stock.confirmed)
+        assertEquals(1_000L, stock.updatedAtEpochMillis)
+    }
+
 }
