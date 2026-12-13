@@ -589,7 +589,7 @@ internal fun ResourcesScreenExtracted(
                 if (routineLoadFailed) {
                     item {
                         Text(
-                            "Les routines enregistrées n’ont pas pu être lues. Aucune valeur par défaut ne sera sauvegardée pour protéger tes minuteries. Restaure une sauvegarde ZIP valide pour récupérer les routines.",
+                            routineLabels[0],
                             color = Color(0xFFFBBF24),
                             style = MaterialTheme.typography.bodySmall
                         )
