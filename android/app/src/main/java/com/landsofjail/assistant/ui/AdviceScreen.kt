@@ -335,9 +335,9 @@ internal fun AdviceScreenExtracted(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Synthèse (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
+                        Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
-                        Text("Composition : ${res.compositionRecommandee}")
+                        Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容") + " : ${res.compositionRecommandee}")
                     }
                 }
             }
@@ -360,7 +360,7 @@ internal fun AdviceScreenExtracted(
                             Text(rec.detail, style = MaterialTheme.typography.bodySmall)
                             if (rec.incertain && !rec.raisonIncertitude.isNullOrBlank()) {
                                 Text(
-                                    "Incertain : ${rec.raisonIncertitude}",
+                                    gt("Incertain", "Uncertain", "Unsicher", "Belirsiz", "Не подтверждено", "不确定") + " : ${rec.raisonIncertitude}",
                                     color = Color(0xFFFBBF24),
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -377,7 +377,7 @@ internal fun AdviceScreenExtracted(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Text("Informations incertaines", fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
+                            Text(gt("Informations incertaines", "Uncertain information", "Unsichere Informationen", "Belirsiz bilgiler", "Неподтверждённая информация", "不确定的信息"), fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
                             res.informationsIncertaines.forEach { info ->
                                 Text("• $info", color = Color(0xFFFEF3C7))
                             }
@@ -387,7 +387,7 @@ internal fun AdviceScreenExtracted(
             }
 
             item {
-                Text("Sources Internet, Photos & Dates", fontWeight = FontWeight.SemiBold)
+                Text(gt("Sources Internet, Photos & Dates", "Internet sources, photos & dates", "Internetquellen, Fotos & Daten", "İnternet kaynakları, fotoğraflar ve tarihler", "Интернет-источники, фото и даты", "网络来源、图片和日期"), fontWeight = FontWeight.SemiBold)
             }
             items(res.sources) { src ->
                 Card(
@@ -419,7 +419,7 @@ internal fun AdviceScreenExtracted(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                "Date : ${src.detectedDate ?: adviceDate.take(10)}",
+                                gt("Date", "Date", "Datum", "Tarih", "Дата", "日期") + " : ${src.detectedDate ?: adviceDate.take(10)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
