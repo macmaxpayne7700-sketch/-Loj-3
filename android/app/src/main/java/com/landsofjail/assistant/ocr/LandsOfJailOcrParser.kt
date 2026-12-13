@@ -39,6 +39,16 @@ internal fun mergeOcrPasses(vararg passes: String): String {
 }
 
 
+internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): String = try {
+    recognize()
+} catch (cancelled: kotlinx.coroutines.CancellationException) {
+    throw cancelled
+} catch (_: Throwable) {
+    // An unavailable primary recognizer must not prevent the optional offline
+    // Russian Tesseract pass from running.
+    ""
+}
+
 object LandsOfJailOcrParser {
 
     private val KNOWN_HEROES = listOf(
@@ -59,7 +69,7 @@ object LandsOfJailOcrParser {
         languageCode: String
     ): String {
         val language = normalizeOcrLanguageCode(languageCode)
-        val primaryText = recognizeWithMlKit(bitmap, language)
+        val primaryText = runPrimaryOcrPassSafely { recognizeWithMlKit(bitmap, language) }
 
         // Run a second pass on a bounded grayscale/contrast image. The original
         // pass remains authoritative; a failed enhancement must not discard it.
