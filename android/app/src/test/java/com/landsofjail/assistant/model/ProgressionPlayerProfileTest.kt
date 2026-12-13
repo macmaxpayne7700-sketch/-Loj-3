@@ -710,6 +710,25 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun rejectsNegativeLevelAndResourceTimestampsOnDecode() {
+        val malformedLevel = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            levels = listOf(ProgressionLevelRecord("warden_office", 10, true, -1L))
+        )
+        val malformedStock = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            resourceStocks = listOf(PlayerResourceStock("wood", 500L, true, -1L))
+        )
+
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(malformedLevel), "profile-main"
+        ))
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(malformedStock), "profile-main"
+        ))
+    }
+
+    @Test
     fun rejectsNegativeObjectiveCreationTimestampOnDecode() {
         val malformed = ProgressionPlayerProfile(
             profileId = "profile-main",
