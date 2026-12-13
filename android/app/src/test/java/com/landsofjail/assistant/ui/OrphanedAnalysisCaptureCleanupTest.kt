@@ -1,0 +1,72 @@
+package com.landsofjail.assistant.ui
+
+import java.io.File
+import java.util.UUID
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class OrphanedAnalysisCaptureCleanupTest {
+    @Test
+    fun deletesOnlyOldUnreferencedFilesCreatedByCaptureStaging() {
+        val directory = createTempDir(prefix = "analysis-captures-test")
+        try {
+            val now = 10_000_000L
+            val oldOrphan = File(directory, "${UUID.randomUUID()}.jpg").apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(now - 48L * 60L * 60L * 1000L)
+            }
+            val oldReferenced = File(directory, "${UUID.randomUUID()}.png").apply {
+                writeBytes(byteArrayOf(2))
+                setLastModified(now - 48L * 60L * 60L * 1000L)
+            }
+            val recent = File(directory, "${UUID.randomUUID()}.webp").apply {
+                writeBytes(byteArrayOf(3))
+                setLastModified(now - 60_000L)
+            }
+            val unrelated = File(directory, "manual-image.jpg").apply {
+                writeBytes(byteArrayOf(4))
+                setLastModified(now - 48L * 60L * 60L * 1000L)
+            }
+
+            val deleted = OrphanedAnalysisCaptureCleanup.deleteUnreferenced(
+                directory = directory,
+                referencedPaths = setOf(oldReferenced.canonicalPath),
+                nowMillis = now
+            )
+
+            assertEquals(1, deleted)
+            assertFalse(oldOrphan.exists())
+            assertTrue(oldReferenced.exists())
+            assertTrue(recent.exists())
+            assertTrue(unrelated.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun doesNotDeleteFilesWhenTheyAreNotOlderThanRetentionWindow() {
+        val directory = createTempDir(prefix = "analysis-captures-recent")
+        try {
+            val now = 10_000_000L
+            val recent = File(directory, "${UUID.randomUUID()}.jpg").apply {
+                writeBytes(byteArrayOf(1))
+                setLastModified(now - 23L * 60L * 60L * 1000L)
+            }
+
+            assertEquals(
+                0,
+                OrphanedAnalysisCaptureCleanup.deleteUnreferenced(
+                    directory = directory,
+                    referencedPaths = emptySet(),
+                    nowMillis = now
+                )
+            )
+            assertTrue(recent.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+}
