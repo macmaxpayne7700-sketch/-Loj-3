@@ -106,6 +106,26 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun startingAllActiveRoutinesDoesNotResetExistingRunningOrDueTimers() {
+        val defaults = defaultAndroidRoutineItems()
+        val running = defaults[0].copy(endsAtMs = 90_000L)
+        val due = defaults[1].copy(endsAtMs = 500L)
+        val paused = defaults[2].copy(enabled = false, pausedRemainingMs = 45_000L)
+        val notStarted = defaults[3]
+
+        val started = startEnabledRoutinesWithoutActiveTimers(
+            listOf(running, due, paused, notStarted),
+            nowMs = 10_000L
+        )
+
+        assertEquals(90_000L, started[0].endsAtMs)
+        assertEquals(500L, started[1].endsAtMs)
+        assertEquals(45_000L, started[2].pausedRemainingMs)
+        assertEquals(null, started[2].endsAtMs)
+        assertEquals(10_000L + notStarted.minutes * 60_000L, started[3].endsAtMs)
+    }
+
+    @Test
     fun routinePreferenceWithUnexpectedTypeIsQuarantined() {
         preferences.edit().putInt(ROUTINE_STATE_KEY, 42).commit()
 
