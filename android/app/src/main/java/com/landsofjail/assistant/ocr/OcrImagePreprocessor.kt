@@ -135,15 +135,11 @@ object OcrImagePreprocessor {
 
     fun enhanceForOcr(source: Bitmap): Bitmap {
         require(source.width > 0 && source.height > 0)
-        // Enlarge small screenshots, but never downscale a high-resolution source:
-        // the primary pass already reads the original and the helper pass must not
-        // throw away fine text before recognition.
+        // Keep the helper bitmap bounded to at most 2400 px on its longest side.
+        // The caller skips this second pass for larger screenshots, preserving their
+        // original resolution and avoiding a second full-size allocation.
         val maxDimension = maxOf(source.width, source.height)
-        val boundedScale = if (maxDimension < 1600) {
-            minOf(UPSCALE_FACTOR, 2400f / maxDimension)
-        } else {
-            1f
-        }
+        val boundedScale = minOf(UPSCALE_FACTOR, 2400f / maxDimension)
         val width = ceil(source.width * boundedScale).toInt().coerceAtLeast(1)
         val height = ceil(source.height * boundedScale).toInt().coerceAtLeast(1)
         val enhanced = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
