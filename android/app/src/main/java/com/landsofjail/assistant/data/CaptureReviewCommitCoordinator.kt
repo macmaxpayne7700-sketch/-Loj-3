@@ -12,3 +12,12 @@ internal suspend fun commitProfileBeforeCompletingReview(
     completeReview()
     return true
 }
+
+/**
+ * Stable analysis identity for a durable queue item. Reprocessing the same item
+ * after process death must replace its prior history record rather than duplicate it.
+ */
+internal fun captureAnalysisIdForQueueItem(queueItemId: String): String {
+    require(queueItemId.isNotBlank()) { "Capture queue item ID must not be blank." }
+    return "capture-$queueItemId"
+}
