@@ -450,7 +450,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_server_number", normalizedServer)
             put("p_alliance_tag", normalizedTag)
         }).getOrThrow()
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     /**
      * Loads alliance membership first, then player profiles. Profile visibility is
@@ -555,7 +555,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_alliance_id", normalizedAllianceId)
             put("p_max_uses", maxUses)
         }).getOrThrow()
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun acceptAllianceInvite(token: String): Result<String> = runCatching {
         val normalizedToken = token.trim()
@@ -563,7 +563,7 @@ class SupabaseAuthRepository(context: Context) {
         callAllianceRpc("accept_alliance_invite", buildJsonObject {
             put("p_token", normalizedToken)
         }).getOrThrow()
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     /** Recover all server-confirmed alliance memberships for the signed-in user. */
     suspend fun fetchMyAllianceMemberships(): Result<List<AllianceMembership>> = withContext(Dispatchers.IO) {
@@ -888,7 +888,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_is_pinned", pinned)
             put("p_send_to_all", sendToAll)
         }).getOrThrow()
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun setAllianceMessagePinned(messageId: String, pinned: Boolean): Result<Unit> = runCatching {
         val normalizedMessageId = messageId.trim()
@@ -898,7 +898,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_is_pinned", pinned)
         }).getOrThrow()
         Unit
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun deleteAllianceMessage(messageId: String): Result<Unit> = runCatching {
         val normalizedMessageId = messageId.trim()
@@ -907,7 +907,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_message_id", normalizedMessageId)
         }).getOrThrow()
         Unit
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun transferAllianceR5(allianceId: String, newR5UserId: String): Result<Unit> = runCatching {
         val normalizedAllianceId = allianceId.trim()
@@ -919,7 +919,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_new_r5_user_id", normalizedUserId)
         }).getOrThrow()
         Unit
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun setAllianceMemberRank(
         allianceId: String,
