@@ -67,9 +67,6 @@ internal fun AllianceScreenRestored(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
-            AppLanguage.IT -> it
-            AppLanguage.JA -> ja
-            AppLanguage.KO -> ko
         }
 
     val scope = rememberCoroutineScope()
