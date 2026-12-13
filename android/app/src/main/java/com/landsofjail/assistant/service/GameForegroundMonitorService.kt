@@ -33,6 +33,7 @@ import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
+import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.CaptureTempFileCleanup
@@ -392,34 +393,36 @@ class GameForegroundMonitorService : Service() {
                             }
                         }
 
-                        val storedPending = queuePreferences.all[pendingKey]
-                        val parsedPending = CaptureInboxValueParser.parse(storedPending)
-                        if (parsedPending.isCorrupt) {
-                            quarantinePendingValue(pendingKey, storedPending)
-                        }
-                        val pendingUris = parsedPending.uris
-
-                        val storedLegacy = queuePreferences.all[legacyKey]
-                        val parsedLegacy = CaptureInboxValueParser.parse(storedLegacy)
-                        val legacyPendingUri = when {
-                            storedLegacy == null -> null
-                            parsedLegacy.isCorrupt || parsedLegacy.uris.size != 1 -> {
-                                quarantinePendingValue(legacyKey, storedLegacy)
-                                null
+                        BackupStorageCoordinator.withExclusive {
+                            val storedPending = queuePreferences.all[pendingKey]
+                            val parsedPending = CaptureInboxValueParser.parse(storedPending)
+                            if (parsedPending.isCorrupt) {
+                                quarantinePendingValue(pendingKey, storedPending)
                             }
-                            else -> parsedLegacy.uris.singleOrNull()
+                            val pendingUris = parsedPending.uris
+    
+                            val storedLegacy = queuePreferences.all[legacyKey]
+                            val parsedLegacy = CaptureInboxValueParser.parse(storedLegacy)
+                            val legacyPendingUri = when {
+                                storedLegacy == null -> null
+                                parsedLegacy.isCorrupt || parsedLegacy.uris.size != 1 -> {
+                                    quarantinePendingValue(legacyKey, storedLegacy)
+                                    null
+                                }
+                                else -> parsedLegacy.uris.singleOrNull()
+                            }
+                            val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
+                            check(
+                                queuePreferences.edit()
+                                    .putString(
+                                        pendingKey,
+                                        org.json.JSONArray(mergedPendingUris).toString()
+                                    )
+                                    .remove(legacyKey)
+                                    .commit()
+                            ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
+                            inboxCommitted = true
                         }
-                        val mergedPendingUris = (pendingUris + listOfNotNull(legacyPendingUri, savedUri)).distinct()
-                        check(
-                            queuePreferences.edit()
-                                .putString(
-                                    pendingKey,
-                                    org.json.JSONArray(mergedPendingUris).toString()
-                                )
-                                .remove(legacyKey)
-                                .commit()
-                        ) { "Impossible d'enregistrer la capture pour sa reprise après fermeture." }
-                        inboxCommitted = true
 
                         // The durable JPEG is the source of truth; do not retain a second
                         // full-resolution bitmap or Base64 copy in the UI state.
