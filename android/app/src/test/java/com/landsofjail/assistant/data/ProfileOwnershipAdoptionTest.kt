@@ -114,4 +114,20 @@ class ProfileOwnershipAdoptionTest {
                 .read().canSync(profile.id, userId)
         )
     }
+
+    @Test
+    fun fatalSessionProviderFailureIsRethrown() {
+        val (profile, file, report) = prepareBackup()
+        val fatal = OutOfMemoryError("session provider failed")
+        try {
+            ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
+                context, profile.id, Uri.fromFile(file), report.verifiedArchiveSha256,
+                report.profileFingerprints.getValue(profile.id), explicitlyConfirmed = true
+            ) { throw fatal }
+            throw AssertionError("Fatal session-provider failure was swallowed.")
+        } catch (actual: Throwable) {
+            assertTrue(actual === fatal)
+        }
+    }
+
 }
