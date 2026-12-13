@@ -8,6 +8,25 @@ import org.junit.Test
 
 class CaptureReviewCommitCoordinatorTest {
     @Test
+    fun queueItemProducesStableAnalysisIdentity() {
+        assertEquals("capture-queue-123", captureAnalysisIdForQueueItem("queue-123"))
+        assertEquals(
+            captureAnalysisIdForQueueItem("queue-123"),
+            captureAnalysisIdForQueueItem("queue-123")
+        )
+    }
+
+    @Test
+    fun blankQueueItemIdentityIsRejected() {
+        try {
+            captureAnalysisIdForQueueItem(" ")
+            throw AssertionError("Expected a blank queue ID to be rejected.")
+        } catch (failure: IllegalArgumentException) {
+            assertTrue(failure.message.orEmpty().contains("ID"))
+        }
+    }
+
+    @Test
     fun profileCommitAlwaysPrecedesReviewCompletion() = runBlocking {
         val events = mutableListOf<String>()
 
