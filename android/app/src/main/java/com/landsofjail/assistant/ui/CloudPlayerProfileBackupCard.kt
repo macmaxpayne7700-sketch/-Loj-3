@@ -26,10 +26,14 @@ import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.CloudProfileBatchIdentity
 import com.landsofjail.assistant.data.CloudProfilePayloadValidator
+import com.landsofjail.assistant.data.CloudGameAccountProfilePayload
+import com.landsofjail.assistant.data.ProgressionProfileMigration
+import com.landsofjail.assistant.data.decodeCloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,7 +44,7 @@ import kotlinx.serialization.json.Json
 internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
-    onRestoreProfile: (SavedPlayerProfile, String) -> Unit
+    onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -135,33 +139,41 @@ internal fun CloudPlayerProfileBackupCard(
                                 require(profilesWithoutOwnership.isEmpty()) {
                                     "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé. L'adoption sécurisée sera ajoutée séparément."
                                 }
-                                // Validate the complete batch locally before the first remote write.
-                                val cloudPayloads = localProfiles.map { profile ->
-                                    val cloudSafe = profile.copy(
-                                        analyses = profile.analyses.map { it.copy(imageUriString = "") }
-                                    )
-                                    require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
-                                        CloudProfilePayloadValidator.validate(cloudSafe)
-                                            ?: "Le profil « ${profile.name} » contient des données hors limites."
-                                    }
-                                    val stateJson = codec.encodeToString(cloudSafe)
-                                    require(stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
-                                        "Le profil « ${profile.name} » dépasse la limite cloud de 750 Ko. Aucun envoi cloud n'a été commencé."
-                                    }
-                                    require(codec.parseToJsonElement(stateJson) is kotlinx.serialization.json.JsonObject) {
-                                        "Le profil « ${profile.name} » a un format invalide. Aucun envoi cloud n'a été commencé."
-                                    }
-                                    Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
-                                }
-                                withContext(Dispatchers.IO) {
+                                // Build one consistent local snapshot (including the separate Coach DataStore)
+                                // before the first remote write. The lock prevents autosaves/imports from
+                                // splitting the player profile and progression data across revisions.
+                                val cloudPayloads = withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
-                                        // The cloud upload snapshot is authoritative for this write.
-                                        // Invalidate autosaves queued from an older in-memory snapshot
-                                        // before persisting it, while generation allocation is locked.
                                         BackupStorageCoordinator.invalidatePendingAutosaves()
                                         check(prefs.edit()
                                             .putString("player_profiles_v1", codec.encodeToString(localProfiles))
                                             .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
+                                        localProfiles.map { profile ->
+                                            val cloudSafe = profile.copy(
+                                                analyses = profile.analyses.map { it.copy(imageUriString = "") }
+                                            )
+                                            require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                                                CloudProfilePayloadValidator.validate(cloudSafe)
+                                                    ?: "Le profil « ${profile.name} » contient des données hors limites."
+                                            }
+                                            val progression = ProgressionProfileMigration.loadForBackup(context, profile.id)
+                                            require(progression.profileId == cloudSafe.id) {
+                                                "Les données du Coach ne correspondent pas au profil « ${profile.name} »."
+                                            }
+                                            val stateJson = codec.encodeToString(
+                                                CloudGameAccountProfilePayload(
+                                                    playerProfile = cloudSafe,
+                                                    progressionProfile = progression
+                                                )
+                                            )
+                                            require(stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                                                "Le profil « ${profile.name} » dépasse la limite cloud de 750 Ko. Aucun envoi cloud n'a été commencé."
+                                            }
+                                            require(codec.parseToJsonElement(stateJson) is kotlinx.serialization.json.JsonObject) {
+                                                "Le profil « ${profile.name} » a un format invalide. Aucun envoi cloud n'a été commencé."
+                                            }
+                                            Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
+                                        }
                                     }
                                 }
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
@@ -281,20 +293,24 @@ internal fun CloudPlayerProfileBackupCard(
                             require(cloud.profileName.trim().length in 1..32) {
                                 "Nom de profil cloud invalide."
                             }
-                            codec.decodeFromString<SavedPlayerProfile>(raw)
+                            decodeCloudGameAccountProfilePayload(raw, codec)
                         }
-                        decoded.onSuccess { profile ->
+                        decoded.onSuccess { payload ->
+                            val profile = payload.playerProfile
+                            val progression = payload.progressionProfile
                             val payloadProblem = CloudProfilePayloadValidator.validate(profile)
                             if (profile.id != cloud.profileId ||
                                 profile.name.trim() != cloud.profileName.trim() ||
-                                profile.id.isBlank() || payloadProblem != null
+                                profile.id.isBlank() || payloadProblem != null ||
+                                (progression != null && progression.profileId != profile.id)
                             ) {
                                 message = payloadProblem ?: say("Les identifiants du profil cloud ne correspondent pas. Restauration refusée.", "Cloud profile identity mismatch. Restore rejected.", "Cloud-Profilidentität stimmt nicht überein. Wiederherstellung abgelehnt.", "Bulut profil kimliği eşleşmiyor. Geri yükleme reddedildi.", "Идентификаторы облачного профиля не совпадают. Восстановление отклонено.", "云端档案身份不匹配，已拒绝恢复。", "Identità del profilo cloud non corrispondente. Ripristino rifiutato.")
                                 isError = true
                             } else {
                                 onRestoreProfile(
                                     profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }),
-                                    cloud.ownerUserId
+                                    cloud.ownerUserId,
+                                    progression
                                 )
                                 selected = null
                             }
