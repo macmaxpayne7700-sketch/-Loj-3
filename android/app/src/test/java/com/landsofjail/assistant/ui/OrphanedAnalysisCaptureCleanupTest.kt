@@ -69,4 +69,47 @@ class OrphanedAnalysisCaptureCleanupTest {
             directory.deleteRecursively()
         }
     }
+
+    @Test
+    fun profileAnalysisImageReferencesProtectOldStagedFilesFromCleanup() {
+        val directory = createTempDir(prefix = "analysis-profile-references")
+        try {
+            val referenced = File(directory, "${UUID.randomUUID()}.jpg").apply {
+                writeBytes(byteArrayOf(1))
+            }
+            val raw = org.json.JSONArray()
+                .put(
+                    org.json.JSONObject().put(
+                        "analyses",
+                        org.json.JSONArray().put(
+                            org.json.JSONObject().put("imageUriString", referenced.toURI().toString())
+                        )
+                    )
+                ).toString()
+
+            val paths = collectPersistedAnalysisImagePaths(raw, directory.canonicalFile)
+            assertEquals(setOf(referenced.canonicalPath), paths)
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun malformedProfileSnapshotAbortsImageReferenceCollection() {
+        val directory = createTempDir(prefix = "analysis-profile-malformed")
+        try {
+            assertEquals(null, collectPersistedAnalysisImagePaths("{broken", directory.canonicalFile))
+            assertEquals(null, collectPersistedAnalysisImagePaths(true, directory.canonicalFile))
+            assertEquals(
+                null,
+                collectPersistedAnalysisImagePaths(
+                    """[{"analyses":[{"imageUriString":42}]}]""",
+                    directory.canonicalFile
+                )
+            )
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
 }
