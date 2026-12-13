@@ -265,6 +265,21 @@ internal fun defaultAndroidRoutineItems() = listOf(
     AndroidRoutineItem("sh", "Alerte Bouclier (8h)", "Rappel avant fin de protection", 480, true, null)
 )
 
+/**
+ * Starts only enabled routines that do not already have a running or due timer.
+ * Repeated use of the global action must never reset an active countdown.
+ */
+internal fun startEnabledRoutinesWithoutActiveTimers(
+    items: List<AndroidRoutineItem>,
+    nowMs: Long
+): List<AndroidRoutineItem> = items.map { item ->
+    if (item.enabled && item.endsAtMs == null && item.pausedRemainingMs == null) {
+        item.copy(endsAtMs = nowMs + item.minutes * 60_000L)
+    } else {
+        item
+    }
+}
+
 internal fun encodeRoutineItems(items: List<AndroidRoutineItem>): String =
     JSONArray().apply {
         items.forEach { item ->
