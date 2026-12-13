@@ -298,7 +298,14 @@ fun canonicalProgressionResourceId(rawId: String): String {
         "potential coils", "bobines de potentiel" -> "potential coils"
         "precision gears", "engrenages de precision" -> "precision gears"
         "hero shards", "fragments de heros" -> "hero shards"
-        else -> key
+        else -> key.ifBlank {
+            // Keep future/custom resource labels in their original script instead
+            // of producing an empty ID that would later violate PlayerResourceStock.
+            rawId.trim().lowercase()
+                .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+                .trim()
+                .replace(Regex("\\s+"), "_")
+        }
     }
 }
 
