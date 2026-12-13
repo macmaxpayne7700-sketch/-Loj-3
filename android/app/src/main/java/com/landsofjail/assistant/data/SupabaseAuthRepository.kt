@@ -1358,6 +1358,9 @@ class SupabaseAuthRepository(context: Context) {
         val offset: Long
     )
 
+    private class TusUploadExpiredException :
+        IOException("L'URL de reprise TUS a expiré ou n'existe plus.")
+
     /** Uploads a complete ZIP archive; failed transfers retain encrypted resume state. */
     suspend fun uploadPlayerProfileArchive(file: File): Result<CloudProfileArchiveInfo> =
         withContext(Dispatchers.IO) {
@@ -1615,9 +1618,12 @@ class SupabaseAuthRepository(context: Context) {
         var uploadUrl = pending.uploadUrl
         var offset = pending.offset
         if (uploadUrl.isNotBlank()) {
-            offset = runCatching { queryTusOffset(uploadUrl, active) }.getOrElse {
-                // Supabase TUS URLs expire after 24 hours. Start a fresh immutable object
-                // rather than reusing a stale upload capability or overwriting an object.
+            offset = try {
+                queryTusOffset(uploadUrl, active)
+            } catch (expired: TusUploadExpiredException) {
+                // Only a server-confirmed missing/expired TUS URL permits a fresh
+                // immutable object. Network failures, auth errors and server outages
+                // must retain the original URL and confirmed offset for a later retry.
                 pending = pending.copy(
                     objectPath = "${active.user_id}/${UUID.randomUUID()}-${pending.sha256}.zip",
                     uploadUrl = "",
@@ -1744,7 +1750,12 @@ class SupabaseAuthRepository(context: Context) {
             .head()
             .build()
         return client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("Impossible de reprendre le transfert TUS (HTTP ${response.code}).")
+            if (response.code == 404 || response.code == 410) {
+                throw TusUploadExpiredException()
+            }
+            if (!response.isSuccessful) {
+                error("Impossible de reprendre le transfert TUS (HTTP ${response.code}).")
+            }
             response.header("Upload-Offset")?.toLongOrNull()
                 ?: error("Le serveur n'a pas fourni la position du transfert TUS.")
         }
