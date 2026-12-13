@@ -382,6 +382,44 @@ class LegacyProfileMigrationTest {
     }
 
     @Test
+    fun legacyForticladStockWithUnexpectedTypeStopsMigrationWithoutLosingSource() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-bad-type"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldInventory.edit().clear().putString("forticlad_cores", "1250").commit()
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals("1250", oldInventory.getString("forticlad_cores", null))
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(null, targetPrefs.all["progression_profile_migrated_$profileId"])
+    }
+
+    @Test
+    fun negativeLegacyForticladStockStopsMigrationInsteadOfBecomingZero() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-bad-negative"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldInventory.edit().clear().putLong("advanced_cores", -25L).commit()
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals(-25L, oldInventory.getLong("advanced_cores", 0L))
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(null, targetPrefs.all["progression_profile_migrated_$profileId"])
+    }
+
+    @Test
     fun progressionMigrationRejectsUnsafeProfileIdsBeforeOpeningLegacyStores() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val result = runCatching { ProgressionProfileMigration.load(context, "../profile") }
