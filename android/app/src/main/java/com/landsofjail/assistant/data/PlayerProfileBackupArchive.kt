@@ -22,6 +22,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /** Limits physical source bytes, including ZIP padding after the final entry. */
 internal class MaxBytesInputStream(
@@ -215,29 +217,12 @@ object PlayerProfileBackupArchive {
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         validateProfileIdentity(profiles)
 
-        // Migrate old per-profile Coach files before taking the archive snapshot.
+        // Migrate each profile's legacy DataStore, SharedPreferences and Forticlad
+        // inventory while the archive coordinator lock is held. This is intentionally
+        // completed before the single preference snapshot used by the ZIP payload.
         profiles.forEach { profile ->
-            require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}"))) {
-                "Identifiant de profil invalide pour les données du Coach."
-            }
-            val key = "progression_profile_${profile.id}"
-            val migratedKey = "progression_profile_migrated_${profile.id}"
-            if (prefs.getString(key, null) == null && !prefs.getBoolean(migratedKey, false)) {
-                val legacy = app.getSharedPreferences(key, Context.MODE_PRIVATE)
-                val encoded = legacy.getString("profile", null)
-                if (!encoded.isNullOrBlank()) {
-                    require(ProgressionProfileCodec.decodeOrNull(encoded, profile.id) != null) {
-                        "Données du Coach invalides pour le profil ${profile.id}. Export annulé."
-                    }
-                    check(prefs.edit().putString(key, encoded).putBoolean(migratedKey, true).commit()) {
-                        "Impossible de migrer les données du Coach avant la sauvegarde."
-                    }
-                    legacy.edit().remove("profile").commit()
-                } else {
-                    check(prefs.edit().putBoolean(migratedKey, true).commit()) {
-                        "Impossible de sécuriser la migration du Coach avant la sauvegarde."
-                    }
-                }
+            runBlocking(Dispatchers.IO) {
+                ProgressionProfileMigration.loadForBackup(app, profile.id)
             }
         }
         preferenceSnapshot = prefs.all.toMap()
