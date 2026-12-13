@@ -143,4 +143,26 @@ class ProfileOwnershipStoreTest {
         assertFalse(store.canSync(profileId, accountId))
     }
 
+
+    @Test
+    fun fatalOwnershipFailuresAreRethrownInsteadOfMarkedCorrupt() {
+        assertFatalRethrown(OutOfMemoryError("test"))
+        assertFatalRethrown(ThreadDeath())
+        assertFatalRethrown(LinkageError("test"))
+    }
+
+    private fun assertFatalRethrown(error: Throwable) {
+        try {
+            rethrowFatalOwnershipFailure(error)
+            throw AssertionError("Fatal error was swallowed: $error")
+        } catch (actual: Throwable) {
+            assertTrue(actual === error)
+        }
+    }
+
+    @Test
+    fun ordinaryOwnershipFailuresRemainRecoverable() {
+        rethrowFatalOwnershipFailure(IllegalStateException("recoverable"))
+    }
+
 }
