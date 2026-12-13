@@ -83,7 +83,8 @@ object LandsOfJailOcrParser {
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
                 ""
             }
         } else {
@@ -101,7 +102,10 @@ object LandsOfJailOcrParser {
             // Cancellation must stop the whole OCR pipeline, not become an empty
             // Russian fallback result that lets parsing continue in the background.
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            // Do not turn fatal VM/native-linkage failures (especially OOM) into
+            // an apparently successful partial OCR result.
+            if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
             // A missing/unavailable optional Tesseract model must not discard ML Kit.
             ""
         }
