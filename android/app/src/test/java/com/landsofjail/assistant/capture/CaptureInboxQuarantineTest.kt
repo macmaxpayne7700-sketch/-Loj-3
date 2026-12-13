@@ -1,0 +1,64 @@
+package com.landsofjail.assistant.capture
+
+import android.content.Context
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class CaptureInboxQuarantineTest {
+    private fun preferences() =
+        RuntimeEnvironment.getApplication().getSharedPreferences("capture-quarantine-test", Context.MODE_PRIVATE)
+
+    @Test
+    fun appendsMultipleCorruptValuesWithoutLosingEarlierOnes() {
+        val prefs = preferences()
+        prefs.edit().putString("inbox", "first-corrupt-value").commit()
+
+        assertTrue(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "first-corrupt-value"))
+        prefs.edit().putString("inbox", "second-corrupt-value").commit()
+        assertTrue(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "second-corrupt-value"))
+
+        val journal = JSONObject(prefs.getString("quarantine", null)!!)
+        val entries = journal.getJSONArray("entries")
+        assertEquals(1, journal.getInt("version"))
+        assertEquals(2, entries.length())
+        assertEquals("first-corrupt-value", entries.getJSONObject(0).getString("original_value"))
+        assertEquals("second-corrupt-value", entries.getJSONObject(1).getString("original_value"))
+        assertFalse(prefs.contains("inbox"))
+    }
+
+    @Test
+    fun migratesLegacySingleObjectQuarantineAndAppendsNewValue() {
+        val prefs = preferences()
+        val legacy = JSONObject()
+            .put("original_type", "java.lang.String")
+            .put("original_value", "legacy-value")
+            .toString()
+        prefs.edit().putString("quarantine", legacy).putString("inbox", "new-value").commit()
+
+        assertTrue(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "new-value"))
+
+        val entries = JSONObject(prefs.getString("quarantine", null)!!).getJSONArray("entries")
+        assertEquals(2, entries.length())
+        assertEquals("legacy-value", entries.getJSONObject(0).getString("original_value"))
+        assertEquals("new-value", entries.getJSONObject(1).getString("original_value"))
+    }
+
+    @Test
+    fun refusesOversizedJournalAndKeepsOriginalInboxValue() {
+        val prefs = preferences()
+        prefs.edit()
+            .putString("quarantine", "x".repeat(256 * 1024))
+            .putString("inbox", "must-remain")
+            .commit()
+
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
+        assertEquals("must-remain", prefs.getString("inbox", null))
+    }
+}
