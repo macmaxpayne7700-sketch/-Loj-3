@@ -68,4 +68,23 @@ class OrphanedCaptureSourceCleanupTest {
             directory.deleteRecursively()
         }
     }
+
+    @Test
+    fun fatalCaptureSourceCleanupFailuresAreNotConvertedToSkippedFiles() {
+        val failures = listOf(
+            OutOfMemoryError("cleanup allocation failed"),
+            ThreadDeath(),
+            LinkageError("native linkage failed")
+        )
+        failures.forEach { expected ->
+            try {
+                rethrowFatalCaptureCleanupFailure(expected)
+                throw AssertionError("Fatal cleanup failure was swallowed: $expected")
+            } catch (actual: Throwable) {
+                assertTrue(actual === expected)
+            }
+        }
+        rethrowFatalCaptureCleanupFailure(IllegalStateException("ordinary cleanup failure"))
+    }
+
 }
