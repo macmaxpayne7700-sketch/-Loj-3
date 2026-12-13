@@ -229,7 +229,7 @@ class SupabaseAuthRepository(context: Context) {
                 }
                 "Demande envoyée. Vérifie aussi les courriers indésirables et attends quelques minutes."
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     private suspend fun authenticate(
@@ -295,7 +295,7 @@ class SupabaseAuthRepository(context: Context) {
                         } else successMessage
                     )
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
     }
 
@@ -355,7 +355,7 @@ class SupabaseAuthRepository(context: Context) {
                     saveSession(updated)
                     updated
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
     }
 
@@ -406,7 +406,7 @@ class SupabaseAuthRepository(context: Context) {
                     confirmations = confirmations
                 )
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Adds one distinct member's confirmation for the latest synchronized profile revision. */
@@ -433,7 +433,7 @@ class SupabaseAuthRepository(context: Context) {
                 "Le résultat de vérification retourné est incohérent."
             }
             AllianceProfileVerificationResult(count, verified, alreadyConfirmed)
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Creates the alliance and assigns its creator as R5 atomically on the server. */
@@ -544,7 +544,7 @@ class SupabaseAuthRepository(context: Context) {
                         updatedAtIso = profile?.get("updated_at")?.jsonPrimitive?.contentOrNull.orEmpty()
                     )
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     suspend fun createAllianceInvite(allianceId: String, maxUses: Int = 1): Result<String> = runCatching {
@@ -588,7 +588,7 @@ class SupabaseAuthRepository(context: Context) {
                     )
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Reads only the signed-in user's own join requests, including their review status. */
@@ -620,7 +620,7 @@ class SupabaseAuthRepository(context: Context) {
                     )
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** A player can request membership, but cannot assign their own effective alliance rank. */
@@ -652,7 +652,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_player_name", normalizedPlayerName)
             put("p_requested_rank", normalizedRank)
         }).getOrThrow()
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun fetchPendingAllianceJoinRequests(allianceId: String): Result<List<AllianceJoinRequest>> =
         withContext(Dispatchers.IO) {
@@ -680,7 +680,7 @@ class SupabaseAuthRepository(context: Context) {
                         )
                     }
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     suspend fun reviewAllianceJoinRequest(
@@ -703,7 +703,7 @@ class SupabaseAuthRepository(context: Context) {
                 put("p_approved_rank", normalizedRank)
             }).getOrThrow()
             Unit
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     suspend fun fetchMyAllianceRank(allianceId: String): Result<String?> = withContext(Dispatchers.IO) {
@@ -721,7 +721,7 @@ class SupabaseAuthRepository(context: Context) {
                 json.parseToJsonElement(body).jsonArray.firstOrNull()
                     ?.jsonObject?.get("game_rank")?.jsonPrimitive?.contentOrNull
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     suspend fun fetchAllianceMessages(allianceId: String): Result<List<AllianceMessage>> = withContext(Dispatchers.IO) {
@@ -750,7 +750,7 @@ class SupabaseAuthRepository(context: Context) {
                     )
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     suspend fun fetchAllianceMemberNotifications(allianceId: String): Result<List<AllianceMemberNotification>> = withContext(Dispatchers.IO) {
@@ -778,7 +778,7 @@ class SupabaseAuthRepository(context: Context) {
                     )
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     suspend fun markAllianceNotificationRead(notificationId: String): Result<Unit> = withContext(Dispatchers.IO) {
@@ -798,7 +798,7 @@ class SupabaseAuthRepository(context: Context) {
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Register this installation's FCM token under the currently authenticated user. */
@@ -827,7 +827,7 @@ class SupabaseAuthRepository(context: Context) {
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) error(extractApiError(body, response.code))
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
     }
 
@@ -855,7 +855,7 @@ class SupabaseAuthRepository(context: Context) {
                     "Aucune livraison push confirmée (appareils non inscrits ou erreurs FCM)."
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     suspend fun postAllianceAnnouncement(
@@ -938,7 +938,7 @@ class SupabaseAuthRepository(context: Context) {
             put("p_new_rank", normalizedRank)
         }).getOrThrow()
         Unit
-    }
+    }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
 
     suspend fun isAppDeveloper(): Result<Boolean> = callAllianceRpc("is_app_developer", buildJsonObject {}).map { it == "true" }
 
@@ -1056,7 +1056,7 @@ class SupabaseAuthRepository(context: Context) {
                 id to name.takeIf { it.isNotBlank() }?.take(80).orEmpty()
             }
             withReplyHistory.map { request -> request.copy(authorName = names?.get(request.userId).orEmpty().ifBlank { "Joueur" }) }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /**
@@ -1115,7 +1115,7 @@ class SupabaseAuthRepository(context: Context) {
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Returns a short-lived URL; the Storage bucket remains private. */
@@ -1144,7 +1144,7 @@ class SupabaseAuthRepository(context: Context) {
                     if (signed.startsWith("http://") || signed.startsWith("https://")) signed
                     else "$BASE_URL$signed"
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     suspend fun reviewAppImprovement(
@@ -1219,7 +1219,7 @@ class SupabaseAuthRepository(context: Context) {
         value.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))
 
     private fun extractApiError(body: String, code: Int): String {
-        val obj = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+        val obj = runCatching { json.parseToJsonElement(body).jsonObject }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
         val serverMessage = obj?.get("message")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("msg")?.jsonPrimitive?.contentOrNull
             ?: obj?.get("details")?.jsonPrimitive?.contentOrNull
@@ -1266,7 +1266,7 @@ class SupabaseAuthRepository(context: Context) {
                     error(message)
                 }
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
 
@@ -1311,7 +1311,7 @@ class SupabaseAuthRepository(context: Context) {
                         )
                     }
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     /**
@@ -1352,7 +1352,7 @@ class SupabaseAuthRepository(context: Context) {
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     /** Metadata for one immutable, account-owned ZIP archive in private Storage. */
@@ -1540,7 +1540,7 @@ class SupabaseAuthRepository(context: Context) {
      * direct-storage host and resumable endpoint for TUS uploads.
      */
     private fun validateTusUploadUrl(rawUrl: String): String {
-        val uri = runCatching { java.net.URI(rawUrl) }.getOrNull()
+        val uri = runCatching { java.net.URI(rawUrl) }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrNull()
             ?: error("URL de reprise TUS invalide.")
         require(
             uri.scheme.equals("https", ignoreCase = true) &&
@@ -1613,7 +1613,7 @@ class SupabaseAuthRepository(context: Context) {
                     }
                 }
                 archives.values.toList()
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     /** Streams a private archive to disk and verifies its SHA-256 before returning it. */
@@ -1682,7 +1682,7 @@ class SupabaseAuthRepository(context: Context) {
                 destination.delete()
                 throw failure
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     private fun uploadArchiveTus(
@@ -1924,6 +1924,8 @@ class SupabaseAuthRepository(context: Context) {
                             }
                         }
                     }
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
                 } catch (error: Exception) {
                     android.util.Log.w(
                         "SupabaseAuth",
@@ -1942,7 +1944,7 @@ class SupabaseAuthRepository(context: Context) {
                     }
                 }
                 Unit
-                }
+                }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
             }
         }
     }
@@ -2000,7 +2002,7 @@ class SupabaseAuthRepository(context: Context) {
                     "Session locale incomplète."
                 }
             }
-        }.getOrElse {
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrElse {
             // A corrupted payload or invalidated Keystore key is treated as no session.
             // Cleanup is intentionally deferred: this read path is synchronous and may
             // race with authenticate(), which persists a new session under the mutex.
@@ -2036,7 +2038,7 @@ class SupabaseAuthRepository(context: Context) {
                 Cipher.getInstance("AES/GCM/NoPadding").apply {
                     init(Cipher.ENCRYPT_MODE, existingKey)
                 }
-            }.isSuccess
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).isSuccess
             if (isUsable) return existingKey
 
             // Android may retain an alias whose key was invalidated (for example
