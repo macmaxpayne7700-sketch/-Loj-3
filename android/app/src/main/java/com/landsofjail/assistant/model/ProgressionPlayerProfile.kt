@@ -440,7 +440,11 @@ object ProgressionProfileCodec {
                 else -> return@runCatching null
             }
             json.decodeFromJsonElement<ProgressionPlayerProfile>(migrated)
-                .takeIf { it.profileId == profileId }
+                .takeIf { profile ->
+                    profile.profileId == profileId &&
+                        profile.updatedAtEpochMillis >= 0L &&
+                        profile.objectives.all { it.createdAtEpochMillis >= 0L }
+                }
                 ?.let(::migrateLegacyCalculatorObservations)
         }.getOrNull()
     }
