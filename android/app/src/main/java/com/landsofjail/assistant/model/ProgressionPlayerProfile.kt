@@ -420,3 +420,71 @@ private fun migrateLegacyCalculatorObservations(
             ))
         }
         profile.resourceStocks.forEach { record ->
+            val key = "progression:stock:${canonicalProgressionResourceId(record.resourceId)}"
+            add(CalculatorFieldObservation(
+                fieldKey = key,
+                value = record.quantity.toString(),
+                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = record.updatedAtEpochMillis,
+                confidence = if (record.confirmed) 1f else null,
+                manualOverride = record.confirmed
+            ))
+        }
+    }
+    return profile.copy(calculatorObservations = legacy)
+}
+
+object ProgressionProfileCodec {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun encode(profile: ProgressionPlayerProfile): String = json.encodeToString(profile)
+
+    /** Returns null for corrupt or foreign-profile data so migrations can preserve and retry it. */
+    fun decodeOrNull(encoded: String?, profileId: String): ProgressionPlayerProfile? {
+        if (encoded.isNullOrBlank()) return null
+        return runCatching {
+            val parsed = json.parseToJsonElement(encoded)
+            val objectValue = parsed as? JsonObject ?: return@runCatching null
+            val versionElement = objectValue["schemaVersion"]
+            val storedVersion = if (versionElement == null) {
+                1
+            } else {
+                // A present but malformed version must not be silently treated as
+                // legacy schema 1: that could reinterpret an unknown payload.
+                (versionElement as? JsonPrimitive)?.intOrNull ?: return@runCatching null
+            }
+            // Schema 1 had no mode/provenance metadata. Preserve all records
+            // and adopt MIXED, the least disruptive policy for existing users.
+            val migrated = when (storedVersion) {
+                1 -> JsonObject(objectValue.toMutableMap().apply {
+                    put("schemaVersion", JsonPrimitive(2))
+                    put("calculatorDataMode", JsonPrimitive(CalculatorDataMode.MIXED.name))
+                })
+                2 -> objectValue
+                else -> return@runCatching null
+            }
+            json.decodeFromJsonElement<ProgressionPlayerProfile>(migrated)
+                .takeIf { profile ->
+                    profile.profileId == profileId &&
+                        profile.updatedAtEpochMillis >= 0L &&
+                        profile.objectives.all { it.createdAtEpochMillis >= 0L } &&
+                        profile.levels.all { it.updatedAtEpochMillis >= 0L } &&
+                        profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L }
+                }
+                ?.let(::migrateLegacyCalculatorObservations)
+        }.onFailure { error ->
+            // Corrupt user data is recoverable, but VM exhaustion, thread death,
+            // and broken runtime linkage must never be downgraded to a missing profile.
+            if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+                throw error
+            }
+        }.getOrNull()
+    }
+
+    fun decodeOrDefault(encoded: String?, profileId: String): ProgressionPlayerProfile =
+        decodeOrNull(encoded, profileId) ?: ProgressionPlayerProfile(profileId = profileId)
+}
