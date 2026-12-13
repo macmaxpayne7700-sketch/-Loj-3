@@ -2,6 +2,8 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
@@ -20,6 +22,7 @@ import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -120,6 +123,58 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+    }
+
+    @Test
+    fun legacyCoachDataStoreIsMigratedAndIncludedInZipTransfer() = runBlocking {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profileId = "legacy-ds-01"
+        val profile = SavedPlayerProfile(id = profileId, name = "Ancien Coach")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profileId)
+            .commit()
+
+        val legacyCoach = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(
+                com.landsofjail.assistant.model.ProgressionLevelRecord(
+                    itemId = "wardens_office",
+                    level = 7,
+                    confirmed = true,
+                    updatedAtEpochMillis = 123456L
+                )
+            )
+        )
+        val legacyStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        legacyStore.edit { values ->
+            values[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(legacyCoach)
+        }
+
+        val archive = File(context.cacheDir, "legacy-coach-datastore.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        val targetKey = "progression_profile_$profileId"
+        val migrationKey = "progression_profile_migrated_$profileId"
+        val exportedCoach = prefs.getString(targetKey, null)
+        assertEquals(legacyCoach, exportedCoach?.let {
+            ProgressionProfileCodec.decodeOrNull(it, profileId)
+        })
+        assertTrue(prefs.getBoolean(migrationKey, false))
+
+        prefs.edit()
+            .remove(targetKey)
+            .remove(migrationKey)
+            .putString("player_profiles_v1", "[]")
+            .remove("active_profile_id")
+            .commit()
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        val restoredCoach = prefs.getString(targetKey, null)
+        assertEquals(legacyCoach, restoredCoach?.let {
+            ProgressionProfileCodec.decodeOrNull(it, profileId)
+        })
+        assertTrue(prefs.getBoolean(migrationKey, false))
     }
 
     @Test
