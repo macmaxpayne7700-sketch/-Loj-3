@@ -65,6 +65,11 @@ internal fun copyAndCropCaptureBitmap(
     }
 }
 
+/** Fatal runtime/process/linkage failures must not be hidden as recoverable capture/UI errors. */
+internal fun rethrowFatalCaptureServiceFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
 class GameForegroundMonitorService : Service() {
 
     companion object {
@@ -259,7 +264,8 @@ class GameForegroundMonitorService : Service() {
             getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         val projection = try {
             projectionManager.getMediaProjection(resultCode, resultData)
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            rethrowFatalCaptureServiceFailure(error)
             null
         }
 
@@ -553,7 +559,8 @@ class GameForegroundMonitorService : Service() {
     private fun releaseProjection() {
         try {
             virtualDisplay?.release()
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            rethrowFatalCaptureServiceFailure(error)
         }
         try {
             imageReader?.close()
@@ -726,7 +733,8 @@ class GameForegroundMonitorService : Service() {
                             params.y = startY + dy
                             try {
                                 windowManager?.updateViewLayout(container, params)
-                            } catch (_: Throwable) {
+                            } catch (error: Throwable) {
+                                rethrowFatalCaptureServiceFailure(error)
                             }
                         }
                         return true
@@ -757,7 +765,8 @@ class GameForegroundMonitorService : Service() {
         try {
             windowManager?.addView(container, params)
             floatingContainer = container
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            rethrowFatalCaptureServiceFailure(error)
             floatingContainer = null
         }
     }
