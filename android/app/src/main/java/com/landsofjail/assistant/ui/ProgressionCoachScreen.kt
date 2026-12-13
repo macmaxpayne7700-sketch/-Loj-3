@@ -48,6 +48,10 @@ private const val PROGRESSION_PREFS = "loj_assistant"
 
 private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
     require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
+    require(profile.updatedAtEpochMillis >= 0L) { "Date de profil invalide." }
+    require(profile.objectives.all { it.createdAtEpochMillis >= 0L }) { "Date d'objectif invalide." }
+    require(profile.levels.all { it.updatedAtEpochMillis >= 0L }) { "Date de niveau invalide." }
+    require(profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L }) { "Date de ressource invalide." }
     val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
     BackupStorageCoordinator.withExclusive {
         check(prefs.edit()
