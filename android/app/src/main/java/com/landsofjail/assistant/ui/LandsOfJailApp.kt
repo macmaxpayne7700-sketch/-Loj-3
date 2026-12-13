@@ -1,5 +1,16 @@
 package com.landsofjail.assistant.ui
 
+/**
+ * Startup storage recovery may handle corrupt local data, but must never turn
+ * VM/runtime/linkage failures into an apparently empty profile set.
+ */
+internal fun rethrowFatalAppStorageFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+        throw error
+    }
+}
+
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -843,7 +854,8 @@ fun LandsOfJailAssistantApp(
                 withLink
             } else profilesWithProgress
             Triple(profilesWithCloudLink, activeId, false)
-        }.getOrElse {
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
         }
     }
@@ -855,7 +867,10 @@ fun LandsOfJailAssistantApp(
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
         }.fold(
             onSuccess = { it to false },
-            onFailure = { emptyList<GorillaDamageRecord>() to true }
+            onFailure = { failure ->
+                rethrowFatalAppStorageFailure(failure)
+                emptyList<GorillaDamageRecord>() to true
+            }
         )
     }
     var profileStorageLoadFailed by remember {
