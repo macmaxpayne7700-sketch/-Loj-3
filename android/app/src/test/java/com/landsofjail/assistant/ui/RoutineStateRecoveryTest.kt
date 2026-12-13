@@ -65,6 +65,8 @@ class RoutineStateRecoveryTest {
             """{"id":"g1","minutes":"30","enabled":true}""",
             """{"id":"g1","minutes":30,"enabled":"true"}""",
             """{"id":"g1","minutes":30,"enabled":true,"endsAtMs":-1}""",
+            """{"id":"g1","minutes":30,"enabled":true,"endsAtMs":9.223372036854776E18}""",
+            """{"id":"g1","minutes":9.223372036854776E18,"enabled":true}""",
             """{"id":"g1","minutes":30,"enabled":false,"endsAtMs":1234,"pausedRemainingMs":500}""",
             """{"id":"g1","minutes":30,"enabled":true,"durationInput":"30min"}"""
         )
