@@ -84,6 +84,13 @@ internal object ProgressionProfileMigration {
         }
         val migrationComplete = currentValues[migratedKey] == true
         val migrationBlocked = currentValues["legacy_profile_migration_blocked_v1"] == true
+        val legacyProfileValues = legacyProfilePrefs.all
+        val legacyProfileValue = legacyProfileValues["profile"]
+        if (!migrationComplete && !migrationBlocked &&
+            legacyProfileValues.containsKey("profile") && legacyProfileValue !is String
+        ) {
+            error("Anciennes données du Coach enregistrées avec un type inattendu ; migration interrompue sans suppression.")
+        }
 
         val baseProfile = when {
             currentEncoded != null -> decodeRequired(currentEncoded, profileId, "profil actuel")
@@ -94,7 +101,7 @@ internal object ProgressionProfileMigration {
                     profileId,
                     "ancien DataStore"
                 )
-                val legacyEncoded = legacyProfilePrefs.all["profile"] as? String
+                val legacyEncoded = legacyProfileValue as? String
                 val sharedPreferencesProfile = decodeOptional(
                     legacyEncoded,
                     profileId,
@@ -127,7 +134,7 @@ internal object ProgressionProfileMigration {
         }
 
         val hasLegacyProfile = !migrationComplete && !migrationBlocked &&
-            (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
+            (legacyDataStoreJson != null || legacyProfileValue is String)
         val hasLegacyInventory = importedInventory.isNotEmpty()
         if ((currentEncoded != null && (!migrationComplete || migrationBlocked)) ||
             hasLegacyProfile || hasLegacyInventory
