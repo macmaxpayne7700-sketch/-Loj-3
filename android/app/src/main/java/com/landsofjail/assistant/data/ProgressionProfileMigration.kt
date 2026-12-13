@@ -108,13 +108,13 @@ internal object ProgressionProfileMigration {
         val inventoryValues = legacyInventoryPrefs.all
         val importedInventory = if (migrationComplete || migrationBlocked) emptyList() else buildList {
             if (baseProfile.confirmedStock("forticlad cores") == null) {
-                (inventoryValues["forticlad_cores"] as? Number)?.let {
-                    add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                readLegacyInventoryStock(inventoryValues, "forticlad_cores")?.let {
+                    add(PlayerResourceStock("forticlad cores", it, true, 0L))
                 }
             }
             if (baseProfile.confirmedStock("advanced forticlad cores") == null) {
-                (inventoryValues["advanced_cores"] as? Number)?.let {
-                    add(PlayerResourceStock("advanced forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                readLegacyInventoryStock(inventoryValues, "advanced_cores")?.let {
+                    add(PlayerResourceStock("advanced forticlad cores", it, true, 0L))
                 }
             }
         }
@@ -148,6 +148,26 @@ internal object ProgressionProfileMigration {
             }
         }
         return mergedProfile
+    }
+
+    /**
+     * A present legacy inventory value must be a non-negative whole number.
+     * Never coerce malformed strings, fractions or negative values to zero and
+     * then mark the migration complete: abort so the source remains recoverable.
+     */
+    private fun readLegacyInventoryStock(values: Map<String, *>, key: String): Long? {
+        if (!values.containsKey(key)) return null
+        val raw = values[key]
+        val parsed = when (raw) {
+            is Int -> raw.toLong()
+            is Long -> raw
+            is Float -> raw.takeIf { it.isFinite() && it % 1f == 0f }?.toLong()
+            else -> null
+        }
+        require(parsed != null && parsed >= 0L) {
+            "Ancien stock Forticlad invalide ($key). La valeur source est conservée et la migration est interrompue."
+        }
+        return parsed
     }
 
     private suspend fun readLegacyDataStoreJson(context: Context, profileId: String): String? {
