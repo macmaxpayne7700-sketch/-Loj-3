@@ -1597,6 +1597,9 @@ fun LandsOfJailAssistantApp(
                     runCatching {
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
+                                check(!hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                    "Sauvegarde annulée : une capture a été ajoutée pendant l’ouverture du sélecteur. Termine ou réessaie les captures avant de relancer l’export."
+                                }
                                 PlayerProfileBackupArchive.exportToUri(context, destination)
                             }
                         }
@@ -1664,6 +1667,9 @@ fun LandsOfJailAssistantApp(
                     val result = runCatching {
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
+                                check(!hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                    "Restauration annulée : une capture est arrivée pendant l’ouverture du sélecteur. Termine ou réessaie les captures avant l’import."
+                                }
                                 PlayerProfileBackupArchive.importFromUri(context, source)
                             }
                         }
