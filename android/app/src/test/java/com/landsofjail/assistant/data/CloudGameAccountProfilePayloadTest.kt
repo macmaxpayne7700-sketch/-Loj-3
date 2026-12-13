@@ -1,8 +1,6 @@
 package com.landsofjail.assistant.data
 
-import com.landsofjail.assistant.model.ProgressionObjective
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
-import com.landsofjail.assistant.model.ProgressionDomain
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -18,16 +16,6 @@ class CloudGameAccountProfilePayloadTest {
         val player = SavedPlayerProfile(id = "profile-main", name = "Main")
         val progression = ProgressionPlayerProfile(
             profileId = player.id,
-            objectives = listOf(
-                ProgressionObjective(
-                    id = "goal-1",
-                    domain = ProgressionDomain.BUILDING,
-                    targetId = "wardens_office",
-                    targetLevel = 8,
-                    isPrimary = true,
-                    createdAtEpochMillis = 1234L
-                )
-            ),
             updatedAtEpochMillis = 5678L
         )
         val encoded = json.encodeToString(
