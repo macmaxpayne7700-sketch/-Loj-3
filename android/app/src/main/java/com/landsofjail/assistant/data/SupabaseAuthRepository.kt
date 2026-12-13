@@ -1918,7 +1918,13 @@ class SupabaseAuthRepository(context: Context) {
     }
 
     private fun clearSession() {
-        prefs.edit().clear().apply()
+        // Signing out must revoke only authentication credentials. A partially uploaded
+        // profile archive is independent durable work: keep its encrypted TUS resume
+        // record so the original account can continue it after signing in again.
+        check(prefs.edit()
+            .remove("iv")
+            .remove("payload")
+            .commit()) { "Impossible d'effacer la session locale." }
     }
 
     private fun clearSessionIfCurrent(expected: Session) {
