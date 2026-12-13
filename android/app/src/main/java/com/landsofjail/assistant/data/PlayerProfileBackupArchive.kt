@@ -222,8 +222,13 @@ object PlayerProfileBackupArchive {
     fun verifyExportedArchive(context: Context, source: Uri, expectedSha256: String): Boolean {
         if (!expectedSha256.matches(Regex("[0-9a-f]{64}"))) return false
         return runCatching {
-            val input = context.applicationContext.contentResolver.openInputStream(source)
-                ?: return@runCatching false
+            val app = context.applicationContext
+            val input = if (source.scheme == "file") {
+                openPrivateCacheFile(app, source)
+            } else {
+                app.contentResolver.openInputStream(source)
+                    ?: return@runCatching false
+            }
             digestStream(input).second == expectedSha256
         }.getOrDefault(false)
     }
@@ -460,9 +465,24 @@ object PlayerProfileBackupArchive {
 
     private fun importFromUriLocked(context: Context, source: Uri): Report =
         importFromInputLocked(context.applicationContext) {
-            context.applicationContext.contentResolver.openInputStream(source)
-                ?: error("Impossible de lire le fichier de sauvegarde.")
+            val app = context.applicationContext
+            if (source.scheme == "file") {
+                openPrivateCacheFile(app, source)
+            } else {
+                app.contentResolver.openInputStream(source)
+                    ?: error("Impossible de lire le fichier de sauvegarde.")
+            }
         }
+
+    private fun openPrivateCacheFile(context: Context, source: Uri): InputStream {
+        val path = requireNotNull(source.path) { "Chemin de fichier privé absent." }
+        val file = File(path)
+        require(file.canonicalPath.startsWith(context.cacheDir.canonicalPath + File.separator)) {
+            "La lecture d'un fichier privé est limitée au cache de l'application."
+        }
+        require(file.isFile) { "Fichier de sauvegarde privé absent." }
+        return FileInputStream(file)
+    }
 
     private fun importFromInputLocked(
         context: Context,
