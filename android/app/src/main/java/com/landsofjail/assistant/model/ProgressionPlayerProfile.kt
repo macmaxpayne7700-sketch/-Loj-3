@@ -83,8 +83,9 @@ data class ProgressionPlayerProfile(
         require(objectives.map { it.id }.distinct().size == objectives.size)
     }
 
+    /** Returns null rather than guessing when legacy data contains ambiguous primary objectives. */
     val primaryObjective: ProgressionObjective?
-        get() = objectives.firstOrNull { it.isPrimary } ?: objectives.firstOrNull()
+        get() = selectUnambiguousPrimaryOrSingleObjective(objectives)
 
     fun confirmedLevel(itemId: String): Int? {
         val key = "progression:level:${canonicalProgressionBuildingId(itemId)}"
