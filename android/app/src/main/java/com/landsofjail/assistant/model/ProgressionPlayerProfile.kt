@@ -30,6 +30,24 @@ data class ProgressionObjective(
     }
 }
 
+/**
+ * A calculator must not silently choose the first of several eligible objectives.
+ * Prefer exactly one explicitly primary candidate; otherwise use the sole candidate.
+ * Ambiguous or malformed multiple-primary input intentionally resolves to no selection.
+ */
+internal fun selectUnambiguousPrimaryOrSingleObjective(
+    candidates: List<ProgressionObjective>
+): ProgressionObjective? {
+    val primary = candidates.filter { it.isPrimary }
+    return when {
+        primary.size == 1 -> primary.single()
+        primary.size > 1 -> null
+        candidates.size == 1 -> candidates.single()
+        else -> null
+    }
+}
+
+
 @Serializable
 data class ProgressionLevelRecord(
     val itemId: String,
