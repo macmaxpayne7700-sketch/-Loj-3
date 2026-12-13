@@ -34,7 +34,8 @@ import org.robolectric.annotation.Config
 class LegacyProfileMigrationTest {
     @Test
     fun legacyFloatInventoryValuesAreAcceptedOnlyWithinExactIntegerRange() {
-        assertEquals(16_777_216L, parseLegacyInventoryStockValue(16_777_216f))
+        assertEquals(16_777_215L, parseLegacyInventoryStockValue(16_777_215f))
+        assertEquals(null, parseLegacyInventoryStockValue(16_777_216f))
         assertEquals(null, parseLegacyInventoryStockValue(16_777_218f))
         assertEquals(null, parseLegacyInventoryStockValue(Float.MAX_VALUE))
     }
