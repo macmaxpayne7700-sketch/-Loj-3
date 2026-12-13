@@ -461,6 +461,12 @@ object ProgressionProfileCodec {
                         profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L }
                 }
                 ?.let(::migrateLegacyCalculatorObservations)
+        }.onFailure { error ->
+            // Corrupt user data is recoverable, but VM exhaustion, thread death,
+            // and broken runtime linkage must never be downgraded to a missing profile.
+            if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+                throw error
+            }
         }.getOrNull()
     }
 
