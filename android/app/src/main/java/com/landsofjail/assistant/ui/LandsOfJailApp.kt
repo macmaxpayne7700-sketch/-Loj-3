@@ -2686,7 +2686,8 @@ fun LandsOfJailAssistantApp(
                                                     }
                                                 }
                                             }
-                                        }.getOrDefault(false)
+                                        }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                                            .getOrDefault(false)
 
                                         if (!committed) {
                                             analyses = previousProfile.analyses
