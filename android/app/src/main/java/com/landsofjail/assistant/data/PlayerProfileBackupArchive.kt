@@ -183,6 +183,33 @@ object PlayerProfileBackupArchive {
 
     private data class ImageBytes(val entryName: String, val bytes: ByteArray)
 
+    /**
+     * Creates a complete archive in the app-private cache for cloud transport.
+     * The returned file belongs to the caller and must be deleted after upload.
+     */
+    fun exportToCacheFile(context: Context): Pair<File, Report> {
+        val app = context.applicationContext
+        val archive = File.createTempFile("loj-profile-backup-cloud-", ".zip", app.cacheDir)
+        return try {
+            val report = exportToUri(app, Uri.fromFile(archive))
+            require(archive.isFile && archive.length() in 1L..MAX_ARCHIVE_BYTES) {
+                "L'archive ZIP préparée est absente ou dépasse la limite autorisée."
+            }
+            archive to report
+        } catch (failure: Throwable) {
+            archive.delete()
+            throw failure
+        }
+    }
+
+    /** Imports a downloaded cloud archive through the same locked, validated ZIP path as SAF. */
+    fun importFromFile(context: Context, source: File): Report {
+        require(source.isFile && source.length() in 1L..MAX_ARCHIVE_BYTES) {
+            "Fichier de sauvegarde absent, vide ou supérieur à 160 Mio."
+        }
+        return importFromUri(context.applicationContext, Uri.fromFile(source))
+    }
+
     /** Re-reads the user-selected SAF document and verifies the exact bytes approved at export. */
     fun verifyExportedArchive(context: Context, source: Uri, expectedSha256: String): Boolean {
         if (!expectedSha256.matches(Regex("[0-9a-f]{64}"))) return false
