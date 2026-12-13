@@ -76,6 +76,41 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun emptyPersistedCaptureFileIsQuarantinedAndNotRestored() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val empty = File(captureDir, "empty.jpg").apply { writeBytes(byteArrayOf()) }
+        val raw = """[{"id":"empty","uri":"${Uri.fromFile(empty)}","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(raw, preferences.getString("queue_corrupt_backup_profile-main", null))
+    }
+
+    @Test
+    fun oversizedPersistedCaptureFileIsQuarantinedAndNotRestored() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val oversized = File(captureDir, "oversized.jpg").apply {
+            java.io.RandomAccessFile(this, "rw").use { it.setLength(32L * 1024L * 1024L + 1L) }
+        }
+        val raw = """[{"id":"oversized","uri":"${Uri.fromFile(oversized)}","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(raw, preferences.getString("queue_corrupt_backup_profile-main", null))
+    }
+
+    @Test
+    fun missingPersistedCaptureFileIsQuarantinedInsteadOfRestored() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val missing = File(captureDir, "missing.jpg")
+        val raw = """[{"id":"missing","uri":"${Uri.fromFile(missing)}","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(raw, preferences.getString("queue_corrupt_backup_profile-main", null))
+    }
+
+    @Test
     fun interruptedAnalysisIsRestoredAsWaitingFromPrivateFile() {
         val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
         val image = File(captureDir, "resume.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
