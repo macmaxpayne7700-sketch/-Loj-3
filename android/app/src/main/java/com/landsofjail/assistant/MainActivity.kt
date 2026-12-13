@@ -35,7 +35,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Restore shares that were received before a process restart but not yet
         // copied into the durable analysis queue.
-        pendingSharedUris = loadPendingSharedUris()
+        // Loading can quarantine malformed persisted inbox data and therefore writes
+        // SharedPreferences. Keep that recovery write under the same lock as backup I/O.
+        pendingSharedUris = BackupStorageCoordinator.withExclusive { loadPendingSharedUris() }
         handleShareIntent(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
