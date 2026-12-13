@@ -14,12 +14,16 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class BackupCaptureQueueGuardTest {
     private lateinit var preferences: android.content.SharedPreferences
+    private lateinit var sharedInboxPreferences: android.content.SharedPreferences
 
     @Before
     fun setUp() {
         preferences = RuntimeEnvironment.getApplication()
             .getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
         preferences.edit().clear().commit()
+        sharedInboxPreferences = RuntimeEnvironment.getApplication()
+            .getSharedPreferences("pending_shared_screenshot_inbox_v1", Context.MODE_PRIVATE)
+        sharedInboxPreferences.edit().clear().commit()
     }
 
     @Test
@@ -28,13 +32,13 @@ class BackupCaptureQueueGuardTest {
             "queue_profile-main",
             """[{"id":"one","uri":"file:///data/capture.jpg","status":"waiting"}]"""
         ).commit()
-        assertTrue(hasUnresolvedCaptureBackupState(preferences))
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
 
         preferences.edit().putString(
             "queue_profile-main",
             """[{"id":"one","uri":"file:///data/capture.jpg","status":"error"}]"""
         ).commit()
-        assertTrue(hasUnresolvedCaptureBackupState(preferences))
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
     @Test
@@ -43,7 +47,7 @@ class BackupCaptureQueueGuardTest {
             "queue_profile-main",
             """[{"id":"one","uri":"file:///data/capture.jpg","status":"done"},{"id":"two","uri":"file:///data/skip.jpg","status":"skipped"}]"""
         ).commit()
-        assertFalse(hasUnresolvedCaptureBackupState(preferences))
+        assertFalse(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
     @Test
@@ -52,7 +56,7 @@ class BackupCaptureQueueGuardTest {
             "pending_screen_captures_profile-main",
             """["file:///data/captures/pending.jpg"]"""
         ).commit()
-        assertTrue(hasUnresolvedCaptureBackupState(preferences))
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
     @Test
@@ -60,17 +64,30 @@ class BackupCaptureQueueGuardTest {
         preferences.edit()
             .putString("queue_corrupt_backup_profile-main", """{"original_value":"broken"}""")
             .commit()
-        assertTrue(hasUnresolvedCaptureBackupState(preferences))
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
 
         preferences.edit().clear()
             .putString("queue_profile-main", "not-json")
             .commit()
-        assertTrue(hasUnresolvedCaptureBackupState(preferences))
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
     @Test
     fun emptyQueueDoesNotBlockBackup() {
         preferences.edit().putString("queue_profile-main", "[]").commit()
-        assertFalse(hasUnresolvedCaptureBackupState(preferences))
+        assertFalse(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
+    @Test
+    fun pendingOrQuarantinedSharedScreenshotInboxBlocksBackup() {
+        sharedInboxPreferences.edit()
+            .putString("pending_uris", """["content://provider/shared-image"]""")
+            .commit()
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+
+        sharedInboxPreferences.edit().clear()
+            .putString("pending_uris_corrupt_backup_v1", """{"original_value":"broken"}""")
+            .commit()
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 }
