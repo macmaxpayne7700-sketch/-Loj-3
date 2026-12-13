@@ -153,7 +153,9 @@ internal fun CloudPlayerProfileBackupCard(
                                                 CloudProfilePayloadValidator.validate(cloudSafe)
                                                     ?: "Le profil « ${profile.name} » contient des données hors limites."
                                             }
-                                            val progression = ProgressionProfileMigration.loadForBackup(context, profile.id)
+                                            val progression = kotlinx.coroutines.runBlocking(Dispatchers.IO) {
+                                                ProgressionProfileMigration.loadForBackup(context, profile.id)
+                                            }
                                             require(progression.profileId == cloudSafe.id) {
                                                 "Les données du Coach ne correspondent pas au profil « ${profile.name} »."
                                             }
