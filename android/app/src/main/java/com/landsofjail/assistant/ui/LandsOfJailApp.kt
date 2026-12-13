@@ -1140,14 +1140,13 @@ fun LandsOfJailAssistantApp(
             try {
                 val result = runCatching {
                     withContext(Dispatchers.IO) {
-                        BackupStorageCoordinator.withExclusive {
+                        PlayerProfileBackupArchive.importFromFile(context, archiveFile) {
                             check(!hasUnresolvedCaptureBackupState(
                                 analysisQueuePreferences,
                                 sharedScreenshotInboxPreferences
                             )) {
                                 "Restauration ZIP annulée : une capture est arrivée pendant le téléchargement. Termine-la puis réessaie."
                             }
-                            PlayerProfileBackupArchive.importFromFile(context, archiveFile)
                         }
                     }
                 }
