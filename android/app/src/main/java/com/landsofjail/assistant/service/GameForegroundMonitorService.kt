@@ -46,6 +46,24 @@ import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs
 
+/**
+ * Copies one ImageReader frame and always releases the temporary padded bitmap,
+ * including when the pixel buffer is incomplete or cropping fails.
+ */
+internal fun copyAndCropCaptureBitmap(
+    fullBitmap: Bitmap,
+    buffer: java.nio.Buffer,
+    width: Int,
+    height: Int
+): Bitmap {
+    try {
+        fullBitmap.copyPixelsFromBuffer(buffer)
+        return Bitmap.createBitmap(fullBitmap, 0, 0, width, height)
+    } finally {
+        if (!fullBitmap.isRecycled) fullBitmap.recycle()
+    }
+}
+
 class GameForegroundMonitorService : Service() {
 
     companion object {
@@ -348,9 +366,7 @@ class GameForegroundMonitorService : Service() {
                         height,
                         Bitmap.Config.ARGB_8888
                     )
-                    fullBitmap.copyPixelsFromBuffer(buffer)
-                    val cropped = Bitmap.createBitmap(fullBitmap, 0, 0, width, height)
-                    fullBitmap.recycle()
+                    val cropped = copyAndCropCaptureBitmap(fullBitmap, buffer, width, height)
                     var published = false
                     try {
                         // Si le tout premier frame est entièrement noir et qu'on a encore le temps, attendre le suivant
