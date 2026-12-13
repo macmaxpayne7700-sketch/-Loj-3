@@ -14,7 +14,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -499,7 +498,7 @@ internal fun AllianceScreenRestored(
                                         val approvedRank = if (request.requestedRank == "R5") "R4" else request.requestedRank
                                         cloud.reviewAllianceJoinRequest(request.id, true, approvedRank).onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
-                                            actionStatus = tr("Demande acceptée avec le rang $approvedRank.", "Request approved with the rank $approvedRank.", "Anfrage mit dem Rang $approvedRank angenommen.", "$approvedRank rütbesiyle istek kabul edildi.", "Заявка одобрена с рангом $approvedRank.", "已批准申请，职位为 $approvedRank。", "Richiesta approvata con il grado $approvedRank.", "ランク$approvedRankで申請を承認しました。", "$approvedRank 직급으로 요청을 승인했습니다.")
+                                            actionStatus = tr("Demande acceptée avec le rang $approvedRank.", "Request approved with the rank $approvedRank.", "Anfrage mit dem Rang $approvedRank angenommen.", "$approvedRank rütbesiyle istek kabul edildi.", "Заявка одобрена с рангом $approvedRank.", "已批准申请，职位为 $approvedRank。", "Richiesta approvata con il grado $approvedRank.", "ランク${approvedRank}で申請を承認しました。", "$approvedRank 직급으로 요청을 승인했습니다.")
                                             cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
                                             cloud.fetchAllianceProfileVerifications(linkedAllianceId).onSuccess { profileVerifications = it }
                                         }.onFailure { actionStatus = it.message ?: tr("Validation impossible.", "Approval failed.", "Genehmigung fehlgeschlagen.", "Onaylanamadı.", "Не удалось подтвердить.", "审批失败。", "Approvazione non riuscita.", "承認できませんでした。", "승인하지 못했습니다.") }
