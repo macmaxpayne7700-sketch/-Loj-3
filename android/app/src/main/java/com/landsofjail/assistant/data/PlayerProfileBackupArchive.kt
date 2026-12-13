@@ -26,6 +26,19 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
+/** Strict JSON number conversion: reject saturation, fractions and values outside Long range. */
+internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
+    is Int -> raw.toLong().takeIf { it >= 0L }
+    is Long -> raw.takeIf { it >= 0L }
+    is Number -> {
+        val value = raw.toDouble()
+        if (!value.isFinite() || value < 0.0 || value % 1.0 != 0.0 ||
+            value >= 9_223_372_036_854_775_808.0
+        ) null else value.toLong()
+    }
+    else -> null
+}
+
 /** Limits physical source bytes, including ZIP padding after the final entry. */
 internal class MaxBytesInputStream(
     input: InputStream,
@@ -729,9 +742,8 @@ object PlayerProfileBackupArchive {
                 "Identifiant de routine inconnu ou dupliqué : import annulé."
             }
             val minutesValue = item.opt("minutes")
-            require(minutesValue is Number &&
-                minutesValue.toDouble() == minutesValue.toLong().toDouble() &&
-                minutesValue.toLong() in 1L..10080L) {
+            val minutes = parseBackupNonNegativeLong(minutesValue)
+            require(minutes != null && minutes in 1L..10080L) {
                 "Durée de routine invalide."
             }
             require(item.opt("enabled") is Boolean) {
@@ -740,11 +752,11 @@ object PlayerProfileBackupArchive {
             fun optionalTimestamp(key: String): Long? {
                 if (!item.has(key) || item.isNull(key)) return null
                 val value = item.opt(key)
-                require(value is Number &&
-                    value.toDouble() == value.toLong().toDouble() && value.toLong() >= 0L) {
+                val timestamp = parseBackupNonNegativeLong(value)
+                require(timestamp != null) {
                     "Horodatage de routine invalide."
                 }
-                return value.toLong()
+                return timestamp
             }
             val endsAtMs = optionalTimestamp("endsAtMs")
             val pausedRemainingMs = optionalTimestamp("pausedRemainingMs")
