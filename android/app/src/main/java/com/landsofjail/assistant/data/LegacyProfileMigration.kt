@@ -102,7 +102,25 @@ object LegacyProfileMigration {
         preferences: android.content.SharedPreferences,
         key: String,
         fallback: String
-    ): String = runCatching { preferences.getString(key, fallback) }.getOrNull() ?: fallback
+    ): String {
+        val raw = preferences.all[key] ?: return fallback
+        if (raw !is String) {
+            // A legacy key with an unexpected SharedPreferences type must not be
+            // silently discarded. Keep a typed quarantine copy before using fallback.
+            val backupKey = "legacy_corrupt_${key}_backup_v1"
+            if (!preferences.contains(backupKey)) {
+                val preserved = org.json.JSONObject()
+                    .put("original_type", raw.javaClass.name)
+                    .put("original_value", raw.toString())
+                    .toString()
+                check(preferences.edit().putString(backupKey, preserved).commit()) {
+                    "Impossible de préserver l’ancienne valeur invalide de $key."
+                }
+            }
+            return fallback
+        }
+        return raw
+    }
 
     private inline fun <reified T> decode(json: Json, raw: String?, fallback: T): T =
         runCatching { json.decodeFromString<T>(raw ?: "") }.getOrDefault(fallback)
