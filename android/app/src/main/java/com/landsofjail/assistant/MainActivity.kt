@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
+import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
@@ -57,10 +58,12 @@ class MainActivity : ComponentActivity() {
                 onConsumeSharedUris = {
                     // Clear the inbox only after LandsOfJailApp confirms every URI is
                     // present in the persisted analysis queue.
-                    if (getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
-                            .edit().remove(SHARE_INBOX_KEY).commit()
-                    ) {
-                        pendingSharedUris = emptyList()
+                    BackupStorageCoordinator.withExclusive {
+                        if (getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+                                .edit().remove(SHARE_INBOX_KEY).commit()
+                        ) {
+                            pendingSharedUris = emptyList()
+                        }
                     }
                 },
                 capturedScreenPayload = capturedScreen,
@@ -118,11 +121,15 @@ class MainActivity : ComponentActivity() {
             val merged = (pendingSharedUris + incoming).distinct()
             // Keep the in-memory batch usable even if SharedPreferences cannot commit;
             // the next launch will retry whenever the durable inbox write succeeded.
-            getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
-                .edit()
-                .putString(SHARE_INBOX_KEY, org.json.JSONArray(merged.map(Uri::toString)).toString())
-                .commit()
-            pendingSharedUris = merged
+            BackupStorageCoordinator.withExclusive {
+                val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+                val latest = loadPendingSharedUris()
+                val next = (latest + incoming).distinct()
+                check(prefs.edit()
+                    .putString(SHARE_INBOX_KEY, org.json.JSONArray(next.map(Uri::toString)).toString())
+                    .commit()) { "Impossible d'enregistrer les images partagées pour leur reprise." }
+                pendingSharedUris = next
+            }
         }
     }
 
