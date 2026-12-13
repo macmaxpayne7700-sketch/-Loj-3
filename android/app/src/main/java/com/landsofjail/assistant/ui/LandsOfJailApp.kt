@@ -4,6 +4,20 @@ package com.landsofjail.assistant.ui
  * Startup storage recovery may handle corrupt local data, but must never turn
  * VM/runtime/linkage failures into an apparently empty profile set.
  */
+/**
+ * Coroutine storage operations must preserve cancellation as well as fatal
+ * runtime/linkage failures; only ordinary data/storage errors are recoverable.
+ */
+internal fun rethrowCancellationOrFatalAppStorageFailure(error: Throwable) {
+    if (error is CancellationException ||
+        error is VirtualMachineError ||
+        error is ThreadDeath ||
+        error is LinkageError
+    ) {
+        throw error
+    }
+}
+
 internal fun rethrowFatalAppStorageFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
         throw error
@@ -57,6 +71,7 @@ import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1070,7 +1085,10 @@ fun LandsOfJailAssistantApp(
         val restoredFromArchive = runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
-        }.getOrElse { throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", it) }
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
+            throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", failure)
+        }
         val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
         val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
         val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
@@ -1137,7 +1155,10 @@ fun LandsOfJailAssistantApp(
         val restoredGorillaRuns = runCatching {
             val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
-        }.getOrElse { throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", it) }
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
+            throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", failure)
+        }
         gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
         allianceWorkspace = active.allianceWorkspace
         cloudAllianceId = active.cloudAllianceId
@@ -1355,7 +1376,8 @@ fun LandsOfJailAssistantApp(
                 }
             }
             if (committed != null) check(committed) { "Échec de l’enregistrement durable du profil." }
-        }.onFailure {
+        }.onFailure { failure ->
+            rethrowCancellationOrFatalAppStorageFailure(failure)
             profileStorageLoadFailed = true
             errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
         }
