@@ -811,6 +811,24 @@ class ProgressionPlayerProfileTest {
 
 
     @Test
+    fun primaryObjectiveReturnsNullWhenLegacyProfileHasMultiplePrimaryObjectives() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "p",
+            objectives = listOf(
+                ProgressionObjective("first", ProgressionDomain.BUILDING, "lab", 5, isPrimary = true),
+                ProgressionObjective("second", ProgressionDomain.BUILDING, "gate", 4, isPrimary = true)
+            )
+        )
+        assertNull(profile.primaryObjective)
+    }
+
+    @Test
+    fun primaryObjectiveUsesTheOnlyObjectiveWhenNoPrimaryIsMarked() {
+        val only = ProgressionObjective("only", ProgressionDomain.BUILDING, "lab", 5)
+        assertEquals(only, ProgressionPlayerProfile(profileId = "p", objectives = listOf(only)).primaryObjective)
+    }
+
+    @Test
     fun calculatorObjectiveSelectionDoesNotGuessWhenSeveralCandidatesExist() {
         val first = ProgressionObjective("first", ProgressionDomain.BUILDING, "lab", 5)
         val second = ProgressionObjective("second", ProgressionDomain.BUILDING, "gate", 4)
