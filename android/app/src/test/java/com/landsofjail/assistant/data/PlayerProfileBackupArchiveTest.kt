@@ -109,7 +109,9 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
-        assertEquals(null, context.getSharedPreferences(
+        // Legacy source stores remain intact after migration so the export does not
+        // destroy the only recoverable copy before the final device transfer is validated.
+        assertEquals(coach, context.getSharedPreferences(
             "progression_profile_profile-main", Context.MODE_PRIVATE
         ).getString("profile", null))
 
