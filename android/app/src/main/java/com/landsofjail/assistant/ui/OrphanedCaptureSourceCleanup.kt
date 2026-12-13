@@ -48,6 +48,22 @@ internal object OrphanedCaptureSourceCleanup {
             }
         }
 
+        return deleteUnreferenced(
+            directory = canonicalDirectory,
+            referencedPaths = referencedPaths,
+            nowMillis = nowMillis,
+            maxAgeMillis = maxAgeMillis
+        )
+    }
+
+    internal fun deleteUnreferenced(
+        directory: File,
+        referencedPaths: Set<String>,
+        nowMillis: Long,
+        maxAgeMillis: Long = DEFAULT_MAX_AGE_MILLIS
+    ): Int {
+        require(maxAgeMillis > 0L)
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
         val cutoff = nowMillis - maxAgeMillis
         return directory.listFiles()
             ?.asSequence()
