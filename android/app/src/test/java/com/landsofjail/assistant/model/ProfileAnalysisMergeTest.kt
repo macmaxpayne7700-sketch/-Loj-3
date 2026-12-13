@@ -3,6 +3,8 @@ package com.landsofjail.assistant.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
 import org.junit.Test
 
 class ProfileAnalysisMergeTest {
@@ -100,6 +102,15 @@ class ProfileAnalysisMergeTest {
             confirmed,
             findConfirmedScreenshotAnalysis(profile, "new-stable-queue-id", "file:///staged-capture.jpg")
         )
+    }
+
+    @Test
+    fun legacyScreenshotAnalysisDefaultsToNotConfirmed() {
+        val legacy = Json.decodeFromString<ScreenshotAnalysis>(
+            """{"id":"legacy-id","imageUriString":"file:///legacy.jpg","resumeCapture":"Legacy"}"""
+        )
+
+        assertFalse(legacy.reviewConfirmed)
     }
 
     @Test
