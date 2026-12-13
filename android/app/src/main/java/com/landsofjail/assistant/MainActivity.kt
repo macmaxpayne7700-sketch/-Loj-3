@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.GeminiAssistantRepository
@@ -141,16 +142,12 @@ class MainActivity : ComponentActivity() {
         val stored = prefs.all[SHARE_INBOX_KEY] ?: return emptyList()
         val raw = stored as? String
         if (raw == null) {
-            val quarantine = org.json.JSONObject()
-                .put("original_type", stored.javaClass.name)
-                .put("original_value", stored.toString())
-                .toString()
-            val editor = prefs.edit()
-            if (!prefs.contains(SHARE_INBOX_CORRUPT_KEY)) {
-                editor.putString(SHARE_INBOX_CORRUPT_KEY, quarantine)
-            }
-            check(editor.remove(SHARE_INBOX_KEY).commit()) {
-                "Impossible de préserver l'ancienne boîte de réception des captures."
+            check(
+                CaptureInboxQuarantine.preserveAndRemove(
+                    prefs, SHARE_INBOX_KEY, SHARE_INBOX_CORRUPT_KEY, stored
+                )
+            ) {
+                "Impossible de préserver l'ancienne boîte de réception des captures ; la valeur source est conservée."
             }
             return emptyList()
         }
@@ -167,13 +164,14 @@ class MainActivity : ComponentActivity() {
             }
             uris.distinct()
         } catch (failure: Exception) {
-            // Preserve the original batch before allowing a future share to replace it.
-            val editor = prefs.edit()
-            if (!prefs.contains(SHARE_INBOX_CORRUPT_KEY)) {
-                editor.putString(SHARE_INBOX_CORRUPT_KEY, raw)
-            }
-            check(editor.remove(SHARE_INBOX_KEY).commit()) {
-                "Impossible de préserver la boîte de réception des captures endommagée."
+            // Append every corrupt value before removing it; if the bounded journal
+            // cannot be extended, leave the original inbox untouched for manual recovery.
+            check(
+                CaptureInboxQuarantine.preserveAndRemove(
+                    prefs, SHARE_INBOX_KEY, SHARE_INBOX_CORRUPT_KEY, raw
+                )
+            ) {
+                "Impossible de préserver la boîte de réception endommagée ; la valeur source est conservée."
             }
             emptyList()
         }
