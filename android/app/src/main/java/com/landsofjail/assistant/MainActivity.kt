@@ -22,6 +22,11 @@ import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
 
+/** Fatal runtime, process and linkage failures must not be treated as an optional URI-grant failure. */
+internal fun rethrowFatalShareIntentFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
 class MainActivity : ComponentActivity() {
 
     private var pendingSharedUris by mutableStateOf<List<Uri>>(emptyList())
@@ -118,7 +123,7 @@ class MainActivity : ComponentActivity() {
                             uri,
                             Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
-                    }
+                    }.onFailure(::rethrowFatalShareIntentFailure)
                 }
             }
             val merged = (pendingSharedUris + incoming).distinct()
