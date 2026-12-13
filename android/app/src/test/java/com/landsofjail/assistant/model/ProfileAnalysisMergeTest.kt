@@ -49,6 +49,60 @@ class ProfileAnalysisMergeTest {
     }
 
     @Test
+    fun unreviewedReplayCannotOverwriteCommittedReview() {
+        val reviewedHero = HeroRecord(nom = "Ada", niveauTexte = "90", puissanceHero = "1.5M")
+        val reviewedAnalysis = ScreenshotAnalysis(
+            id = "capture-queue-1",
+            imageUriString = "file:///capture-queue-1.jpg",
+            resumeCapture = "Valeurs corrigées par le joueur",
+            heros = listOf(reviewedHero),
+            reviewConfirmed = true
+        )
+        val profile = SavedPlayerProfile(
+            id = "profile-main",
+            name = "Main",
+            analyses = listOf(reviewedAnalysis),
+            heroes = listOf(reviewedHero)
+        )
+        val replayedOcr = ScreenshotAnalysis(
+            id = "capture-queue-1",
+            imageUriString = "file:///capture-queue-1.jpg",
+            resumeCapture = "Raw OCR replay",
+            heros = listOf(HeroRecord(nom = "Ada", niveauTexte = "80")),
+            reviewConfirmed = false
+        )
+
+        val merged = mergeScreenshotAnalysisIntoProfile(profile, replayedOcr)
+
+        assertEquals(reviewedAnalysis, merged.analyses.single())
+        assertEquals(reviewedHero, merged.heroes.single())
+        assertEquals(reviewedAnalysis, findConfirmedScreenshotAnalysis(
+            merged,
+            "capture-queue-1",
+            "file:///capture-queue-1.jpg"
+        ))
+    }
+
+    @Test
+    fun confirmedAnalysisCanBeRecoveredByImageUriForOlderQueueItems() {
+        val confirmed = ScreenshotAnalysis(
+            id = "legacy-random-id",
+            imageUriString = "file:///staged-capture.jpg",
+            reviewConfirmed = true
+        )
+        val profile = SavedPlayerProfile(
+            id = "profile-main",
+            name = "Main",
+            analyses = listOf(confirmed)
+        )
+
+        assertEquals(
+            confirmed,
+            findConfirmedScreenshotAnalysis(profile, "new-stable-queue-id", "file:///staged-capture.jpg")
+        )
+    }
+
+    @Test
     fun uncertainIncomingResourceDoesNotReplaceConfirmedStock() {
         val original = SavedPlayerProfile(
             id = "profile-main",
