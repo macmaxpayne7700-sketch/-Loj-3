@@ -15,10 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
-import com.landsofjail.assistant.data.PlayerProfileBackupArchive
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.service.FcmPushManager
@@ -36,10 +32,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         SeasonalLauncherIcon.refresh(this)
         enableEdgeToEdge()
-        // Recover private ZIP/image staging files left by an interrupted backup operation.
-        lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(applicationContext) }
-        }
         // Restore shares that were received before a process restart but not yet
         // copied into the durable analysis queue.
         pendingSharedUris = loadPendingSharedUris()

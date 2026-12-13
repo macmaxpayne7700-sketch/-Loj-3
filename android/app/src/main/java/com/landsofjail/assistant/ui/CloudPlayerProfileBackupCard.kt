@@ -55,7 +55,7 @@ internal fun CloudPlayerProfileBackupCard(
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
 
-    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String, ja: String = en, ko: String = en): String =
+    fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
         when (language) {
             AppLanguage.FR -> fr
             AppLanguage.EN -> en
@@ -63,9 +63,6 @@ internal fun CloudPlayerProfileBackupCard(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
-            AppLanguage.IT -> it
-            AppLanguage.JA -> ja
-            AppLanguage.KO -> ko
         }
 
     Card(
@@ -76,7 +73,7 @@ internal fun CloudPlayerProfileBackupCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(say("Profils joueurs — sauvegarde cloud", "Player profiles — cloud backup", "Spielerprofile — Cloud-Backup", "Oyuncu profilleri — bulut yedeği", "Профили игроков — облачная копия", "玩家档案 — 云备份", "Profili giocatore — backup cloud", "プレイヤープロフィール — クラウドバックアップ", "플레이어 프로필 — 클라우드 백업"), style = MaterialTheme.typography.titleMedium)
+            Text(say("Profils joueurs — sauvegarde cloud", "Player profiles — cloud backup", "Spielerprofile — Cloud-Backup", "Oyuncu profilleri — bulut yedeği", "Профили игроков — облачная копия", "玩家档案 — 云备份", "Profili giocatore — backup cloud"), style = MaterialTheme.typography.titleMedium)
             Text(
                 say(
                     "Envoie tes profils sur ton compte pour les retrouver sur un autre appareil. Les autres profils locaux ne sont jamais supprimés.",
@@ -85,7 +82,7 @@ internal fun CloudPlayerProfileBackupCard(
                     "Profillerini hesabına yükle. Diğer yerel profiller silinmez.",
                     "Загрузи профили в аккаунт. Остальные локальные профили не удаляются.",
                     "将档案上传到账户。其他本地档案不会被删除。",
-                    "Carica i profili sul tuo account. Gli altri profili locali non vengono eliminati.", "プロフィールをアカウントにアップロードすると、別の端末で復元できます。他のローカルプロフィールは削除されません。", "프로필을 계정에 업로드하면 다른 기기에서 복원할 수 있습니다. 다른 로컬 프로필은 삭제되지 않습니다."
+                    "Carica i profili sul tuo account. Gli altri profili locali non vengono eliminati."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB8C3D1)
@@ -98,41 +95,31 @@ internal fun CloudPlayerProfileBackupCard(
                     "Önemli: ekran görüntüleri ve ortak rutinler buluta yüklenmez. Bunlar için ZIP yedeğini kullan.",
                     "Важно: изображения снимков и общие процедуры не загружаются. Для их переноса используй ZIP-экспорт.",
                     "注意：截图图片和共享例程不会上传。要传输这些数据，请使用 ZIP 备份。",
-                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP.", "注意：スクリーンショット画像と共有ルーティンはクラウドバックアップに含まれません。これらのデータには ZIP バックアップを使用してください。", "중요: 스크린샷 이미지와 공유 루틴은 클라우드 백업에 포함되지 않습니다. 해당 데이터는 ZIP 백업을 사용하세요."
+                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFFBBF24)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    enabled = !busy,
+                    enabled = !busy && localProfiles.isNotEmpty(),
                     modifier = Modifier.weight(1f),
                     onClick = {
                         scope.launch {
                             busy = true
                             message = null
                             var uploadedCount = 0
-                            var backupProfileCount = 0
                             val result = runCatching {
-                                // Read the durable source of truth while holding the shared storage lock.
-                                // The Compose list can lag behind a recent autosave or profile switch.
-                                val backupProfiles = withContext(Dispatchers.IO) {
-                                    BackupStorageCoordinator.withExclusive {
-                                        val rawProfiles = prefs.getString("player_profiles_v1", "[]") ?: "[]"
-                                        codec.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-                                    }
-                                }
-                                backupProfileCount = backupProfiles.size
-                                require(backupProfiles.size in 1..100) {
+                                require(localProfiles.size in 1..100) {
                                     "La sauvegarde cloud accepte de 1 à 100 profils."
                                 }
-                                require(backupProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
+                                require(localProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
                                     "Un identifiant de profil est invalide. Aucun envoi cloud n'a été commencé."
                                 }
-                                require(backupProfiles.map { it.id }.distinct().size == backupProfiles.size) {
+                                require(localProfiles.map { it.id }.distinct().size == localProfiles.size) {
                                     "Des identifiants de profil sont en double. Aucun envoi cloud n'a été commencé."
                                 }
-                                require(backupProfiles.all { it.name.trim().length in 1..32 }) {
+                                require(localProfiles.all { it.name.trim().length in 1..32 }) {
                                     "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
                                 }
                                 val batchIdentity = CloudProfileBatchIdentity(
@@ -142,14 +129,14 @@ internal fun CloudPlayerProfileBackupCard(
                                     "Connecte-toi avant de sauvegarder les profils dans le cloud."
                                 }
                                 val ownershipStore = ProfileOwnershipStore(prefs)
-                                val profilesWithoutOwnership = backupProfiles.filterNot {
+                                val profilesWithoutOwnership = localProfiles.filterNot {
                                     ownershipStore.canSync(it.id, batchIdentity.userId)
                                 }
                                 require(profilesWithoutOwnership.isEmpty()) {
                                     "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé. L'adoption sécurisée sera ajoutée séparément."
                                 }
                                 // Validate the complete batch locally before the first remote write.
-                                val cloudPayloads = backupProfiles.map { profile ->
+                                val cloudPayloads = localProfiles.map { profile ->
                                     val cloudSafe = profile.copy(
                                         analyses = profile.analyses.map { it.copy(imageUriString = "") }
                                     )
@@ -166,6 +153,17 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                     Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                 }
+                                withContext(Dispatchers.IO) {
+                                    BackupStorageCoordinator.withExclusive {
+                                        // The cloud upload snapshot is authoritative for this write.
+                                        // Invalidate autosaves queued from an older in-memory snapshot
+                                        // before persisting it, while generation allocation is locked.
+                                        BackupStorageCoordinator.invalidatePendingAutosaves()
+                                        check(prefs.edit()
+                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
+                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
+                                    }
+                                }
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
@@ -179,18 +177,18 @@ internal fun CloudPlayerProfileBackupCard(
                             }
                             result.onSuccess {
                                 cloudProfiles = it
-                                message = say("Sauvegarde cloud terminée : ${backupProfileCount} profil(s).", "Cloud backup complete: ${backupProfileCount} profile(s).", "Cloud-Backup abgeschlossen: ${backupProfileCount} Profil(e).", "Bulut yedeği tamamlandı: ${backupProfileCount} profil.", "Облачная копия готова: профилей — ${backupProfileCount}.", "云备份完成：${backupProfileCount} 个档案。", "Backup cloud completato: ${backupProfileCount} profili.")
+                                message = say("Sauvegarde cloud terminée : ${localProfiles.size} profil(s).", "Cloud backup complete: ${localProfiles.size} profile(s).", "Cloud-Backup abgeschlossen: ${localProfiles.size} Profil(e).", "Bulut yedeği tamamlandı: ${localProfiles.size} profil.", "Облачная копия готова: профилей — ${localProfiles.size}.", "云备份完成：${localProfiles.size} 个档案。", "Backup cloud completato: ${localProfiles.size} profili.")
                                 isError = false
                             }.onFailure {
                                 message = if (uploadedCount > 0) {
                                     say(
-                                        "Envoi interrompu : $uploadedCount profil(s) sur ${backupProfileCount} déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
-                                        "Upload interrupted: $uploadedCount of ${backupProfileCount} profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
-                                        "Upload unterbrochen: $uploadedCount von ${backupProfileCount} Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
-                                        "Yükleme kesildi: ${backupProfileCount} profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
-                                        "Отправка прервана: синхронизировано $uploadedCount из ${backupProfileCount}. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
-                                        "上传中断：${backupProfileCount} 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
-                                        "Invio interrotto: $uploadedCount profili su ${backupProfileCount} già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
+                                        "Envoi interrompu : $uploadedCount profil(s) sur ${localProfiles.size} déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
+                                        "Upload interrupted: $uploadedCount of ${localProfiles.size} profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
+                                        "Upload unterbrochen: $uploadedCount von ${localProfiles.size} Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
+                                        "Yükleme kesildi: ${localProfiles.size} profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
+                                        "Отправка прервана: синхронизировано $uploadedCount из ${localProfiles.size}. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
+                                        "上传中断：${localProfiles.size} 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
+                                        "Invio interrotto: $uploadedCount profili su ${localProfiles.size} già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
                                     )
                                 } else {
                                     it.message ?: say("Échec de la sauvegarde cloud.", "Cloud backup failed.", "Cloud-Backup fehlgeschlagen.", "Bulut yedeklemesi başarısız.", "Ошибка облачного копирования.", "云备份失败。", "Backup cloud non riuscito.")
@@ -201,7 +199,7 @@ internal fun CloudPlayerProfileBackupCard(
                         }
                     }
                 ) {
-                    Text(say("Envoyer les profils", "Upload profiles", "Profile hochladen", "Profilleri yükle", "Загрузить профили", "上传档案", "Carica profili", "プロフィールをアップロード", "프로필 업로드"))
+                    Text(say("Envoyer les profils", "Upload profiles", "Profile hochladen", "Profilleri yükle", "Загрузить профили", "上传档案", "Carica profili"))
                 }
                 OutlinedButton(
                     enabled = !busy,
@@ -224,10 +222,10 @@ internal fun CloudPlayerProfileBackupCard(
                         }
                     }
                 ) {
-                    Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna", "更新", "새로고침"))
+                    Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna"))
                 }
             }
-            if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…", "同期中…", "동기화 중…"), color = Color(0xFF93C5FD))
+            if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
             message?.let { Text(it, color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall) }
             cloudProfiles.forEach { cloud ->
                 Card(
@@ -243,7 +241,7 @@ internal fun CloudPlayerProfileBackupCard(
                             Text(cloud.updatedAt, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB8C3D1))
                         }
                         TextButton(enabled = !busy, onClick = { selected = cloud }) {
-                            Text(say("Restaurer", "Restore", "Wiederherstellen", "Geri yükle", "Восстановить", "恢复", "Ripristina", "復元", "복원"))
+                            Text(say("Restaurer", "Restore", "Wiederherstellen", "Geri yükle", "Восстановить", "恢复", "Ripristina"))
                         }
                     }
                 }
@@ -254,7 +252,7 @@ internal fun CloudPlayerProfileBackupCard(
     selected?.let { cloud ->
         AlertDialog(
             onDismissRequest = { if (!busy) selected = null },
-            title = { Text(say("Restaurer ce profil ?", "Restore this profile?", "Dieses Profil wiederherstellen?", "Bu profil geri yüklensin mi?", "Восстановить этот профиль?", "恢复此档案？", "Ripristinare questo profilo?", "このプロフィールを復元しますか？", "이 프로필을 복원하시겠습니까?")) },
+            title = { Text(say("Restaurer ce profil ?", "Restore this profile?", "Dieses Profil wiederherstellen?", "Bu profil geri yüklensin mi?", "Восстановить этот профиль?", "恢复此档案？", "Ripristinare questo profilo?")) },
             text = {
                 Text(
                     say(
@@ -264,9 +262,7 @@ internal fun CloudPlayerProfileBackupCard(
                         "“${cloud.profileName}” eklenir veya yalnızca aynı kimlikli yerel profilin yerini alır. Diğer profiller korunur. Ekran görüntüleri dahil değildir.",
                         "Профиль «${cloud.profileName}» будет добавлен или заменит только локальный профиль с тем же ID. Остальные сохранятся. Изображения не включены.",
                         "“${cloud.profileName}” 将新增，或仅替换相同 ID 的本地档案。其他档案保留。不包含截图图片。",
-                        "“${cloud.profileName}” verrà aggiunto o sostituirà solo il profilo locale con lo stesso ID. Gli altri restano. Le immagini non sono incluse.",
-                        "「${cloud.profileName}」を追加するか、同じ ID のローカルプロフィールのみを置き換えます。他のプロフィールは保持されます。スクリーンショット画像は含まれません。",
-                        "“${cloud.profileName}” 프로필을 추가하거나 동일한 ID의 로컬 프로필만 교체합니다. 다른 프로필은 유지됩니다. 스크린샷 이미지는 포함되지 않습니다."
+                        "“${cloud.profileName}” verrà aggiunto o sostituirà solo il profilo locale con lo stesso ID. Gli altri restano. Le immagini non sono incluse."
                     )
                 )
             },
@@ -307,10 +303,10 @@ internal fun CloudPlayerProfileBackupCard(
                             isError = true
                         }
                     }
-                ) { Text(say("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma", "確認", "확인")) }
+                ) { Text(say("Confirmer", "Confirm", "Bestätigen", "Onayla", "Подтвердить", "确认", "Conferma")) }
             },
             dismissButton = {
-                TextButton(onClick = { selected = null }) { Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla", "キャンセル", "취소")) }
+                TextButton(onClick = { selected = null }) { Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla")) }
             }
         )
     }

@@ -41,8 +41,6 @@ import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
-import com.landsofjail.assistant.data.commitProfileBeforeCompletingReview
-import com.landsofjail.assistant.data.captureAnalysisIdForQueueItem
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
@@ -74,11 +72,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "主页"
             AppLanguage.DE -> "Start"
             AppLanguage.EN -> "Home"
-            AppLanguage.IT -> "Pagina iniziale"
-            AppLanguage.JA -> "ホーム"
-            AppLanguage.KO -> "홈"
-        
-            else -> "Home"
         }
         HEROS -> when (lang) {
             AppLanguage.FR -> "Héros"
@@ -87,11 +80,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "英雄"
             AppLanguage.DE -> "Helden"
             AppLanguage.EN -> "Heroes"
-            AppLanguage.IT -> "Eroi"
-            AppLanguage.JA -> "ヒーロー"
-            AppLanguage.KO -> "영웅"
-        
-            else -> "Heroes"
         }
         ROBOTS -> when (lang) {
             AppLanguage.FR -> "Robots"
@@ -100,11 +88,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "机器人"
             AppLanguage.DE -> "Roboter"
             AppLanguage.EN -> "Robots"
-            AppLanguage.IT -> "Robot"
-            AppLanguage.JA -> "ロボット"
-            AppLanguage.KO -> "로봇"
-        
-            else -> "Robots"
         }
         RESSOURCES -> when (lang) {
             AppLanguage.FR -> "Ressources"
@@ -113,11 +96,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "资源"
             AppLanguage.DE -> "Ressourc."
             AppLanguage.EN -> "Resources"
-            AppLanguage.IT -> "Risorse"
-            AppLanguage.JA -> "資源"
-            AppLanguage.KO -> "자원"
-        
-            else -> "Resources"
         }
         CONSEILS -> when (lang) {
             AppLanguage.FR -> "Événements"
@@ -126,11 +104,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "活动"
             AppLanguage.DE -> "Events"
             AppLanguage.EN -> "Events"
-            AppLanguage.IT -> "Eventi"
-            AppLanguage.JA -> "イベント"
-            AppLanguage.KO -> "이벤트"
-        
-            else -> "Events"
         }
         CODES -> when (lang) {
             AppLanguage.FR -> "Codes"
@@ -139,11 +112,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "兑换码"
             AppLanguage.DE -> "Codes"
             AppLanguage.EN -> "Codes"
-            AppLanguage.IT -> "Codici"
-            AppLanguage.JA -> "コード"
-            AppLanguage.KO -> "코드"
-        
-            else -> "Codes"
         }
         IDEES -> when (lang) {
             AppLanguage.FR -> "Idées"
@@ -152,11 +120,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "建议"
             AppLanguage.DE -> "Ideen"
             AppLanguage.EN -> "Ideas"
-            AppLanguage.IT -> "Idee"
-            AppLanguage.JA -> "アイデア"
-            AppLanguage.KO -> "아이디어"
-        
-            else -> "Ideas"
         }
         HISTORIQUE -> when (lang) {
             AppLanguage.FR -> "Historique"
@@ -165,11 +128,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "记录"
             AppLanguage.DE -> "Verlauf"
             AppLanguage.EN -> "History"
-            AppLanguage.IT -> "Cronologia"
-            AppLanguage.JA -> "履歴"
-            AppLanguage.KO -> "기록"
-        
-            else -> "History"
         }
         PARAMETRES -> when (lang) {
             AppLanguage.FR -> "Paramètres"
@@ -178,11 +136,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "设置"
             AppLanguage.DE -> "Einstellungen"
             AppLanguage.EN -> "Settings"
-            AppLanguage.IT -> "Impostazioni"
-            AppLanguage.JA -> "設定"
-            AppLanguage.KO -> "설정"
-        
-            else -> "Settings"
         }
         ALLIANCE -> when (lang) {
             AppLanguage.FR -> "Alliance"
@@ -191,11 +144,6 @@ private enum class AssistantTab {
             AppLanguage.ZH -> "联盟"
             AppLanguage.DE -> "Allianz"
             AppLanguage.EN -> "Alliance"
-            AppLanguage.IT -> "Alleanza"
-            AppLanguage.JA -> "同盟"
-            AppLanguage.KO -> "연맹"
-        
-            else -> "Alliance"
         }
     }
 }
@@ -211,11 +159,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "库存"
             AppLanguage.DE -> "Inventar"
             AppLanguage.EN -> "Inventory"
-            AppLanguage.IT -> "Inventario"
-            AppLanguage.JA -> "インベントリ"
-            AppLanguage.KO -> "인벤토리"
-        
-            else -> "Inventory"
         }
         BATIMENTS -> when (lang) {
             AppLanguage.FR -> "Calcul Bâtiments"
@@ -224,11 +167,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "建筑计算"
             AppLanguage.DE -> "Gebäude"
             AppLanguage.EN -> "Buildings Calc"
-            AppLanguage.IT -> "Calcolo edifici"
-            AppLanguage.JA -> "建物計算"
-            AppLanguage.KO -> "건물 계산"
-        
-            else -> "Buildings Calc"
         }
         FORTICLAD -> when (lang) {
             AppLanguage.FR -> "Forticlad FC1–10"
@@ -237,11 +175,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "Forticlad FC1–10"
             AppLanguage.DE -> "Forticlad FC1–10"
             AppLanguage.EN -> "Forticlad FC1–10"
-            AppLanguage.IT -> "Forticlad FC1–10"
-            AppLanguage.JA -> "フォーティクラッド FC1–10"
-            AppLanguage.KO -> "포티클래드 FC1–10"
-        
-            else -> "Forticlad FC1–10"
         }
         FORTICLAD_LAB -> when (lang) {
             AppLanguage.FR -> "Laboratoire"
@@ -250,11 +183,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "实验室"
             AppLanguage.DE -> "Labor"
             AppLanguage.EN -> "Lab"
-            AppLanguage.IT -> "Laboratorio"
-            AppLanguage.JA -> "研究所"
-            AppLanguage.KO -> "연구소"
-        
-            else -> "Lab"
         }
         HEROS_OBJETS -> when (lang) {
             AppLanguage.FR -> "Calcul Héros"
@@ -263,11 +191,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "英雄计算"
             AppLanguage.DE -> "Helden-Rechner"
             AppLanguage.EN -> "Hero Calc"
-            AppLanguage.IT -> "Calcolo eroi"
-            AppLanguage.JA -> "英雄計算"
-            AppLanguage.KO -> "영웅 계산"
-        
-            else -> "Hero Calc"
         }
         ROUTINE -> when (lang) {
             AppLanguage.FR -> "Routine Hors-Jeu"
@@ -276,11 +199,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "离线循环"
             AppLanguage.DE -> "Offline-Routine"
             AppLanguage.EN -> "Offline Routine"
-            AppLanguage.IT -> "Routine offline"
-            AppLanguage.JA -> "オフラインルーチン"
-            AppLanguage.KO -> "오프라인 루틴"
-        
-            else -> "Offline Routine"
         }
         PREPA_SVS -> when (lang) {
             AppLanguage.FR -> "Prépa SvS"
@@ -289,11 +207,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "SvS 准备"
             AppLanguage.DE -> "SvS-Vorbereitung"
             AppLanguage.EN -> "SvS Prep"
-            AppLanguage.IT -> "Preparazione SvS"
-            AppLanguage.JA -> "SvS準備"
-            AppLanguage.KO -> "SvS 준비"
-        
-            else -> "SvS Prep"
         }
         OBJECTIFS -> when (lang) {
             AppLanguage.FR -> "Objectifs"
@@ -302,11 +215,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "目标"
             AppLanguage.DE -> "Ziele"
             AppLanguage.EN -> "Objectives"
-            AppLanguage.IT -> "Obiettivi"
-            AppLanguage.JA -> "目標"
-            AppLanguage.KO -> "목표"
-        
-            else -> "Objectives"
         }
         EVENEMENTS -> when (lang) {
             AppLanguage.FR -> "Journal événements"
@@ -315,11 +223,6 @@ internal enum class ResourceSubTab {
             AppLanguage.ZH -> "活动记录"
             AppLanguage.DE -> "Ereignisprotokoll"
             AppLanguage.EN -> "Event journal"
-            AppLanguage.IT -> "Registro eventi"
-            AppLanguage.JA -> "イベント履歴"
-            AppLanguage.KO -> "이벤트 기록"
-        
-            else -> "Event journal"
         }
     }
 }
@@ -794,8 +697,7 @@ fun LandsOfJailAssistantApp(
     val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
     val initialProfileLoad = remember {
         runCatching {
-            BackupStorageCoordinator.withExclusive {
-                val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
             val migrated = LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
             val activeId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
@@ -859,8 +761,7 @@ fun LandsOfJailAssistantApp(
                 }
                 withLink
             } else profilesWithProgress
-                Triple(profilesWithCloudLink, activeId, false)
-            }
+            Triple(profilesWithCloudLink, activeId, false)
         }.getOrElse {
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
         }
@@ -920,7 +821,6 @@ fun LandsOfJailAssistantApp(
     var pendingReview by remember { mutableStateOf<ScreenshotAnalysis?>(null) }
     var reviewHeroes by remember { mutableStateOf<List<HeroRecord>>(emptyList()) }
     var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
-    var isCommittingReview by remember { mutableStateOf(false) }
     var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
     var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
     var svsPreparationChecks by remember { mutableStateOf(initialProfile?.svsPreparationChecks ?: List(5) { false }) }
@@ -1066,10 +966,7 @@ fun LandsOfJailAssistantApp(
             .orEmpty()
         val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
             listOf("goal_power", "goal_troops", "goal_resources")
-        // A ZIP restore is authoritative for this device. Never merge legacy progress
-        // preferences left behind on the destination device into the imported profiles.
-        val hasLegacyProgress = !profilePreferences.getBoolean("legacy_profile_migration_blocked_v1", false) &&
-            legacyProgressKeys.any(profilePreferences::contains)
+        val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
         val restored = if (hasLegacyProgress) {
             val migrated = restoredFromArchive.map { profile ->
                 if (profile.id == restoredActiveId &&
@@ -1151,51 +1048,39 @@ fun LandsOfJailAssistantApp(
             scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
             return
         }
-        if (!incoming.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) ||
-            incoming.name.trim().length !in 1..32
-        ) {
-            errorMessage = "Le profil cloud contient des données invalides."
-            return
-        }
         val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
         val currentSnapshot = snapshotProfile(activeProfileId, currentName)
-        var committedProfiles: List<SavedPlayerProfile>? = null
-        var committedRestored: SavedPlayerProfile? = null
+        val localProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot
+        val existing = localProfiles.firstOrNull { it.id == incoming.id }
+        val localImageUris = existing?.analyses.orEmpty()
+            .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
+            .associate { it.id to it.imageUriString }
+        // Never trust a URI received from cloud JSON. Reattach only local images
+        // already owned by a matching analysis ID on this device.
+        val restored = incoming.copy(
+            name = incoming.name.trim(),
+            analyses = incoming.analyses.map { analysis ->
+                analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
+            }
+        )
+        val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
+        if (!incoming.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) ||
+            incoming.name.trim().length !in 1..32 || nextProfiles.size > 100
+        ) {
+            errorMessage = "Le profil cloud contient des données invalides ou dépasse la limite de profils."
+            return
+        }
         scope.launch {
             pauseProfileAutosave = true
             try {
                 val restoredResult = runCatching {
                     val ownershipStore = ProfileOwnershipStore(profilePreferences)
                     // Lock order is session -> profile storage, matching explicit adoption.
-                    // Re-read local profiles only after acquiring both locks: a queued autosave
-                    // or another profile operation may have committed since this UI snapshot.
+                    // This prevents sign-out/account switch between owner verification and commit.
                     authRepository.withSessionLock {
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
                                 BackupStorageCoordinator.invalidatePendingAutosaves()
-                                val rawProfiles = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
-                                val persistedProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-                                require(persistedProfiles.size <= 100 &&
-                                    persistedProfiles.map { it.id }.distinct().size == persistedProfiles.size
-                                ) { "Les profils locaux sont invalides. Restauration cloud bloquée pour protéger les données." }
-                                val localProfiles = persistedProfiles
-                                    .filterNot { it.id == currentSnapshot.id } + currentSnapshot
-                                val existing = localProfiles.firstOrNull { it.id == incoming.id }
-                                val localImageUris = existing?.analyses.orEmpty()
-                                    .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
-                                    .associate { it.id to it.imageUriString }
-                                // Never trust a URI received from cloud JSON. Reattach only local images
-                                // already owned by a matching analysis ID on this device.
-                                val restored = incoming.copy(
-                                    name = incoming.name.trim(),
-                                    analyses = incoming.analyses.map { analysis ->
-                                        analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
-                                    }
-                                )
-                                val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
-                                require(nextProfiles.size <= 100) {
-                                    "Le profil cloud dépasse la limite de profils locaux."
-                                }
                                 val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
                                 val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
                                     profileId = restored.id,
@@ -1212,17 +1097,12 @@ fun LandsOfJailAssistantApp(
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
                                 }
-                                committedProfiles = nextProfiles
-                                committedRestored = restored
                             }
                         }
                     }
                 }
                 restoredResult.onSuccess {
-                    val restored = committedRestored
-                        ?: error("La restauration cloud n’a pas produit de profil validé.")
-                    savedProfiles = committedProfiles
-                        ?: error("La restauration cloud n’a pas produit de liste de profils validée.")
+                    savedProfiles = nextProfiles
                     activeProfileId = restored.id
                     currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
                     playerRole = PlayerRole.entries.firstOrNull { it.name == restored.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
@@ -1296,13 +1176,53 @@ fun LandsOfJailAssistantApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    suspend fun analyzeSingleUriInternal(uri: Uri, analysisId: String, onProgress: (Int) -> Unit): ScreenshotAnalysis {
+    fun mergeNewAnalysis(result: ScreenshotAnalysis) {
+        analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
+        result.puissance?.let { currentPower = it }
+        if (result.heros.isNotEmpty()) {
+            val merged = (heroes + result.heros).associateBy { it.nom.lowercase() }
+            heroes = merged.values.toList()
+        }
+        if (result.robots.isNotEmpty()) {
+            robots = mergeRobotRecords(robots, result.robots)
+        }
+        if (result.ressources.isNotEmpty()) {
+            fun resourceKey(rawName: String): String {
+                val normalized = java.text.Normalizer.normalize(rawName.lowercase(), java.text.Normalizer.Form.NFD)
+                    .replace(Regex("\\p{Mn}+"), "")
+                    .replace(Regex("\\([^)]*\\)"), "")
+                    .replace(Regex("[^a-z0-9]+"), "")
+                return when {
+                    "nourriture" in normalized || "food" in normalized -> "food"
+                    "bois" in normalized || "wood" in normalized -> "wood"
+                    "acier" in normalized || "steel" in normalized -> "steel"
+                    "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
+                    "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
+                    else -> normalized
+                }
+            }
+            val merged = linkedMapOf<String, ResourceRecord>()
+            (resources + result.ressources).forEach { candidate ->
+                val key = resourceKey(candidate.nom)
+                val previous = merged[key]
+                merged[key] = when {
+                    previous == null -> candidate
+                    previous.incertain && !candidate.incertain -> candidate
+                    !previous.incertain && candidate.incertain -> previous
+                    else -> candidate
+                }
+            }
+            resources = merged.values.toList()
+        }
+    }
+
+    suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
         onProgress(15)
         // Queue entries are copied into app-private storage before they are persisted.
         // Reuse that durable file rather than creating a second copy for every retry.
         val stableImageUri = uri
         val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
-            .map { it.copy(id = analysisId, imageUriString = stableImageUri.toString()) }
+            .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
         return remote.getOrElse { remoteFailure ->
             // A cancelled remote request must not trigger a second, local OCR pass.
@@ -1341,7 +1261,7 @@ fun LandsOfJailAssistantApp(
                 "Image importée (aucun texte OCR lisible)"
             }
             ScreenshotAnalysis(
-                id = analysisId,
+                id = UUID.randomUUID().toString(),
                 analyzedAtIso = Instant.now().toString(),
                 imageUriString = stableImageUri.toString(),
                 typeCapture = localExtraction.detectedCategory,
@@ -1412,23 +1332,8 @@ fun LandsOfJailAssistantApp(
                     if (!replaceAnalysisQueue(analysisQueue.map {
                         if (it.id == nextItem.id) it.copy(status = "analyzing", progress = 15) else it
                     })) break
-                    val stableAnalysisId = captureAnalysisIdForQueueItem(nextItem.id)
-                    val reviewProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name
-                        ?: "Compte principal"
-                    val previouslyConfirmed = findConfirmedScreenshotAnalysis(
-                        snapshotProfile(activeProfileId, reviewProfileName),
-                        stableAnalysisId,
-                        nextItem.uri.toString()
-                    )
-                    if (previouslyConfirmed != null) {
-                        replaceAnalysisQueue(analysisQueue.map {
-                            if (it.id == nextItem.id) {
-                                it.copy(status = "done", progress = 100, summary = previouslyConfirmed.resumeCapture)
-                            } else it
-                        })
-                    } else {
                     val result = runCatching {
-                        analyzeSingleUriInternal(nextItem.uri, stableAnalysisId) { pct ->
+                        analyzeSingleUriInternal(nextItem.uri) { pct ->
                             replaceAnalysisQueue(analysisQueue.map {
                                 if (it.id == nextItem.id) it.copy(progress = pct) else it
                             })
@@ -1467,7 +1372,6 @@ fun LandsOfJailAssistantApp(
                                 )
                             } else it
                         })
-                    }
                     }
                 }
                 val doneCount = analysisQueue.count { it.status == "done" }
@@ -1637,7 +1541,9 @@ fun LandsOfJailAssistantApp(
                 val result = try {
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            PlayerProfileBackupArchive.exportToUriWithLegacyMigration(context, destination)
+                            BackupStorageCoordinator.withExclusive {
+                                PlayerProfileBackupArchive.exportToUri(context, destination)
+                            }
                         }
                     }
                 } finally {
@@ -2075,9 +1981,7 @@ fun LandsOfJailAssistantApp(
                                         id = "profile-${UUID.randomUUID()}",
                                         name = newProfileName.trim()
                                     )
-                                    if (!BackupStorageCoordinator.withExclusive {
-                                            ProfileOwnershipStore(profilePreferences).registerNewGuest(fresh.id)
-                                        }) {
+                                    if (!ProfileOwnershipStore(profilePreferences).registerNewGuest(fresh.id)) {
                                         scope.launch {
                                             snackbarHostState.showSnackbar(
                                                 "Impossible d'enregistrer la propriété locale du nouveau profil. Aucun profil n'a été créé."
@@ -2325,7 +2229,7 @@ fun LandsOfJailAssistantApp(
                         onLinkedAllianceIdChange = { cloudAllianceId = it },
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
-                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses, currentLang)
+                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
@@ -2351,12 +2255,10 @@ fun LandsOfJailAssistantApp(
                 pendingReview?.let { review ->
                     AlertDialog(
                         onDismissRequest = {
-                            if (!isCommittingReview) {
-                                pendingReview = null
-                                reviewHeroes = emptyList()
-                                reviewRobots = emptyList()
-                                pendingReviewCompletion?.complete(false)
-                            }
+                            pendingReview = null
+                            reviewHeroes = emptyList()
+                            reviewRobots = emptyList()
+                            pendingReviewCompletion?.complete(false)
                         },
                         title = { Text("Vérifier les héros détectés") },
                         text = {
@@ -2380,14 +2282,10 @@ fun LandsOfJailAssistantApp(
                                     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)), modifier = Modifier.fillMaxWidth()) {
                                         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                             Text("Robot ${index + 1}", fontWeight = FontWeight.SemiBold)
-                                            OutlinedTextField(value = robot.nom, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(nom = value) } }, label = { Text("Nom du robot") }, singleLine = true, enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.niveau.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(niveau = value) } }, label = { Text("Niveau") }, singleLine = true, enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth())
-                                            OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.nom, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(nom = value) } }, label = { Text("Nom du robot") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.niveau.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(niveau = value) } }, label = { Text("Niveau") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                                             robot.competences.forEachIndexed { skillIndex, skill ->
                                                 OutlinedTextField(
                                                     value = skill.niveau,
@@ -2401,7 +2299,6 @@ fun LandsOfJailAssistantApp(
                                                     },
                                                     label = { Text(skill.nom) },
                                                     singleLine = true,
-                                                    enabled = !isCommittingReview,
                                                     modifier = Modifier.fillMaxWidth()
                                                 )
                                             }
@@ -2409,7 +2306,7 @@ fun LandsOfJailAssistantApp(
                                         }
                                     }
                                 }
-                                TextButton(enabled = !isCommittingReview, onClick = { reviewRobots = reviewRobots + RobotRecord(nom = "") }) { Text("＋ Ajouter un robot") }
+                                TextButton(onClick = { reviewRobots = reviewRobots + RobotRecord(nom = "") }) { Text("＋ Ajouter un robot") }
                                 reviewHeroes.forEachIndexed { index, hero ->
                                     Card(
                                         colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)),
@@ -2424,8 +2321,7 @@ fun LandsOfJailAssistantApp(
                                                 },
                                                 label = { Text("Nom") },
                                                 singleLine = true,
-                                                enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.niveau?.toString() ?: "",
@@ -2437,24 +2333,21 @@ fun LandsOfJailAssistantApp(
                                                 },
                                                 label = { Text("Niveau") },
                                                 singleLine = true,
-                                                enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.etoiles.orEmpty(),
                                                 onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(etoiles = value) } },
                                                 label = { Text("Étoiles") },
                                                 singleLine = true,
-                                                enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                             OutlinedTextField(
                                                 value = hero.puissanceHero.orEmpty(),
                                                 onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(puissanceHero = value) } },
                                                 label = { Text("Puissance") },
                                                 singleLine = true,
-                                                enabled = !isCommittingReview,
-                                                    modifier = Modifier.fillMaxWidth()
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                             hero.competences.forEachIndexed { skillIndex, skill ->
                                                 OutlinedTextField(
@@ -2471,7 +2364,6 @@ fun LandsOfJailAssistantApp(
                                                     },
                                                     label = { Text(skill.nom) },
                                                     singleLine = true,
-                                                    enabled = !isCommittingReview,
                                                     modifier = Modifier.fillMaxWidth()
                                                 )
                                             }
@@ -2485,112 +2377,47 @@ fun LandsOfJailAssistantApp(
                         },
                         confirmButton = {
                             TextButton(
-                                enabled = !isCommittingReview &&
-                                    reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } &&
-                                    reviewRobots.all { it.nom.isNotBlank() },
+                                enabled = reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
                                 onClick = {
-                                    if (isCommittingReview) return@TextButton
-                                    val confirmed = review.copy(
-                                        reviewConfirmed = true,
-                                        robots = reviewRobots.map { robot ->
-                                            robot.copy(
-                                                nom = robot.nom.trim(),
-                                                incertain = robot.niveau.isNullOrBlank() ||
-                                                    robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }
-                                            )
-                                        },
-                                        heros = reviewHeroes.map { hero ->
-                                            hero.copy(
-                                                nom = hero.nom.trim(),
-                                                incertain = false,
-                                                raisonIncertitude = null,
-                                                competences = hero.competences.map { skill ->
-                                                    skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
-                                                }
-                                            )
-                                        }
-                                    )
-                                    val reviewProfileId = activeProfileId
-                                    val reviewProfileName = savedProfiles.firstOrNull { it.id == reviewProfileId }?.name
-                                        ?: "Compte principal"
-                                    val confirmedProfile = mergeScreenshotAnalysisIntoProfile(
-                                        snapshotProfile(reviewProfileId, reviewProfileName),
-                                        confirmed
-                                    )
-                                    val profilesToPersist = savedProfiles
-                                        .filterNot { it.id == reviewProfileId } + confirmedProfile
-
-                                    isCommittingReview = true
+                                    val confirmed = review.copy(robots = reviewRobots.map { robot -> robot.copy(nom = robot.nom.trim(), incertain = robot.niveau.isNullOrBlank() || robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }) }, heros = reviewHeroes.map { hero ->
+                                        hero.copy(
+                                            nom = hero.nom.trim(),
+                                            incertain = false,
+                                            raisonIncertitude = null,
+                                            competences = hero.competences.map { skill ->
+                                                skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
+                                            }
+                                        )
+                                    })
+                                    mergeNewAnalysis(confirmed)
+                                    pendingReview = null
+                                    reviewHeroes = emptyList()
+                                    reviewRobots = emptyList()
+                                    pendingReviewCompletion?.complete(true)
                                     scope.launch {
-                                        try {
-                                            val committed = commitProfileBeforeCompletingReview(
-                                                persistProfile = {
-                                                    withContext(Dispatchers.IO) {
-                                                        BackupStorageCoordinator.withExclusive {
-                                                            BackupStorageCoordinator.invalidatePendingAutosaves()
-                                                            profilePreferences.edit()
-                                                                .putString("player_profiles_v1", gorillaJson.encodeToString(profilesToPersist))
-                                                                .putString("active_profile_id", reviewProfileId)
-                                                                .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(confirmedProfile.gorillaRuns))
-                                                                .commit()
-                                                        }
-                                                    }
-                                                },
-                                                completeReview = {
-                                                    analyses = confirmedProfile.analyses
-                                                    heroes = confirmedProfile.heroes
-                                                    robots = confirmedProfile.robots
-                                                    resources = confirmedProfile.resources
-                                                    currentPower = confirmedProfile.currentPower
-                                                    pendingReview = null
-                                                    reviewHeroes = emptyList()
-                                                    reviewRobots = emptyList()
-                                                    pendingReviewCompletion?.complete(true)
-                                                }
-                                            )
-                                            if (!committed) {
-                                                errorMessage = "Impossible d’enregistrer durablement cette capture. Elle reste en attente : réessaie."
-                                                return@launch
-                                            }
-                                            scope.launch {
-                                                isFetchingAdvice = true
-                                                repository.fetchTacticalAdvice(
-                                                    mode = selectedAdviceMode,
-                                                    language = currentLang,
-                                                    playerRole = playerRole,
-                                                    heroes = confirmedProfile.heroes,
-                                                    robots = confirmedProfile.robots,
-                                                    powerText = confirmed.puissance?.puissanceTotaleTexte
-                                                        ?: confirmedProfile.currentPower?.puissanceTotaleTexte
-                                                ).onSuccess { adviceResult = it }
-                                                    .onFailure { errorMessage = it.message }
-                                                isFetchingAdvice = false
-                                                snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
-                                            }
-                                        } catch (failure: kotlinx.coroutines.CancellationException) {
-                                            throw failure
-                                        } catch (failure: Exception) {
-                                            errorMessage = failure.message
-                                                ?: "Impossible d’enregistrer durablement cette capture."
-                                        } finally {
-                                            isCommittingReview = false
-                                        }
+                                        isFetchingAdvice = true
+                                        repository.fetchTacticalAdvice(
+                                            mode = selectedAdviceMode,
+                                            language = currentLang,
+                                            playerRole = playerRole,
+                                            heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
+                                            robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
+                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte
+                                        ).onSuccess { adviceResult = it }
+                                            .onFailure { errorMessage = it.message }
+                                        isFetchingAdvice = false
+                                        snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
                                     }
                                 }
-                            ) {
-                                Text(if (isCommittingReview) "Enregistrement…" else "Confirmer et enregistrer")
-                            }
+                            ) { Text("Confirmer et enregistrer") }
                         },
                         dismissButton = {
-                            TextButton(
-                                enabled = !isCommittingReview,
-                                onClick = {
+                            TextButton(onClick = {
                                     pendingReview = null
                                     reviewHeroes = emptyList()
                                     reviewRobots = emptyList()
                                     pendingReviewCompletion?.complete(false)
-                                }
-                            ) {
+                                }) {
                                 Text("Ignorer")
                             }
                         }
@@ -2632,8 +2459,6 @@ private fun GiftCodesScreenExtracted(
         AppLanguage.TR -> listOf("Land of Jail hediye kodları", "Yenile", "Kullanıldı", "Kullanıldı olarak işaretle", "Kod bulunamadı.")
         AppLanguage.RU -> listOf("Подарочные коды Land of Jail", "Обновить", "Уже использован", "Отметить использованным", "Коды не найдены.")
         AppLanguage.ZH -> listOf("Land of Jail 礼包码", "刷新", "已使用", "标记为已使用", "暂无代码。")
-    
-        else -> listOf("Land of Jail gift codes", "Refresh", "Already used", "Mark as used", "No codes listed.")
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(Modifier.fillMaxWidth()) {
@@ -2646,8 +2471,6 @@ private fun GiftCodesScreenExtracted(
                     AppLanguage.TR -> "Topluluk kodları oyun içinde kontrol edilmelidir."
                     AppLanguage.RU -> "Работоспособность кодов сообщества нужно проверить в игре."
                     AppLanguage.ZH -> "社区兑换码需在游戏中验证。"
-                
-                    else -> "Community codes must be checked in the game."
                 }, style = MaterialTheme.typography.bodySmall)
                 Text((when (language) {
                     AppLanguage.FR -> "Dernière actualisation : "
@@ -2656,8 +2479,6 @@ private fun GiftCodesScreenExtracted(
                     AppLanguage.TR -> "Son güncelleme: "
                     AppLanguage.RU -> "Последнее обновление: "
                     AppLanguage.ZH -> "最后更新："
-                
-                    else -> "Last updated: "
                 }) + snapshot.updatedAt.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall)
                 Button(onClick = onRefresh, enabled = !refreshing) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(labels[1])
@@ -2672,30 +2493,16 @@ private fun GiftCodesScreenExtracted(
                     Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
                     val statusLabel = when (entry.status) {
-                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" 
-                            else -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告"
-                        }
-                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" 
-                            else -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证"
-                        }
-                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" 
-                            else -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实"
-                        }
-                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" 
-                            else -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期"
-                        }
+                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
+                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
+                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
+                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
                         else -> entry.status
                     }
-                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" 
-                        else -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态："
-                    }
-                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" 
-                        else -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期："
-                    }
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
                     Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
-                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" 
-                        else -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源："
-                    }) + entry.source, style = MaterialTheme.typography.labelSmall)
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
                         Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
                     }

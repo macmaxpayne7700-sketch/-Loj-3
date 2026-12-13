@@ -91,32 +91,6 @@ internal class MaxBytesInputStream(
  * preferences remain on the destination device.
  */
 object PlayerProfileBackupArchive {
-    /** Test seam for deterministic persistence-failure coverage; null uses Android commit(). */
-    internal var restoreCommitForTesting: ((android.content.SharedPreferences.Editor) -> Boolean)? = null
-
-    private fun commitRestore(editor: android.content.SharedPreferences.Editor): Boolean =
-        restoreCommitForTesting?.invoke(editor) ?: editor.commit()
-    /** Restore the original SharedPreferences value without coercing corrupted legacy types. */
-    private fun restorePreferenceSnapshotValue(
-        editor: android.content.SharedPreferences.Editor,
-        snapshot: Map<String, *>,
-        key: String
-    ) {
-        if (!snapshot.containsKey(key)) {
-            editor.remove(key)
-            return
-        }
-        when (val value = snapshot[key]) {
-            is String -> editor.putString(key, value)
-            is Int -> editor.putInt(key, value)
-            is Long -> editor.putLong(key, value)
-            is Float -> editor.putFloat(key, value)
-            is Boolean -> editor.putBoolean(key, value)
-            is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
-            else -> error("Type SharedPreferences non restaurable pour la clé $key.")
-        }
-    }
-
     private const val FORMAT = "landsofjail-player-profiles"
     private const val VERSION = 1
     private const val PREFS = "loj_assistant"
@@ -138,7 +112,7 @@ object PlayerProfileBackupArchive {
     private const val MAX_ENTRIES = MAX_IMAGES + 2
     private val SUPPORTED_ROUTINE_IDS = setOf("g1", "g2", "tr", "aj", "vip", "sh")
     private val LOCAL_PROGRESS_PREFERENCE_KEYS = setOf(
-        "goal_power", "goal_troops", "goal_resources", "profile_progress_migrated_v1"
+        "goal_power", "goal_troops", "goal_resources"
     ) + (0..4).map { "svs_prep_check_$it" }
     private val PROGRESSION_PREFERENCE_KEY = Regex("progression_profile_([A-Za-z0-9_-]{8,80})")
     private val PROGRESSION_MIGRATION_KEY = Regex("progression_profile_migrated_([A-Za-z0-9_-]{8,80})")
@@ -227,50 +201,7 @@ object PlayerProfileBackupArchive {
      * under the storage lock so it can be included in the archive. No other player data
      * or unrelated local preferences are changed by export.
      */
-    /**
-     * Prepare every profile's legacy Coach/Forticlad data before taking the final
-     * archive snapshot. The suspending migration must run outside the synchronous
-     * ReentrantLock; it acquires that lock only for its durable preference commit.
-     *
-     * The profile list is checked again under the export lock. If it changed while
-     * legacy DataStore files were being read, retry so a newly-added profile cannot
-     * be silently omitted from the migration pass.
-     */
-    suspend fun exportToUriWithLegacyMigration(context: Context, destination: Uri): Report {
-        val app = context.applicationContext
-        repeat(3) {
-            val profileIds = BackupStorageCoordinator.withExclusive {
-                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val rawProfiles = prefs.getString(PROFILES_KEY, "[]")
-                    ?: error("La liste des profils est invalide. Export annulé.")
-                val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-                validateProfileIdentity(profiles)
-                profiles.map { profile -> profile.id }
-            }
-
-            profileIds.forEach { profileId ->
-                ProgressionProfileMigration.load(app, profileId)
-            }
-
-            val report = BackupStorageCoordinator.withExclusive {
-                val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                val rawProfiles = prefs.getString(PROFILES_KEY, "[]")
-                    ?: error("La liste des profils est invalide. Export annulé.")
-                val currentProfiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-                validateProfileIdentity(currentProfiles)
-                if (currentProfiles.map { profile -> profile.id } != profileIds) {
-                    null
-                } else {
-                    exportToUriLocked(app, destination)
-                }
-            }
-            if (report != null) return report
-        }
-        error("Les profils ont changé pendant la préparation de la sauvegarde. Relance l’export.")
-    }
-
-    /** Synchronous low-level export retained for deterministic archive unit tests. */
-    internal fun exportToUri(context: Context, destination: Uri): Report =
+    fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
     private fun exportToUriLocked(context: Context, destination: Uri): Report {
@@ -598,10 +529,19 @@ object PlayerProfileBackupArchive {
             // Capture the complete previous state once before attempting the atomic replacement.
             // This keeps rollback values from different SharedPreferences generations from mixing.
             val previousSnapshot = prefs.all.toMap()
+            val previousProfiles = previousSnapshot[PROFILES_KEY] as? String
+            val previousActive = previousSnapshot[ACTIVE_PROFILE_KEY] as? String
+            val previousGorilla = previousSnapshot[GORILLA_KEY] as? String
+            val previousLegacyAccount = previousSnapshot["legacy_account_preferences_v1"] as? String
+            val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
+            val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
             val previousLocalProgress = encodeLegacyPreferences(
                 previousSnapshot,
                 previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
             )
+            val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
+            val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"] as? Boolean
+            val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
                 // A source archive without an alliance ID must not inherit the destination
@@ -636,26 +576,32 @@ object PlayerProfileBackupArchive {
                 editor.putString("restored_cloud_alliance_id", it)
             }
 
-            if (!commitRestore(editor)) {
+            if (!editor.commit()) {
                 val rollback = prefs.edit()
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, PROFILES_KEY)
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, ACTIVE_PROFILE_KEY)
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, GORILLA_KEY)
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, "legacy_profile_migration_blocked_v1")
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, "profile_cloud_alliance_migrated_v1")
+                if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
+                if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
+                if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
+                if (previousMigrationBlock == null) rollback.remove("legacy_profile_migration_blocked_v1")
+                else rollback.putBoolean("legacy_profile_migration_blocked_v1", previousMigrationBlock)
+                if (previousCloudAllianceMigration == null) rollback.remove("profile_cloud_alliance_migrated_v1")
+                else rollback.putBoolean("profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
-                    restorePreferenceSnapshotValue(rollback, previousSnapshot, "legacy_account_preferences_v1")
+                    if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
+                    else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
                 }
                 if (payload.legacyRoutinePreferencesJson != null) {
-                    restorePreferenceSnapshotValue(rollback, previousSnapshot, "legacy_routine_preferences_v1")
+                    if (previousLegacyRoutine == null) rollback.remove("legacy_routine_preferences_v1")
+                    else rollback.putString("legacy_routine_preferences_v1", previousLegacyRoutine)
                 }
                 if (payload.routineItemsJson != null || payload.legacyRoutinePreferencesJson != null) {
-                    restorePreferenceSnapshotValue(rollback, previousSnapshot, "routine_items_v1")
+                    if (previousRoutineItems == null) rollback.remove("routine_items_v1")
+                    else rollback.putString("routine_items_v1", previousRoutineItems)
                 }
                 if (payload.localProgressPreferencesJson != null) {
                     applyLocalProgressPreferences(rollback, previousLocalProgress, previousSnapshot.keys)
                 }
-                restorePreferenceSnapshotValue(rollback, previousSnapshot, "restored_cloud_alliance_id")
+                if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
+                else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
                 val rollbackSucceeded = rollback.commit()
                 if (!rollbackSucceeded) {
                     // The durable profile state is uncertain: keep newly restored images.
@@ -786,7 +732,7 @@ object PlayerProfileBackupArchive {
             require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null || migrationMatch != null) {
                 "La sauvegarde contient une préférence de progression non autorisée."
             }
-            val expectedType = if (key.startsWith("svs_prep_check_") || migrationMatch != null || key == "profile_progress_migrated_v1") "boolean" else "string"
+            val expectedType = if (key.startsWith("svs_prep_check_") || migrationMatch != null) "boolean" else "string"
             val wrapper = snapshot.getJSONObject(key)
             require(wrapper.optString("type") == expectedType) {
                 "Type de préférence de progression invalide."

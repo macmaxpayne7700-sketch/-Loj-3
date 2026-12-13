@@ -75,41 +75,6 @@ object FcmPushManager {
     internal const val NOTIFICATION_CHANNEL_ID = CHANNEL_ID
 }
 
-private fun notificationText(context: Context, key: String): String {
-    val language = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        context.resources.configuration.locales[0]?.language
-    } else {
-        @Suppress("DEPRECATION")
-        context.resources.configuration.locale.language
-    }
-    return when (key) {
-        "channel" -> when (language) {
-            "fr" -> "Annonces de l'alliance"
-            "en" -> "Alliance announcements"
-            "de" -> "Allianzankündigungen"
-            "tr" -> "İttifak duyuruları"
-            "ru" -> "Объявления альянса"
-            "zh" -> "联盟公告"
-            "it" -> "Annunci dell'alleanza"
-            "ja" -> "同盟のお知らせ"
-            "ko" -> "연맹 공지"
-            else -> "Alliance announcements"
-        }
-        else -> when (language) {
-            "fr" -> "Nouvelle annonce de l'alliance"
-            "en" -> "New alliance announcement"
-            "de" -> "Neue Allianzankündigung"
-            "tr" -> "Yeni ittifak duyurusu"
-            "ru" -> "Новое объявление альянса"
-            "zh" -> "新的联盟公告"
-            "it" -> "Nuovo annuncio dell'alleanza"
-            "ja" -> "同盟からの新しいお知らせ"
-            "ko" -> "새로운 연맹 공지"
-            else -> "New alliance announcement"
-        }
-    }
-}
-
 class FcmMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
@@ -129,14 +94,14 @@ class FcmMessagingService : FirebaseMessagingService() {
 
         val title = message.notification?.title
             ?: message.data["title"]
-            ??: notificationText(this, "title")
+            ?: "Nouvelle annonce de l'alliance"
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     FcmPushManager.NOTIFICATION_CHANNEL_ID,
-                    notificationText(this, "channel"),
+                    "Annonces de l'alliance",
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )

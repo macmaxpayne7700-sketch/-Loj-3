@@ -211,7 +211,6 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "截图与检测已就绪"
                                     AppLanguage.DE -> "Erfassung & Erkennung bereit"
                                     AppLanguage.EN -> "Capture & Detection Ready"
-                                AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Capture & Detection Ready"
                                 }
                             } else {
                                 when (currentLang) {
@@ -221,7 +220,6 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "需要初始授权"
                                     AppLanguage.DE -> "Einmalige Einrichtung"
                                     AppLanguage.EN -> "Required Setup (once)"
-                                AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Required Setup (once)"
                                 }
                             },
                             fontWeight = FontWeight.SemiBold
@@ -314,7 +312,6 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.ZH -> "游戏内启动"
                                         AppLanguage.DE -> "Im Spiel starten"
                                         AppLanguage.EN -> "Start on Game"
-                                    AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Start on Game"
                                     }
                                 )
                             }
@@ -328,7 +325,6 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.ZH -> "停止检测"
                                         AppLanguage.DE -> "Stoppen"
                                         AppLanguage.EN -> "Stop detection"
-                                    AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Stop detection"
                                     }
                                 )
                             }
@@ -353,7 +349,6 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "扫描屏幕"
                                     AppLanguage.DE -> "Bildschirm scannen"
                                     AppLanguage.EN -> "Scan screen"
-                                AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Scan screen"
                                 }
                             )
                         }
@@ -366,7 +361,6 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "导入图片"
                                     AppLanguage.DE -> "Bild wählen"
                                     AppLanguage.EN -> "Import image"
-                                AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> "Import image"
                                 }
                             )
                         }
@@ -438,8 +432,6 @@ private fun dashboardText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
-    // Explicit temporary fallback until dashboard copy is translated in these languages.
-    AppLanguage.IT, AppLanguage.JA, AppLanguage.KO -> en
 }
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2

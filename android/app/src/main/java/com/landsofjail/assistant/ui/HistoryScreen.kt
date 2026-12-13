@@ -28,32 +28,10 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 
 @Composable
-internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>, currentLang: AppLanguage) {
-    val emptyHistoryText = when (currentLang) {
-        AppLanguage.FR -> "Historique vide. Appuyez sur « Analyser l’écran » pour enregistrer votre première capture."
-        AppLanguage.EN -> "History is empty. Tap ‘Analyze screen’ to save your first screenshot."
-        AppLanguage.DE -> "Der Verlauf ist leer. Tippe auf „Bildschirm analysieren“, um deinen ersten Screenshot zu speichern."
-        AppLanguage.TR -> "Geçmiş boş. İlk ekran görüntünüzü kaydetmek için ‘Ekranı analiz et’ seçeneğine dokunun."
-        AppLanguage.RU -> "История пуста. Нажмите «Анализировать экран», чтобы сохранить первый снимок."
-        AppLanguage.ZH -> "历史记录为空。点击“分析屏幕”以保存第一张截图。"
-        AppLanguage.IT -> "La cronologia è vuota. Tocca «Analizza schermata» per salvare la prima schermata."
-        AppLanguage.JA -> "履歴は空です。「画面を分析」をタップして最初のスクリーンショットを保存してください。"
-        AppLanguage.KO -> "기록이 비어 있습니다. ‘화면 분석’을 눌러 첫 스크린샷을 저장하세요."
-    }
-    val uncertainText = when (currentLang) {
-        AppLanguage.FR -> "champ(s) incertain(s)"
-        AppLanguage.EN -> "uncertain field(s)"
-        AppLanguage.DE -> "unsichere(s) Feld(er)"
-        AppLanguage.TR -> "belirsiz alan"
-        AppLanguage.RU -> "неуверенно распознанных полей"
-        AppLanguage.ZH -> "个不确定字段"
-        AppLanguage.IT -> "campo/i incerto/i"
-        AppLanguage.JA -> "件の不確かな項目"
-        AppLanguage.KO -> "개의 불확실한 항목"
-    }
+internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>) {
     if (analyses.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(emptyHistoryText)
+            Text("Historique vide. Appuyez sur « Analyser l’écran » pour enregistrer votre première capture.")
         }
         return
     }
@@ -91,7 +69,7 @@ internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>, currentL
                         Text(item.resumeCapture, style = MaterialTheme.typography.bodySmall)
                         if (item.champsIncertains.isNotEmpty()) {
                             Text(
-                                "${item.champsIncertains.size} $uncertainText",
+                                "${item.champsIncertains.size} champ(s) incertain(s)",
                                 color = Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )

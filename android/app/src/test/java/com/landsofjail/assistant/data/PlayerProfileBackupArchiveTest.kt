@@ -18,9 +18,6 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
-import kotlinx.coroutines.runBlocking
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertArrayEquals
@@ -60,132 +57,6 @@ class PlayerProfileBackupArchiveTest {
             .edit().clear().commit()
     }
 
-
-    private fun createSimpleBackupArchive(fileName: String): File {
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val source = SavedPlayerProfile(id = "source0001", name = "Profil source")
-        prefs.edit()
-            .putString("player_profiles_v1", json.encodeToString(listOf(source)))
-            .putString("active_profile_id", source.id)
-            .putString("gorilla_damage_log_v1", "[]")
-            .commit()
-        return File(context.cacheDir, fileName).also {
-            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(it))
-        }
-    }
-
-    @Test
-    fun failedRestoreCommitRunsSuccessfulRollbackAndPreservesTabletState() {
-        val archive = createSimpleBackupArchive("commit-failure-rollback.zip")
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val tabletProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "tablet0001", name = "Profil tablette"))
-        )
-        prefs.edit()
-            .putString("player_profiles_v1", tabletProfiles)
-            .putString("active_profile_id", "tablet0001")
-            .putString("gorilla_damage_log_v1", """[{"id":"tablet-log"}]""")
-            .putString("legacy_account_preferences_v1", """{"tablet_account":{"type":"string","value":"keep"}}""")
-            .putString("legacy_routine_preferences_v1", """{"tablet_routine":{"type":"string","value":"keep"}}""")
-            .putString("routine_items_v1", """[{"id":"g1","minutes":5,"enabled":true}]""")
-            .putString("restored_cloud_alliance_id", "tablet-alliance-id")
-            .putBoolean("legacy_profile_migration_blocked_v1", false)
-            .putBoolean("profile_cloud_alliance_migrated_v1", true)
-            .commit()
-
-        var commits = 0
-        PlayerProfileBackupArchive.restoreCommitForTesting = { editor ->
-            commits++
-            if (commits == 1) false else editor.commit()
-        }
-        try {
-            val result = runCatching {
-                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
-            }
-            assertTrue(result.isFailure)
-            assertEquals(2, commits)
-            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
-            assertEquals("tablet0001", prefs.getString("active_profile_id", null))
-            assertEquals("""[{"id":"tablet-log"}]""", prefs.getString("gorilla_damage_log_v1", null))
-            assertEquals("""{"tablet_account":{"type":"string","value":"keep"}}""", prefs.getString("legacy_account_preferences_v1", null))
-            assertEquals("""{"tablet_routine":{"type":"string","value":"keep"}}""", prefs.getString("legacy_routine_preferences_v1", null))
-            assertEquals("""[{"id":"g1","minutes":5,"enabled":true}]""", prefs.getString("routine_items_v1", null))
-            assertEquals("tablet-alliance-id", prefs.getString("restored_cloud_alliance_id", null))
-            assertFalse(prefs.getBoolean("legacy_profile_migration_blocked_v1", true))
-            assertTrue(prefs.getBoolean("profile_cloud_alliance_migrated_v1", false))
-        } finally {
-            PlayerProfileBackupArchive.restoreCommitForTesting = null
-        }
-    }
-
-
-    @Test
-    fun failedRestoreRollbackPreservesUnexpectedLegacyPreferenceTypes() {
-        val archive = createSimpleBackupArchive("wrong-type-rollback.zip")
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val tabletProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "tablet0003", name = "Profil tablette"))
-        )
-        prefs.edit()
-            .putString("player_profiles_v1", tabletProfiles)
-            .putString("active_profile_id", "tablet0003")
-            .putString("gorilla_damage_log_v1", "[]")
-            .putString("profile_cloud_alliance_migrated_v1", "legacy-wrong-type")
-            .putInt("legacy_profile_migration_blocked_v1", 73)
-            .putLong("restored_cloud_alliance_id", 987654321L)
-            .commit()
-
-        var commits = 0
-        PlayerProfileBackupArchive.restoreCommitForTesting = { editor ->
-            commits++
-            if (commits == 1) false else editor.commit()
-        }
-        try {
-            val result = runCatching {
-                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
-            }
-            assertTrue(result.isFailure)
-            assertEquals(2, commits)
-            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
-            val restored = prefs.all
-            assertEquals("legacy-wrong-type", restored["profile_cloud_alliance_migrated_v1"])
-            assertEquals(73, restored["legacy_profile_migration_blocked_v1"])
-            assertEquals(987654321L, restored["restored_cloud_alliance_id"])
-        } finally {
-            PlayerProfileBackupArchive.restoreCommitForTesting = null
-        }
-    }
-
-    @Test
-    fun failedRestoreCommitAndFailedRollbackReportUncertainStateWithoutThrowingAwayData() {
-        val archive = createSimpleBackupArchive("double-commit-failure.zip")
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val tabletProfiles = json.encodeToString(
-            listOf(SavedPlayerProfile(id = "tablet0002", name = "Tablette intacte"))
-        )
-        prefs.edit()
-            .putString("player_profiles_v1", tabletProfiles)
-            .putString("active_profile_id", "tablet0002")
-            .putString("gorilla_damage_log_v1", "[]")
-            .commit()
-
-        var commits = 0
-        PlayerProfileBackupArchive.restoreCommitForTesting = {
-            commits++
-            false
-        }
-        try {
-            val result = runCatching {
-                PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
-            }
-            assertTrue(result.isFailure)
-            assertEquals(2, commits)
-            assertEquals(tabletProfiles, prefs.getString("player_profiles_v1", null))
-            assertEquals("tablet0002", prefs.getString("active_profile_id", null))
-        } finally {
-            PlayerProfileBackupArchive.restoreCommitForTesting = null
-        }
-    }
 
     @Test
     fun verifiedExportCanBeRecheckedAndChangedArchiveIsRejected() {
@@ -249,61 +120,6 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
-    }
-
-    @Test
-    fun exportMigratesLegacyDataStoreAndForticladInventoryBeforeSnapshot() {
-        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
-        prefs.edit()
-            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
-            .putString("active_profile_id", "profile-main")
-            .commit()
-
-        val legacyCoach = ProgressionProfileCodec.encode(
-            ProgressionPlayerProfile(profileId = "profile-main", forticladCurrentLevel = 4)
-        )
-        runBlocking {
-            ProgressionProfileMigration.legacyDataStore(context, "profile-main").edit { values ->
-                values[stringPreferencesKey("profile_json")] = legacyCoach
-            }
-        }
-        context.getSharedPreferences("forticlad_inventory_profile-main", Context.MODE_PRIVATE)
-            .edit()
-            .putInt("forticlad_cores", 17)
-            .putInt("advanced_cores", 9)
-            .commit()
-
-        val archive = File(context.cacheDir, "legacy-coach-forticlad-transfer.zip")
-        runBlocking {
-            PlayerProfileBackupArchive.exportToUriWithLegacyMigration(context, Uri.fromFile(archive))
-        }
-
-        val migratedEncoded = prefs.getString("progression_profile_profile-main", null)
-        assertNotNull(migratedEncoded)
-        val migrated = ProgressionProfileCodec.decodeOrNull(migratedEncoded!!, "profile-main")
-        assertNotNull(migrated)
-        assertEquals(4, migrated!!.forticladCurrentLevel)
-        assertEquals(17L, migrated.confirmedStock("forticlad cores"))
-        assertEquals(9L, migrated.confirmedStock("advanced forticlad cores"))
-        assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
-
-        // Verify the archive itself carries the migrated Coach and inventory snapshot.
-        prefs.edit()
-            .remove("progression_profile_profile-main")
-            .remove("progression_profile_migrated_profile-main")
-            .putString("player_profiles_v1", "[]")
-            .remove("active_profile_id")
-            .commit()
-        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
-
-        val restoredEncoded = prefs.getString("progression_profile_profile-main", null)
-        assertNotNull(restoredEncoded)
-        val restored = ProgressionProfileCodec.decodeOrNull(restoredEncoded!!, "profile-main")
-        assertNotNull(restored)
-        assertEquals(4, restored!!.forticladCurrentLevel)
-        assertEquals(17L, restored.confirmedStock("forticlad cores"))
-        assertEquals(9L, restored.confirmedStock("advanced forticlad cores"))
     }
 
     @Test
@@ -495,7 +311,6 @@ class PlayerProfileBackupArchiveTest {
             .putString("goal_power", "125M")
             .putString("goal_troops", "80M")
             .putString("goal_resources", "900M")
-            .putBoolean("profile_progress_migrated_v1", true)
             .putBoolean("svs_prep_check_0", true)
             .putBoolean("svs_prep_check_4", true)
             .putString("auth_token", "keep-local-only")
@@ -550,7 +365,6 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("125M", prefs.getString("goal_power", null))
         assertEquals("80M", prefs.getString("goal_troops", null))
         assertEquals("900M", prefs.getString("goal_resources", null))
-        assertTrue(prefs.getBoolean("profile_progress_migrated_v1", false))
         assertTrue(prefs.getBoolean("svs_prep_check_0", false))
         assertTrue(prefs.getBoolean("svs_prep_check_4", false))
         val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(

@@ -72,10 +72,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Личный журнал событий", "Сохраняйте очки, урон, рейтинги и составы, чтобы сравнивать результаты разных сессий.", "Дата (например, 11.12.2026)", "Очки / урон / рейтинг", "Состав, соотношение, заметки", "Сохранить результат", "Результатов пока нет.", "Удалить запись")
         AppLanguage.TR -> listOf("Kişisel etkinlik günlüğü", "Oturumlar arasındaki performansını karşılaştırmak için puanlarını, hasarını, sıralamanı ve dizilimlerini kaydet.", "Tarih (örn. 11.12.2026)", "Puan / hasar / sıralama", "Dizilim, oran, notlar", "Sonucu kaydet", "Henüz kayıtlı sonuç yok.", "Kaydı sil")
         AppLanguage.ZH -> listOf("个人活动记录", "保存分数、伤害、排名和阵容，以便比较不同场次的表现。", "日期（例如 2026/12/11）", "分数 / 伤害 / 排名", "阵容、比例、备注", "保存结果", "暂无已保存结果。", "删除记录")
-    
-        AppLanguage.IT -> listOf("Diario personale degli eventi", "Conserva punteggi, danni, classifiche e formazioni per confrontare le prestazioni tra le sessioni.", "Data (es. 11/12/2026)", "Punteggio / danni / posizione", "Formazione, rapporto, note", "Salva risultato", "Nessun risultato salvato.", "Elimina voce")
-        AppLanguage.JA -> listOf("イベント個人記録", "スコア、ダメージ、ランキング、編成を保存して、各セッションの成績を比較できます。", "日付（例：2026/12/11）", "スコア / ダメージ / 順位", "編成、比率、メモ", "結果を保存", "保存された結果はありません。", "項目を削除")
-        AppLanguage.KO -> listOf("개인 이벤트 기록", "세션별 성과를 비교할 수 있도록 점수, 피해량, 순위 및 편성을 저장합니다.", "날짜(예: 2026/12/11)", "점수 / 피해량 / 순위", "편성, 비율, 메모", "결과 저장", "저장된 결과가 없습니다.", "항목 삭제")
     }
 
 
@@ -86,10 +82,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Офис надзирателя", "Главное правило с ур. 9: держите Центр связи на уровне", "Уровень", "Требования", "Еда", "Дерево", "Сталь", "Топливо", "Источник: проверенная Wiki / lojxlab", "Источник: оценка (проверьте в игре)")
         AppLanguage.TR -> listOf("Müdür Ofisi", "9. seviyeden itibaren altın kural: İletişim Merkezi'ni şu seviyede tutun:", "Seviye", "Ön koşullar", "Yiyecek", "Odun", "Çelik", "Yakıt", "Kaynak: doğrulanmış Wiki / lojxlab", "Kaynak: Tahmin (oyunda doğrulayın)")
         AppLanguage.ZH -> listOf("典狱长办公室", "9级起的重要规则：通讯中心保持在此等级：", "等级", "前置条件", "食物", "木材", "钢材", "燃料", "来源：已核实 Wiki / lojxlab", "来源：估算值（请在游戏中确认）")
-    
-        AppLanguage.IT -> listOf("Ufficio del direttore", "Regola d’oro dal liv. 9: mantieni il Centro comunicazioni al liv.", "Livello", "Prerequisiti", "Cibo", "Legno", "Acciaio", "Carburante", "Fonte: Wiki / lojxlab verificato", "Fonte: stima (da verificare nel gioco)")
-        AppLanguage.JA -> listOf("所長オフィス", "レベル9以降の基本ルール：通信センターを同じレベルに維持", "レベル", "前提条件", "食料", "木材", "鋼材", "燃料", "出典：確認済みWiki / lojxlab", "出典：推定値（ゲーム内で要確認）")
-        AppLanguage.KO -> listOf("관리자 사무실", "레벨 9부터의 기본 규칙: 통신 센터를 같은 레벨로 유지하세요.", "레벨", "선행 조건", "식량", "목재", "강철", "연료", "출처: 검증된 Wiki / lojxlab", "출처: 추정치(게임 내 확인 필요)")
     }
 
     val forticladLabLabels = when (currentLang) {
@@ -99,10 +91,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Лаборатория Forticlad · гиперсплав", "Отдельный калькулятор ядер Forticlad для семи зданий. Прогресс сохраняется в профиле выбранного аккаунта.", "Щитоносцы", "Бомбардировщики", "Стрелки", "Осталось для", "Полная стоимость: 48 150 на тип войск · 144 450 за все три.", "Этап 1 · Вместимость отправки (5 уровней)", "Завершено уровней / 5", "Этап 2 · Четыре независимых исследования (по 10 уровней)", "Технология", "Этап 3 · Вместимость ралли (12 уровней)", "Завершено уровней / 12", "Этап 4 · Открытие Бастиона", "4 500 гиперсплава · однократное открытие", "Этап 5 · Лечение и обучение (2 исследования / 10 уровней)", "Исследование", "Осталось для этого типа", "Осталось для всех трёх типов", "До открытия Бастиона (этапы 1–4): всего 25 730 гиперсплава.", "Источник сообщества: LOJ XLab · проверьте значения в игре.", "Гиперсплав")
         AppLanguage.TR -> listOf("Forticlad Laboratuvarı · Hiperalaşım", "Yedi binanın Forticlad çekirdekleri için ayrı hesaplayıcı. İlerleme seçili hesap profiline kaydedilir.", "Kalkanlılar", "Bombacılar", "Nişancılar", "Kalan", "Tam maliyet: birlik türü başına 48.150 · üçü için 144.450.", "Kademe 1 · Sevk Kapasitesi (5 seviye)", "Tamamlanan seviyeler / 5", "Kademe 2 · Dört bağımsız araştırma (her biri 10 seviye)", "Teknoloji", "Kademe 3 · Ralli Kapasitesi (12 seviye)", "Tamamlanan seviyeler / 12", "Kademe 4 · Bastion kilidini aç", "4.500 Hiperalaşım · tek seferlik açılış", "Kademe 5 · İyileştirme ve Eğitim (2 araştırma / 10 seviye)", "Araştırma", "Bu tür için kalan maliyet", "Üç türün toplam kalan maliyeti", "Bastion açılana kadar (1–4. kademeler): toplam 25.730 Hiperalaşım.", "Topluluk kaynağı: LOJ XLab · değerleri oyundaki laboratuvarda doğrulayın.", "Hiperalaşım")
         AppLanguage.ZH -> listOf("Forticlad实验室 · 超合金", "七座建筑的Forticlad核心独立计算器。进度保存在当前选定的账号档案中。", "盾卫", "轰炸兵", "射手", "剩余需求", "总成本：每种兵种48,150 · 三种共144,450。", "阶段1 · 派遣容量（5级）", "已完成等级 / 5", "阶段2 · 四项独立研究（每项10级）", "科技", "阶段3 · 集结容量（12级）", "已完成等级 / 12", "阶段4 · 解锁堡垒", "4,500超合金 · 一次性解锁", "阶段5 · 治疗与训练（2项研究 / 10级）", "研究", "该兵种剩余成本", "三种兵种合计剩余", "解锁堡垒前（阶段1至4）：共需25,730超合金。", "社区来源：LOJ XLab · 请在游戏实验室中确认数值。", "超合金")
-    
-        AppLanguage.IT -> listOf("Laboratorio Forticlad · Iperlega", "Calcolatore separato per i nuclei Forticlad dei sette edifici. I progressi vengono salvati nel profilo dell’account selezionato.", "Portascudi", "Bombardieri", "Tiratori", "Rimanente per", "Costo totale: 48.150 per tipo di truppa · 144.450 per tutti e tre.", "Fase 1 · Capacità di schieramento (5 livelli)", "Livelli completati / 5", "Fase 2 · Quattro ricerche indipendenti (10 livelli ciascuna)", "Tecnologia", "Fase 3 · Capacità di raduno (12 livelli)", "Livelli completati / 12", "Fase 4 · Sblocco Bastione", "4.500 Iperlega · sblocco singolo", "Fase 5 · Cure e addestramento (2 ricerche / 10 livelli)", "Ricerca", "Costo rimanente per questo tipo", "Rimanente complessivo per i tre tipi", "Fino allo sblocco del Bastione (fasi 1–4): 25.730 Iperlega in totale.", "Fonte della community: LOJ XLab · verificare i valori nel laboratorio di gioco.", "Iperlega")
-        AppLanguage.JA -> listOf("Forticlad研究所 · ハイパー合金", "7つの建物のForticladコアを個別に計算します。進行状況は選択中のアカウントプロフィールに保存されます。", "盾兵", "爆撃兵", "射撃兵", "残り", "総コスト：兵種ごとに48,150 · 3兵種合計144,450。", "段階1 · 派遣容量（5レベル）", "完了レベル / 5", "段階2 · 独立した4つの研究（各10レベル）", "テクノロジー", "段階3 · 集結容量（12レベル）", "完了レベル / 12", "段階4 · バスティオン解放", "ハイパー合金4,500 · 1回限りの解放", "段階5 · 治療と訓練（2研究 / 10レベル）", "研究", "この兵種の残りコスト", "3兵種の残り合計", "バスティオン解放まで（段階1～4）：合計25,730ハイパー合金。", "コミュニティ情報：LOJ XLab · ゲーム内研究所で数値を確認してください。", "ハイパー合金")
-        AppLanguage.KO -> listOf("Forticlad 연구소 · 하이퍼 합금", "7개 건물의 Forticlad 코어를 별도로 계산합니다. 진행 상황은 선택한 계정 프로필에 저장됩니다.", "방패병", "폭격병", "사수", "남은 수량", "전체 비용: 병종당 48,150 · 세 병종 합계 144,450.", "1단계 · 파견 수용량(5레벨)", "완료 레벨 / 5", "2단계 · 독립 연구 4개(각 10레벨)", "기술", "3단계 · 집결 수용량(12레벨)", "완료 레벨 / 12", "4단계 · 바스티온 해금", "하이퍼 합금 4,500 · 1회 해금", "5단계 · 치료 및 훈련(연구 2개 / 10레벨)", "연구", "이 병종의 남은 비용", "세 병종의 남은 합계", "바스티온 해금까지(1~4단계): 하이퍼 합금 총 25,730개.", "커뮤니티 출처: LOJ XLab · 게임 내 연구소에서 수치를 확인하세요.", "하이퍼 합금")
     }
     val forticladBuildingNames = when (currentLang) {
         AppLanguage.FR -> listOf("Bureau du directeur", "Caserne porte-boucliers", "Caserne bombardiers", "Caserne tireurs", "Centre de communication", "Centre de commandement", "Poste médical")
@@ -111,10 +99,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Офис надзирателя", "Казармы щитоносцев", "Казармы бомбардировщиков", "Казармы стрелков", "Центр связи", "Командный центр", "Медицинский пункт")
         AppLanguage.TR -> listOf("Müdür Ofisi", "Kalkanlı Kışlası", "Bombacı Kışlası", "Nişancı Kışlası", "İletişim Merkezi", "Komuta Merkezi", "Sağlık İstasyonu")
         AppLanguage.ZH -> listOf("典狱长办公室", "盾卫兵营", "轰炸兵营", "射手兵营", "通讯中心", "指挥中心", "医疗站")
-    
-        AppLanguage.IT -> listOf("Ufficio del direttore", "Caserma dei portascudi", "Caserma dei bombardieri", "Caserma dei tiratori", "Centro comunicazioni", "Centro di comando", "Postazione medica")
-        AppLanguage.JA -> listOf("所長オフィス", "盾兵兵舎", "爆撃兵兵舎", "射撃兵兵舎", "通信センター", "司令センター", "医療所")
-        AppLanguage.KO -> listOf("관리자 사무실", "방패병 막사", "폭격병 막사", "사수 막사", "통신 센터", "지휘 센터", "의료소")
     }
     val forticladCostLabels = when (currentLang) {
         AppLanguage.FR -> listOf("Calculateur Forticlad · FC 1 à FC 10", "Coûts par palier et par bâtiment, selon les tableaux LOJ XLab / GuideLOJ. Chaque niveau comporte 5 paliers.", "Niveau actuel", "Paliers faits", "Cible FC", "Requis", "Stock", "non détecté", "Manquant", "Le Laboratoire Forticlad est séparé : ses recherches utilisent l’Hyperalliage, pas ces noyaux. Il fera l’objet d’un calculateur distinct.", "Sources communautaires : GuideLOJ et LOJ XLab · barèmes non officiels.", "Niv.30", "Total")
@@ -123,10 +107,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Калькулятор Forticlad · FC 1–10", "Стоимость этапов и зданий по таблицам LOJ XLab / GuideLOJ. Каждый уровень состоит из 5 этапов.", "Текущий уровень", "Завершённые этапы", "Цель FC", "Требуется", "В наличии", "не обнаружено", "Не хватает", "Лаборатория Forticlad отдельная: для исследований нужен гиперсплав, а не эти ядра. Для неё есть отдельный калькулятор.", "Источники сообщества: GuideLOJ и LOJ XLab · неофициальные значения.", "Ур. 30", "Итого")
         AppLanguage.TR -> listOf("Forticlad hesaplayıcı · FC 1–10", "LOJ XLab / GuideLOJ tablolarına göre kademe ve bina maliyetleri. Her seviyede 5 kademe bulunur.", "Mevcut seviye", "Tamamlanan kademeler", "FC hedefi", "Gerekli", "Stok", "algılanmadı", "Eksik", "Forticlad Laboratuvarı ayrıdır: araştırmaları bu çekirdekleri değil Hiperalaşımı kullanır. Bunun için ayrı hesaplayıcı vardır.", "Topluluk kaynakları: GuideLOJ ve LOJ XLab · resmî olmayan değerler.", "Sv.30", "Toplam")
         AppLanguage.ZH -> listOf("Forticlad计算器 · FC 1至FC 10", "根据LOJ XLab / GuideLOJ数据计算各建筑阶段成本。每级包含5个阶段。", "当前等级", "已完成阶段", "FC目标", "所需", "拥有", "未检测到", "缺少", "Forticlad实验室是独立系统：研究使用超合金，而非这些核心。实验室有单独的计算器。", "社区来源：GuideLOJ和LOJ XLab · 非官方数据。", "等级30", "总计")
-    
-        AppLanguage.IT -> listOf("Calcolatore Forticlad · FC 1–10", "Costi per fase e per edificio, secondo le tabelle LOJ XLab / GuideLOJ. Ogni livello comprende 5 fasi.", "Livello attuale", "Fasi completate", "Obiettivo FC", "Necessario", "Disponibile", "non rilevato", "Mancante", "Il Laboratorio Forticlad è separato: le sue ricerche usano Iperlega, non questi nuclei. Ha un calcolatore distinto.", "Fonti della community: GuideLOJ e LOJ XLab · valori non ufficiali.", "Liv. 30", "Totale")
-        AppLanguage.JA -> listOf("Forticlad計算機 · FC 1～10", "LOJ XLab / GuideLOJの表に基づく段階別・建物別コストです。各レベルは5段階です。", "現在のレベル", "完了した段階", "FC目標", "必要数", "所持数", "未検出", "不足", "Forticlad研究所は別システムです。研究にはこれらのコアではなくハイパー合金を使用します。専用の計算機があります。", "コミュニティ情報：GuideLOJとLOJ XLab · 非公式データ。", "レベル30", "合計")
-        AppLanguage.KO -> listOf("Forticlad 계산기 · FC 1~10", "LOJ XLab / GuideLOJ 표를 기준으로 단계 및 건물별 비용을 계산합니다. 각 레벨은 5단계입니다.", "현재 레벨", "완료 단계", "FC 목표", "필요량", "보유량", "감지되지 않음", "부족", "Forticlad 연구소는 별도 시스템입니다. 연구에는 이 코어가 아닌 하이퍼 합금을 사용하며 전용 계산기가 있습니다.", "커뮤니티 출처: GuideLOJ 및 LOJ XLab · 비공식 수치.", "레벨 30", "합계")
     }
     val routineLabels = when (currentLang) {
         AppLanguage.FR -> listOf("Les routines enregistrées n’ont pas pu être lues. Aucune valeur par défaut ne sera sauvegardée pour protéger tes minuteries. Restaure une sauvegarde ZIP valide pour récupérer les routines.", "Durée personnalisée (minutes)", "Lancer", "PRÊT / À COLLECTER", "PAUSE")
@@ -135,10 +115,6 @@ internal fun ResourcesScreenExtracted(
         AppLanguage.RU -> listOf("Не удалось прочитать сохранённые циклы. Значения по умолчанию не будут сохранены, чтобы защитить таймеры. Восстановите циклы из действительной ZIP-копии.", "Своя длительность (минуты)", "Запустить", "ГОТОВО / ЗАБРАТЬ", "ПАУЗА")
         AppLanguage.TR -> listOf("Kayıtlı rutinler okunamadı. Zamanlayıcılarını korumak için varsayılan değerler kaydedilmeyecek. Rutinleri geçerli bir ZIP yedeğinden geri yükle.", "Özel süre (dakika)", "Başlat", "HAZIR / TOPLA", "DURAKLATILDI")
         AppLanguage.ZH -> listOf("无法读取已保存的计时任务。为保护计时器，不会保存默认值。请从有效的ZIP备份恢复计时任务。", "自定义时长（分钟）", "开始", "已就绪 / 可领取", "已暂停")
-    
-        AppLanguage.IT -> listOf("Impossibile leggere le routine salvate. Per proteggere i timer non verranno salvati valori predefiniti. Ripristina le routine da un backup ZIP valido.", "Durata personalizzata (minuti)", "Avvia", "PRONTO / DA RISCUOTERE", "IN PAUSA")
-        AppLanguage.JA -> listOf("保存済みルーティンを読み込めませんでした。タイマーを保護するため、既定値は保存しません。有効なZIPバックアップからルーティンを復元してください。", "カスタム時間（分）", "開始", "準備完了 / 回収可能", "一時停止")
-        AppLanguage.KO -> listOf("저장된 루틴을 읽을 수 없습니다. 타이머 보호를 위해 기본값을 저장하지 않습니다. 유효한 ZIP 백업에서 루틴을 복원하세요.", "사용자 지정 시간(분)", "시작", "준비 완료 / 수령 가능", "일시 중지")
     }
     val svsChecklistLabels = when (currentLang) {
         AppLanguage.FR -> listOf(
@@ -183,10 +159,6 @@ internal fun ResourcesScreenExtracted(
             "Check heroes and rally formations",
             "Activate bonuses before combat phases"
         )
-    
-        AppLanguage.IT -> listOf("Addestra e cura le truppe prima della battaglia", "Conserva le accelerazioni per i giorni dei punti", "Prepara risorse e missioni giornaliere", "Controlla eroi e formazioni di raduno", "Attiva i bonus prima delle fasi di combattimento")
-        AppLanguage.JA -> listOf("戦闘前に部隊を訓練し、治療する", "加速アイテムはポイント獲得日に備えて温存する", "資源とデイリーミッションを準備する", "ヒーローと集結編成を確認する", "戦闘フェーズ前にボーナスを有効にする")
-        AppLanguage.KO -> listOf("전투 전에 병력을 훈련하고 치료하기", "가속 아이템은 점수 획득일을 위해 아껴두기", "자원과 일일 임무 준비하기", "영웅과 집결 편성 확인하기", "전투 단계 전에 보너스 활성화하기")
     }
     var routineLoadedRestoreGeneration by remember { mutableIntStateOf(0) }
     LaunchedEffect(backupRestoreGeneration) {
@@ -255,9 +227,6 @@ internal fun ResourcesScreenExtracted(
                     AppLanguage.ZH -> listOf("当前战力", "未识别", "尚未识别资源。请使用上方的建筑计算或英雄计算来规划下一阶段。", "不确定", "显示内容已截断")
                     AppLanguage.DE -> listOf("Aktuelle Stärke", "Nicht erfasst", "Noch keine Ressourcen erfasst. Nutze oben die Gebäude- oder Heldenberechnung für die nächsten Stufen.", "Unsicher", "Anzeige gekürzt")
                     AppLanguage.EN -> listOf("Current power", "Not captured", "No resources captured yet. Use Building Calculator or Hero Calculator above to plan your next upgrades.", "Uncertain", "display truncated")
-                    AppLanguage.IT -> listOf("Potenza attuale", "Non acquisita", "Nessuna risorsa acquisita. Usa il calcolatore edifici o eroi qui sopra per pianificare i prossimi potenziamenti.", "Incerto", "visualizzazione troncata")
-                    AppLanguage.JA -> listOf("現在の戦力", "未取得", "資源データはまだ取得されていません。上の建物またはヒーロー計算機で次の強化を計画してください。", "不確実", "表示を省略")
-                    AppLanguage.KO -> listOf("현재 전투력", "수집되지 않음", "아직 수집된 자원이 없습니다. 위의 건물 또는 영웅 계산기를 사용해 다음 업그레이드를 계획하세요.", "불확실", "표시가 잘림")
                 }
                 item {
                     Text(
@@ -512,55 +481,45 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）"; AppLanguage.IT -> "Frammenti eroe ($starFrom★ → $starTo★)"; AppLanguage.JA -> "ヒーローの欠片（$starFrom★ → $starTo★）"; AppLanguage.KO -> "영웅 조각 ($starFrom★ → $starTo★)" }, fontWeight = FontWeight.SemiBold)
-                            Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。"; AppLanguage.IT -> "Totale da 1★ a 5★: 1.075 frammenti (+10 per il reclutamento). Soglia consigliata per 4★: 475."; AppLanguage.JA -> "1★から5★まで合計1,075個（募集用に+10個）。4★の推奨目安：475個。"; AppLanguage.KO -> "1★~5★ 총 1,075개 조각(+모집용 10개). 권장 4★ 기준: 475개." })
+                            Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。" })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     starFrom = (starFrom + 1) % 5
                                     if (starTo <= starFrom) starTo = starFrom + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "Départ : $starFrom★"; AppLanguage.EN -> "From: $starFrom★"; AppLanguage.DE -> "Von: $starFrom★"; AppLanguage.RU -> "От: $starFrom★"; AppLanguage.TR -> "Başlangıç: $starFrom★"; AppLanguage.ZH -> "起始：$starFrom★"; AppLanguage.IT -> "Da: $starFrom★"; AppLanguage.JA -> "開始：$starFrom★"; AppLanguage.KO -> "시작: $starFrom★" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Départ : $starFrom★"; AppLanguage.EN -> "From: $starFrom★"; AppLanguage.DE -> "Von: $starFrom★"; AppLanguage.RU -> "От: $starFrom★"; AppLanguage.TR -> "Başlangıç: $starFrom★"; AppLanguage.ZH -> "起始：$starFrom★" }) }
                                 Button(onClick = {
                                     starTo = if (starTo >= 5) starFrom + 1 else starTo + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "Cible : $starTo★"; AppLanguage.EN -> "Target: $starTo★"; AppLanguage.DE -> "Ziel: $starTo★"; AppLanguage.RU -> "Цель: $starTo★"; AppLanguage.TR -> "Hedef: $starTo★"; AppLanguage.ZH -> "目标：$starTo★"; AppLanguage.IT -> "Obiettivo: $starTo★"; AppLanguage.JA -> "目標：$starTo★"; AppLanguage.KO -> "목표: $starTo★" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "Cible : $starTo★"; AppLanguage.EN -> "Target: $starTo★"; AppLanguage.DE -> "Ziel: $starTo★"; AppLanguage.RU -> "Цель: $starTo★"; AppLanguage.TR -> "Hedef: $starTo★"; AppLanguage.ZH -> "目标：$starTo★" }) }
                             }
                             OutlinedTextField(
                                 value = ownedShardsText,
                                 onValueChange = { ownedShardsText = it.filter { ch -> ch.isDigit() } },
-                                label = { Text(when (currentLang) { AppLanguage.FR -> "Éclats en stock"; AppLanguage.EN -> "Shards owned"; AppLanguage.DE -> "Vorhandene Fragmente"; AppLanguage.RU -> "Осколки в наличии"; AppLanguage.TR -> "Mevcut parçalar"; AppLanguage.ZH -> "已有碎片"; AppLanguage.IT -> "Frammenti posseduti"; AppLanguage.JA -> "所持している欠片"; AppLanguage.KO -> "보유 조각" }) },
+                                label = { Text(when (currentLang) { AppLanguage.FR -> "Éclats en stock"; AppLanguage.EN -> "Shards owned"; AppLanguage.DE -> "Vorhandene Fragmente"; AppLanguage.RU -> "Осколки в наличии"; AppLanguage.TR -> "Mevcut parçalar"; AppLanguage.ZH -> "已有碎片" }) },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Text(when (currentLang) { AppLanguage.FR -> "Requis : $totalShards éclats · Manquants : $missing"; AppLanguage.EN -> "Required: $totalShards shards · Missing: $missing"; AppLanguage.DE -> "Benötigt: $totalShards Fragmente · Fehlend: $missing"; AppLanguage.RU -> "Требуется: $totalShards · Не хватает: $missing"; AppLanguage.TR -> "Gerekli: $totalShards parça · Eksik: $missing"; AppLanguage.ZH -> "需要：${totalShards}个碎片 · 缺少：$missing"; AppLanguage.IT -> "Necessari: $totalShards frammenti · Mancanti: $missing"; AppLanguage.JA -> "必要数：$totalShards個 · 不足：$missing"; AppLanguage.KO -> "필요: $totalShards개 · 부족: $missing" }, fontWeight = FontWeight.Medium)
+                            Text(when (currentLang) { AppLanguage.FR -> "Requis : $totalShards éclats · Manquants : $missing"; AppLanguage.EN -> "Required: $totalShards shards · Missing: $missing"; AppLanguage.DE -> "Benötigt: $totalShards Fragmente · Fehlend: $missing"; AppLanguage.RU -> "Требуется: $totalShards · Не хватает: $missing"; AppLanguage.TR -> "Gerekli: $totalShards parça · Eksik: $missing"; AppLanguage.ZH -> "需要：${totalShards}个碎片 · 缺少：$missing" }, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）"; AppLanguage.IT -> "Manuali delle truppe (liv. $tomeFrom → $tomeTo)"; AppLanguage.JA -> "部隊の書（レベル $tomeFrom → $tomeTo）"; AppLanguage.KO -> "부대 서적 (레벨 $tomeFrom → $tomeTo)" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）" }, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(onClick = {
                                     tomeFrom = (tomeFrom + 1) % 6
                                     if (tomeTo <= tomeFrom) tomeTo = tomeFrom + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "De : $tomeFrom"; AppLanguage.EN -> "From: $tomeFrom"; AppLanguage.DE -> "Von: $tomeFrom"; AppLanguage.RU -> "От: $tomeFrom"; AppLanguage.TR -> "Başlangıç: $tomeFrom"; AppLanguage.ZH -> "起始：$tomeFrom"; AppLanguage.IT -> "Da: $tomeFrom"; AppLanguage.JA -> "開始：$tomeFrom"; AppLanguage.KO -> "시작: $tomeFrom" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "De : $tomeFrom"; AppLanguage.EN -> "From: $tomeFrom"; AppLanguage.DE -> "Von: $tomeFrom"; AppLanguage.RU -> "От: $tomeFrom"; AppLanguage.TR -> "Başlangıç: $tomeFrom"; AppLanguage.ZH -> "起始：$tomeFrom" }) }
                                 Button(onClick = {
                                     tomeTo = if (tomeTo >= 6) tomeFrom + 1 else tomeTo + 1
-                                }) { Text(when (currentLang) { AppLanguage.FR -> "À : $tomeTo"; AppLanguage.EN -> "To: $tomeTo"; AppLanguage.DE -> "Bis: $tomeTo"; AppLanguage.RU -> "До: $tomeTo"; AppLanguage.TR -> "Bitiş: $tomeTo"; AppLanguage.ZH -> "目标：$tomeTo"; AppLanguage.IT -> "A: $tomeTo"; AppLanguage.JA -> "終了：$tomeTo"; AppLanguage.KO -> "목표: $tomeTo" }) }
+                                }) { Text(when (currentLang) { AppLanguage.FR -> "À : $tomeTo"; AppLanguage.EN -> "To: $tomeTo"; AppLanguage.DE -> "Bis: $tomeTo"; AppLanguage.RU -> "До: $tomeTo"; AppLanguage.TR -> "Bitiş: $tomeTo"; AppLanguage.ZH -> "目标：$tomeTo" }) }
                             }
-                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom"; AppLanguage.IT -> "Sigillo della Saggezza: $totalWisdom"; AppLanguage.JA -> "知恵の印：$totalWisdom"; AppLanguage.KO -> "지혜의 인장: $totalWisdom" })
-                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge"; AppLanguage.IT -> "Sigillo della Conoscenza: $totalKnowledge"; AppLanguage.JA -> "知識の印：$totalKnowledge"; AppLanguage.KO -> "지식의 인장: $totalKnowledge" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom" })
+                            Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge" })
                             Text(
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences des héros : Arrest & War Skill Books selon la rareté."
-                                    AppLanguage.EN -> "Note: Mystery Tomes are required from tier 12→13 onward. For hero skills, use Arrest & War Skill Books according to rarity."
-                                    AppLanguage.DE -> "Hinweis: Ab Stufe 12→13 werden Mystery Tomes benötigt. Für Heldenfähigkeiten gelten Arrest & War Skill Books je nach Seltenheit."
-                                    AppLanguage.TR -> "Not: 12→13. aşamadan itibaren Mystery Tomes gerekir. Kahraman yetenekleri için nadirliğe göre Arrest & War Skill Books kullanılır."
-                                    AppLanguage.RU -> "Примечание: начиная с перехода 12→13 нужны Mystery Tomes. Для навыков героев используйте Arrest & War Skill Books в зависимости от редкости."
-                                    AppLanguage.ZH -> "注意：从第12→13阶段起需要 Mystery Tomes。英雄技能所需的 Arrest & War Skill Books 取决于稀有度。"
-                                    AppLanguage.IT -> "Nota: i Mystery Tomes sono necessari dal livello 12→13. Per le abilità degli eroi, usa Arrest & War Skill Books in base alla rarità."
-                                    AppLanguage.JA -> "注：12→13段階から Mystery Tomes が必要です。ヒーロースキルにはレア度に応じた Arrest & War Skill Books を使用します。"
-                                    AppLanguage.KO -> "참고: 12→13 단계부터 Mystery Tomes가 필요합니다. 영웅 스킬에는 희귀도에 따라 Arrest & War Skill Books를 사용합니다."
-                                },
+                                "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -661,9 +620,6 @@ internal fun ResourcesScreenExtracted(
                                 AppLanguage.ZH -> "启动所有已启用计时器"
                                 AppLanguage.DE -> "Alle aktiven Zyklen starten"
                                 AppLanguage.EN -> "Start All Active Cycles"
-                                AppLanguage.IT -> "Avvia tutti i cicli attivi"
-                                AppLanguage.JA -> "有効なサイクルをすべて開始"
-                                AppLanguage.KO -> "활성화된 모든 주기 시작"
                             }
                         )
                     }
@@ -801,8 +757,8 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation"; AppLanguage.IT -> "Preparazione SvS"; AppLanguage.JA -> "SvS準備"; AppLanguage.KO -> "SvS 준비" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device."; AppLanguage.IT -> "Spunta le attività man mano che le completi. I progressi vengono salvati su questo dispositivo."; AppLanguage.JA -> "準備ができた項目にチェックを入れてください。進捗はこの端末に保存されます。"; AppLanguage.KO -> "준비를 마칠 때마다 체크하세요. 진행 상황은 이 기기에 저장됩니다." }, style = MaterialTheme.typography.bodySmall)
+                            Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device." }, style = MaterialTheme.typography.bodySmall)
                             svsChecklistLabels.forEachIndexed { index, label ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
@@ -822,13 +778,13 @@ internal fun ResourcesScreenExtracted(
                                     Text(label, modifier = Modifier.weight(1f))
                                 }
                             }
-                            Text(when (currentLang) { AppLanguage.FR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés"; AppLanguage.TR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} hazırlık tamamlandı"; AppLanguage.RU -> "Выполнено: ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} из ${svsChecklistLabels.size}"; AppLanguage.ZH -> "已完成 ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 项准备"; AppLanguage.DE -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} Vorbereitungen erledigt"; AppLanguage.EN -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparations completed"; AppLanguage.IT -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparativi completati"; AppLanguage.JA -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 項目完了"; AppLanguage.KO -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size}개 준비 완료" }, fontWeight = FontWeight.SemiBold)
+                            Text(when (currentLang) { AppLanguage.FR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} préparatifs terminés"; AppLanguage.TR -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} hazırlık tamamlandı"; AppLanguage.RU -> "Выполнено: ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} из ${svsChecklistLabels.size}"; AppLanguage.ZH -> "已完成 ${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} 项准备"; AppLanguage.DE -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} Vorbereitungen erledigt"; AppLanguage.EN -> "${svsPreparationChecks.take(svsChecklistLabels.size).count { it }} / ${svsChecklistLabels.size} preparations completed" }, fontWeight = FontWeight.SemiBold)
                             OutlinedButton(
                                 onClick = {
                                     onSvsPreparationChecksChange(List(svsChecklistLabels.size) { false })
                                 },
                                 modifier = Modifier.fillMaxWidth()
-                            ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation"; AppLanguage.IT -> "Azzera preparazione"; AppLanguage.JA -> "準備状況をリセット"; AppLanguage.KO -> "준비 상태 초기화" }) }
+                            ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation" }) }
                         }
                     }
                 }
@@ -842,9 +798,6 @@ internal fun ResourcesScreenExtracted(
                     AppLanguage.ZH -> listOf("我的目标", "设定个人目标。目标保存在此设备上。", "战力目标", "部队目标", "资源目标")
                     AppLanguage.DE -> listOf("Meine Ziele", "Lege persönliche Ziele fest. Sie werden auf diesem Gerät gespeichert.", "Kraftziel", "Truppenziel", "Ressourcenziel")
                     AppLanguage.EN -> listOf("My goals", "Set your personal goals. They are saved on this device.", "Power goal", "Troop goal", "Resource goal")
-                    AppLanguage.IT -> listOf("I miei obiettivi", "Imposta i tuoi obiettivi personali. Sono salvati su questo dispositivo.", "Obiettivo potenza", "Obiettivo truppe", "Obiettivo risorse")
-                    AppLanguage.JA -> listOf("自分の目標", "個人目標を設定します。目標はこの端末に保存されます。", "戦力目標", "部隊目標", "資源目標")
-                    AppLanguage.KO -> listOf("내 목표", "개인 목표를 설정하세요. 이 기기에 저장됩니다.", "전투력 목표", "병력 목표", "자원 목표")
                 }
                 item {
                     Card(Modifier.fillMaxWidth()) {

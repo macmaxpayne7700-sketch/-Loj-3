@@ -1456,9 +1456,7 @@ class SupabaseAuthRepository(context: Context) {
     }
 
     private fun clearSession() {
-        check(prefs.edit().clear().commit()) {
-            "Impossible d'effacer durablement la session locale invalide."
-        }
+        prefs.edit().clear().apply()
     }
 
     private fun clearSessionIfCurrent(expected: Session) {
