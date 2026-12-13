@@ -81,7 +81,7 @@ data class ProgressionPlayerProfile(
             }
         return CalculatorDataResolver.resolve(
             key, calculatorObservations + legacy, calculatorDataMode
-        ).value?.toIntOrNull()
+        ).value?.toIntOrNull()?.takeIf { it >= 0 }
     }
 
     fun confirmedStock(resourceId: String): Long? {
@@ -102,7 +102,7 @@ data class ProgressionPlayerProfile(
         }
         return CalculatorDataResolver.resolve(
             key, calculatorObservations + legacy, calculatorDataMode
-        ).value?.toLongOrNull()
+        ).value?.toLongOrNull()?.takeIf { it >= 0L }
     }
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
