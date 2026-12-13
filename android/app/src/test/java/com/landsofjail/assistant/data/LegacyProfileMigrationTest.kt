@@ -184,13 +184,15 @@ class LegacyProfileMigrationTest {
         legacyPrefs.edit().clear().putInt("heroes", 73).commit()
 
         val existing = SavedPlayerProfile(id = "profile-main", name = "Profil")
-        val migrated = LegacyProfileMigration.migrateIfNeeded(
-            context,
-            listOf(existing),
-            Json { ignoreUnknownKeys = true }
-        )
+        val migration = runCatching {
+            LegacyProfileMigration.migrateIfNeeded(
+                context,
+                listOf(existing),
+                Json { ignoreUnknownKeys = true }
+            )
+        }
 
-        assertEquals(existing, migrated.single())
+        assertTrue(migration.isFailure)
         assertEquals(73, legacyPrefs.getInt("heroes", -1))
         val quarantine = legacyPrefs.getString("legacy_corrupt_heroes_backup_v1", null).orEmpty()
         assertTrue(quarantine.contains("java.lang.Integer"))
@@ -211,14 +213,16 @@ class LegacyProfileMigrationTest {
             .commit()
 
         val existing = SavedPlayerProfile(id = "profile-main", name = "Profil")
-        val migrated = LegacyProfileMigration.migrateIfNeeded(
-            context,
-            listOf(existing),
-            Json { ignoreUnknownKeys = true }
-        )
+        val migration = runCatching {
+            LegacyProfileMigration.migrateIfNeeded(
+                context,
+                listOf(existing),
+                Json { ignoreUnknownKeys = true }
+            )
+        }
 
-        assertEquals(legacyResources, migrated.single().resources)
-        assertTrue(migrated.single().heroes.isEmpty())
+        assertTrue(migration.isFailure)
+        assertEquals(Json.encodeToString(legacyResources), legacyPrefs.getString("resources", null))
         assertEquals("{broken-json", legacyPrefs.getString("heroes", null))
         val quarantine = legacyPrefs.getString("legacy_corrupt_heroes_backup_v1", null).orEmpty()
         assertTrue(quarantine.contains("java.lang.String"))
