@@ -41,4 +41,55 @@ class CloudProfilePayloadValidatorTest {
         )
         assertEquals("Trop de héros dans le profil cloud.", CloudProfilePayloadValidator.validate(profile))
     }
+    @Test
+    fun acceptsNormalProgressionPayload() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            objectives = listOf(
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    "goal-1", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    "warden_office", 10
+                )
+            ),
+            resourceStocks = listOf(
+                com.landsofjail.assistant.model.PlayerResourceStock("wood", 500L, true, 10L)
+            )
+        )
+        assertNull(CloudProfilePayloadValidator.validateProgression(progression))
+    }
+
+    @Test
+    fun rejectsExcessiveProgressionObservationHistory() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            calculatorObservations = List(5_001) { index ->
+                com.landsofjail.assistant.model.CalculatorFieldObservation(
+                    "progression:stock:wood", "1",
+                    com.landsofjail.assistant.model.CalculatorValueSource.MANUAL_ENTRY,
+                    index.toLong()
+                )
+            }
+        )
+        assertEquals(
+            "Trop d’observations de calculateur dans la progression cloud.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
+    @Test
+    fun rejectsNegativeLegacyProgressionTimestamps() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            levels = listOf(
+                com.landsofjail.assistant.model.ProgressionLevelRecord(
+                    "warden_office", 10, true, -1L
+                )
+            )
+        )
+        assertEquals(
+            "Un horodatage de progression est négatif.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
 }
