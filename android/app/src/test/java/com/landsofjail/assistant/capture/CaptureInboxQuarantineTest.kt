@@ -9,6 +9,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
 
 @RunWith(RobolectricTestRunner::class)
 class CaptureInboxQuarantineTest {
@@ -89,6 +91,40 @@ class CaptureInboxQuarantineTest {
         assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
         assertEquals("must-remain", prefs.getString("inbox", null))
         assertEquals(512, JSONObject(prefs.getString("quarantine", null)!!).getJSONArray("entries").length())
+    }
+
+    @Test
+    fun concurrentQuarantinesDoNotOverwriteEachOther() {
+        val prefs = preferences()
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val results = Collections.synchronizedList(mutableListOf<Boolean>())
+        val workers = listOf("first", "second").map { value ->
+            Thread {
+                ready.countDown()
+                start.await()
+                results.add(
+                    CaptureInboxQuarantine.preserveAndRemove(
+                        prefs,
+                        "inbox-$value",
+                        "quarantine",
+                        "$value-corrupt-value"
+                    )
+                )
+            }.apply { start() }
+        }
+
+        ready.await()
+        start.countDown()
+        workers.forEach { it.join() }
+
+        assertEquals(listOf(true, true), results.sortedBy { it.toString() })
+        val entries = JSONObject(prefs.getString("quarantine", null)!!).getJSONArray("entries")
+        assertEquals(2, entries.length())
+        assertEquals(
+            setOf("first-corrupt-value", "second-corrupt-value"),
+            (0 until entries.length()).map { entries.getJSONObject(it).getString("original_value") }.toSet()
+        )
     }
 
 }
