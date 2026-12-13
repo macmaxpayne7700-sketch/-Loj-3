@@ -1475,8 +1475,11 @@ fun LandsOfJailAssistantApp(
             return parsed.uris.singleOrNull()
         }
 
-        val persistedUris = readPendingUris(pendingKey)
-        val legacyUri = readLegacyPendingUri()
+        // Inbox parsing may quarantine malformed values. Serialize both reads and
+        // recovery writes with the capture service and backup archive operations.
+        val (persistedUris, legacyUri) = BackupStorageCoordinator.withExclusive {
+            readPendingUris(pendingKey) to readLegacyPendingUri()
+        }
         // A payload is staged only while its originating profile is active. If the
         // user switched profiles during the system consent flow, leave its durable
         // inbox untouched until that profile is selected again.
@@ -1504,17 +1507,25 @@ fun LandsOfJailAssistantApp(
 
                 // Remove only this URI from the latest inbox value, preserving captures
                 // appended by the service while this batch was being staged.
-                val latestUris = readPendingUris(pendingKey)
-                val remainingUris = latestUris.filterNot { it == capturedUri }
-                val editor = analysisQueuePreferences.edit()
-                if (remainingUris.isEmpty()) editor.remove(pendingKey)
-                else editor.putString(pendingKey, org.json.JSONArray(remainingUris).toString())
-                if (analysisQueuePreferences.all[legacyPendingKey] == capturedUri) {
-                    editor.remove(legacyPendingKey)
+                // Read-modify-write must be atomic with service appends: otherwise a
+                // new capture added after latestUris is read could be overwritten here.
+                val inboxCleared = BackupStorageCoordinator.withExclusive {
+                    val latestUris = readPendingUris(pendingKey)
+                    val remainingUris = latestUris.filterNot { it == capturedUri }
+                    val editor = analysisQueuePreferences.edit()
+                    if (remainingUris.isEmpty()) editor.remove(pendingKey)
+                    else editor.putString(pendingKey, org.json.JSONArray(remainingUris).toString())
+                    if (analysisQueuePreferences.all[legacyPendingKey] == capturedUri) {
+                        editor.remove(legacyPendingKey)
+                    }
+                    if (editor.commit()) {
+                        ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, capturedUri)
+                        true
+                    } else {
+                        false
+                    }
                 }
-                if (editor.commit()) {
-                    ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, capturedUri)
-                } else {
+                if (!inboxCleared) {
                     errorMessage = errorMessage ?: "La capture est dans la file, mais son marqueur de reprise n’a pas pu être effacé."
                     break
                 }
