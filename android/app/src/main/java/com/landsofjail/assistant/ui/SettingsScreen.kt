@@ -51,7 +51,7 @@ internal fun SettingsScreenExtracted(
     onOpenOverlaySettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
-    onRestoreCloudArchive: (File) -> Unit
+    onRestoreCloudArchive: (File) -> Boolean
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
