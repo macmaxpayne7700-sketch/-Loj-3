@@ -86,6 +86,38 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun appPrivateCloudArchiveExportAndImportUseDirectFileStreams() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Cloud privé")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit()
+
+        val (archive, report) = PlayerProfileBackupArchive.exportToCacheFile(context)
+        try {
+            assertTrue(archive.isFile)
+            assertTrue(archive.length() > 0L)
+            assertTrue(PlayerProfileBackupArchive.verifyExportedArchive(
+                context, Uri.fromFile(archive), report.verifiedArchiveSha256
+            ))
+
+            prefs.edit()
+                .putString("player_profiles_v1", "[]")
+                .remove("active_profile_id")
+                .commit()
+            val restored = PlayerProfileBackupArchive.importFromFile(context, archive)
+
+            assertEquals(1, restored.profiles)
+            assertEquals(listOf(profile), json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", "[]")!!
+            ))
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test
     fun exportedArchiveRecheckRejectsUnreadableUriAndMalformedDigest() {
         val missing = Uri.fromFile(File(context.cacheDir, "missing-adoption-backup.zip"))
         assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(context, missing, "a".repeat(64)))
