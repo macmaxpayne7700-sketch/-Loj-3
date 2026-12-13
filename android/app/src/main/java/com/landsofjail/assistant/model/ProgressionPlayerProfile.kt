@@ -443,7 +443,9 @@ object ProgressionProfileCodec {
                 .takeIf { profile ->
                     profile.profileId == profileId &&
                         profile.updatedAtEpochMillis >= 0L &&
-                        profile.objectives.all { it.createdAtEpochMillis >= 0L }
+                        profile.objectives.all { it.createdAtEpochMillis >= 0L } &&
+                        profile.levels.all { it.updatedAtEpochMillis >= 0L } &&
+                        profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L }
                 }
                 ?.let(::migrateLegacyCalculatorObservations)
         }.getOrNull()
