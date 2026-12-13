@@ -27,7 +27,10 @@ internal object OrphanedCaptureSourceCleanup {
 
         val directory = File(context.filesDir, DIRECTORY)
         if (!directory.isDirectory) return 0
-        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
+            rethrowFatalCaptureCleanupFailure(error)
+            return 0
+        }
         val referencedPaths = mutableSetOf<String>()
         val pendingKeys = all.keys.filter {
             it.startsWith("pending_screen_captures_") ||
@@ -42,7 +45,10 @@ internal object OrphanedCaptureSourceCleanup {
                     val uri = Uri.parse(uriText)
                     if (uri.scheme != "file" || uri.path.isNullOrBlank()) return 0
                     File(uri.path!!).canonicalFile
-                }.getOrNull() ?: return 0
+                }.getOrElse { error ->
+                    rethrowFatalCaptureCleanupFailure(error)
+                    return 0
+                }
                 if (file.parentFile != canonicalDirectory || !file.isFile) return 0
                 referencedPaths += file.path
             }
@@ -63,18 +69,27 @@ internal object OrphanedCaptureSourceCleanup {
         maxAgeMillis: Long = DEFAULT_MAX_AGE_MILLIS
     ): Int {
         require(maxAgeMillis > 0L)
-        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
+            rethrowFatalCaptureCleanupFailure(error)
+            return 0
+        }
         val cutoff = nowMillis - maxAgeMillis
         return directory.listFiles()
             ?.asSequence()
             ?.filter { file ->
                 if (!file.isFile || !ownedFileName.matches(file.name)) return@filter false
-                val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@filter false
+                val canonical = runCatching { file.canonicalFile }.getOrElse { error ->
+                    rethrowFatalCaptureCleanupFailure(error)
+                    return@filter false
+                }
                 canonical.parentFile == canonicalDirectory &&
                     canonical.path !in referencedPaths &&
                     file.lastModified() in 1L until cutoff
             }
-            ?.count { file -> runCatching { file.delete() }.getOrDefault(false) }
+            ?.count { file -> runCatching { file.delete() }.getOrElse { error ->
+                rethrowFatalCaptureCleanupFailure(error)
+                false
+            } }
             ?: 0
     }
 }
