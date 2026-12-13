@@ -91,6 +91,40 @@ class CalculatorDataPolicyTest {
     }
 
     @Test
+    fun duplicateObservationKeepsTheHighestKnownConfidence() {
+        val first = CalculatorFieldObservation(
+            "player.power", "100", CalculatorValueSource.AUTOMATIC_VALIDATED,
+            100L, confidence = 0.6f, manualOverride = false
+        )
+        val better = first.copy(confidence = 0.95f)
+        val weaker = first.copy(confidence = 0.4f)
+
+        val initial = CalculatorObservationHistory.upsert(emptyList(), first)
+        val improved = CalculatorObservationHistory.upsert(initial, better)
+        val unchanged = CalculatorObservationHistory.upsert(improved, weaker)
+
+        assertEquals(1, improved.size)
+        assertEquals(0.95f, improved.single().confidence!!, 0f)
+        assertEquals(0.95f, unchanged.single().confidence!!, 0f)
+        assertSame(improved, unchanged)
+    }
+
+    @Test
+    fun duplicateObservationReplacesUnknownConfidenceWithKnownConfidence() {
+        val unknown = CalculatorFieldObservation(
+            "player.power", "100", CalculatorValueSource.AUTOMATIC_VALIDATED,
+            100L, confidence = null, manualOverride = false
+        )
+        val known = unknown.copy(confidence = 0.8f)
+
+        val initial = CalculatorObservationHistory.upsert(emptyList(), unknown)
+        val improved = CalculatorObservationHistory.upsert(initial, known)
+
+        assertEquals(1, improved.size)
+        assertEquals(0.8f, improved.single().confidence!!, 0f)
+    }
+
+    @Test
     fun observationHistoryIsIdempotentButRetainsDistinctProvenance() {
         val first = CalculatorFieldObservation(
             "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 100L
