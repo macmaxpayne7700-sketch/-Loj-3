@@ -25,4 +25,12 @@ class OcrLanguageRoutingTest {
     fun languageCodeIsTrimmedAndCaseNormalized() {
         assertEquals("JA", normalizeOcrLanguageCode("  ja-JP "))
     }
+
+    @Test
+    fun enhancedOcrPassMergesDistinctLinesWithoutRepeatingPrimaryText() {
+        assertEquals(
+            "POWER 12.5M\\nVIP 4\\nPuissance 12,5M",
+            mergeOcrPasses("POWER 12.5M\\nVIP 4", "power 12.5m\\nPuissance 12,5M")
+        )
+    }
 }
