@@ -125,9 +125,10 @@ class MainActivity : ComponentActivity() {
                 val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
                 val latest = loadPendingSharedUris()
                 val next = (latest + incoming).distinct()
-                check(prefs.edit()
+                // Keep the in-memory batch usable if durable storage is temporarily unavailable.
+                prefs.edit()
                     .putString(SHARE_INBOX_KEY, org.json.JSONArray(next.map(Uri::toString)).toString())
-                    .commit()) { "Impossible d'enregistrer les images partagées pour leur reprise." }
+                    .commit()
                 pendingSharedUris = next
             }
         }
