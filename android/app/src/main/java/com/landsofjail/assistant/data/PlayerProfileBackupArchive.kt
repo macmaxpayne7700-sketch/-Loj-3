@@ -836,7 +836,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
     ): String = encodeLegacyPreferences(prefs.all.toMap(), excludedKeys)
 
     /** Encode an already captured preference snapshot without reading SharedPreferences again. */
-    private fun encodeLegacyPreferences(
+    internal fun encodeLegacyPreferences(
         snapshot: Map<String, *>,
         excludedKeys: Set<String>
     ): String {
@@ -848,18 +848,24 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                 is Int -> JSONObject().put("type", "int").put("value", value)
                 is Long -> JSONObject().put("type", "long").put("value", value)
                 is Boolean -> JSONObject().put("type", "boolean").put("value", value)
-                is Float -> JSONObject().put("type", "float").put("value", value.toDouble())
-                is Set<*> -> JSONObject().put(
-                    "type", "string_set"
-                ).put(
-                    "value",
-                    org.json.JSONArray().also { array ->
-                        value.filterIsInstance<String>().sorted().forEach(array::put)
+                is Float -> {
+                    require(value.isFinite()) { "Valeur numérique historique non finie pour $key." }
+                    JSONObject().put("type", "float").put("value", value.toDouble())
+                }
+                is Set<*> -> {
+                    require(value.all { it is String }) {
+                        "Ensemble de préférences historique mal typé pour $key ; export interrompu."
                     }
-                )
-                else -> null
+                    JSONObject().put("type", "string_set").put(
+                        "value",
+                        org.json.JSONArray().also { array ->
+                            value.filterIsInstance<String>().sorted().forEach(array::put)
+                        }
+                    )
+                }
+                else -> error("Type de préférence historique non pris en charge pour $key ; export interrompu.")
             }
-            if (wrapper != null) result.put(key, wrapper)
+            result.put(key, wrapper)
         }
         return result.toString()
     }
