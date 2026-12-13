@@ -152,6 +152,18 @@ class PlayerProfileBackupArchiveTest {
         legacyStore.edit { values ->
             values[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(legacyCoach)
         }
+        // Match the historical preferencesDataStore("progression_profile_<id>") path.
+        // This catches accidentally appending .preferences_pb twice in the migration helper.
+        val expectedLegacyFile = File(
+            context.filesDir,
+            "datastore/progression_profile_$profileId.preferences_pb"
+        )
+        val doubleExtensionFile = File(
+            context.filesDir,
+            "datastore/progression_profile_$profileId.preferences_pb.preferences_pb"
+        )
+        assertTrue(expectedLegacyFile.isFile)
+        assertFalse(doubleExtensionFile.exists())
 
         val archive = File(context.cacheDir, "legacy-coach-datastore.zip")
         PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
