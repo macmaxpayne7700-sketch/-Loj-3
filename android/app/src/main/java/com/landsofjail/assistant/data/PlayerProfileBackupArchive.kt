@@ -204,13 +204,20 @@ object PlayerProfileBackupArchive {
     }
 
     /** Imports a downloaded cloud archive through the same locked, validated ZIP path as SAF. */
-    fun importFromFile(context: Context, source: File): Report {
+    fun importFromFile(
+        context: Context,
+        source: File,
+        beforeImport: () -> Unit = {}
+    ): Report {
         require(source.isFile && source.length() in 1L..MAX_ARCHIVE_BYTES) {
             "Fichier de sauvegarde absent, vide ou supérieur à 160 Mio."
         }
         return BackupStorageCoordinator.withExclusive {
             BackupStorageCoordinator.invalidatePendingAutosaves()
             try {
+                // Run the caller's final queue/capture guard while holding the same
+                // exclusive lock as import, immediately before any archive data is read.
+                beforeImport()
                 importFromInputLocked(context.applicationContext) { FileInputStream(source) }
             } finally {
                 BackupStorageCoordinator.invalidatePendingAutosaves()
