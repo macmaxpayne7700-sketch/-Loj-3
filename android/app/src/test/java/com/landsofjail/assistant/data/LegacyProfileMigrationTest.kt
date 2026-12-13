@@ -176,6 +176,28 @@ class LegacyProfileMigrationTest {
 
 
     @Test
+    fun unexpectedLegacyPreferenceTypeIsQuarantinedAndOriginalValueIsRetained() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().putInt("heroes", 73).commit()
+
+        val existing = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            listOf(existing),
+            Json { ignoreUnknownKeys = true }
+        )
+
+        assertEquals(existing, migrated.single())
+        assertEquals(73, legacyPrefs.getInt("heroes", -1))
+        val quarantine = legacyPrefs.getString("legacy_corrupt_heroes_backup_v1", null).orEmpty()
+        assertTrue(quarantine.contains("java.lang.Integer"))
+        assertTrue(quarantine.contains("73"))
+    }
+
+    @Test
     fun zipRestoreMigrationBlockPreventsDestinationLegacyDataFromBeingMerged() {
         val context = RuntimeEnvironment.getApplication()
         val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
