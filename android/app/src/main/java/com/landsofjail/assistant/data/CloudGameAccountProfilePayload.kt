@@ -5,6 +5,8 @@ import com.landsofjail.assistant.model.SavedPlayerProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.parseToJsonElement
 
 /**
  * Versioned cloud envelope for one game account profile.
@@ -28,10 +30,13 @@ internal fun decodeCloudGameAccountProfilePayload(
     raw: String,
     json: Json
 ): CloudGameAccountProfilePayload {
-    return runCatching {
+    val root = json.parseToJsonElement(raw).jsonObject
+    // Once an envelope marker is present, never reinterpret a malformed or newer
+    // envelope as a legacy profile. Doing so could silently discard cloud progression.
+    return if ("version" in root || "playerProfile" in root || "progressionProfile" in root) {
         json.decodeFromString<CloudGameAccountProfilePayload>(raw)
-    }.getOrElse {
-        // Backward compatibility: older cloud backups stored the player profile directly.
+    } else {
+        // Backward compatibility: older cloud rows stored the player profile directly.
         CloudGameAccountProfilePayload(playerProfile = json.decodeFromString<SavedPlayerProfile>(raw))
     }
 }
