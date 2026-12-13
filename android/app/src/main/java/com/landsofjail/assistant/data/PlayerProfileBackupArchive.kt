@@ -195,7 +195,13 @@ object PlayerProfileBackupArchive {
         val profileFingerprints: Map<String, String> = emptyMap()
     )
 
-    private data class ImageBytes(val entryName: String, val bytes: ByteArray)
+    internal fun rethrowFatalBackupFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+        throw error
+    }
+}
+
+private data class ImageBytes(val entryName: String, val bytes: ByteArray)
 
     /**
      * Creates a complete archive in the app-private cache for cloud transport.
@@ -256,7 +262,7 @@ object PlayerProfileBackupArchive {
                     ?: return@runCatching false
             }
             digestStream(input).second == expectedSha256
-        }.getOrDefault(false)
+        }.onFailure(::rethrowFatalBackupFailure).getOrDefault(false)
     }
 
     /** Canonical fingerprint shared by export and the later explicit adoption confirmation. */
