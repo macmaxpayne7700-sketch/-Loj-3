@@ -118,6 +118,26 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun exportRefusesLegacyQuarantineInsteadOfCreatingIncompleteBackup() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacy = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit()
+        legacy.edit().clear()
+            .putString("legacy_corrupt_heroes_backup_v1", """{"original_type":"java.lang.Integer","original_value":"7"}""")
+            .commit()
+
+        val result = runCatching { PlayerProfileBackupArchive.exportToCacheFile(context) }
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("quarantaine"))
+        assertTrue(legacy.contains("legacy_corrupt_heroes_backup_v1"))
+    }
+
+    @Test
     fun exportedArchiveRecheckRejectsUnreadableUriAndMalformedDigest() {
         val missing = Uri.fromFile(File(context.cacheDir, "missing-adoption-backup.zip"))
         assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(context, missing, "a".repeat(64)))
