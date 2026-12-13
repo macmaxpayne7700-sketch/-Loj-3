@@ -14,10 +14,10 @@ internal fun findConfirmedScreenshotAnalysis(
 ): ScreenshotAnalysis? {
     if (analysisId.isBlank() && imageUriString.isBlank()) return null
     return profile.analyses.firstOrNull { analysis ->
-        analysis.reviewConfirmed && (
-            analysis.id == analysisId ||
-                (imageUriString.isNotBlank() && analysis.imageUriString == imageUriString)
-            )
+        (analysis.reviewConfirmed && analysis.id == analysisId) ||
+            // Older app versions stored a profile analysis only after the user confirmed it,
+            // but did not yet persist the explicit reviewConfirmed field.
+            (imageUriString.isNotBlank() && analysis.imageUriString == imageUriString)
     }
 }
 
