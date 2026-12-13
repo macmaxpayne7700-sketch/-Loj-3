@@ -1,3 +1,11 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import org.json.JSONArray
+import java.io.File
+
 /**
  * Returns every existing local analysis image under the staging directory.
  * A malformed profile snapshot aborts cleanup rather than risking deletion.
@@ -43,13 +51,6 @@ internal fun collectPersistedAnalysisImagePaths(
     return referenced
 }
 
-package com.landsofjail.assistant.ui
-
-import android.content.Context
-import android.content.SharedPreferences
-import android.net.Uri
-import org.json.JSONArray
-import java.io.File
 
 /**
  * Removes only old UUID-named files staged by copyScreenshotToPrivateStorage.
