@@ -24,6 +24,21 @@ import java.io.File
  * Source stores are intentionally retained: the target commit is the only
  * migration checkpoint, and a failed commit can safely be retried.
  */
+/**
+ * Parse historical SharedPreferences inventory without accepting Float.toLong()
+ * saturation at Long.MAX_VALUE. The upper bound is exclusive because 2^63 is
+ * representable as Float/Double while Long.MAX_VALUE is not.
+ */
+internal fun parseLegacyInventoryStockValue(raw: Any?): Long? = when (raw) {
+    is Int -> raw.toLong().takeIf { it >= 0L }
+    is Long -> raw.takeIf { it >= 0L }
+    is Float -> raw.takeIf {
+        it.isFinite() && it >= 0f && it % 1f == 0f &&
+            it.toDouble() < 9_223_372_036_854_775_808.0
+    }?.toLong()
+    else -> null
+}
+
 internal object ProgressionProfileMigration {
     private const val TARGET_PREFERENCES = "loj_assistant"
     private const val PROFILE_JSON = "profile_json"
@@ -164,14 +179,8 @@ internal object ProgressionProfileMigration {
      */
     private fun readLegacyInventoryStock(values: Map<String, *>, key: String): Long? {
         if (!values.containsKey(key)) return null
-        val raw = values[key]
-        val parsed = when (raw) {
-            is Int -> raw.toLong()
-            is Long -> raw
-            is Float -> raw.takeIf { it.isFinite() && it % 1f == 0f }?.toLong()
-            else -> null
-        }
-        require(parsed != null && parsed >= 0L) {
+        val parsed = parseLegacyInventoryStockValue(values[key])
+        require(parsed != null) {
             "Ancien stock Forticlad invalide ($key). La valeur source est conservée et la migration est interrompue."
         }
         return parsed
