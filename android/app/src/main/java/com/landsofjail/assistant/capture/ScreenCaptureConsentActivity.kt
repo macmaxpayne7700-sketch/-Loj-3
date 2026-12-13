@@ -17,6 +17,11 @@ data class CapturedScreenPayload(
     val profileId: String
 )
 
+/** Fatal VM/process/linkage failures must not be downgraded to a retryable file-cleanup miss. */
+internal fun rethrowFatalCaptureSourceDeleteFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
 /**
  * Activité lancée UNIQUEMENT lorsque l'utilisateur appuie sur « Analyser l’écran ».
  * Affiche la demande d'autorisation système visible MediaProjection, puis délègue
@@ -49,8 +54,14 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
                 val file = File(path).canonicalFile
                 val captureDirectory = File(context.filesDir, "captures").canonicalFile
                 file.takeIf { it.parentFile == captureDirectory && it.isFile }
-            }.getOrNull() ?: return false
-            return runCatching { ownedFile.delete() }.getOrDefault(false)
+            }.getOrElse { error ->
+                rethrowFatalCaptureSourceDeleteFailure(error)
+                return false
+            } ?: return false
+            return runCatching { ownedFile.delete() }.getOrElse { error ->
+                rethrowFatalCaptureSourceDeleteFailure(error)
+                false
+            }
         }
     }
 
