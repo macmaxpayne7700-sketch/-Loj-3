@@ -127,6 +127,8 @@ fun ProgressionCoachScreen(
             saveProgressionProfile(context, updatedProfile)
             profile = updatedProfile
             statusMessage = successMessage
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             statusMessage = when (language) {
                 AppLanguage.FR -> "Échec de l'enregistrement. Les données précédentes restent conservées."
@@ -221,30 +223,13 @@ fun ProgressionCoachScreen(
         val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
         if (mergedStocks != profile.resourceStocks) {
             val updatedProfile = profile.copy(resourceStocks = mergedStocks, updatedAtEpochMillis = now)
-            try {
-                // Publish the new in-memory state only after the durable commit succeeds.
-                saveProgressionProfile(context, updatedProfile)
-                profile = updatedProfile
-                statusMessage = text(
-                    fr = "Inventaire du Coach enregistré.",
-                    en = "Coach inventory saved.",
-                    de = "Coach-Inventar gespeichert.",
-                    tr = "Koç envanteri kaydedildi.",
-                    ru = "Инвентарь помощника сохранён.",
-                    zh = "成长助手库存已保存。",
-                    it = "Inventario del Coach salvato."
-                )
-            } catch (error: Exception) {
-                statusMessage = text(
-                    fr = "Échec de l'enregistrement de l'inventaire. Les anciennes données restent conservées.",
-                    en = "Inventory could not be saved. Previous data remains intact.",
-                    de = "Inventar konnte nicht gespeichert werden. Die bisherigen Daten bleiben erhalten.",
-                    tr = "Envanter kaydedilemedi. Önceki veriler korunuyor.",
-                    ru = "Не удалось сохранить инвентарь. Прежние данные сохранены.",
-                    zh = "库存保存失败，原有数据保持不变。",
-                    it = "Impossibile salvare l'inventario. I dati precedenti restano invariati."
-                )
-            }
+            persistProfileChange(
+                updatedProfile,
+                text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
+                    de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
+                    ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
+                    it = "Inventario del Coach salvato.")
+            )
         }
     }
 
@@ -323,8 +308,12 @@ fun ProgressionCoachScreen(
                                     )
                                 }
                                 val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-                                val updatedProfile = profile.copy(objectives = objectives, levels = levels,
-                                    resourceStocks = stocks, updatedAtEpochMillis = now)
+                                val updatedProfile = profile.copy(
+                                    objectives = objectives,
+                                    levels = levels,
+                                    resourceStocks = stocks,
+                                    updatedAtEpochMillis = now
+                                )
                                 persistProfileChange(
                                     updatedProfile,
                                     text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
@@ -383,9 +372,10 @@ fun ProgressionCoachScreen(
                             color = MaterialTheme.colorScheme.primary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = profileLoaded, onClick = {
-                                val updatedProfile = profile.copy(objectives = profile.objectives.map {
-                                    it.copy(isPrimary = it.id == goal.id)
-                                }, updatedAtEpochMillis = System.currentTimeMillis())
+                                val updatedProfile = profile.copy(
+                                    objectives = profile.objectives.map { it.copy(isPrimary = it.id == goal.id) },
+                                    updatedAtEpochMillis = System.currentTimeMillis()
+                                )
                                 persistProfileChange(
                                     updatedProfile,
                                     text(fr = "Objectif principal mis à jour.", en = "Primary goal updated.",
@@ -449,3 +439,172 @@ fun ProgressionCoachScreen(
                             zh = "LOJ Wiki 社区参考数据 · 2026/11/25 核对 · 不含加成的基础时间。",
                             it = "Riferimento community LOJ Wiki · verificato il 25/11/2026 · tempo base senza bonus."),
                             style = MaterialTheme.typography.bodySmall)
+                        if (buildingCurrentLevel == null) {
+                            Text(text(fr = "Niveau actuel non confirmé : renseigne-le dans l’objectif.",
+                                en = "Current level is not confirmed: enter it in the goal.",
+                                de = "Das aktuelle Level ist nicht bestätigt: Gib es im Ziel ein.",
+                                tr = "Mevcut seviye doğrulanmadı: hedefe gir.",
+                                ru = "Текущий уровень не подтверждён: укажи его в цели.",
+                                zh = "当前等级尚未确认，请在目标中填写。",
+                                it = "Il livello attuale non è confermato: inseriscilo nell'obiettivo."),
+                                style = MaterialTheme.typography.bodySmall)
+                        } else if (supportedBuildingGoal.targetLevel <= buildingCurrentLevel) {
+                            Text(text(fr = "Objectif déjà atteint.", en = "Target already reached.", de = "Ziel bereits erreicht.",
+                                tr = "Hedefe ulaşıldı.", ru = "Цель уже достигнута.", zh = "目标已达成。",
+                                it = "Obiettivo già raggiunto."), style = MaterialTheme.typography.bodySmall)
+                        } else if (supportedBuildingGoal.targetLevel > buildingMaxLevel) {
+                            Text(text(fr = "Les données sourcées disponibles couvrent ce bâtiment jusqu’au niveau $buildingMaxLevel seulement. Les coûts suivants restent inconnus et ne sont pas estimés.",
+                                en = "Sourced data currently covers this building only through level $buildingMaxLevel. Later costs remain unknown and are not estimated.",
+                                de = "Belegte Daten decken dieses Gebäude nur bis Level $buildingMaxLevel ab. Weitere Kosten sind unbekannt.",
+                                tr = "Kaynaklı veriler bu binayı yalnızca $buildingMaxLevel. seviyeye kadar kapsar. Sonraki maliyetler bilinmiyor.",
+                                ru = "Источники содержат данные по этому зданию только до уровня $buildingMaxLevel. Дальнейшие затраты неизвестны.",
+                                zh = "有来源的数据仅覆盖此建筑至 $buildingMaxLevel 级，之后费用未知，不作估算。",
+                                it = "I dati documentati coprono questo edificio solo fino al livello $buildingMaxLevel. I costi successivi restano sconosciuti."),
+                                style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            val catalogRows = buildingCatalog
+                                .filter { it.step.toLevel > buildingCurrentLevel && it.step.toLevel <= supportedBuildingGoal.targetLevel }
+                            val steps = catalogRows.map { it.step }
+                            val normalizedStocks = profile.resourceStocks.map {
+                                it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
+                            }
+                            val plan = ProgressionCoach.calculate(steps, normalizedStocks)
+                            val prerequisiteSummary = catalogRows.flatMap { it.prerequisiteNotes }.distinct()
+                            if (prerequisiteSummary.isNotEmpty()) {
+                                Text(text(fr = "Prérequis : ${prerequisiteSummary.joinToString()}",
+                                    en = "Prerequisites: ${prerequisiteSummary.joinToString()}",
+                                    de = "Voraussetzungen: ${prerequisiteSummary.joinToString()}",
+                                    tr = "Ön koşullar: ${prerequisiteSummary.joinToString()}",
+                                    ru = "Требования: ${prerequisiteSummary.joinToString()}",
+                                    zh = "前置条件：${prerequisiteSummary.joinToString()}",
+                                    it = "Prerequisiti: ${prerequisiteSummary.joinToString()}"),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(text(fr = "$buildingDisplayName : $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                en = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                de = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                tr = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                ru = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                zh = "$buildingDisplayName：$buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                it = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}"))
+                            Text(text(fr = "Détail des étapes", en = "Step-by-step costs", de = "Kosten je Stufe",
+                                tr = "Aşama maliyetleri", ru = "Стоимость каждого этапа", zh = "逐级费用", it = "Costi per livello"),
+                                style = MaterialTheme.typography.titleSmall)
+                            plan.steps.forEach { step ->
+                                val stepCosts = step.costs.joinToString(" · ") { cost ->
+                                    val resourceLabel = when (canonicalProgressionResourceId(cost.resourceId)) {
+                                        "food" -> text("Nourriture", "Food", "Nahrung", "Yiyecek", "Еда", "食物", "Cibo")
+                                        "wood" -> text("Bois", "Wood", "Holz", "Odun", "Дерево", "木材", "Legno")
+                                        "steel" -> text("Acier", "Steel", "Stahl", "Çelik", "Сталь", "钢材", "Acciaio")
+                                        "gasoline" -> text("Essence", "Gasoline", "Benzin", "Benzin", "Бензин", "汽油", "Benzina")
+                                        "gold" -> text("Argent", "Cash", "Bargeld", "Nakit", "Наличные", "现金", "Contanti")
+                                        "diamonds" -> text("Diamants", "Diamonds", "Diamanten", "Elmas", "Алмазы", "钻石", "Diamanti")
+                                        else -> cost.resourceId
+                                    }
+                                    "$resourceLabel ${NumberFormat.getIntegerInstance().format(cost.quantity)}"
+                                }
+                                Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : $stepCosts",
+                                    en = "Lv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    de = "Lvl. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    tr = "Sv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    ru = "Ур. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    zh = "等级 ${step.fromLevel} → ${step.toLevel}：$stepCosts",
+                                    it = "Liv. ${step.fromLevel} → ${step.toLevel}: $stepCosts"),
+                                    style = MaterialTheme.typography.bodySmall)
+                                catalogRows.firstOrNull { it.step.id == step.id }
+                                    ?.prerequisiteNotes
+                                    ?.takeIf { it.isNotEmpty() }
+                                    ?.let { prerequisites ->
+                                        Text(text(fr = "Prérequis : ${prerequisites.joinToString()}",
+                                            en = "Prerequisites: ${prerequisites.joinToString()}",
+                                            de = "Voraussetzungen: ${prerequisites.joinToString()}",
+                                            tr = "Ön koşullar: ${prerequisites.joinToString()}",
+                                            ru = "Требования: ${prerequisites.joinToString()}",
+                                            zh = "前置条件：${prerequisites.joinToString()}",
+                                            it = "Prerequisiti: ${prerequisites.joinToString()}"),
+                                            style = MaterialTheme.typography.labelSmall)
+                                    }
+                            }
+                            plan.requirements.forEach { requirement ->
+                                val label = when (requirement.resourceId) {
+                                    "food" -> text("Nourriture", "Food", "Nahrung", "Yiyecek", "Еда", "食物", "Cibo")
+                                    "wood" -> text("Bois", "Wood", "Holz", "Odun", "Дерево", "木材", "Legno")
+                                    "steel" -> text("Acier", "Steel", "Stahl", "Çelik", "Сталь", "钢材", "Acciaio")
+                                    "gasoline" -> text("Essence", "Gasoline", "Benzin", "Benzin", "Бензин", "汽油", "Benzina")
+                                    else -> requirement.resourceId
+                                }
+                                val required = NumberFormat.getIntegerInstance().format(requirement.required)
+                                val owned = requirement.ownedConfirmed?.let { NumberFormat.getIntegerInstance().format(it) }
+                                val missing = requirement.missing?.let { NumberFormat.getIntegerInstance().format(it) }
+                                Text(if (owned == null) "$label : $required · " +
+                                    text("stock inconnu", "stock unknown", "Bestand unbekannt", "stok bilinmiyor", "запас неизвестен", "库存未知", "scorta sconosciuta")
+                                    else "$label : $required · " +
+                                    text("possédé", "owned", "vorhanden", "mevcut", "есть", "拥有", "disponibile") + " $owned · " +
+                                    text("manque", "missing", "fehlen", "eksik", "не хватает", "缺少", "mancano") + " $missing")
+                            }
+                            plan.totalKnownDurationSeconds?.let { duration ->
+                                Text(text(fr = "Temps de base : ${duration / 86400} j ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min",
+                                    en = "Base time: ${duration / 86400} d ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min",
+                                    de = "Grundzeit: ${duration / 86400} T ${(duration % 86400) / 3600} Std. ${(duration % 3600) / 60} Min.",
+                                    tr = "Temel süre: ${duration / 86400} g ${(duration % 86400) / 3600} sa ${(duration % 3600) / 60} dk",
+                                    ru = "Базовое время: ${duration / 86400} д ${(duration % 86400) / 3600} ч ${(duration % 3600) / 60} мин",
+                                    zh = "基础时间：${duration / 86400} 天 ${(duration % 86400) / 3600} 小时 ${(duration % 3600) / 60} 分",
+                                    it = "Tempo base: ${duration / 86400} g ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min"))
+                            }
+                            Text(text(fr = "Coûts issus d’une référence communautaire, non testés en direct dans le jeu. Vérifie les prérequis du Bureau du directeur avant l’amélioration.",
+                                en = "Costs come from a community reference, not live in-game testing. Check Warden's Office prerequisites before upgrading.",
+                                de = "Kosten aus Community-Referenz, nicht live im Spiel getestet. Voraussetzungen des Büros vor dem Upgrade prüfen.",
+                                tr = "Maliyetler topluluk kaynağından alınmıştır, oyunda canlı test edilmemiştir. Yükseltmeden önce gereksinimleri kontrol et.",
+                                ru = "Стоимость взята из сообщества, не проверена в игре. Перед улучшением проверь требования.",
+                                zh = "费用来自社区参考，未经游戏内实时测试。升级前请确认典狱长办公室前置条件。",
+                                it = "Costi da una fonte community, non testati in gioco. Verifica i prerequisiti prima di migliorare."),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(4.dp))
+            Text(text(fr = "Ressources connues", en = "Known resources", de = "Bekannte Ressourcen",
+                tr = "Bilinen kaynaklar", ru = "Известные ресурсы", zh = "已知资源", it = "Risorse note"),
+                style = MaterialTheme.typography.titleMedium)
+            val confirmed = profile.resourceStocks.filter { it.confirmed }
+            val uncertain = profile.resourceStocks.filterNot { it.confirmed }
+            if (confirmed.isEmpty() && uncertain.isEmpty()) {
+                Text(text(fr = "Aucun stock confirmé. Les captures incertaines ne sont pas utilisées.",
+                    en = "No confirmed stock. Uncertain captures are not used.",
+                    de = "Kein bestätigter Bestand. Unsichere Erfassungen werden nicht verwendet.",
+                    tr = "Onaylanmış stok yok. Belirsiz ekran okumaları kullanılmaz.",
+                    ru = "Нет подтверждённых запасов. Неуверенные распознавания не учитываются.",
+                    zh = "没有已确认库存。不会使用不确定的截图识别结果。",
+                    it = "Nessuna scorta confermata. Le letture incerte non vengono utilizzate."),
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                confirmed.forEach { stock ->
+                    Text("${stock.resourceId}: ${stock.quantity}")
+                }
+                if (uncertain.isNotEmpty()) {
+                    Text(text(fr = "${uncertain.size} valeur(s) incertaine(s) ignorée(s).",
+                        en = "${uncertain.size} uncertain value(s) ignored.",
+                        de = "${uncertain.size} unsichere Werte ignoriert.",
+                        tr = "${uncertain.size} belirsiz değer yok sayıldı.",
+                        ru = "Не учтено неопределённых значений: ${uncertain.size}.",
+                        zh = "已忽略不确定数值：${uncertain.size} 项。",
+                        it = "Valori incerti ignorati: ${uncertain.size}."),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        item {
+            Text(text(fr = "Les coûts et prérequis détaillés seront affichés quand les données du jeu seront sourcées et vérifiées. Aucun coût inconnu n’est estimé.",
+                en = "Detailed costs and prerequisites will appear when game data is sourced and verified. Unknown costs are never estimated.",
+                de = "Detaillierte Kosten und Voraussetzungen erscheinen nach Quellenprüfung. Unbekannte Kosten werden nicht geschätzt.",
+                tr = "Ayrıntılı maliyetler ve ön koşullar, oyun verileri doğrulandığında gösterilir. Bilinmeyen maliyetler tahmin edilmez.",
+                ru = "Подробные затраты и требования появятся после проверки данных. Неизвестные затраты не оцениваются.",
+                zh = "游戏数据经来源核实后才显示详细成本和前置条件；不会估算未知成本。",
+                it = "Costi e prerequisiti dettagliati appariranno quando i dati saranno verificati. I costi sconosciuti non vengono stimati."),
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
