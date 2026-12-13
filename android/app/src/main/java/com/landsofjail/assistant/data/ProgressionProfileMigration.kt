@@ -151,7 +151,7 @@ internal object ProgressionProfileMigration {
     }
 
     private suspend fun readLegacyDataStoreJson(context: Context, profileId: String): String? {
-        val file = context.preferencesDataStoreFile("progression_profile_$profileId.preferences_pb")
+        val file = context.preferencesDataStoreFile("progression_profile_$profileId")
         if (!file.isFile) return null
         return legacyDataStore(context, profileId).data.first()[profileJsonKey]
     }
@@ -160,7 +160,7 @@ internal object ProgressionProfileMigration {
     internal fun legacyDataStore(context: Context, profileId: String): DataStore<Preferences> {
         require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
         val file: File = context.applicationContext.preferencesDataStoreFile(
-            "progression_profile_$profileId.preferences_pb"
+            "progression_profile_$profileId"
         )
         return synchronized(stores) {
             stores.getOrPut(file.absolutePath) {
