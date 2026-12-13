@@ -24,11 +24,18 @@ internal object CaptureInboxQuarantine {
     ): Boolean {
         val existing = preferences.all[quarantineKey]
         val entries = decodeExisting(existing) ?: return false
+        val originalText = originalValue.toString()
+        // JSON escaping can expand control characters up to sixfold. Reject
+        // oversized inputs before building another in-memory JSON representation.
+        if (wouldExceedJsonLimit(sourceKey) ||
+            wouldExceedJsonLimit(originalText) ||
+            replacementValue?.let(::wouldExceedJsonLimit) == true
+        ) return false
         entries.put(
             JSONObject()
                 .put("key", sourceKey)
                 .put("original_type", originalValue.javaClass.name)
-                .put("original_value", originalValue.toString())
+                .put("original_value", originalText)
         )
         // Bound both storage and parsing work; on exhaustion the source inbox
         // remains untouched so that recovery data is never silently discarded.
@@ -45,6 +52,9 @@ internal object CaptureInboxQuarantine {
         else editor.putString(sourceKey, replacementValue)
         return editor.commit()
     }
+
+    private fun wouldExceedJsonLimit(value: String): Boolean =
+        value.length.toLong() * 6L + 1024L > MAX_QUARANTINE_BYTES.toLong()
 
     private fun decodeExisting(existing: Any?): JSONArray? {
         if (existing == null) return JSONArray()
