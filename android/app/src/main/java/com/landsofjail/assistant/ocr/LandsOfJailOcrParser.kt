@@ -8,6 +8,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
 import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.InternalCoroutinesApi
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -174,7 +175,7 @@ object LandsOfJailOcrParser {
                     val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) || numeric == null
                     power = PowerMetric(
                         puissanceTotaleTexte = valueText,
-                        puissanceTotaleNumerique = numeric?.toLong(),
+                        puissanceTotaleNumerique = numeric.toNonNegativeWholeLongOrNull(),
                         niveauPrisonOuQG = wardenLevel,
                         incertain = isAmbiguous,
                         raisonIncertitude = if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null
@@ -245,7 +246,7 @@ object LandsOfJailOcrParser {
                     .find(topPowerLine)?.value?.trim() ?: topPowerLine
                 power = PowerMetric(
                     puissanceTotaleTexte = valueText,
-                    puissanceTotaleNumerique = parseCompactNumeric(valueText)?.toLong(),
+                    puissanceTotaleNumerique = parseCompactNumeric(valueText).toNonNegativeWholeLongOrNull(),
                     niveauPrisonOuQG = wardenLevel,
                     incertain = true,
                     raisonIncertitude = "Nombre détecté en haut d'écran (probablement Puissance)"
