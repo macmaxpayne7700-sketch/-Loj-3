@@ -1971,4 +1971,60 @@ class PlayerProfileBackupArchiveTest {
         )
     }
 
+
+    @Test
+    fun rollbackPreferenceRestorationPreservesUnexpectedOriginalMarkerType() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("legacy_profile_migration_blocked_v1", "malformed-true")
+            .putString("profile_cloud_alliance_migrated_v1", "malformed-false")
+            .commit()
+
+        val snapshot = prefs.all.toMap()
+        val rollback = prefs.edit()
+        PlayerProfileBackupArchive.restorePreferenceValue(
+            rollback,
+            "legacy_profile_migration_blocked_v1",
+            snapshot["legacy_profile_migration_blocked_v1"]
+        )
+        PlayerProfileBackupArchive.restorePreferenceValue(
+            rollback,
+            "profile_cloud_alliance_migrated_v1",
+            snapshot["profile_cloud_alliance_migrated_v1"]
+        )
+        assertTrue(rollback.commit())
+
+        assertEquals("malformed-true", prefs.all["legacy_profile_migration_blocked_v1"])
+        assertEquals("malformed-false", prefs.all["profile_cloud_alliance_migrated_v1"])
+    }
+
+    @Test
+    fun rollbackPreferenceRestorationPreservesBooleanAndAbsentMarkers() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putBoolean("legacy_profile_migration_blocked_v1", false)
+            .remove("profile_cloud_alliance_migrated_v1")
+            .commit()
+
+        val snapshot = prefs.all.toMap()
+        val rollback = prefs.edit()
+            .putBoolean("legacy_profile_migration_blocked_v1", true)
+            .putBoolean("profile_cloud_alliance_migrated_v1", true)
+        PlayerProfileBackupArchive.restorePreferenceValue(
+            rollback,
+            "legacy_profile_migration_blocked_v1",
+            snapshot["legacy_profile_migration_blocked_v1"]
+        )
+        PlayerProfileBackupArchive.restorePreferenceValue(
+            rollback,
+            "profile_cloud_alliance_migrated_v1",
+            snapshot["profile_cloud_alliance_migrated_v1"]
+        )
+        assertTrue(rollback.commit())
+
+        assertEquals(false, prefs.all["legacy_profile_migration_blocked_v1"])
+        assertFalse(prefs.contains("profile_cloud_alliance_migrated_v1"))
+    }
+
+
 }
