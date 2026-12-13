@@ -97,13 +97,22 @@ object OcrImagePreprocessor {
         // Bilinear enlargement preserves antialiased strokes before thresholding.
         // Work on the small badge crop only; never resample the full screenshot here.
         val sourceCrop = Bitmap.createBitmap(source, cropLeft, top, cropWidth, cropHeight)
-        val scaledCrop = Bitmap.createScaledBitmap(sourceCrop, outWidth, outHeight, true)
-        if (sourceCrop !== scaledCrop && !sourceCrop.isRecycled) sourceCrop.recycle()
-        val sourcePixels = IntArray(outWidth * outHeight)
-        scaledCrop.getPixels(sourcePixels, 0, outWidth, 0, 0, outWidth, outHeight)
-        if (!scaledCrop.isRecycled) scaledCrop.recycle()
+        val sourcePixels: IntArray
+        val scaledCrop = try {
+            Bitmap.createScaledBitmap(sourceCrop, outWidth, outHeight, true)
+        } finally {
+            // createScaledBitmap may throw; the crop is always locally owned.
+            if (!sourceCrop.isRecycled) sourceCrop.recycle()
+        }
+        try {
+            sourcePixels = IntArray(Math.multiplyExact(outWidth, outHeight))
+            scaledCrop.getPixels(sourcePixels, 0, outWidth, 0, 0, outWidth, outHeight)
+        } finally {
+            // Release the enlarged native bitmap even if allocation or pixel copy fails.
+            if (!scaledCrop.isRecycled) scaledCrop.recycle()
+        }
 
-        val outputPixels = IntArray(outWidth * outHeight)
+        val outputPixels = IntArray(sourcePixels.size)
         for (index in sourcePixels.indices) {
             val pixel = sourcePixels[index]
             val red = Color.red(pixel)
@@ -116,8 +125,13 @@ object OcrImagePreprocessor {
             outputPixels[index] = if (ink) Color.BLACK else Color.WHITE
         }
         val thresholded = Bitmap.createBitmap(outWidth, outHeight, Bitmap.Config.ARGB_8888)
-        thresholded.setPixels(outputPixels, 0, outWidth, 0, 0, outWidth, outHeight)
-        return PowerBadgeOcrCrop(thresholded, cropLeft, top, scale)
+        try {
+            thresholded.setPixels(outputPixels, 0, outWidth, 0, 0, outWidth, outHeight)
+            return PowerBadgeOcrCrop(thresholded, cropLeft, top, scale)
+        } catch (failure: Throwable) {
+            if (!thresholded.isRecycled) thresholded.recycle()
+            throw failure
+        }
     }
 
     fun mapPowerBadgeBoxesToOriginal(
