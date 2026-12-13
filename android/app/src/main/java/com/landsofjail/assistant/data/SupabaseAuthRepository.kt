@@ -1502,41 +1502,57 @@ class SupabaseAuthRepository(context: Context) {
             runCatching {
                 val active = refreshSession().getOrThrow()
                 require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
-                val payload = buildJsonObject {
-                    put("prefix", "${active.user_id}/")
-                    put("limit", 100)
-                    put("offset", 0)
-                    put("sortBy", buildJsonObject {
-                        put("column", "created_at")
-                        put("order", "desc")
-                    })
-                }
-                val request = Request.Builder()
-                    .url("$BASE_URL/storage/v1/object/list/player-profile-backups")
-                    .header("apikey", PUBLISHABLE_KEY)
-                    .header("Authorization", "Bearer ${active.access_token}")
-                    .header("Content-Type", "application/json")
-                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    val body = response.body?.string().orEmpty()
-                    if (!response.isSuccessful) error(extractApiError(body, response.code))
-                    json.parseToJsonElement(body).jsonArray.mapNotNull { item ->
-                        val row = item.jsonObject
-                        val name = row["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                        val match = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
-                            ?: return@mapNotNull null
-                        val size = row["metadata"]?.jsonObject
-                            ?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                        CloudProfileArchiveInfo(
-                            path = "${active.user_id}/$name",
-                            createdAt = row["created_at"]?.jsonPrimitive?.contentOrNull
-                                ?: row["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                            sizeBytes = size,
-                            sha256 = match.groupValues[2]
-                        )
+                val archives = linkedMapOf<String, CloudProfileArchiveInfo>()
+                var offset = 0
+                while (true) {
+                    val payload = buildJsonObject {
+                        put("prefix", "${active.user_id}/")
+                        put("limit", 100)
+                        put("offset", offset)
+                        put("sortBy", buildJsonObject {
+                            put("column", "created_at")
+                            put("order", "desc")
+                        })
+                    }
+                    val request = Request.Builder()
+                        .url("$BASE_URL/storage/v1/object/list/player-profile-backups")
+                        .header("apikey", PUBLISHABLE_KEY)
+                        .header("Authorization", "Bearer ${active.access_token}")
+                        .header("Content-Type", "application/json")
+                        .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                        .build()
+                    val page = client.newCall(request).execute().use { response ->
+                        val body = response.body?.string().orEmpty()
+                        if (!response.isSuccessful) error(extractApiError(body, response.code))
+                        json.parseToJsonElement(body).jsonArray.mapNotNull { item ->
+                            val row = item.jsonObject
+                            val name = row["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                            val match = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
+                                ?: return@mapNotNull null
+                            val size = row["metadata"]?.jsonObject
+                                ?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                            CloudProfileArchiveInfo(
+                                path = "${active.user_id}/$name",
+                                createdAt = row["created_at"]?.jsonPrimitive?.contentOrNull
+                                    ?: row["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                                sizeBytes = size,
+                                sha256 = match.groupValues[2]
+                            )
+                        }
+                    }
+                    if (page.isEmpty()) break
+                    page.forEach { archive ->
+                        require(archives.putIfAbsent(archive.path, archive) == null) {
+                            "Le serveur a renvoyé une page de sauvegardes répétée ; pagination interrompue."
+                        }
+                    }
+                    if (page.size < 100) break
+                    offset += page.size
+                    require(offset <= 100_000) {
+                        "Trop de sauvegardes cloud pour une lecture sûre."
                     }
                 }
+                archives.values.toList()
             }
         }
 
