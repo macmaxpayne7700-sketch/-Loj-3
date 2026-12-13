@@ -665,4 +665,11 @@ class ProgressionPlayerProfileTest {
                 .confirmedStock("advanced forticlad cores"))
         }
     }
+    @Test
+    fun malformedPresentSchemaVersionIsRejectedInsteadOfTreatedAsLegacy() {
+        val malformed = """{"schemaVersion":"2","profileId":"profile-main"}"""
+        val result = ProgressionProfileCodec.decodeOrNull(malformed, "profile-main")
+        assertNull(result)
+    }
+
 }
