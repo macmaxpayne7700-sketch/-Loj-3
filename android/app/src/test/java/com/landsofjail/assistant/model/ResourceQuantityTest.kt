@@ -29,4 +29,37 @@ class ResourceQuantityTest {
         val missing: Double? = null
         assertNull(missing.toNonNegativeWholeLongOrNull())
     }
+
+    @Test
+    fun uncertainForticladResourceDoesNotBecomeOwnedStock() {
+        val resources = listOf(
+            ResourceRecord("Forticlad Core", "120", 120.0, incertain = true)
+        )
+        assertNull(resolveUniqueConfirmedResourceQuantity(resources) {
+            it.nom.contains("forticlad", true) && it.nom.contains("core", true)
+        })
+    }
+
+    @Test
+    fun uniqueConfirmedForticladResourceIsAcceptedAlongsideUncertainDuplicate() {
+        val resources = listOf(
+            ResourceRecord("Forticlad Core", "999", 999.0, incertain = true),
+            ResourceRecord("Forticlad Core", "120", 120.0, incertain = false)
+        )
+        assertEquals(120L, resolveUniqueConfirmedResourceQuantity(resources) {
+            it.nom.contains("forticlad", true) && it.nom.contains("core", true)
+        })
+    }
+
+    @Test
+    fun multipleConfirmedForticladRowsRemainAmbiguous() {
+        val resources = listOf(
+            ResourceRecord("Forticlad Core", "120", 120.0),
+            ResourceRecord("Forticlad Core (2)", "300", 300.0)
+        )
+        assertNull(resolveUniqueConfirmedResourceQuantity(resources) {
+            it.nom.contains("forticlad", true) && it.nom.contains("core", true)
+        })
+    }
+
 }
