@@ -781,6 +781,14 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun negativeProfileTimestampIsRejectedAtModelBoundary() {
+        ProgressionPlayerProfile(
+            profileId = "profile-main",
+            updatedAtEpochMillis = -1L
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun negativeObjectiveTimestampIsRejectedAtModelBoundary() {
         ProgressionObjective(
             id = "objective-invalid-time",
