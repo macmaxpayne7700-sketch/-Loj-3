@@ -274,17 +274,17 @@ internal fun CloudPlayerProfileBackupCard(
                             message = null
                             var staged: File? = null
                             val result = runCatching {
-                                val resumed = auth.resumePendingPlayerProfileArchiveUpload().getOrThrow()
-                                if (resumed != null) {
-                                    auth.fetchPlayerProfileArchives().getOrThrow()
-                                } else {
-                                    val prepared = withContext(Dispatchers.IO) {
-                                        PlayerProfileBackupArchive.exportToCacheFile(context)
+                                val uploaded = auth.resumePendingPlayerProfileArchiveUpload().getOrThrow()
+                                    ?: run {
+                                        val prepared = withContext(Dispatchers.IO) {
+                                            PlayerProfileBackupArchive.exportToCacheFile(context)
+                                        }
+                                        staged = prepared.first
+                                        auth.uploadPlayerProfileArchive(prepared.first).getOrThrow()
                                     }
-                                    staged = prepared.first
-                                    auth.uploadPlayerProfileArchive(prepared.first).getOrThrow()
-                                    auth.fetchPlayerProfileArchives().getOrThrow()
-                                }
+                                // A completed upload remains a success even if listing the
+                                // archive history has a temporary network outage.
+                                auth.fetchPlayerProfileArchives().getOrElse { listOf(uploaded) }
                             }
                             result.onSuccess { archives ->
                                 staged?.delete()
