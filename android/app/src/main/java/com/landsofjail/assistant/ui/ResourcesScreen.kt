@@ -550,7 +550,17 @@ internal fun ResourcesScreenExtracted(
                             Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom"; AppLanguage.IT -> "Sigillo della Saggezza: $totalWisdom"; AppLanguage.JA -> "知恵の印：$totalWisdom"; AppLanguage.KO -> "지혜의 인장: $totalWisdom" })
                             Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge"; AppLanguage.IT -> "Sigillo della Conoscenza: $totalKnowledge"; AppLanguage.JA -> "知識の印：$totalKnowledge"; AppLanguage.KO -> "지식의 인장: $totalKnowledge" })
                             Text(
-                                "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences des héros : Arrest & War Skill Books selon la rareté."
+                                    AppLanguage.EN -> "Note: Mystery Tomes are required from tier 12→13 onward. For hero skills, use Arrest & War Skill Books according to rarity."
+                                    AppLanguage.DE -> "Hinweis: Ab Stufe 12→13 werden Mystery Tomes benötigt. Für Heldenfähigkeiten gelten Arrest & War Skill Books je nach Seltenheit."
+                                    AppLanguage.TR -> "Not: 12→13. aşamadan itibaren Mystery Tomes gerekir. Kahraman yetenekleri için nadirliğe göre Arrest & War Skill Books kullanılır."
+                                    AppLanguage.RU -> "Примечание: начиная с перехода 12→13 нужны Mystery Tomes. Для навыков героев используйте Arrest & War Skill Books в зависимости от редкости."
+                                    AppLanguage.ZH -> "注意：从第12→13阶段起需要 Mystery Tomes。英雄技能所需的 Arrest & War Skill Books 取决于稀有度。"
+                                    AppLanguage.IT -> "Nota: i Mystery Tomes sono necessari dal livello 12→13. Per le abilità degli eroi, usa Arrest & War Skill Books in base alla rarità."
+                                    AppLanguage.JA -> "注：12→13段階から Mystery Tomes が必要です。ヒーロースキルにはレア度に応じた Arrest & War Skill Books を使用します。"
+                                    AppLanguage.KO -> "참고: 12→13 단계부터 Mystery Tomes가 필요합니다. 영웅 스킬에는 희귀도에 따라 Arrest & War Skill Books를 사용합니다."
+                                },
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
