@@ -62,6 +62,40 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun presentBackupPreferenceWithUnexpectedTypeIsRejectedInsteadOfOmitted() {
+        val malformed = mapOf<String, Any>("gorilla_damage_log_v1" to 17)
+
+        val failure = runCatching {
+            PlayerProfileBackupArchive.readOptionalPreferenceString(
+                malformed, "gorilla_damage_log_v1"
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("mal typée"))
+    }
+
+    @Test
+    fun presentBlankBackupPreferenceIsRejectedInsteadOfTreatedAsAbsent() {
+        val malformed = mapOf<String, Any>("routine_items_v1" to " ")
+
+        val failure = runCatching {
+            PlayerProfileBackupArchive.readOptionalPreferenceString(malformed, "routine_items_v1")
+        }.exceptionOrNull()
+
+        assertTrue(failure is IllegalArgumentException)
+        assertTrue(failure?.message.orEmpty().contains("vide"))
+    }
+
+    @Test
+    fun absentBackupPreferenceRemainsDistinctFromMalformedPresentValue() {
+        assertEquals(
+            null,
+            PlayerProfileBackupArchive.readOptionalPreferenceString(emptyMap(), "routine_items_v1")
+        )
+    }
+
+    @Test
     fun malformedPresentActiveProfileIdIsRejectedInsteadOfFallingBack() {
         val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
         val malformed = mapOf<String, Any>("active_profile_id" to 42)
