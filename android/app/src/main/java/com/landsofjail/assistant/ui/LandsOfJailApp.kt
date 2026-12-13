@@ -8,23 +8,6 @@ package com.landsofjail.assistant.ui
  * Coroutine storage operations must preserve cancellation as well as fatal
  * runtime/linkage failures; only ordinary data/storage errors are recoverable.
  */
-internal fun rethrowCancellationOrFatalAppStorageFailure(error: Throwable) {
-    if (error is CancellationException ||
-        error is VirtualMachineError ||
-        error is ThreadDeath ||
-        error is LinkageError
-    ) {
-        throw error
-    }
-}
-
-internal fun rethrowFatalAppStorageFailure(error: Throwable) {
-    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
-        throw error
-    }
-}
-
-
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -87,6 +70,22 @@ import java.time.Instant
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
+
+internal fun rethrowCancellationOrFatalAppStorageFailure(error: Throwable) {
+    if (error is CancellationException ||
+        error is VirtualMachineError ||
+        error is ThreadDeath ||
+        error is LinkageError
+    ) {
+        throw error
+    }
+}
+
+internal fun rethrowFatalAppStorageFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+        throw error
+    }
+}
 
 private enum class AssistantTab {
     TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, HISTORIQUE, PARAMETRES, ALLIANCE;
