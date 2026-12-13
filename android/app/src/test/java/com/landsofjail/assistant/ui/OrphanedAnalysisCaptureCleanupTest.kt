@@ -12,7 +12,7 @@ class OrphanedAnalysisCaptureCleanupTest {
     fun deletesOnlyOldUnreferencedFilesCreatedByCaptureStaging() {
         val directory = createTempDir(prefix = "analysis-captures-test")
         try {
-            val now = 10_000_000L
+            val now = System.currentTimeMillis() + 100_000L
             val oldOrphan = File(directory, "${UUID.randomUUID()}.jpg").apply {
                 writeBytes(byteArrayOf(1))
                 setLastModified(now - 48L * 60L * 60L * 1000L)
@@ -50,7 +50,7 @@ class OrphanedAnalysisCaptureCleanupTest {
     fun doesNotDeleteFilesWhenTheyAreNotOlderThanRetentionWindow() {
         val directory = createTempDir(prefix = "analysis-captures-recent")
         try {
-            val now = 10_000_000L
+            val now = System.currentTimeMillis() + 100_000L
             val recent = File(directory, "${UUID.randomUUID()}.jpg").apply {
                 writeBytes(byteArrayOf(1))
                 setLastModified(now - 23L * 60L * 60L * 1000L)
