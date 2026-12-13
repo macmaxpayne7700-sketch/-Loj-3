@@ -533,4 +533,28 @@ class LegacyProfileMigrationTest {
         assertEquals("   ", oldStore.data.first()[stringPreferencesKey("profile_json")])
     }
 
+    @Test
+    fun malformedRestoreBlockMarkerStopsLegacyMergeWithoutChangingSource() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().putString("legacy_profile_migration_blocked_v1", "true").commit()
+        val legacyHeroes = listOf(HeroRecord(nom = "Héros historique", niveauTexte = "70"))
+        legacyPrefs.edit().clear()
+            .putString("heroes", Json.encodeToString(legacyHeroes))
+            .commit()
+
+        val result = runCatching {
+            LegacyProfileMigration.migrateIfNeeded(
+                context,
+                listOf(SavedPlayerProfile(id = "profile-main", name = "Profil restauré")),
+                Json { ignoreUnknownKeys = true }
+            )
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(Json.encodeToString(legacyHeroes), legacyPrefs.getString("heroes", null))
+        assertFalse(profilePrefs.contains("progression_profile_profile-main"))
+    }
+
 }
