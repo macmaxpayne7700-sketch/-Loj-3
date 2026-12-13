@@ -6,6 +6,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProgressionCoachTest {
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeResourceStockTimestampIsRejectedAtModelBoundary() {
+        PlayerResourceStock("wood", 100L, true, -1L)
+    }
+
     @Test
     fun duplicateStepIdsAreRejectedInsteadOfSilentlyOverwritingObjectives() {
         val step = ProgressionStep(
