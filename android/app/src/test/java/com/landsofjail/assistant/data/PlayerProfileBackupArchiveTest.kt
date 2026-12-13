@@ -62,6 +62,34 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun malformedPresentActiveProfileIdIsRejectedInsteadOfFallingBack() {
+        val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+        val malformed = mapOf<String, Any>("active_profile_id" to 42)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.resolveActiveProfileId(malformed, listOf(profile))
+        }
+
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("mal typé"))
+    }
+
+    @Test
+    fun missingActiveProfileIdUsesLegacyDefaultOnlyWhenThatProfileExists() {
+        val defaultProfile = SavedPlayerProfile(id = "profile-main", name = "Profil")
+
+        assertEquals(
+            "profile-main",
+            PlayerProfileBackupArchive.resolveActiveProfileId(emptyMap(), listOf(defaultProfile))
+        )
+        assertTrue(runCatching {
+            PlayerProfileBackupArchive.resolveActiveProfileId(
+                emptyMap(), listOf(SavedPlayerProfile(id = "another-profile", name = "Autre"))
+            )
+        }.isFailure)
+    }
+
+    @Test
     fun verifiedExportCanBeRecheckedAndChangedArchiveIsRejected() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val profile = SavedPlayerProfile(id = "profile-main", name = "Profil")
