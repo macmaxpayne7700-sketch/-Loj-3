@@ -935,7 +935,45 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         }
     }
 
-    private fun validateLegacyPreferences(raw: String) {
+    internal fun validateLegacyPreferenceValue(type: String, value: Any?) {
+    when (type) {
+        "string" -> require(value is String) { "Valeur de préférence texte invalide." }
+        "int" -> {
+            require(value is Number) { "Valeur entière invalide." }
+            val exact = try {
+                java.math.BigDecimal(value.toString()).intValueExact()
+            } catch (error: NumberFormatException) {
+                throw IllegalArgumentException("Valeur entière invalide.", error)
+            } catch (error: ArithmeticException) {
+                throw IllegalArgumentException("Valeur entière hors plage ou fractionnaire.", error)
+            }
+            require(exact in Int.MIN_VALUE..Int.MAX_VALUE)
+        }
+        "long" -> {
+            require(value is Number) { "Valeur longue invalide." }
+            try {
+                java.math.BigDecimal(value.toString()).longValueExact()
+            } catch (error: NumberFormatException) {
+                throw IllegalArgumentException("Valeur longue invalide.", error)
+            } catch (error: ArithmeticException) {
+                throw IllegalArgumentException("Valeur longue hors plage ou fractionnaire.", error)
+            }
+        }
+        "float" -> {
+            require(value is Number && value.toDouble().isFinite() && value.toFloat().isFinite()) {
+                "Valeur décimale invalide ou hors plage."
+            }
+        }
+        "boolean" -> require(value is Boolean) { "Valeur booléenne invalide." }
+        "string_set" -> require(value is org.json.JSONArray &&
+            (0 until value.length()).all { value.opt(it) is String }) {
+            "Ensemble de textes invalide."
+        }
+        else -> error("Type de préférence historique non pris en charge.")
+    }
+}
+
+private fun validateLegacyPreferences(raw: String) {
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
             require(
@@ -947,13 +985,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                 "Une préférence sensible ou mise en quarantaine ne peut pas être exportée/importée."
             }
             val wrapper = snapshot.optJSONObject(key) ?: error("Préférence historique invalide.")
-            when (wrapper.optString("type")) {
-                "string" -> require(wrapper.opt("value") is String)
-                "int", "long", "float" -> require(wrapper.opt("value") is Number)
-                "boolean" -> require(wrapper.opt("value") is Boolean)
-                "string_set" -> require(wrapper.opt("value") is org.json.JSONArray)
-                else -> error("Type de préférence historique non pris en charge.")
-            }
+            validateLegacyPreferenceValue(wrapper.optString("type"), wrapper.opt("value"))
         }
     }
 
