@@ -698,4 +698,31 @@ class ProgressionPlayerProfileTest {
         assertNull(profile.confirmedStock("wood"))
     }
 
+    @Test
+    fun rejectsNegativeProfileTimestampOnDecode() {
+        val malformed = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            updatedAtEpochMillis = -1L
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(malformed), "profile-main"
+        ))
+    }
+
+    @Test
+    fun rejectsNegativeObjectiveCreationTimestampOnDecode() {
+        val malformed = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            objectives = listOf(
+                ProgressionObjective(
+                    "goal-1", ProgressionDomain.BUILDING,
+                    "warden_office", 10, createdAtEpochMillis = -1L
+                )
+            )
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(malformed), "profile-main"
+        ))
+    }
+
 }
