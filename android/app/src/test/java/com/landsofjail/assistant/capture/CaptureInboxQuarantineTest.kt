@@ -61,4 +61,30 @@ class CaptureInboxQuarantineTest {
         assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
         assertEquals("must-remain", prefs.getString("inbox", null))
     }
+    @Test
+    fun refusesJournalEntryLimitAndKeepsOriginalInboxValue() {
+        val prefs = preferences()
+        val entries = org.json.JSONArray()
+        repeat(512) { index ->
+            entries.put(
+                JSONObject()
+                    .put("key", "old-$index")
+                    .put("original_type", "java.lang.String")
+                    .put("original_value", "value-$index")
+            )
+        }
+        val journal = JSONObject()
+            .put("version", 1)
+            .put("entries", entries)
+            .toString()
+        prefs.edit()
+            .putString("quarantine", journal)
+            .putString("inbox", "must-remain")
+            .commit()
+
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
+        assertEquals("must-remain", prefs.getString("inbox", null))
+        assertEquals(512, JSONObject(prefs.getString("quarantine", null)!!).getJSONArray("entries").length())
+    }
+
 }
