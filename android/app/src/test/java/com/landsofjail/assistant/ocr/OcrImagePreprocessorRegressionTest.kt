@@ -12,6 +12,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class OcrImagePreprocessorRegressionTest {
+    @Test
+    fun powerBadgeScanPixelCountRejectsOverflowAndOversizedAreas() {
+        assertEquals(6, boundedPowerBadgeScanPixelCount(2, 3))
+        assertEquals(null, boundedPowerBadgeScanPixelCount(0, 3))
+        assertEquals(null, boundedPowerBadgeScanPixelCount(1_000, 301))
+        assertEquals(null, boundedPowerBadgeScanPixelCount(Int.MAX_VALUE, 2))
+    }
+
+
 
     @Test
     fun powerCropKeepsPaleRightEdgeAndRejectsBlueBackgroundAsWhiteInk() {
