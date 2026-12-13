@@ -1,15 +1,14 @@
 package com.landsofjail.assistant.ui
 
-internal fun rethrowFatalCaptureCleanupFailure(error: Throwable) {
-    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
-}
-
-
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
 import org.json.JSONArray
 import java.io.File
+
+internal fun rethrowFatalCaptureCleanupFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
 
 /**
  * Returns every existing local analysis image under the staging directory.
@@ -132,7 +131,10 @@ internal object OrphanedAnalysisCaptureCleanup {
         maxAgeMillis: Long = DEFAULT_MAX_AGE_MILLIS
     ): Int {
         require(maxAgeMillis > 0L)
-        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
+            rethrowFatalCaptureCleanupFailure(error)
+            return 0
+        }
         val cutoff = nowMillis - maxAgeMillis
         return directory.listFiles()
             ?.asSequence()
