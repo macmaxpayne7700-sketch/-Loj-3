@@ -56,4 +56,19 @@ class CaptureTempFileCleanupTest {
         assertEquals(0, CaptureTempFileCleanup.deleteAbandoned(directory, now))
         assertTrue(recent.exists())
     }
+    @Test(expected = OutOfMemoryError::class)
+    fun fatalMemoryFailuresAreRethrownByCaptureCleanup() {
+        rethrowFatalCaptureTempCleanupFailure(OutOfMemoryError("test"))
+    }
+
+    @Test(expected = ThreadDeath::class)
+    fun threadDeathIsRethrownByCaptureCleanup() {
+        rethrowFatalCaptureTempCleanupFailure(ThreadDeath())
+    }
+
+    @Test(expected = LinkageError::class)
+    fun nativeLinkageFailuresAreRethrownByCaptureCleanup() {
+        rethrowFatalCaptureTempCleanupFailure(LinkageError("test"))
+    }
+
 }
