@@ -744,4 +744,26 @@ class ProgressionPlayerProfileTest {
         ))
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeManualResourceQuantityIsRejectedAtModelBoundary() {
+        ProgressionPlayerProfile(profileId = "profile-main")
+            .recordManualResourceValue("wood", -1L, 100L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeCapturedResourceQuantityIsRejectedAtModelBoundary() {
+        ProgressionPlayerProfile(profileId = "profile-main")
+            .recordResourceCapture("wood", -1L, uncertain = false, capturedAtEpochMillis = 100L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeForticladInventoryQuantityIsRejectedInsteadOfClampedToZero() {
+        upsertForticladInventoryStocks(emptyList(), -1L, 0L, 100L)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeForticladInventoryTimestampIsRejected() {
+        upsertForticladInventoryStocks(emptyList(), 0L, 0L, -1L)
+    }
+
 }
