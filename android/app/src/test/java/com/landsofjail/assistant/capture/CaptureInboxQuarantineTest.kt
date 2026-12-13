@@ -53,13 +53,15 @@ class CaptureInboxQuarantineTest {
     @Test
     fun refusesOversizedJournalAndKeepsOriginalInboxValue() {
         val prefs = preferences()
+        val oversizedPreviousJournal = "x".repeat(256 * 1024)
         prefs.edit()
-            .putString("quarantine", "x".repeat(256 * 1024))
+            .putString("quarantine", oversizedPreviousJournal)
             .putString("inbox", "must-remain")
             .commit()
 
         assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
         assertEquals("must-remain", prefs.getString("inbox", null))
+        assertEquals(oversizedPreviousJournal, prefs.getString("quarantine", null))
     }
     @Test
     fun refusesJournalEntryLimitAndKeepsOriginalInboxValue() {
