@@ -23,6 +23,18 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.*
 import java.util.UUID
 
+internal fun averageGorillaDamage(damages: Iterable<Long>): java.math.BigInteger? {
+    var total = java.math.BigInteger.ZERO
+    var count = 0L
+    for (damage in damages) {
+        require(damage >= 0L) { "Gorilla damage cannot be negative." }
+        total = total.add(java.math.BigInteger.valueOf(damage))
+        count = Math.addExact(count, 1L)
+    }
+    return if (count == 0L) null else total.divide(java.math.BigInteger.valueOf(count))
+}
+
+
 @Composable
 internal fun AdviceScreenExtracted(
     currentLang: AppLanguage,
@@ -208,9 +220,7 @@ internal fun AdviceScreenExtracted(
                             Text(gt("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnitte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "填写相同增益并添加两次可比较的尝试，以查看平均值。", "添加两次使用相同增益的可比较挑战，以查看平均值。"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
                             comparableRuns.forEach { (key, group) ->
-                                val average = group.fold(java.math.BigInteger.ZERO) { total, run ->
-                                    total.add(java.math.BigInteger.valueOf(run.damage))
-                                }.divide(java.math.BigInteger.valueOf(group.size.toLong()))
+                                val average = averageGorillaDamage(group.map { it.damage }) ?: java.math.BigInteger.ZERO
                                 val best = group.maxOf { it.damage }
                                 Text("${key.first} · ${group.first().bonus} · Ratio ${key.third}", style = MaterialTheme.typography.bodySmall)
                                 Text(gt("Moyenne", "Average", "Durchschnitt", "Ortalama", "Среднее", "平均") + " : ${numberFormat.format(average)} · " + gt("Meilleur", "Best", "Bestes", "En iyi", "Лучший", "最佳") + " : ${numberFormat.format(best)} · ${group.size} " + gt("essais", "attempts", "Versuche", "deneme", "попыток", "次挑战"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
