@@ -23,13 +23,20 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+/** Fatal runtime, process and linkage failures must never be downgraded to an unavailable push service. */
+internal fun rethrowFatalFcmFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
 object FcmPushManager {
     private const val PREFS = "loj_fcm_installation"
     private const val DEVICE_ID = "device_id"
     private const val CHANNEL_ID = "alliance_announcements"
 
     fun isConfigured(context: Context): Boolean =
-        runCatching { FirebaseApp.getApps(context).isNotEmpty() }.getOrDefault(false)
+        runCatching { FirebaseApp.getApps(context).isNotEmpty() }
+            .onFailure(::rethrowFatalFcmFailure)
+            .getOrDefault(false)
 
     fun hasNotificationPermission(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -49,6 +56,7 @@ object FcmPushManager {
                     }
             }
             .onFailure { error ->
+                rethrowFatalFcmFailure(error)
                 Log.w("FcmPush", "Firebase Messaging is not available", error)
             }
     }
@@ -62,13 +70,17 @@ object FcmPushManager {
                 check(preferences.edit().putString(DEVICE_ID, it).commit())
             }
         }.getOrElse { error ->
+            rethrowFatalFcmFailure(error)
             Log.w("FcmPush", "Unable to persist this installation ID", error)
             return
         }
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             SupabaseAuthRepository(context.applicationContext)
                 .registerFcmToken(token, deviceId)
-                .onFailure { error -> Log.w("FcmPush", "Unable to register FCM token", error) }
+                .onFailure { error ->
+                    rethrowFatalFcmFailure(error)
+                    Log.w("FcmPush", "Unable to register FCM token", error)
+                }
         }
     }
 
