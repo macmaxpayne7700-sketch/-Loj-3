@@ -122,6 +122,8 @@ fun ProgressionCoachScreen(
         try {
             profile = ProgressionProfileMigration.load(context, profileId)
             profileLoaded = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             statusMessage = error.message ?: "Impossible de charger les données du Coach. Les anciennes données sont conservées."
         }
