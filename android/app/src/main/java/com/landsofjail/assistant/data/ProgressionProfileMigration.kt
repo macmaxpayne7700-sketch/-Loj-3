@@ -33,8 +33,10 @@ internal fun parseLegacyInventoryStockValue(raw: Any?): Long? = when (raw) {
     is Int -> raw.toLong().takeIf { it >= 0L }
     is Long -> raw.takeIf { it >= 0L }
     is Float -> raw.takeIf {
-        it.isFinite() && it >= 0f && it % 1f == 0f &&
-            it.toDouble() < 9_223_372_036_854_775_808.0
+        // Above 2^24, Float cannot represent every integer. The original
+        // quantity may already have been rounded before it reached storage.
+        // Refuse the ambiguous value so the historical source can be repaired.
+        it.isFinite() && it >= 0f && it % 1f == 0f && it <= 16_777_216f
     }?.toLong()
     else -> null
 }
