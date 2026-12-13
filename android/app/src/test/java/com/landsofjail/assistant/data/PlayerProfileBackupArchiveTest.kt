@@ -2075,4 +2075,40 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+
+    @Test
+    fun legacyPreferenceExportRejectsUnsupportedValueInsteadOfDroppingIt() {
+        val result = runCatching {
+            PlayerProfileBackupArchive.encodeLegacyPreferences(
+                mapOf("unexpected_value" to Any()),
+                emptySet()
+            )
+        }
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun legacyPreferenceExportRejectsMalformedStringSetInsteadOfFilteringElements() {
+        val malformedSet: Set<Any> = setOf("valid-entry", 42)
+        val result = runCatching {
+            PlayerProfileBackupArchive.encodeLegacyPreferences(
+                mapOf("legacy_tags" to malformedSet),
+                emptySet()
+            )
+        }
+        assertTrue(result.isFailure)
+    }
+
+    @Test
+    fun legacyPreferenceExportRejectsNonFiniteFloatInsteadOfCreatingInvalidBackup() {
+        val result = runCatching {
+            PlayerProfileBackupArchive.encodeLegacyPreferences(
+                mapOf("legacy_ratio" to Float.NaN),
+                emptySet()
+            )
+        }
+        assertTrue(result.isFailure)
+    }
+
+
 }
