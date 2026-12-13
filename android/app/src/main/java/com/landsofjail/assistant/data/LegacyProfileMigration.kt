@@ -31,9 +31,12 @@ object LegacyProfileMigration {
             return currentProfiles
         }
 
+        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val allianceWorkspace = decode(
+            legacy,
+            "alliance_workspace",
             json,
-            safeGetString(context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE), "alliance_workspace", "{}"),
+            safeGetString(legacy, "alliance_workspace", "{}"),
             AllianceWorkspace()
         )
 
@@ -49,9 +52,10 @@ object LegacyProfileMigration {
 
         // Merge legacy fields independently into the first profile. A partially populated
         // current profile must not prevent unrelated legacy fields from being recovered.
-        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
-        val analyses = decode(json, safeGetString(legacy, "analyses", "[]"), emptyList<ScreenshotAnalysis>())
+        val analyses = decode(legacy, "analyses", json, safeGetString(legacy, "analyses", "[]"), emptyList<ScreenshotAnalysis>())
         val pending = decode(
+            legacy,
+            "pending_background_analyses",
             json,
             safeGetString(legacy, "pending_background_analyses", "[]"),
             emptyList<ScreenshotAnalysis>()
@@ -59,12 +63,14 @@ object LegacyProfileMigration {
         val combinedAnalyses = (analyses + pending).distinctBy { analysis ->
             analysis.id.ifBlank { "${analysis.analyzedAtIso}_${analysis.resumeCapture.hashCode()}" }
         }
-        val heroes = decode(json, safeGetString(legacy, "heroes", "[]"), emptyList<HeroRecord>())
-        val resources = decode(json, safeGetString(legacy, "resources", "[]"), emptyList<ResourceRecord>())
-        val power = decodeNullablePower(json, safeGetString(legacy, "current_power", "null"))
+        val heroes = decode(legacy, "heroes", json, safeGetString(legacy, "heroes", "[]"), emptyList<HeroRecord>())
+        val resources = decode(legacy, "resources", json, safeGetString(legacy, "resources", "[]"), emptyList<ResourceRecord>())
+        val power = decodeNullablePower(legacy, json, safeGetString(legacy, "current_power", "null"))
         val robots = combinedAnalyses.flatMap { it.robots }
             .distinctBy { it.nom.trim().lowercase() }
         val gorillaRuns = decode(
+            legacy,
+            "gorilla_damage_log_v1",
             json,
             safeGetString(legacy, "gorilla_damage_log_v1", "[]"),
             emptyList<GorillaDamageRecord>()
@@ -122,9 +128,48 @@ object LegacyProfileMigration {
         return raw
     }
 
-    private inline fun <reified T> decode(json: Json, raw: String?, fallback: T): T =
-        runCatching { json.decodeFromString<T>(raw ?: "") }.getOrDefault(fallback)
+    private inline fun <reified T> decode(
+        preferences: android.content.SharedPreferences,
+        key: String,
+        json: Json,
+        raw: String?,
+        fallback: T
+    ): T {
+        if (raw == null) return fallback
+        return runCatching { json.decodeFromString<T>(raw) }
+            .getOrElse {
+                quarantineMalformedJson(preferences, key, raw)
+                fallback
+            }
+    }
 
-    private fun decodeNullablePower(json: Json, raw: String?): PowerMetric? =
-        runCatching { json.decodeFromString<PowerMetric?>(raw ?: "null") }.getOrNull()
+    private fun decodeNullablePower(
+        preferences: android.content.SharedPreferences,
+        json: Json,
+        raw: String?
+    ): PowerMetric? {
+        if (raw == null) return null
+        return runCatching { json.decodeFromString<PowerMetric?>(raw) }
+            .getOrElse {
+                quarantineMalformedJson(preferences, "current_power", raw)
+                null
+            }
+    }
+
+    private fun quarantineMalformedJson(
+        preferences: android.content.SharedPreferences,
+        key: String,
+        raw: String
+    ) {
+        val backupKey = "legacy_corrupt_${key}_backup_v1"
+        if (!preferences.contains(backupKey)) {
+            val preserved = org.json.JSONObject()
+                .put("original_type", "java.lang.String")
+                .put("original_value", raw)
+                .toString()
+            check(preferences.edit().putString(backupKey, preserved).commit()) {
+                "Impossible de préserver les anciennes données JSON invalides de $key."
+            }
+        }
+    }
 }
