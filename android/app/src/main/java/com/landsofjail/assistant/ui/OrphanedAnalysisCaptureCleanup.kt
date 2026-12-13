@@ -1,3 +1,48 @@
+/**
+ * Returns every existing local analysis image under the staging directory.
+ * A malformed profile snapshot aborts cleanup rather than risking deletion.
+ */
+internal fun collectPersistedAnalysisImagePaths(
+    rawProfiles: Any?,
+    canonicalDirectory: File
+): Set<String>? {
+    if (rawProfiles == null) return emptySet()
+    if (rawProfiles !is String) return null
+    val profiles = try {
+        JSONArray(rawProfiles)
+    } catch (_: Exception) {
+        return null
+    }
+    val referenced = linkedSetOf<String>()
+    for (profileIndex in 0 until profiles.length()) {
+        val profile = profiles.optJSONObject(profileIndex) ?: return null
+        if (!profile.has("analyses")) continue
+        val analyses = profile.opt("analyses") as? JSONArray ?: return null
+        for (analysisIndex in 0 until analyses.length()) {
+            val analysis = analyses.optJSONObject(analysisIndex) ?: return null
+            if (!analysis.has("imageUriString")) continue
+            val uriText = analysis.opt("imageUriString") as? String ?: return null
+            if (uriText.isBlank()) continue
+            val uri = try {
+                Uri.parse(uriText)
+            } catch (_: Exception) {
+                return null
+            }
+            if (uri.scheme != "file") continue
+            if (uri.path.isNullOrBlank()) return null
+            val file = try {
+                File(uri.path!!).canonicalFile
+            } catch (_: Exception) {
+                return null
+            }
+            if (file.parentFile == canonicalDirectory && file.isFile) {
+                referenced += file.path
+            }
+        }
+    }
+    return referenced
+}
+
 package com.landsofjail.assistant.ui
 
 import android.content.Context
@@ -23,6 +68,7 @@ internal object OrphanedAnalysisCaptureCleanup {
     fun deleteAbandoned(
         context: Context,
         preferences: SharedPreferences,
+        profilePreferences: SharedPreferences,
         nowMillis: Long = System.currentTimeMillis(),
         maxAgeMillis: Long = DEFAULT_MAX_AGE_MILLIS
     ): Int {
@@ -34,6 +80,10 @@ internal object OrphanedAnalysisCaptureCleanup {
         if (!directory.isDirectory) return 0
         val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
         val referencedPaths = mutableSetOf<String>()
+        val profileSnapshot = profilePreferences.all["player_profiles_v1"]
+        val profileReferences = collectPersistedAnalysisImagePaths(profileSnapshot, canonicalDirectory)
+            ?: return 0
+        referencedPaths += profileReferences
 
         all.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
             .forEach { key ->
