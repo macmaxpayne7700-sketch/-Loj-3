@@ -1426,8 +1426,7 @@ fun LandsOfJailAssistantApp(
                                 it.copy(status = "done", progress = 100, summary = previouslyConfirmed.resumeCapture)
                             } else it
                         })
-                        continue
-                    }
+                    } else {
                     val result = runCatching {
                         analyzeSingleUriInternal(nextItem.uri, stableAnalysisId) { pct ->
                             replaceAnalysisQueue(analysisQueue.map {
@@ -1468,6 +1467,7 @@ fun LandsOfJailAssistantApp(
                                 )
                             } else it
                         })
+                    }
                     }
                 }
                 val doneCount = analysisQueue.count { it.status == "done" }
