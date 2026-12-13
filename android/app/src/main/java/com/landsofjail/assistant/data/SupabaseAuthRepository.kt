@@ -1392,6 +1392,8 @@ class SupabaseAuthRepository(context: Context) {
                 pending = uploadArchiveTus(active, file, pending)
                 savePendingArchiveUpload(null)
                 CloudProfileArchiveInfo(pending.objectPath, Instant.now().toString(), pending.sizeBytes, pending.sha256)
+            }.onFailure { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
             }
             }
         }
@@ -1421,6 +1423,8 @@ class SupabaseAuthRepository(context: Context) {
                 val alreadyStored = runCatching {
                     fetchPlayerProfileArchives().getOrThrow()
                         .firstOrNull { it.path == pending.objectPath && it.sha256 == pending.sha256 }
+                }.onFailure { failure ->
+                    if (failure is kotlinx.coroutines.CancellationException) throw failure
                 }.getOrNull()
                 if (alreadyStored != null) {
                     savePendingArchiveUpload(null)
@@ -1437,6 +1441,8 @@ class SupabaseAuthRepository(context: Context) {
                     completed.sizeBytes,
                     completed.sha256
                 )
+            }.onFailure { failure ->
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
             }
             }
         }
