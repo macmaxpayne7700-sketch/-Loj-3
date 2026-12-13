@@ -65,7 +65,7 @@ internal fun AdviceScreenExtracted(
         }
     fun roleLabel(): String = when (playerRole) {
         PlayerRole.LEADER_RALLIEMENT -> gt("Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长")
-        PlayerRole.ASSAULT_DPS -> gt("Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / урон", "突击 / 输出")
+        PlayerRole.ASSAUT_DPS -> gt("Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / урон", "突击 / 输出")
         PlayerRole.DEFENSEUR_GARNISON -> gt("Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "Защита / гарнизон", "防守 / 驻军")
         PlayerRole.SOUTIEN_CONTROLE -> gt("Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "Поддержка / контроль", "支援 / 控制")
         PlayerRole.POLYVALENT_F2P -> gt("Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "Универсал / F2P", "多面手 / F2P")
@@ -437,3 +437,7 @@ internal fun AdviceScreenExtracted(
                         }
                     }
                 }
+            }
+        }
+    }
+}
