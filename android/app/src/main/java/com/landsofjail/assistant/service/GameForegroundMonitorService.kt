@@ -564,11 +564,13 @@ class GameForegroundMonitorService : Service() {
         }
         try {
             imageReader?.close()
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            rethrowFatalCaptureServiceFailure(error)
         }
         try {
             mediaProjection?.stop()
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            rethrowFatalCaptureServiceFailure(error)
         }
         virtualDisplay = null
         imageReader = null
@@ -775,7 +777,8 @@ class GameForegroundMonitorService : Service() {
         floatingContainer?.let { view ->
             try {
                 windowManager?.removeView(view)
-            } catch (_: Throwable) {
+            } catch (error: Throwable) {
+                rethrowFatalCaptureServiceFailure(error)
             }
             floatingContainer = null
         }
