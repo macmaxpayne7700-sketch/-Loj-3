@@ -399,6 +399,18 @@ data class ResourceRecord(
     val raisonIncertitude: String? = null
 )
 
+/**
+ * Converts an OCR resource quantity only when it is a finite, non-negative,
+ * whole value representable by Long. Never silently truncate or saturate OCR data.
+ */
+internal fun Double?.toNonNegativeWholeLongOrNull(): Long? {
+    val value = this ?: return null
+    if (!value.isFinite() || value < 0.0 || value % 1.0 != 0.0 ||
+        value >= 9_223_372_036_854_775_808.0
+    ) return null
+    return value.toLong()
+}
+
 @Serializable
 data class PowerMetric(
     val puissanceTotaleTexte: String,
