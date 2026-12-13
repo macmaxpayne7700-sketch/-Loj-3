@@ -165,12 +165,12 @@ internal fun DashboardScreenExtracted(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "Dernière capture (${latestAnalysis.typeCapture})",
+                                dashboardText(currentLang, "Dernière capture (${latestAnalysis.typeCapture})", "Latest capture (${latestAnalysis.typeCapture})", "Letzte Aufnahme (${latestAnalysis.typeCapture})", "Son ekran görüntüsü (${latestAnalysis.typeCapture})", "Последний снимок (${latestAnalysis.typeCapture})", "最近截图（${latestAnalysis.typeCapture}）"),
                                 fontWeight = FontWeight.SemiBold,
                                 color = Color(0xFFF59E0B)
                             )
                             TextButton(onClick = onOpenHistory) {
-                                Text("Historique")
+                                Text(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"))
                             }
                         }
                         if (latestAnalysis.imageUriString.isNotBlank()) {
@@ -231,7 +231,7 @@ internal fun DashboardScreenExtracted(
                             ) {
                                 Icon(
                                     Icons.Outlined.Settings,
-                                    contentDescription = "Réglages capture"
+                                    contentDescription = dashboardText(currentLang, "Réglages capture", "Capture settings", "Aufnahmeeinstellungen", "Yakalama ayarları", "Настройки захвата", "截图设置")
                                 )
                             }
                         }
@@ -241,16 +241,16 @@ internal fun DashboardScreenExtracted(
                     if (!allPermissionsGranted || showCaptureSettings) {
                         if (!hasUsagePermission) {
                             Text(
-                                "1. Statistiques d'utilisation : À autoriser",
+                                dashboardText(currentLang, "1. Statistiques d’utilisation : À autoriser", "1. Usage access: Required", "1. Nutzungszugriff: Erforderlich", "1. Kullanım erişimi: Gerekli", "1. Доступ к статистике: требуется", "1. 使用情况访问权限：需要授权"),
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
                             Button(onClick = onOpenUsageSettings) {
-                                Text("Autoriser Statistiques d'utilisation")
+                                Text(dashboardText(currentLang, "Autoriser les statistiques d’utilisation", "Allow usage access", "Nutzungszugriff erlauben", "Kullanım erişimine izin ver", "Разрешить доступ к статистике", "允许访问使用情况"))
                             }
                         } else {
                             Text(
-                                "1. Statistiques d'utilisation : Autorisées",
+                                dashboardText(currentLang, "1. Statistiques d’utilisation : Autorisées", "1. Usage access: Allowed", "1. Nutzungszugriff: Erlaubt", "1. Kullanım erişimi: İzin verildi", "1. Доступ к статистике: разрешён", "1. 使用情况访问权限：已允许"),
                                 color = Color(0xFF34D399),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -258,16 +258,16 @@ internal fun DashboardScreenExtracted(
 
                         if (!hasOverlayPermission) {
                             Text(
-                                "2. Superposition au-dessus du jeu : À autoriser",
+                                dashboardText(currentLang, "2. Superposition au-dessus du jeu : À autoriser", "2. Overlay over the game: Required", "2. Einblendung über dem Spiel: Erforderlich", "2. Oyun üzerine yer paylaşımı: Gerekli", "2. Поверх игры: требуется разрешение", "2. 游戏上层显示：需要授权"),
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
                             Button(onClick = onOpenOverlaySettings) {
-                                Text("Autoriser affichage par-dessus les applis")
+                                Text(dashboardText(currentLang, "Autoriser l’affichage par-dessus les applications", "Allow display over other apps", "Anzeige über anderen Apps erlauben", "Diğer uygulamaların üzerinde gösterime izin ver", "Разрешить отображение поверх приложений", "允许显示在其他应用上层"))
                             }
                         } else {
                             Text(
-                                "2. Superposition au-dessus du jeu : Autorisée",
+                                dashboardText(currentLang, "2. Superposition au-dessus du jeu : Autorisée", "2. Overlay over the game: Allowed", "2. Einblendung über dem Spiel: Erlaubt", "2. Oyun üzerine yer paylaşımı: İzin verildi", "2. Поверх игры: разрешено", "2. 游戏上层显示：已允许"),
                                 color = Color(0xFF34D399),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -279,7 +279,7 @@ internal fun DashboardScreenExtracted(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                "Garder le bouton flottant au-dessus du jeu",
+                                dashboardText(currentLang, "Garder le bouton flottant au-dessus du jeu", "Keep the floating button over the game", "Schwebende Schaltfläche über dem Spiel anzeigen", "Yüzen düğmeyi oyunun üzerinde tut", "Оставлять плавающую кнопку поверх игры", "在游戏上方保留悬浮按钮"),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f)
                             )
@@ -292,7 +292,7 @@ internal fun DashboardScreenExtracted(
                         OutlinedTextField(
                             value = packageFilter,
                             onValueChange = onPackageFilterChange,
-                            label = { Text("Package (com.justgame.jails)") },
+                            label = { Text(dashboardText(currentLang, "Paquet de l’application (com.justgame.jails)", "Game package (com.justgame.jails)", "Spielpaket (com.justgame.jails)", "Oyun paketi (com.justgame.jails)", "Пакет игры (com.justgame.jails)", "游戏包名 (com.justgame.jails)")) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -333,7 +333,7 @@ internal fun DashboardScreenExtracted(
 
                     if (isGameForeground) {
                         Text(
-                            "Lands of Jail détecté au premier plan.",
+                            dashboardText(currentLang, "Land of Jail détecté au premier plan.", "Land of Jail detected in the foreground.", "Land of Jail läuft im Vordergrund.", "Land of Jail ön planda algılandı.", "Land of Jail обнаружена на переднем плане.", "已检测到 Land of Jail 正在前台运行。"),
                             color = Color(0xFF34D399),
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -375,23 +375,23 @@ internal fun DashboardScreenExtracted(
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "Puissance : ${currentPower?.puissanceTotaleTexte ?: "Non mesurée"}",
+                        dashboardText(currentLang, "Puissance : ${currentPower?.puissanceTotaleTexte ?: "Non mesurée"}", "Power: ${currentPower?.puissanceTotaleTexte ?: "Not measured"}", "Macht: ${currentPower?.puissanceTotaleTexte ?: "Nicht gemessen"}", "Güç: ${currentPower?.puissanceTotaleTexte ?: "Ölçülmedi"}", "Мощь: ${currentPower?.puissanceTotaleTexte ?: "Не измерена"}", "战力：${currentPower?.puissanceTotaleTexte ?: "尚未测量"}"),
                         fontWeight = FontWeight.SemiBold
                     )
                     if (!currentPower?.niveauPrisonOuQG.isNullOrBlank()) {
                         Text(
-                            "Prison / QG : ${currentPower?.niveauPrisonOuQG}",
+                            dashboardText(currentLang, "Prison / QG : ${currentPower?.niveauPrisonOuQG}", "Prison / HQ: ${currentPower?.niveauPrisonOuQG}", "Gefängnis / HQ: ${currentPower?.niveauPrisonOuQG}", "Hapishane / Karargâh: ${currentPower?.niveauPrisonOuQG}", "Тюрьма / Штаб: ${currentPower?.niveauPrisonOuQG}", "监狱 / 总部：${currentPower?.niveauPrisonOuQG}"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (currentPower?.incertain == true) {
                         Text(
-                            "Incertain : ${currentPower.raisonIncertitude ?: "lecture partielle"}",
+                            dashboardText(currentLang, "Incertain : ${currentPower.raisonIncertitude ?: "lecture partielle"}", "Uncertain: ${currentPower.raisonIncertitude ?: "partial reading"}", "Unsicher: ${currentPower.raisonIncertitude ?: "unvollständige Erkennung"}", "Belirsiz: ${currentPower.raisonIncertitude ?: "kısmi okuma"}", "Неточно: ${currentPower.raisonIncertitude ?: "неполное распознавание"}", "不确定：${currentPower.raisonIncertitude ?: "部分识别"}"),
                             color = Color(0xFFFBBF24),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    Text("Héros : $heroesCount · Robots : $robotsCount · Ressources : $resourcesCount · Captures : $analysesCount")
+                    Text(dashboardText(currentLang, "Héros : $heroesCount · Robots : $robotsCount · Ressources : $resourcesCount · Captures : $analysesCount", "Heroes: $heroesCount · Robots: $robotsCount · Resources: $resourcesCount · Captures: $analysesCount", "Helden: $heroesCount · Roboter: $robotsCount · Ressourcen: $resourcesCount · Aufnahmen: $analysesCount", "Kahramanlar: $heroesCount · Robotlar: $robotsCount · Kaynaklar: $resourcesCount · Görüntüler: $analysesCount", "Герои: $heroesCount · Роботы: $robotsCount · Ресурсы: $resourcesCount · Снимки: $analysesCount", "英雄：$heroesCount · 机器人：$robotsCount · 资源：$resourcesCount · 截图：$analysesCount"))
                 }
             }
         }
