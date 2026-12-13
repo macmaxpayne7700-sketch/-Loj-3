@@ -36,8 +36,10 @@ object ProfileOwnershipAdoption {
         if (!explicitlyConfirmed) {
             return@withExclusive AdoptionResult.Blocked(AdoptionBlock.CONFIRMATION_REQUIRED)
         }
-        val userId = runCatching { currentUserId() }.getOrNull()
-            ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.SESSION_UNAVAILABLE)
+        val userId = runCatching { currentUserId() }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            null
+        } ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.SESSION_UNAVAILABLE)
         val app = context.applicationContext
         if (!PlayerProfileBackupArchive.verifyExportedArchive(
                 app, backupUri, approvedArchiveSha256
@@ -50,8 +52,10 @@ object ProfileOwnershipAdoption {
         val profiles = runCatching {
             val raw = preferences.getString(PROFILES_KEY, "[]") ?: "[]"
             profileJson.decodeFromString<List<SavedPlayerProfile>>(raw)
-        }.getOrNull()
-            ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            null
+        } ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
         val profile = profiles.singleOrNull { it.id == profileId }
             ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.PROFILE_NOT_FOUND)
 
@@ -74,7 +78,10 @@ object ProfileOwnershipAdoption {
         // marker changes. A failed durable commit leaves the old marker authoritative.
         val committed = runCatching {
             ownershipStore.writeTo(preferences.edit(), decision.registry).commit()
-        }.getOrDefault(false)
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            false
+        }
         if (!committed) {
             AdoptionResult.Blocked(AdoptionBlock.STORAGE_WRITE_FAILED)
         } else {
