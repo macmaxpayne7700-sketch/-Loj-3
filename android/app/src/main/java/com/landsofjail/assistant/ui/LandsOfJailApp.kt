@@ -1093,7 +1093,11 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    fun restoreCloudPlayerProfile(incoming: SavedPlayerProfile, cloudOwnerUserId: String) {
+    fun restoreCloudPlayerProfile(
+        incoming: SavedPlayerProfile,
+        cloudOwnerUserId: String,
+        progressionProfile: ProgressionPlayerProfile?
+    ) {
         if (profileStorageLoadFailed) {
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
             return
@@ -1151,6 +1155,15 @@ fun LandsOfJailAssistantApp(
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                     .putString("active_profile_id", restored.id)
                                     .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
+                                progressionProfile?.let { progression ->
+                                    require(progression.profileId == restored.id) {
+                                        "Les données du Coach ne correspondent pas au profil restauré."
+                                    }
+                                    editor.putString(
+                                        "progression_profile_${restored.id}",
+                                        ProgressionProfileCodec.encode(progression)
+                                    ).putBoolean("progression_profile_migrated_${restored.id}", true)
+                                }
                                 ownershipStore.writeTo(editor, acceptedOwnership.registry)
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
@@ -2325,7 +2338,7 @@ fun LandsOfJailAssistantApp(
                                     savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
                                 )
                         ),
-                        onRestoreCloudProfile = { profile, ownerUserId -> restoreCloudPlayerProfile(profile, ownerUserId) }
+                        onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) }
                     )
                 }
 
