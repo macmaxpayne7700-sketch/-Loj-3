@@ -43,7 +43,7 @@ internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): S
     recognize()
 } catch (cancelled: kotlinx.coroutines.CancellationException) {
     throw cancelled
-} catch (_: Throwable) {
+} catch (_: Exception) {
     // An unavailable primary recognizer must not prevent the optional offline
     // Russian Tesseract pass from running.
     ""
