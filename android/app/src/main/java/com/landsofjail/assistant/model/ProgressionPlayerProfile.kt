@@ -421,9 +421,14 @@ object ProgressionProfileCodec {
         return runCatching {
             val parsed = json.parseToJsonElement(encoded)
             val objectValue = parsed as? JsonObject ?: return@runCatching null
-            val storedVersion = objectValue["schemaVersion"]?.let {
-                (it as? JsonPrimitive)?.intOrNull
-            } ?: 1
+            val versionElement = objectValue["schemaVersion"]
+            val storedVersion = if (versionElement == null) {
+                1
+            } else {
+                // A present but malformed version must not be silently treated as
+                // legacy schema 1: that could reinterpret an unknown payload.
+                (versionElement as? JsonPrimitive)?.intOrNull ?: return@runCatching null
+            }
             // Schema 1 had no mode/provenance metadata. Preserve all records
             // and adopt MIXED, the least disruptive policy for existing users.
             val migrated = when (storedVersion) {
