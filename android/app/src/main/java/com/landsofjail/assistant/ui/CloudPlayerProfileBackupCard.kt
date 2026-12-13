@@ -47,7 +47,7 @@ internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
     onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
-    onRestoreArchive: (File) -> Unit
+    onRestoreArchive: (File) -> Boolean
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -292,8 +292,21 @@ internal fun CloudPlayerProfileBackupCard(
                                     "Полная ZIP-копия загружена и проверена. Данные на телефоне сохранены.",
                                     "完整 ZIP 备份已上传并验证。手机上的数据保持不变。",
                                     "Backup ZIP completo caricato e verificato. I dati sul telefono restano intatti."
-                                )
-                                isError = false
+                                    )
+                                    isError = false
+                                } else {
+                                    verifiedFile.delete()
+                                    message = say(
+                                        "Restauration refusée : termine les opérations en cours sur cette tablette puis réessaie.",
+                                        "Restore rejected: finish ongoing operations on this tablet and try again.",
+                                        "Wiederherstellung abgelehnt: Beende laufende Vorgänge auf diesem Tablet und versuche es erneut.",
+                                        "Geri yükleme reddedildi: tabletteki işlemleri bitirip yeniden dene.",
+                                        "Восстановление отклонено: заверши текущие операции на планшете и повтори попытку.",
+                                        "恢复已拒绝：请先完成平板上的操作，然后重试。",
+                                        "Ripristino rifiutato: termina le operazioni in corso sul tablet e riprova."
+                                    )
+                                    isError = true
+                                }
                             }.onFailure {
                                 message = it.message ?: say(
                                     "Échec du transfert ZIP. Les données locales n'ont pas été supprimées.",
@@ -417,8 +430,9 @@ internal fun CloudPlayerProfileBackupCard(
                             val result = auth.downloadPlayerProfileArchive(archive, destination)
                             result.onSuccess { verifiedFile ->
                                 selectedArchive = null
-                                onRestoreArchive(verifiedFile)
-                                message = say(
+                                val restoreStarted = onRestoreArchive(verifiedFile)
+                                if (restoreStarted) {
+                                    message = say(
                                     "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
                                     "Archive downloaded and SHA-256 verified. Local restore started.",
                                     "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
