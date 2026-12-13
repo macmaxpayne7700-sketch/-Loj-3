@@ -415,14 +415,18 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                 ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
             val paused = (legacyAll["paused_${base.id}"] as? Number)?.toLong()
                 ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
+            val pausedRemainingMs = paused?.takeIf { it >= 0L }
+            // A paused timer must never retain a running deadline as well. Older
+            // preference snapshots could contain both after an interrupted pause.
+            val endsAtMs = if (pausedRemainingMs == null) end?.takeIf { it >= 0L } else null
             val duration = (legacyAll["duration_${base.id}"] as? String)
                 ?: (legacyValue("duration_${base.id}") as? String)
                 ?: minutes.toString()
             base.copy(
                 minutes = minutes.coerceIn(1, 10080),
                 enabled = enabled,
-                endsAtMs = end?.takeIf { it >= 0L },
-                pausedRemainingMs = paused?.takeIf { it >= 0L },
+                endsAtMs = endsAtMs,
+                pausedRemainingMs = pausedRemainingMs,
                 durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
             )
         }
