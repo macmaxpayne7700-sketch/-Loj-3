@@ -143,30 +143,36 @@ object OcrImagePreprocessor {
         val width = ceil(source.width * boundedScale).toInt().coerceAtLeast(1)
         val height = ceil(source.height * boundedScale).toInt().coerceAtLeast(1)
         val enhanced = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-
-        val grayscale = ColorMatrix().apply { setSaturation(0f) }
-        val contrast = 1.18f
-        val offset = 128f * (1f - contrast)
-        val contrastMatrix = ColorMatrix(
-            floatArrayOf(
-                contrast, 0f, 0f, 0f, offset,
-                0f, contrast, 0f, 0f, offset,
-                0f, 0f, contrast, 0f, offset,
-                0f, 0f, 0f, 1f, 0f
+        try {
+            val grayscale = ColorMatrix().apply { setSaturation(0f) }
+            val contrast = 1.18f
+            val offset = 128f * (1f - contrast)
+            val contrastMatrix = ColorMatrix(
+                floatArrayOf(
+                    contrast, 0f, 0f, 0f, offset,
+                    0f, contrast, 0f, 0f, offset,
+                    0f, 0f, contrast, 0f, offset,
+                    0f, 0f, 0f, 1f, 0f
+                )
             )
-        )
-        grayscale.postConcat(contrastMatrix)
+            grayscale.postConcat(contrastMatrix)
 
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
-            colorFilter = ColorMatrixColorFilter(grayscale)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                colorFilter = ColorMatrixColorFilter(grayscale)
+            }
+            Canvas(enhanced).drawBitmap(
+                source,
+                null,
+                Rect(0, 0, width, height),
+                paint
+            )
+            return enhanced
+        } catch (failure: Throwable) {
+            // If preprocessing fails before ownership reaches the caller, release
+            // the allocation here instead of leaking a full-size native bitmap.
+            if (!enhanced.isRecycled) enhanced.recycle()
+            throw failure
         }
-        Canvas(enhanced).drawBitmap(
-            source,
-            null,
-            Rect(0, 0, width, height),
-            paint
-        )
-        return enhanced
     }
 
     /** Convert OCR boxes from the enlarged bitmap back to source-image pixels. */
