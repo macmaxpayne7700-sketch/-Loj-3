@@ -1093,6 +1093,77 @@ fun LandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
+    /**
+     * Full cloud ZIP restore. The downloaded archive is verified before this callback;
+     * import still runs the complete ZIP manifest, checksum, path and rollback validation.
+     */
+    fun restoreCloudArchive(archiveFile: File) {
+        if (profileStorageLoadFailed) {
+            archiveFile.delete()
+            errorMessage = "Le stockage local est en erreur. Restauration ZIP bloquée pour protéger les données."
+            return
+        }
+        if (isBackupExporting || isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
+            backupExportMutex.isLocked || isQueueStaging || isAnalyzing || isQueueRunning ||
+            analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
+            pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            archiveFile.delete()
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Restauration ZIP annulée : termine les captures et sauvegardes en cours avant de remplacer les données de cette tablette."
+                )
+            }
+            return
+        }
+        isBackupImporting = true
+        pauseProfileAutosave = true
+        BackupStorageCoordinator.invalidatePendingAutosaves()
+        scope.launch {
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        BackupStorageCoordinator.withExclusive {
+                            check(!hasUnresolvedCaptureBackupState(
+                                analysisQueuePreferences,
+                                sharedScreenshotInboxPreferences
+                            )) {
+                                "Restauration ZIP annulée : une capture est arrivée pendant le téléchargement. Termine-la puis réessaie."
+                            }
+                            PlayerProfileBackupArchive.importFromFile(context, archiveFile)
+                        }
+                    }
+                }
+                result.onSuccess { report ->
+                    runCatching { reloadProfilesAfterBackupRestore() }
+                        .onSuccess {
+                            backupRestoreGeneration += 1
+                            pauseProfileAutosave = false
+                            snackbarHostState.showSnackbar(
+                                "Restauration cloud terminée : ${report.profiles} profil(s), ${report.images} image(s). Les données du téléphone sont conservées."
+                            )
+                        }
+                        .onFailure { failure ->
+                            snackbarHostState.showSnackbar(
+                                failure.message
+                                    ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
+                            )
+                        }
+                }.onFailure { failure ->
+                    pauseProfileAutosave = false
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Échec de la restauration ZIP cloud. Les données locales précédentes sont conservées."
+                    )
+                }
+            } finally {
+                archiveFile.delete()
+                isBackupImporting = false
+            }
+        }
+    }
+
     fun restoreCloudPlayerProfile(
         incoming: SavedPlayerProfile,
         cloudOwnerUserId: String,
@@ -2338,7 +2409,8 @@ fun LandsOfJailAssistantApp(
                                     savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
                                 )
                         ),
-                        onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) }
+                        onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) },
+                        onRestoreCloudArchive = ::restoreCloudArchive
                     )
                 }
 
