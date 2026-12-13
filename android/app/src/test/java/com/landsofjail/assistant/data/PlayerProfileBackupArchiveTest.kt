@@ -2047,4 +2047,32 @@ class PlayerProfileBackupArchiveTest {
     }
 
 
+
+    @Test
+    fun malformedLegacyAllianceIdStopsBackupInsteadOfSilentlyDroppingIt() {
+        assertTrue(
+            runCatching {
+                parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to 42))
+            }.isFailure
+        )
+        assertTrue(
+            runCatching {
+                parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "not-a-uuid"))
+            }.isFailure
+        )
+    }
+
+    @Test
+    fun validOrAbsentLegacyAllianceIdIsPreservedPrecisely() {
+        assertEquals(
+            "12345678-1234-1234-1234-123456789abc",
+            parseLegacyCloudAllianceId(
+                mapOf("cloud_alliance_id" to " 12345678-1234-1234-1234-123456789abc ")
+            )
+        )
+        assertEquals(null, parseLegacyCloudAllianceId(emptyMap()))
+        assertEquals(null, parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "  ")))
+    }
+
+
 }
