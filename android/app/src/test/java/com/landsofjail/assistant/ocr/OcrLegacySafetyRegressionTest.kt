@@ -42,4 +42,11 @@ class OcrLegacySafetyRegressionTest {
         assertEquals(12_400_000L, result.power?.puissanceTotaleNumerique)
         assertEquals(true, result.power?.incertain)
     }
+    @Test
+    fun outOfMemoryAndNativeLinkageFailuresAreNeverDowngradedToPartialOcr() {
+        assertEquals(true, shouldRethrowFatalOcrError(OutOfMemoryError("memory")))
+        assertEquals(true, shouldRethrowFatalOcrError(LinkageError("native runtime")))
+        assertEquals(false, shouldRethrowFatalOcrError(IllegalStateException("optional OCR unavailable")))
+    }
+
 }
