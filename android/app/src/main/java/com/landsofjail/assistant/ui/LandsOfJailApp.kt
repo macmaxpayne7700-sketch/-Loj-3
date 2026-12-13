@@ -280,7 +280,6 @@ internal data class AndroidRoutineItem(
     val durationInput: String = minutes.toString()
 )
 
-
 /** Exact conversion for persisted JSON numbers; never accept Long saturation or fractions. */
 internal fun parseRoutineExactLong(value: Any?): Long? {
     if (value !is Number) return null
@@ -288,6 +287,7 @@ internal fun parseRoutineExactLong(value: Any?): Long? {
         java.math.BigDecimal(value.toString()).longValueExact()
     }.getOrNull()
 }
+
 
 internal const val ROUTINE_STATE_KEY = "routine_items_v1"
 
@@ -342,19 +342,23 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
     }
     return defaults.map { base ->
         val item = byId[base.id] ?: return@map base
-        val rawMinutes = parseRoutineExactLong(item.opt("minutes"))
-        require(rawMinutes != null && rawMinutes in 1L..10080L) {
+        val rawMinutes = item.opt("minutes")
+        require(rawMinutes is Number &&
+            rawMinutes.toDouble() == rawMinutes.toLong().toDouble() &&
+            rawMinutes.toLong() in 1L..10080L) {
             "Durée de routine invalide pour ${base.id}."
         }
         val rawEnabled = item.opt("enabled")
         require(rawEnabled is Boolean) { "État d'activation invalide pour ${base.id}." }
         fun optionalLong(key: String): Long? {
             if (!item.has(key) || item.isNull(key)) return null
-            val value = parseRoutineExactLong(item.opt(key))
-            require(value != null && value >= 0L) {
+            val value = item.opt(key)
+            require(value is Number &&
+                value.toDouble() == value.toLong().toDouble() &&
+                value.toLong() >= 0L) {
                 "Valeur temporelle invalide pour ${base.id}."
             }
-            return value
+            return value.toLong()
         }
         val endsAtMs = optionalLong("endsAtMs")
         val pausedRemainingMs = optionalLong("pausedRemainingMs")
@@ -403,3 +407,2430 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                 val backupKey = "routine_items_corrupt_backup_v1"
                 if (!appPrefs.contains(backupKey)) {
                     val rawType = JSONObject()
+                        .put("original_type", storedRoutine.javaClass.name)
+                        .put("original_value", storedRoutine.toString())
+                        .toString()
+                    check(appPrefs.edit().putString(backupKey, rawType).commit()) {
+                        "Impossible de préserver le type inattendu des routines."
+                    }
+                }
+                return@withExclusive defaults
+            }
+        }
+
+        // Migration and its durable write share the same lock as backup import/export.
+        // If an import is active, this waits; after it completes, the restored routine
+        // snapshot is read instead of writing stale legacy values over it.
+        val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
+        val legacyStored = appPrefs.all["legacy_routine_preferences_v1"]
+        val legacySnapshot = legacyStored as? String
+        val legacyValues = when {
+            legacyStored == null -> JSONObject("{}")
+            legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrElse {
+                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
+                if (!appPrefs.contains(backupKey)) {
+                    check(appPrefs.edit().putString(backupKey, legacySnapshot).commit()) {
+                        "Impossible de préserver l’ancienne sauvegarde des routines."
+                    }
+                }
+                JSONObject("{}")
+            }
+            else -> {
+                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
+                if (!appPrefs.contains(backupKey)) {
+                    val rawType = JSONObject()
+                        .put("original_type", legacyStored.javaClass.name)
+                        .put("original_value", legacyStored.toString())
+                        .toString()
+                    check(appPrefs.edit().putString(backupKey, rawType).commit()) {
+                        "Impossible de préserver le type inattendu de l’ancienne sauvegarde des routines."
+                    }
+                }
+                JSONObject("{}")
+            }
+        }
+        val legacyAll = legacyPrefs.all
+        val migrated = defaults.map { base ->
+            fun legacyValue(key: String): Any? {
+                val wrapper = legacyValues.optJSONObject(key) ?: return null
+                return wrapper.opt("value")
+            }
+            val minutes = (legacyAll["minutes_${base.id}"] as? Number)?.toInt()
+                ?: (legacyValue("minutes_${base.id}") as? Number)?.toInt()
+                ?: base.minutes
+            val enabled = (legacyAll["enabled_${base.id}"] as? Boolean)
+                ?: (legacyValue("enabled_${base.id}") as? Boolean)
+                ?: base.enabled
+            val end = (legacyAll["end_${base.id}"] as? Number)?.toLong()
+                ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
+            val paused = (legacyAll["paused_${base.id}"] as? Number)?.toLong()
+                ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
+            val pausedRemainingMs = paused?.takeIf { it >= 0L }
+            // A paused timer must never retain a running deadline as well. Older
+            // preference snapshots could contain both after an interrupted pause.
+            val endsAtMs = if (pausedRemainingMs == null) end?.takeIf { it >= 0L } else null
+            val duration = (legacyAll["duration_${base.id}"] as? String)
+                ?: (legacyValue("duration_${base.id}") as? String)
+                ?: minutes.toString()
+            base.copy(
+                minutes = minutes.coerceIn(1, 10080),
+                enabled = enabled,
+                endsAtMs = endsAtMs,
+                pausedRemainingMs = pausedRemainingMs,
+                durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
+            )
+        }
+        check(appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()) {
+            "Impossible d’enregistrer la migration des routines."
+        }
+        migrated
+    }
+
+internal data class AndroidQueuedUri(
+    val id: String,
+    val uri: Uri,
+    val label: String,
+    val progress: Int = 0,
+    val status: String = "waiting",
+    val summary: String? = null,
+    val sourceUriString: String? = null
+)
+
+internal fun areSharedScreenshotUrisDurablyQueued(
+    sharedUris: List<Uri>,
+    queuedItems: List<AndroidQueuedUri>
+): Boolean {
+    val durableSources = queuedItems.mapNotNull { it.sourceUriString }.toSet()
+    return sharedUris.all { it.toString() in durableSources }
+}
+
+private const val MAX_QUEUED_CAPTURE_FILE_BYTES = 32L * 1024L * 1024L
+
+/**
+ * A persisted queue entry is recoverable only while its staged source is still
+ * inside the private capture directory, is a readable regular file, and fits
+ * the same 32 MiB bound used when the source was first copied.
+ */
+internal fun isRestorableQueuedCaptureFile(file: File, captureDirectory: File): Boolean {
+    val canonicalDirectory = runCatching { captureDirectory.canonicalFile }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return false
+    val canonicalFile = runCatching { file.canonicalFile }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return false
+    if (!canonicalFile.path.startsWith(canonicalDirectory.path + File.separator)) return false
+    if (!canonicalFile.isFile || !canonicalFile.canRead()) return false
+    val length = canonicalFile.length()
+    if (length !in 1L..MAX_QUEUED_CAPTURE_FILE_BYTES) return false
+    return runCatching {
+        canonicalFile.inputStream().use { it.read() >= 0 }
+    }.onFailure(::rethrowFatalAppStorageFailure).getOrDefault(false)
+}
+
+internal fun loadPersistedAnalysisQueue(
+    context: android.content.Context,
+    preferences: android.content.SharedPreferences,
+    profileId: String
+): List<AndroidQueuedUri> {
+    val queueKey = "queue_$profileId"
+    val storedQueue = preferences.all[queueKey]
+    val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
+    val quarantineKey = "queue_corrupt_backup_$profileId"
+    fun quarantine(value: String) {
+        // Keep the first recoverable copy; a later startup must not overwrite it.
+        if (!preferences.contains(quarantineKey)) {
+            check(preferences.edit().putString(quarantineKey, value).commit()) {
+                "Impossible de préserver la file de captures endommagée."
+            }
+        }
+    }
+    val raw = when (storedQueue) {
+        null -> "[]"
+        is String -> storedQueue
+        else -> {
+            quarantine(
+                JSONObject()
+                    .put("original_type", storedQueue.javaClass.name)
+                    .put("original_value", storedQueue.toString())
+                    .toString()
+            )
+            return emptyList()
+        }
+    }
+    val entries = try {
+        JSONArray(raw)
+    } catch (failure: org.json.JSONException) {
+        // Preserve the original JSON before treating a malformed queue as empty.
+        quarantine(raw)
+        JSONArray()
+    }
+    var containsInvalidEntry = false
+    val seenIds = mutableSetOf<String>()
+    val recovered = buildList {
+        for (index in 0 until entries.length()) {
+            val item = entries.optJSONObject(index)
+            if (item == null) {
+                containsInvalidEntry = true
+                continue
+            }
+            val uri = runCatching { Uri.parse(item.optString("uri")) }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrNull()
+            if (uri == null || uri.scheme != "file" || uri.path.isNullOrBlank()) {
+                containsInvalidEntry = true
+                continue
+            }
+            val file = runCatching { File(uri.path!!).canonicalFile }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrNull()
+            if (file == null || !isRestorableQueuedCaptureFile(file, captureDir)) {
+                containsInvalidEntry = true
+                continue
+            }
+            val storedId = item.optString("id").takeIf { it.isNotBlank() }
+            val queueId = storedId ?: UUID.randomUUID().toString()
+            val storedStatus = item.optString("status", "waiting")
+            val status = if (storedStatus == "analyzing") "waiting" else storedStatus
+            if (status !in setOf("waiting", "done", "skipped", "error")) {
+                containsInvalidEntry = true
+                continue
+            }
+            if (!seenIds.add(queueId)) {
+                containsInvalidEntry = true
+                continue
+            }
+            add(
+                AndroidQueuedUri(
+                    id = queueId,
+                    uri = Uri.fromFile(file),
+                    label = item.optString("label").ifBlank { file.name },
+                    progress = if (status == "done" || status == "skipped") 100 else 0,
+                    status = status,
+                    summary = item.optString("summary").takeIf { it.isNotBlank() },
+                    sourceUriString = item.optString("source_uri").takeIf { it.isNotBlank() }
+                )
+            )
+        }
+    }
+    // A syntactically valid array can still contain broken records. Preserve the
+    // complete original before a later queue update serializes only recoverable rows.
+    if (containsInvalidEntry) quarantine(raw)
+    return recovered
+}
+
+internal fun persistAnalysisQueue(
+    preferences: android.content.SharedPreferences,
+    profileId: String,
+    queue: List<AndroidQueuedUri>
+): Boolean {
+    val json = JSONArray()
+    queue.forEach { item ->
+        json.put(
+            JSONObject()
+                .put("id", item.id)
+                .put("uri", item.uri.toString())
+                .put("label", item.label)
+                .put("progress", item.progress)
+                .put("status", item.status)
+                .put("summary", item.summary ?: "")
+                .put("source_uri", item.sourceUriString ?: "")
+        )
+    }
+    return preferences.edit().putString("queue_$profileId", json.toString()).commit()
+}
+
+/**
+ * A ZIP contains completed profile analyses, not the durable capture inbox.
+ * Refuse transfer while unresolved or quarantined captures exist on any profile.
+ */
+internal fun hasUnresolvedCaptureBackupState(
+    preferences: android.content.SharedPreferences,
+    sharedInboxPreferences: android.content.SharedPreferences
+): Boolean {
+    val sharedInbox = sharedInboxPreferences.all
+    if (sharedInbox.containsKey("pending_uris_corrupt_backup_v1")) return true
+    if (sharedInbox.containsKey("pending_uris")) {
+        val parsed = CaptureInboxValueParser.parse(sharedInbox["pending_uris"])
+        if (parsed.isCorrupt || parsed.uris.isNotEmpty()) return true
+    }
+
+    val snapshot = preferences.all
+    if (snapshot.keys.any {
+        it.startsWith("queue_corrupt_backup_") ||
+            it.startsWith("pending_screen_captures_corrupt_backup_")
+    }) return true
+
+    snapshot.keys.filter {
+        it.startsWith("pending_screen_captures_") || it.startsWith("pending_screen_capture_")
+    }.forEach { key ->
+        val parsed = CaptureInboxValueParser.parse(snapshot[key])
+        if (parsed.isCorrupt || parsed.uris.isNotEmpty()) return true
+    }
+
+    snapshot.keys.filter {
+        it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_")
+    }.forEach { key ->
+        val raw = snapshot[key] ?: return@forEach
+        if (raw !is String) return true
+        val entries = runCatching { JSONArray(raw) }
+            .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return true
+        for (index in 0 until entries.length()) {
+            val item = entries.optJSONObject(index) ?: return true
+            if (item.optString("status", "waiting") !in setOf("done", "skipped")) return true
+        }
+    }
+    return false
+}
+
+internal data class WardenLevelReq(
+    val level: Int,
+    val prereqs: String,
+    val food: Long,
+    val wood: Long,
+    val steel: Long,
+    val gasoline: Long,
+    val verified: Boolean
+)
+
+internal val WARDEN_LEVELS_TABLE = listOf(
+    WardenLevelReq(2, "Cuisine Niv. 1", 0, 350, 0, 0, true),
+    WardenLevelReq(3, "Cellule 1 Niv. 2", 0, 1_600, 0, 0, true),
+    WardenLevelReq(4, "Usine Niv. 3", 0, 3_600, 700, 0, true),
+    WardenLevelReq(5, "Cellule 3 Niv. 3", 0, 15_000, 3_000, 0, true),
+    WardenLevelReq(6, "Approvisionnement 1 · Douches 5", 0, 40_000, 8_000, 2_000, true),
+    WardenLevelReq(7, "Cour Niv. 5", 0, 140_000, 28_000, 2_000, true),
+    WardenLevelReq(8, "Caserne Shieldbearers Niv. 7", 0, 240_000, 48_000, 12_000, true),
+    WardenLevelReq(9, "Comms Niv. 8 · Infirmerie 1", 0, 500_000, 100_000, 25_000, true),
+    WardenLevelReq(10, "Caserne Shooters 9 · Labo 1", 0, 900_000, 180_000, 45_000, true),
+    WardenLevelReq(11, "Comms 10 · Caserne Bombers 10", 2_500_000, 2_500_000, 500_000, 125_000, true),
+    WardenLevelReq(12, "Comms 11 · Commandement 1", 3_000_000, 3_000_000, 600_000, 150_000, true),
+    WardenLevelReq(13, "Comms 12 · Caserne Shieldbearers 12", 4_500_000, 4_500_000, 900_000, 225_000, true),
+    WardenLevelReq(14, "Comms 13 · Caserne Shooters 13", 6_000_000, 6_000_000, 1_200_000, 300_000, true),
+    WardenLevelReq(15, "Comms 14 · Caserne Bombers 14", 9_000_000, 9_000_000, 1_800_000, 450_000, true),
+    WardenLevelReq(16, "Comms 15 · Shieldbearers 15 (Crystal Clash)", 18_000_000, 18_000_000, 3_600_000, 900_000, true),
+    WardenLevelReq(17, "Comms 16 · Shooters 16", 25_000_000, 25_000_000, 5_000_000, 1_200_000, true),
+    WardenLevelReq(18, "Comms 17 · Bombers 17", 30_000_000, 30_000_000, 6_000_000, 1_500_000, true),
+    WardenLevelReq(19, "Comms 18 · Caserne Niv. 18 (Estimé)", 35_000_000, 35_000_000, 7_000_000, 1_750_000, false),
+    WardenLevelReq(20, "Comms 19 · Laboratoire 19", 40_000_000, 40_000_000, 8_000_000, 2_000_000, true),
+    WardenLevelReq(21, "Comms 20 · Caserne 20 (Estimé)", 55_000_000, 55_000_000, 11_000_000, 2_750_000, false),
+    WardenLevelReq(22, "Comms 21 · Caserne 21 (Estimé)", 75_000_000, 75_000_000, 15_000_000, 3_750_000, false),
+    WardenLevelReq(23, "Comms 22 · Caserne 22 (Estimé)", 100_000_000, 100_000_000, 20_000_000, 5_000_000, false),
+    WardenLevelReq(24, "Comms 23 · Labo/Caserne 23 (Estimé)", 130_000_000, 130_000_000, 26_000_000, 6_500_000, false),
+    WardenLevelReq(25, "Comms 24 · Bâtiment Niv. 24", 160_000_000, 160_000_000, 32_000_000, 8_000_000, true),
+    WardenLevelReq(26, "Comms 25 · Caserne 25 (Estimé)", 210_000_000, 210_000_000, 42_000_000, 10_500_000, false),
+    WardenLevelReq(27, "Comms 26 · Caserne 26 (Estimé)", 270_000_000, 270_000_000, 54_000_000, 13_500_000, false),
+    WardenLevelReq(28, "Comms 27 · Labo 27 (Estimé)", 340_000_000, 340_000_000, 68_000_000, 17_000_000, false),
+    WardenLevelReq(29, "Comms 28 · Caserne 28 (Estimé)", 430_000_000, 430_000_000, 86_000_000, 21_500_000, false),
+    WardenLevelReq(30, "Comms 29 · Bâtiment 29 → Débloque Forticlad", 550_000_000, 550_000_000, 110_000_000, 27_500_000, false)
+)
+
+internal fun copyCaptureStreamBounded(
+    source: java.io.InputStream,
+    output: java.io.OutputStream,
+    maxBytes: Long = 32L * 1024L * 1024L
+): Long {
+    require(maxBytes > 0L)
+    val buffer = ByteArray(8192)
+    var total = 0L
+    while (true) {
+        val count = source.read(buffer)
+        if (count < 0) break
+        if (count == 0) {
+            // Some custom/content-provider streams may return zero for a non-empty
+            // buffer. Fall back to a one-byte read instead of spinning forever.
+            val single = source.read()
+            if (single < 0) break
+            total++
+            require(total <= maxBytes) { "La capture dépasse la limite de 32 Mio." }
+            output.write(single)
+        } else {
+            total += count
+            require(total <= maxBytes) { "La capture dépasse la limite de 32 Mio." }
+            output.write(buffer, 0, count)
+        }
+    }
+    require(total > 0L) { "La capture sélectionnée est vide." }
+    return total
+}
+
+private fun copyScreenshotToPrivateStorage(context: android.content.Context, source: Uri): Uri {
+    val directory = File(context.filesDir, "analysis-captures")
+    if (!directory.exists() && !directory.mkdirs()) {
+        error("Impossible de créer le dossier des captures.")
+    }
+    val mimeType = runCatching { context.contentResolver.getType(source) }
+        .onFailure(::rethrowFatalAppStorageFailure).getOrNull()?.lowercase()
+    val sourceExtension = source.lastPathSegment
+        ?.substringAfterLast('.', "")
+        ?.lowercase()
+    val extension = when (mimeType) {
+        "image/jpeg", "image/jpg" -> "jpg"
+        "image/png" -> "png"
+        "image/webp" -> "webp"
+        "image/heic" -> "heic"
+        "image/heif" -> "heif"
+        "image/gif" -> "gif"
+        "image/bmp" -> "bmp"
+        "image/avif" -> "avif"
+        else -> sourceExtension?.takeIf {
+            it in setOf("jpg", "jpeg", "png", "webp", "heic", "heif", "gif", "bmp", "avif")
+        } ?: "img"
+    }
+    val destination = File(directory, "${UUID.randomUUID()}.$extension")
+    try {
+        val input = context.contentResolver.openInputStream(source)
+            ?: error("Impossible de lire la capture sélectionnée.")
+        input.use { sourceStream ->
+            FileOutputStream(destination).use { output ->
+                copyCaptureStreamBounded(sourceStream, output)
+                output.fd.sync()
+            }
+        }
+        require(destination.isFile && destination.length() > 0L) {
+            "La capture n’a pas été enregistrée correctement."
+        }
+        return Uri.fromFile(destination)
+    } catch (failure: Throwable) {
+        destination.delete()
+        throw failure
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LandsOfJailAssistantApp(
+    repository: GeminiAssistantRepository,
+    sharedScreenshotUris: List<Uri>,
+    onConsumeSharedUris: () -> Unit,
+    capturedScreenPayload: CapturedScreenPayload?,
+    onConsumeCapturedScreen: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val authRepository = remember(context) { SupabaseAuthRepository(context) }
+    val scope = rememberCoroutineScope()
+    // Stage new shares independently from the long-running OCR/review worker.
+    // Serializes queue admission with ZIP export: new captures wait until the snapshot is complete.
+    val backupExportMutex = remember { Mutex() }
+    val analysisQueueStagingMutex = remember { Mutex() }
+    val analysisQueueProcessingMutex = remember { Mutex() }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    val profilePreferences = remember {
+        context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+    }
+    val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
+    val initialProfileLoad = remember {
+        runCatching {
+            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+            val migrated = LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
+            val activeId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+            check(migrated.isEmpty() || migrated.any { it.id == activeId }) {
+                "Le profil actif enregistré ne correspond à aucun profil disponible."
+            }
+            val migrationKey = "profile_progress_migrated_v1"
+            val profilesWithProgress = if (
+                !profilePreferences.getBoolean(migrationKey, false) && migrated.isNotEmpty()
+            ) {
+                val legacyChecks = (0..4).map { profilePreferences.getBoolean("svs_prep_check_$it", false) }
+                val legacyPower = profilePreferences.getString("goal_power", "") ?: ""
+                val legacyTroops = profilePreferences.getString("goal_troops", "") ?: ""
+                val legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
+                val migratedProfiles = migrated.map { profile ->
+                    if (profile.id == activeId &&
+                        profile.svsPreparationChecks.all { !it } &&
+                        profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
+                        profile.objectiveResources.isBlank()
+                    ) profile.copy(
+                        svsPreparationChecks = legacyChecks,
+                        objectivePower = legacyPower,
+                        objectiveTroops = legacyTroops,
+                        objectiveResources = legacyResources
+                    ) else profile
+                }
+                check(profilePreferences.edit()
+                    .putBoolean(migrationKey, true)
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
+                    .apply {
+                        (0..4).forEach { remove("svs_prep_check_$it") }
+                        remove("goal_power")
+                        remove("goal_troops")
+                        remove("goal_resources")
+                    }
+                    .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
+                migratedProfiles
+            } else migrated
+            val cloudMigrationKey = "profile_cloud_alliance_migrated_v1"
+            val profilesWithCloudLink = if (
+                !profilePreferences.getBoolean(cloudMigrationKey, false) && profilesWithProgress.isNotEmpty()
+            ) {
+                val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+                val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
+                val legacyCloudId = accountPrefs.getString("cloud_alliance_id", "").orEmpty().trim()
+                val cloudId = restoredCloudId.ifBlank { legacyCloudId }
+                    .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
+                    .orEmpty()
+                val withLink = profilesWithProgress.map { profile ->
+                    if (profile.id == activeId && profile.cloudAllianceId.isBlank() && cloudId.isNotBlank()) {
+                        profile.copy(cloudAllianceId = cloudId)
+                    } else profile
+                }
+                check(profilePreferences.edit()
+                    .putBoolean(cloudMigrationKey, true)
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(withLink))
+                    .remove("restored_cloud_alliance_id")
+                    .commit()) { "Impossible de migrer le lien cloud de l’alliance." }
+                check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
+                    "Impossible de nettoyer l’ancien identifiant cloud après sa migration."
+                }
+                withLink
+            } else profilesWithProgress
+            Triple(profilesWithCloudLink, activeId, false)
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
+            Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
+        }
+    }
+    var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
+    var activeProfileId by remember { mutableStateOf(initialProfileLoad.second) }
+    val initialGorillaLoad = remember {
+        runCatching {
+            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
+        }.fold(
+            onSuccess = { it to false },
+            onFailure = { failure ->
+                rethrowFatalAppStorageFailure(failure)
+                emptyList<GorillaDamageRecord>() to true
+            }
+        )
+    }
+    var profileStorageLoadFailed by remember {
+        mutableStateOf(initialProfileLoad.third || initialGorillaLoad.second)
+    }
+    val initialProfile = savedProfiles.firstOrNull { it.id == activeProfileId }
+    var currentLang by remember {
+        mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
+    }
+    var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
+    var playerRole by remember {
+        mutableStateOf(PlayerRole.entries.firstOrNull { it.name == initialProfile?.playerRoleName } ?: PlayerRole.POLYVALENT_F2P)
+    }
+    var packageFilter by remember { mutableStateOf(UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD) }
+    var alwaysKeepOverlay by remember { mutableStateOf(true) }
+    var showProfilesMenu by remember { mutableStateOf(false) }
+    var showBackupMenu by remember { mutableStateOf(false) }
+    var showLanguageMenu by remember { mutableStateOf(false) }
+    var showImportConfirm by remember { mutableStateOf(false) }
+    var adoptionExportProfileId by remember { mutableStateOf<String?>(null) }
+    var pendingAdoptionProfileId by remember { mutableStateOf<String?>(null) }
+    var pendingAdoptionUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingAdoptionReport by remember { mutableStateOf<PlayerProfileBackupArchive.Report?>(null) }
+    var isAdoptingProfile by remember { mutableStateOf(false) }
+    // Prevent stale Compose state from overwriting a ZIP restore while the UI reloads.
+    var pauseProfileAutosave by remember { mutableStateOf(false) }
+    var isBackupExporting by remember { mutableStateOf(false) }
+    var isBackupImporting by remember { mutableStateOf(false) }
+    // Keep backup actions mutually exclusive while Android's SAF picker is open.
+    var isBackupPickerOpen by remember { mutableStateOf(false) }
+    var backupRestoreGeneration by remember { mutableIntStateOf(0) }
+    var showCreateProfileDialog by remember { mutableStateOf(false) }
+    var newProfileName by remember { mutableStateOf("") }
+
+    var hasUsagePermission by remember { mutableStateOf(UsageStatsDetector.hasUsageStatsPermission(context)) }
+    var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    val isMonitoringRunning by GameForegroundMonitorService.isRunning.collectAsState()
+    val isGameForeground by GameForegroundMonitorService.detectedGameForeground.collectAsState()
+
+    var analyses by remember { mutableStateOf(initialProfile?.analyses ?: emptyList()) }
+    var heroes by remember { mutableStateOf(initialProfile?.heroes ?: emptyList()) }
+    var robots by remember { mutableStateOf(initialProfile?.robots ?: emptyList()) }
+    var reviewRobots by remember { mutableStateOf<List<RobotRecord>>(emptyList()) }
+    var pendingReview by remember { mutableStateOf<ScreenshotAnalysis?>(null) }
+    var reviewHeroes by remember { mutableStateOf<List<HeroRecord>>(emptyList()) }
+    var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
+    var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
+    var svsPreparationChecks by remember { mutableStateOf(initialProfile?.svsPreparationChecks ?: List(5) { false }) }
+    var objectivePower by remember { mutableStateOf(initialProfile?.objectivePower ?: "") }
+    var objectiveTroops by remember { mutableStateOf(initialProfile?.objectiveTroops ?: "") }
+    var objectiveResources by remember { mutableStateOf(initialProfile?.objectiveResources ?: "") }
+    var currentPower by remember { mutableStateOf(initialProfile?.currentPower) }
+    var forticladLevel by remember { mutableIntStateOf(initialProfile?.forticladLevel ?: 0) }
+    var forticladBuildings by remember { mutableStateOf(initialProfile?.forticladBuildings ?: emptyMap()) }
+    var forticladLabProgress by remember { mutableStateOf(initialProfile?.forticladLabProgress ?: emptyMap()) }
+    var allianceWorkspace by remember { mutableStateOf(initialProfile?.allianceWorkspace ?: AllianceWorkspace()) }
+    var cloudAllianceId by remember { mutableStateOf(initialProfile?.cloudAllianceId.orEmpty()) }
+
+    val analysisQueuePreferences = remember(context) {
+        context.getSharedPreferences("capture_analysis_queue_v1", android.content.Context.MODE_PRIVATE)
+    }
+    val sharedScreenshotInboxPreferences = remember(context) {
+        context.getSharedPreferences("pending_shared_screenshot_inbox_v1", android.content.Context.MODE_PRIVATE)
+    }
+    var isAnalyzing by remember { mutableStateOf(false) }
+    var singleAnalysisPercent by remember { mutableIntStateOf(0) }
+    var analysisQueue by remember(activeProfileId) {
+        mutableStateOf(loadPersistedAnalysisQueue(context, analysisQueuePreferences, activeProfileId))
+    }
+    var isQueueRunning by remember { mutableStateOf(false) }
+    // Count callers waiting for or performing staging, not just the lock owner.
+    var pendingQueueStaging by remember { mutableIntStateOf(0) }
+    val isQueueStaging = pendingQueueStaging > 0
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    fun replaceAnalysisQueue(next: List<AndroidQueuedUri>): Boolean {
+        if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
+            errorMessage = "Impossible d’enregistrer la file de captures. Vérifie l’espace disponible."
+            return false
+        }
+        analysisQueue = next
+        return true
+    }
+    val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
+    var giftCodeSnapshot by remember { mutableStateOf(
+        runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }
+            .onFailure(::rethrowFatalAppStorageFailure)
+            .getOrElse { GiftCodeRepository.initialSnapshot() }
+    ) }
+    var giftCodesRefreshing by remember { mutableStateOf(false) }
+    fun refreshGiftCodes() {
+        if (giftCodesRefreshing) return
+        scope.launch {
+            giftCodesRefreshing = true
+            try {
+                val refreshed = withContext(Dispatchers.IO) { GiftCodeRepository.refresh(giftCodeSnapshot) }
+                giftCodeSnapshot = refreshed
+                giftCodePrefs.edit()
+                    .putString("snapshot", gorillaJson.encodeToString(refreshed))
+                    .putLong("last_check_at", System.currentTimeMillis())
+                    .apply()
+            } catch (error: Exception) {
+                rethrowCancellationOrFatalAppStorageFailure(error)
+                errorMessage = error.message ?: "Actualisation des codes impossible."
+            } finally { giftCodesRefreshing = false }
+        }
+    }
+    LaunchedEffect(Unit) {
+        try {
+            withContext(Dispatchers.IO) {
+                PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+            }
+            withContext(Dispatchers.IO) {
+                OrphanedAnalysisCaptureCleanup.deleteAbandoned(
+                    context,
+                    analysisQueuePreferences,
+                    profilePreferences
+                )
+            }
+            withContext(Dispatchers.IO) {
+                com.landsofjail.assistant.capture.CaptureTempFileCleanup.deleteAbandoned(
+                    File(context.filesDir, "captures")
+                )
+                OrphanedCaptureSourceCleanup.deleteAbandoned(context, analysisQueuePreferences)
+            }
+        } catch (failure: Exception) {
+            rethrowCancellationOrFatalAppStorageFailure(failure)
+            errorMessage = failure.message ?: "Nettoyage des sauvegardes temporaires impossible."
+        }
+        val lastCheck = giftCodePrefs.getLong("last_check_at", 0L)
+        if (GiftCodeRepository.shouldAutoRefresh(lastCheck, System.currentTimeMillis())) {
+            refreshGiftCodes()
+        }
+    }
+    var selectedAdviceMode by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
+    var selectedEventPosition by remember { mutableStateOf("joiner") }
+    var selectedGorilla by remember { mutableStateOf("") }
+    var adviceResult by remember { mutableStateOf<TacticalAdviceResult?>(null) }
+    var isFetchingAdvice by remember { mutableStateOf(false) }
+    var gorillaRuns by remember {
+        mutableStateOf(
+            initialProfile?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: initialGorillaLoad.first
+        )
+    }
+
+    fun snapshotProfile(id: String, name: String) = SavedPlayerProfile(
+        id = id,
+        name = name,
+        languageCode = currentLang.code,
+        playerRoleName = playerRole.name,
+        analyses = analyses,
+        heroes = heroes,
+        robots = robots,
+        resources = resources,
+        currentPower = currentPower,
+        forticladLevel = forticladLevel,
+        forticladBuildings = forticladBuildings,
+        forticladLabProgress = forticladLabProgress,
+        gorillaRuns = gorillaRuns,
+        eventRecords = eventRecords,
+        allianceWorkspace = allianceWorkspace,
+        cloudAllianceId = cloudAllianceId,
+        svsPreparationChecks = svsPreparationChecks,
+        objectivePower = objectivePower,
+        objectiveTroops = objectiveTroops,
+        objectiveResources = objectiveResources
+    )
+
+    fun switchGameProfile(target: SavedPlayerProfile) {
+        // Keep analysis results attached to the profile that started the analysis.
+        if (isQueueStaging || isAnalyzing || isQueueRunning || analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
+            return
+        }
+        // Invalidate queued autosaves before switching the active profile.
+        BackupStorageCoordinator.invalidatePendingAutosaves()
+        val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+        val currentSnapshot = snapshotProfile(activeProfileId, currentName)
+        savedProfiles = (savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot)
+        activeProfileId = target.id
+        currentLang = AppLanguage.entries.firstOrNull { it.code == target.languageCode } ?: AppLanguage.FR
+        playerRole = PlayerRole.entries.firstOrNull { it.name == target.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+        analyses = target.analyses
+        heroes = target.heroes
+        robots = target.robots
+        resources = target.resources
+        currentPower = target.currentPower
+        forticladLevel = target.forticladLevel.coerceIn(0, 10)
+        forticladBuildings = target.forticladBuildings
+        forticladLabProgress = target.forticladLabProgress
+        gorillaRuns = target.gorillaRuns
+        eventRecords = target.eventRecords
+        svsPreparationChecks = target.svsPreparationChecks
+        objectivePower = target.objectivePower
+        objectiveTroops = target.objectiveTroops
+        objectiveResources = target.objectiveResources
+        allianceWorkspace = target.allianceWorkspace
+        cloudAllianceId = target.cloudAllianceId
+        adviceResult = null
+        currentTab = AssistantTab.TABLEAU
+    }
+
+    fun reloadProfilesAfterBackupRestore() {
+        val restoredFromArchive = runCatching {
+            val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
+            throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", failure)
+        }
+        val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
+        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+        val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
+            .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
+            .orEmpty()
+        val legacyProgressKeys = (0..4).map { "svs_prep_check_$it" } +
+            listOf("goal_power", "goal_troops", "goal_resources")
+        val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
+        val restored = if (hasLegacyProgress) {
+            val migrated = restoredFromArchive.map { profile ->
+                if (profile.id == restoredActiveId &&
+                    profile.svsPreparationChecks.all { !it } &&
+                    profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
+                    profile.objectiveResources.isBlank()
+                ) profile.copy(
+                    svsPreparationChecks = (0..4).map {
+                        profilePreferences.getBoolean("svs_prep_check_$it", false)
+                    },
+                    objectivePower = profilePreferences.getString("goal_power", "") ?: "",
+                    objectiveTroops = profilePreferences.getString("goal_troops", "") ?: "",
+                    objectiveResources = profilePreferences.getString("goal_resources", "") ?: ""
+                ) else profile
+            }
+            check(profilePreferences.edit()
+                .putString("player_profiles_v1", gorillaJson.encodeToString(migrated))
+                .apply { legacyProgressKeys.forEach(::remove) }
+                .commit()) { "Impossible de migrer les objectifs de l’ancienne sauvegarde." }
+            migrated
+        } else restoredFromArchive
+        val restoredWithCloudLink = restored.map { profile ->
+            if (profile.id == restoredActiveId && profile.cloudAllianceId.isBlank() && restoredCloudId.isNotBlank()) {
+                profile.copy(cloudAllianceId = restoredCloudId)
+            } else profile
+        }
+        if (restoredCloudId.isNotBlank()) {
+            check(profilePreferences.edit()
+                .putString("player_profiles_v1", gorillaJson.encodeToString(restoredWithCloudLink))
+                .remove("restored_cloud_alliance_id")
+                .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
+            check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
+                "Impossible de nettoyer l’ancien lien cloud global."
+            }
+        }
+        val active = restoredWithCloudLink.firstOrNull { it.id == restoredActiveId }
+            ?: throw IllegalStateException("Le profil actif restauré est introuvable.")
+        // Keep the in-memory profile list aligned with the legacy cloud-link migration above.
+        savedProfiles = restoredWithCloudLink
+        activeProfileId = restoredActiveId
+        currentLang = AppLanguage.entries.firstOrNull { it.code == active.languageCode } ?: AppLanguage.FR
+        playerRole = PlayerRole.entries.firstOrNull { it.name == active.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+        analyses = active.analyses
+        heroes = active.heroes
+        robots = active.robots
+        resources = active.resources
+        currentPower = active.currentPower
+        forticladLevel = active.forticladLevel.coerceIn(0, 10)
+        forticladBuildings = active.forticladBuildings
+        forticladLabProgress = active.forticladLabProgress
+        eventRecords = active.eventRecords
+        svsPreparationChecks = active.svsPreparationChecks
+        objectivePower = active.objectivePower
+        objectiveTroops = active.objectiveTroops
+        objectiveResources = active.objectiveResources
+        val restoredGorillaRuns = runCatching {
+            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
+            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
+        }.getOrElse { failure ->
+            rethrowFatalAppStorageFailure(failure)
+            throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", failure)
+        }
+        gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
+        allianceWorkspace = active.allianceWorkspace
+        cloudAllianceId = active.cloudAllianceId
+        profileStorageLoadFailed = false
+        adviceResult = null
+        pendingReview = null
+        currentTab = AssistantTab.TABLEAU
+    }
+
+    /**
+     * Full cloud ZIP restore. The downloaded archive is verified before this callback;
+     * import still runs the complete ZIP manifest, checksum, path and rollback validation.
+     */
+    fun restoreCloudArchive(archiveFile: File): Boolean {
+        if (profileStorageLoadFailed) {
+            archiveFile.delete()
+            errorMessage = "Le stockage local est en erreur. Restauration ZIP bloquée pour protéger les données."
+            return false
+        }
+        if (isBackupExporting || isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
+            backupExportMutex.isLocked || isQueueStaging || isAnalyzing || isQueueRunning ||
+            analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
+            pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            archiveFile.delete()
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Restauration ZIP annulée : termine les captures et sauvegardes en cours avant de remplacer les données de cette tablette."
+                )
+            }
+            return false
+        }
+        isBackupImporting = true
+        pauseProfileAutosave = true
+        BackupStorageCoordinator.invalidatePendingAutosaves()
+        scope.launch {
+            try {
+                val result = runCatching {
+                    withContext(Dispatchers.IO) {
+                        PlayerProfileBackupArchive.importFromFile(context, archiveFile) {
+                            check(!hasUnresolvedCaptureBackupState(
+                                analysisQueuePreferences,
+                                sharedScreenshotInboxPreferences
+                            )) {
+                                "Restauration ZIP annulée : une capture est arrivée pendant le téléchargement. Termine-la puis réessaie."
+                            }
+                        }
+                    }
+                }
+                result.onSuccess { report ->
+                    runCatching { reloadProfilesAfterBackupRestore() }
+                        .onSuccess {
+                            backupRestoreGeneration += 1
+                            pauseProfileAutosave = false
+                            snackbarHostState.showSnackbar(
+                                "Restauration cloud terminée : ${report.profiles} profil(s), ${report.images} image(s). Les données du téléphone sont conservées."
+                            )
+                        }
+                        .onFailure { failure ->
+                            rethrowCancellationOrFatalAppStorageFailure(failure)
+                            snackbarHostState.showSnackbar(
+                                failure.message
+                                    ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
+                            )
+                        }
+                }.onFailure { failure ->
+                    pauseProfileAutosave = false
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Échec de la restauration ZIP cloud. Les données locales précédentes sont conservées."
+                    )
+                }
+            } finally {
+                archiveFile.delete()
+                isBackupImporting = false
+            }
+        }
+        return true
+    }
+
+    fun restoreCloudPlayerProfile(
+        incoming: SavedPlayerProfile,
+        cloudOwnerUserId: String,
+        progressionProfile: ProgressionPlayerProfile?
+    ) {
+        if (profileStorageLoadFailed) {
+            errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
+            return
+        }
+        if (isQueueStaging || isAnalyzing || isQueueRunning ||
+            analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
+            return
+        }
+        val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+        val currentSnapshot = snapshotProfile(activeProfileId, currentName)
+        val localProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot
+        val existing = localProfiles.firstOrNull { it.id == incoming.id }
+        val localImageUris = existing?.analyses.orEmpty()
+            .filter { it.id.isNotBlank() && it.imageUriString.isNotBlank() }
+            .associate { it.id to it.imageUriString }
+        // Never trust a URI received from cloud JSON. Reattach only local images
+        // already owned by a matching analysis ID on this device.
+        val restored = incoming.copy(
+            name = incoming.name.trim(),
+            analyses = incoming.analyses.map { analysis ->
+                analysis.copy(imageUriString = localImageUris[analysis.id].orEmpty())
+            }
+        )
+        val nextProfiles = (localProfiles.filterNot { it.id == restored.id } + restored)
+        if (!incoming.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) ||
+            incoming.name.trim().length !in 1..32 || nextProfiles.size > 100
+        ) {
+            errorMessage = "Le profil cloud contient des données invalides ou dépasse la limite de profils."
+            return
+        }
+        scope.launch {
+            pauseProfileAutosave = true
+            try {
+                val restoredResult = runCatching {
+                    val ownershipStore = ProfileOwnershipStore(profilePreferences)
+                    // Lock order is session -> profile storage, matching explicit adoption.
+                    // This prevents sign-out/account switch between owner verification and commit.
+                    authRepository.withSessionLock {
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                BackupStorageCoordinator.invalidatePendingAutosaves()
+                                val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
+                                val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
+                                    profileId = restored.id,
+                                    cloudOwnerUserId = cloudOwnerUserId,
+                                    authenticatedUserId = authenticatedUserId
+                                )
+                                val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
+                                    ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
+                                val editor = profilePreferences.edit()
+                                    .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                    .putString("active_profile_id", restored.id)
+                                    .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
+                                progressionProfile?.let { progression ->
+                                    require(progression.profileId == restored.id) {
+                                        "Les données du Coach ne correspondent pas au profil restauré."
+                                    }
+                                    editor.putString(
+                                        "progression_profile_${restored.id}",
+                                        ProgressionProfileCodec.encode(progression)
+                                    ).putBoolean("progression_profile_migrated_${restored.id}", true)
+                                }
+                                ownershipStore.writeTo(editor, acceptedOwnership.registry)
+                                check(editor.commit()) {
+                                    "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
+                                }
+                            }
+                        }
+                    }
+                }
+                restoredResult.onSuccess {
+                    savedProfiles = nextProfiles
+                    activeProfileId = restored.id
+                    currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
+                    playerRole = PlayerRole.entries.firstOrNull { it.name == restored.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+                    analyses = restored.analyses
+                    heroes = restored.heroes
+                    robots = restored.robots
+                    resources = restored.resources
+                    currentPower = restored.currentPower
+                    forticladLevel = restored.forticladLevel.coerceIn(0, 10)
+                    forticladBuildings = restored.forticladBuildings
+                    forticladLabProgress = restored.forticladLabProgress
+                    gorillaRuns = restored.gorillaRuns
+                    eventRecords = restored.eventRecords
+                    allianceWorkspace = restored.allianceWorkspace
+                    cloudAllianceId = restored.cloudAllianceId
+                    svsPreparationChecks = restored.svsPreparationChecks
+                    objectivePower = restored.objectivePower
+                    objectiveTroops = restored.objectiveTroops
+                    objectiveResources = restored.objectiveResources
+                    adviceResult = null
+                    pendingReview = null
+                    currentTab = AssistantTab.TABLEAU
+                    snackbarHostState.showSnackbar("Profil « ${restored.name} » restauré. Les autres profils locaux sont conservés.")
+                }.onFailure { failure ->
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
+                    errorMessage = failure.message ?: "Restauration cloud impossible."
+                }
+            } finally {
+                BackupStorageCoordinator.invalidatePendingAutosaves()
+                pauseProfileAutosave = false
+            }
+        }
+    }
+
+    LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, cloudAllianceId, svsPreparationChecks, objectivePower, objectiveTroops, objectiveResources, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
+        if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
+        // Capture the profile identity before dispatching to IO.
+        val profileIdToSave = activeProfileId
+        val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
+        runCatching {
+            val currentName = savedProfiles.firstOrNull { it.id == profileIdToSave }?.name ?: "Compte principal"
+            val snapshot = snapshotProfile(profileIdToSave, currentName)
+            val persisted = (savedProfiles.filterNot { it.id == profileIdToSave } + snapshot)
+            val committed = withContext(Dispatchers.IO) {
+                BackupStorageCoordinator.withExclusive {
+                    if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
+                        null
+                    } else {
+                        profilePreferences.edit()
+                            .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
+                            .putString("active_profile_id", profileIdToSave)
+                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
+                            .commit()
+                    }
+                }
+            }
+            if (committed != null) check(committed) { "Échec de l’enregistrement durable du profil." }
+        }.onFailure { failure ->
+            rethrowCancellationOrFatalAppStorageFailure(failure)
+            profileStorageLoadFailed = true
+            errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasUsagePermission = UsageStatsDetector.hasUsageStatsPermission(context)
+                hasOverlayPermission = Settings.canDrawOverlays(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    fun mergeNewAnalysis(result: ScreenshotAnalysis) {
+        analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
+        result.puissance?.let { currentPower = it }
+        if (result.heros.isNotEmpty()) {
+            val merged = (heroes + result.heros).associateBy { it.nom.lowercase() }
+            heroes = merged.values.toList()
+        }
+        if (result.robots.isNotEmpty()) {
+            robots = mergeRobotRecords(robots, result.robots)
+        }
+        if (result.ressources.isNotEmpty()) {
+            fun resourceKey(rawName: String): String {
+                val normalized = java.text.Normalizer.normalize(rawName.lowercase(), java.text.Normalizer.Form.NFD)
+                    .replace(Regex("\\p{Mn}+"), "")
+                    .replace(Regex("\\([^)]*\\)"), "")
+                    .replace(Regex("[^a-z0-9]+"), "")
+                return when {
+                    "nourriture" in normalized || "food" in normalized -> "food"
+                    "bois" in normalized || "wood" in normalized -> "wood"
+                    "acier" in normalized || "steel" in normalized -> "steel"
+                    "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
+                    "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
+                    else -> normalized
+                }
+            }
+            val merged = linkedMapOf<String, ResourceRecord>()
+            (resources + result.ressources).forEach { candidate ->
+                val key = resourceKey(candidate.nom)
+                val previous = merged[key]
+                merged[key] = when {
+                    previous == null -> candidate
+                    previous.incertain && !candidate.incertain -> candidate
+                    !previous.incertain && candidate.incertain -> previous
+                    else -> candidate
+                }
+            }
+            resources = merged.values.toList()
+        }
+    }
+
+    suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
+        onProgress(15)
+        // Queue entries are copied into app-private storage before they are persisted.
+        // Reuse that durable file rather than creating a second copy for every retry.
+        val stableImageUri = uri
+        val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
+            .map { it.copy(imageUriString = stableImageUri.toString()) }
+        onProgress(55)
+        return remote.getOrElse { remoteFailure ->
+            // A cancelled or fatal remote failure must not trigger a second, local OCR pass.
+            rethrowCancellationOrFatalAppStorageFailure(remoteFailure)
+            val bitmap = runCatching {
+                decodeScreenshotBitmap(context, stableImageUri)
+            }.onFailure(::rethrowFatalAppStorageFailure).getOrNull()
+            onProgress(65)
+            val ocrRaw = if (bitmap != null) {
+                try {
+                    LandsOfJailOcrParser.recognizeBitmap(context, bitmap, currentLang.code)
+                } finally {
+                    // This bitmap was decoded locally for this analysis and is not shared
+                    // with the capture service; release it as soon as ML Kit has finished.
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
+            } else {
+                ""
+            }
+            onProgress(85)
+            val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
+            val foundParts = buildList {
+                localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
+                if (localExtraction.heroes.isNotEmpty()) {
+                    add("${localExtraction.heroes.size} héros")
+                }
+                if (localExtraction.resources.isNotEmpty()) {
+                    add("${localExtraction.resources.size} ressource(s)")
+                }
+            }
+            val summaryLine = if (foundParts.isNotEmpty()) {
+                "${foundParts.joinToString(" · ")} — ${localExtraction.ocrSnippet}"
+            } else if (ocrRaw.isNotBlank()) {
+                "OCR local : ${localExtraction.ocrSnippet}"
+            } else {
+                "Image importée (aucun texte OCR lisible)"
+            }
+            ScreenshotAnalysis(
+                id = UUID.randomUUID().toString(),
+                analyzedAtIso = Instant.now().toString(),
+                imageUriString = stableImageUri.toString(),
+                typeCapture = localExtraction.detectedCategory,
+                resumeCapture = summaryLine,
+                puissance = localExtraction.power,
+                ressources = localExtraction.resources,
+                heros = localExtraction.heroes,
+                champsIncertains = localExtraction.uncertainItems
+            )
+        }
+    }
+
+    fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
+        // Reserve staging synchronously so profile/backup actions cannot slip in
+        // while this coroutine is waiting for the staging mutex.
+        pendingQueueStaging += 1
+        return scope.launch {
+            try {
+            backupExportMutex.withLock {
+            analysisQueueStagingMutex.withLock staging@{
+            if (uris.isEmpty() && analysisQueue.none { it.status == "waiting" }) return@staging
+            if (uris.isNotEmpty()) errorMessage = null
+            if (uris.isNotEmpty()) {
+                val alreadyStaged = analysisQueue.mapNotNull { it.sourceUriString }.toSet()
+                val uniqueSources = uris.distinctBy { it.toString() }.filterNot { it.toString() in alreadyStaged }
+                val stagingResult = withContext(Dispatchers.IO) {
+                    val failures = mutableListOf<String>()
+                    val staged = uniqueSources.mapIndexedNotNull { index, source ->
+                        runCatching {
+                            val privateUri = copyScreenshotToPrivateStorage(context, source)
+                            AndroidQueuedUri(
+                                id = UUID.randomUUID().toString(),
+                                uri = privateUri,
+                                label = source.lastPathSegment ?: "Capture #${index + 1}",
+                                progress = 0,
+                                status = "waiting",
+                                sourceUriString = source.toString()
+                            )
+                        }.getOrElse { failure ->
+                            rethrowCancellationOrFatalAppStorageFailure(failure)
+                            failures += (failure.message ?: "Impossible de conserver une capture.")
+                            null
+                        }
+                    }
+                    staged to failures
+                }
+                val staged = stagingResult.first
+                stagingResult.second.firstOrNull()?.let { errorMessage = it }
+                if (staged.isNotEmpty() && !replaceAnalysisQueue(analysisQueue + staged)) {
+                    withContext(Dispatchers.IO) {
+                        staged.forEach { item ->
+                            runCatching { File(item.uri.path.orEmpty()).delete() }
+                                .onFailure(::rethrowFatalAppStorageFailure)
+                        }
+                    }
+                    return@staging
+                }
+            }
+            }
+            }
+            } finally {
+                pendingQueueStaging = (pendingQueueStaging - 1).coerceAtLeast(0)
+            }
+            analysisQueueProcessingMutex.withLock processing@{
+            if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@processing
+
+            isQueueRunning = true
+            isAnalyzing = true
+            try {
+                while (true) {
+                    val nextItem = analysisQueue.firstOrNull { it.status == "waiting" } ?: break
+                    if (!replaceAnalysisQueue(analysisQueue.map {
+                        if (it.id == nextItem.id) it.copy(status = "analyzing", progress = 15) else it
+                    })) break
+                    val result = runCatching {
+                        analyzeSingleUriInternal(nextItem.uri) { pct ->
+                            replaceAnalysisQueue(analysisQueue.map {
+                                if (it.id == nextItem.id) it.copy(progress = pct) else it
+                            })
+                        }
+                    }
+                    result.onSuccess { analysis ->
+                        // A process death during review resets this item to waiting on next launch.
+                        val reviewCompletion = CompletableDeferred<Boolean>()
+                        pendingReviewCompletion = reviewCompletion
+                        pendingReview = analysis
+                        reviewHeroes = analysis.heros
+                        reviewRobots = analysis.robots
+                        currentTab = AssistantTab.TABLEAU
+                        val approved = reviewCompletion.await()
+                        pendingReviewCompletion = null
+                        replaceAnalysisQueue(analysisQueue.map {
+                            if (it.id == nextItem.id) {
+                                it.copy(
+                                    status = if (approved) "done" else "skipped",
+                                    progress = 100,
+                                    summary = if (approved) analysis.resumeCapture else "Capture ignorée par l'utilisateur"
+                                )
+                            } else it
+                        })
+                    }.onFailure { err ->
+                        // Cancellation means the owning lifecycle/job is stopping, not
+                        // that the screenshot analysis failed. Leave the persisted item
+                        // as "analyzing": startup recovery will safely return it to waiting.
+                        rethrowCancellationOrFatalAppStorageFailure(err)
+                        replaceAnalysisQueue(analysisQueue.map {
+                            if (it.id == nextItem.id) {
+                                it.copy(
+                                    status = "error",
+                                    progress = 0,
+                                    summary = err.message ?: "Erreur"
+                                )
+                            } else it
+                        })
+                    }
+                }
+                val doneCount = analysisQueue.count { it.status == "done" }
+                if (doneCount > 0) {
+                    currentTab = AssistantTab.TABLEAU
+                    snackbarHostState.showSnackbar("File terminée : $doneCount capture(s) analysée(s)")
+                }
+            } finally {
+                isQueueRunning = false
+                isAnalyzing = false
+            }
+            }
+            }
+            }
+    LaunchedEffect(activeProfileId, capturedScreenPayload) {
+        val pendingKey = "pending_screen_captures_$activeProfileId"
+        val legacyPendingKey = "pending_screen_capture_$activeProfileId"
+        val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
+        fun quarantinePendingValue(key: String, value: Any, replacementValue: String? = null) {
+            check(
+                CaptureInboxQuarantine.preserveAndRemove(
+                    analysisQueuePreferences, key, quarantineKey, value, replacementValue
+                )
+            ) { "Impossible d'ajouter la valeur à la quarantaine ; la source est conservée." }
+        }
+        fun readPendingUris(key: String): List<String> {
+            val stored = analysisQueuePreferences.all[key] ?: return emptyList()
+            val parsed = CaptureInboxValueParser.parse(stored)
+            if (parsed.isCorrupt) {
+                quarantinePendingValue(key, stored, org.json.JSONArray(parsed.uris).toString())
+                errorMessage = errorMessage ?: "La file des captures contient des données invalides ; la valeur d’origine est préservée."
+            }
+            return parsed.uris
+        }
+        fun readLegacyPendingUri(): String? {
+            val stored = analysisQueuePreferences.all[legacyPendingKey] ?: return null
+            val parsed = CaptureInboxValueParser.parse(stored)
+            if (parsed.isCorrupt || parsed.uris.size != 1) {
+                quarantinePendingValue(legacyPendingKey, stored)
+                errorMessage = errorMessage ?: "L’ancienne capture en attente est invalide ; sa valeur d’origine est préservée."
+                return null
+            }
+            return parsed.uris.singleOrNull()
+        }
+
+        // Inbox parsing may quarantine malformed values. Serialize both reads and
+        // recovery writes with the capture service and backup archive operations.
+        val (persistedUris, legacyUri) = BackupStorageCoordinator.withExclusive {
+            readPendingUris(pendingKey) to readLegacyPendingUri()
+        }
+        // A payload is staged only while its originating profile is active. If the
+        // user switched profiles during the system consent flow, leave its durable
+        // inbox untouched until that profile is selected again.
+        val payloadBelongsToActiveProfile = capturedScreenPayload?.profileId == activeProfileId
+        val latestPayloadUri = capturedScreenPayload
+            ?.takeIf { payloadBelongsToActiveProfile }
+            ?.imageFileUri
+            ?.takeIf { it.isNotBlank() }
+        val pendingUris = (persistedUris + listOfNotNull(legacyUri, latestPayloadUri)).distinct()
+
+        if (pendingUris.isNotEmpty()) {
+            for (capturedUri in pendingUris) {
+                // The service appends every capture to a durable per-profile inbox.
+                // Drain one at a time; a failed stage leaves its source and marker intact.
+                enqueueUrisSequentially(listOf(Uri.parse(capturedUri))).join()
+                val staged = loadPersistedAnalysisQueue(
+                    context,
+                    analysisQueuePreferences,
+                    activeProfileId
+                ).any { it.sourceUriString == capturedUri }
+                if (!staged) {
+                    errorMessage = errorMessage ?: "La capture reste en attente : impossible de la placer dans la file durable."
+                    break
+                }
+
+                // Remove only this URI from the latest inbox value, preserving captures
+                // appended by the service while this batch was being staged.
+                // Read-modify-write must be atomic with service appends: otherwise a
+                // new capture added after latestUris is read could be overwritten here.
+                val inboxCleared = BackupStorageCoordinator.withExclusive {
+                    val latestUris = readPendingUris(pendingKey)
+                    val remainingUris = latestUris.filterNot { it == capturedUri }
+                    val editor = analysisQueuePreferences.edit()
+                    if (remainingUris.isEmpty()) editor.remove(pendingKey)
+                    else editor.putString(pendingKey, org.json.JSONArray(remainingUris).toString())
+                    if (analysisQueuePreferences.all[legacyPendingKey] == capturedUri) {
+                        editor.remove(legacyPendingKey)
+                    }
+                    if (editor.commit()) {
+                        ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, capturedUri)
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (!inboxCleared) {
+                    errorMessage = errorMessage ?: "La capture est dans la file, mais son marqueur de reprise n’a pas pu être effacé."
+                    break
+                }
+            }
+            if (payloadBelongsToActiveProfile && capturedScreenPayload != null) {
+                onConsumeCapturedScreen()
+            }
+        } else {
+            // Resume items left in the analysis queue by a previous process.
+            enqueueUrisSequentially(emptyList()).join()
+        }
+    }
+
+    LaunchedEffect(sharedScreenshotUris) {
+        if (sharedScreenshotUris.isNotEmpty()) {
+            // Stage every incoming URI before releasing the temporary share permission.
+            enqueueUrisSequentially(sharedScreenshotUris).join()
+            // Verify the persisted queue, not Compose state: staging or commit may fail.
+            val persistedQueue = loadPersistedAnalysisQueue(
+                context,
+                analysisQueuePreferences,
+                activeProfileId
+            )
+            val allSourcesDurable = areSharedScreenshotUrisDurablyQueued(sharedScreenshotUris, persistedQueue)
+            if (allSourcesDurable) {
+                onConsumeSharedUris()
+            } else {
+                errorMessage = errorMessage
+                    ?: "Certaines captures partagées n’ont pas été enregistrées. Elles restent affichées pour réessayer."
+            }
+        }
+    }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        uris.forEach { selectedUri ->
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    selectedUri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+        if (uris.isNotEmpty()) enqueueUrisSequentially(uris)
+    }
+
+    val backupExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { destination ->
+        isBackupPickerOpen = false
+        if (destination == null) adoptionExportProfileId = null
+        if (destination != null) {
+            // The SAF picker can remain open while a new capture or review starts.
+            // Recheck on return so an export cannot silently omit newly pending work,
+            // including an unconsumed MediaProjection payload or incoming share batch.
+            if (isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
+                isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() ||
+                analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+                hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)
+            ) {
+                adoptionExportProfileId = null
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Sauvegarde annulée : termine ou réessaie les captures en attente/en erreur avant de relancer l’export."
+                    )
+                }
+                return@rememberLauncherForActivityResult
+            }
+            // Acquire the mutex synchronously before launching IO. This closes the
+            // scheduling gap in which a new capture could otherwise stage first.
+            if (!backupExportMutex.tryLock()) {
+                adoptionExportProfileId = null
+                scope.launch { snackbarHostState.showSnackbar("Une sauvegarde est déjà en cours.") }
+                return@rememberLauncherForActivityResult
+            }
+            isBackupExporting = true
+            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                val result = try {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                check(!hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                    "Sauvegarde annulée : une capture a été ajoutée pendant l’ouverture du sélecteur. Termine ou réessaie les captures avant de relancer l’export."
+                                }
+                                PlayerProfileBackupArchive.exportToUri(context, destination)
+                            }
+                        }
+                    }
+                } finally {
+                    isBackupExporting = false
+                    backupExportMutex.unlock()
+                }
+                result.onSuccess { report ->
+                    val profileForAdoption = adoptionExportProfileId
+                    adoptionExportProfileId = null
+                    if (profileForAdoption != null) {
+                        val fingerprint = report.profileFingerprints[profileForAdoption]
+                        if (fingerprint == null) {
+                            snackbarHostState.showSnackbar("Adoption annulée : le profil sélectionné n’est pas présent dans cette sauvegarde.")
+                        } else {
+                            pendingAdoptionProfileId = profileForAdoption
+                            pendingAdoptionUri = destination
+                            pendingAdoptionReport = report
+                        }
+                    } else {
+                        snackbarHostState.showSnackbar(
+                            "Sauvegarde créée : ${report.profiles} profil(s), ${report.images} image(s)."
+                        )
+                    }
+                }.onFailure { failure ->
+                    adoptionExportProfileId = null
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Échec de la sauvegarde."
+                    )
+                }
+            }
+        }
+    }
+
+    val backupImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { source ->
+        isBackupPickerOpen = false
+        if (source != null) {
+            // The document picker may stay open while new analysis work arrives.
+            // Recheck on return before replacing profiles and their associated images.
+            if (isBackupExporting || isBackupImporting || pauseProfileAutosave ||
+                isAdoptingProfile || backupExportMutex.isLocked ||
+                isQueueStaging || isAnalyzing || isQueueRunning ||
+                analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+                hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
+                pendingReview != null || pendingReviewCompletion != null ||
+                capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+            ) {
+                scope.launch {
+                    snackbarHostState.showSnackbar(
+                        "Restauration annulée : termine ou réessaie les captures en attente/en erreur avant l’import."
+                    )
+                }
+                return@rememberLauncherForActivityResult
+            }
+            // Block a second import/export while this restore and its UI reload are in flight.
+            isBackupImporting = true
+            // Pause both profile and routine autosaves before background import starts.
+            pauseProfileAutosave = true
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            scope.launch {
+                try {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                check(!hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                    "Restauration annulée : une capture est arrivée pendant l’ouverture du sélecteur. Termine ou réessaie les captures avant l’import."
+                                }
+                                PlayerProfileBackupArchive.importFromUri(context, source)
+                            }
+                        }
+                    }
+                    result.onSuccess { report ->
+                        runCatching { reloadProfilesAfterBackupRestore() }
+                            .onSuccess {
+                                // ResourcesScreen reloads the restored routine snapshot while autosave is paused.
+                                backupRestoreGeneration += 1
+                                pauseProfileAutosave = false
+                                snackbarHostState.showSnackbar(
+                                    "Restauration terminée : ${report.profiles} profil(s), ${report.images} image(s)."
+                                )
+                            }
+                            .onFailure { failure ->
+                                // Keep autosave paused: stale in-memory state must never overwrite restored data.
+                                rethrowCancellationOrFatalAppStorageFailure(failure)
+                                snackbarHostState.showSnackbar(
+                                    failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
+                                )
+                            }
+                    }.onFailure { failure ->
+                        // A rejected import leaves the existing profile state authoritative.
+                        pauseProfileAutosave = false
+                        rethrowCancellationOrFatalAppStorageFailure(failure)
+                        snackbarHostState.showSnackbar(
+                            failure.message ?: "Échec de la restauration."
+                        )
+                    }
+                } finally {
+                    isBackupImporting = false
+                }
+            }
+        }
+    }
+
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Color(0xFFF59E0B),
+            background = Color(0xFF0B0F17),
+            surface = Color(0xFF121826),
+            onBackground = Color(0xFFF1F5F9),
+            onSurface = Color(0xFFF1F5F9)
+        )
+    ) {
+        if (pendingAdoptionProfileId != null && pendingAdoptionUri != null && pendingAdoptionReport != null) {
+            val profileName = savedProfiles.firstOrNull { it.id == pendingAdoptionProfileId }?.name ?: pendingAdoptionProfileId.orEmpty()
+            AlertDialog(
+                onDismissRequest = {
+                    if (!isAdoptingProfile) {
+                        pendingAdoptionProfileId = null
+                        pendingAdoptionUri = null
+                        pendingAdoptionReport = null
+                    }
+                },
+                title = { Text("Confirmer l’adoption du profil") },
+                text = {
+                    Text(
+                        "Une sauvegarde ZIP vérifiée vient d’être créée. Confirmer l’association du profil « $profileName » à la session actuellement connectée ? Cette action autorisera sa synchronisation avec ce compte. Le fichier ZIP reste nécessaire pour conserver une copie indépendante."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isAdoptingProfile && !isBackupExporting,
+                        onClick = {
+                            val profileId = pendingAdoptionProfileId ?: return@TextButton
+                            val uri = pendingAdoptionUri ?: return@TextButton
+                            val report = pendingAdoptionReport ?: return@TextButton
+                            val fingerprint = report.profileFingerprints[profileId] ?: return@TextButton
+                            isAdoptingProfile = true
+                            val autosaveWasPaused = pauseProfileAutosave
+                            pauseProfileAutosave = true
+                            BackupStorageCoordinator.invalidatePendingAutosaves()
+                            scope.launch {
+                                val result = runCatching {
+                                    authRepository.withSessionLock {
+                                        withContext(Dispatchers.IO) {
+                                            ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
+                                                context = context,
+                                                profileId = profileId,
+                                                backupUri = uri,
+                                                approvedArchiveSha256 = report.verifiedArchiveSha256,
+                                                approvedProfileFingerprint = fingerprint,
+                                                explicitlyConfirmed = true,
+                                                currentUserId = { authRepository.currentSession()?.user_id }
+                                            )
+                                        }
+                                    }
+                                }
+                                isAdoptingProfile = false
+                                pauseProfileAutosave = autosaveWasPaused
+                                result.onSuccess { adoption ->
+                                    when (adoption) {
+                                        is AdoptionResult.Accepted -> {
+                                            snackbarHostState.showSnackbar(
+                                                if (adoption.alreadyOwned) "Ce profil appartient déjà à ce compte."
+                                                else "Profil adopté. Sa synchronisation cloud est maintenant autorisée."
+                                            )
+                                            pendingAdoptionProfileId = null
+                                            pendingAdoptionUri = null
+                                            pendingAdoptionReport = null
+                                        }
+                                        is AdoptionResult.Blocked -> {
+                                            snackbarHostState.showSnackbar(
+                                                when (adoption.reason) {
+                                                    AdoptionBlock.SESSION_UNAVAILABLE -> "Adoption refusée : connecte-toi au compte à associer."
+                                                    AdoptionBlock.BACKUP_NOT_VERIFIED -> "Adoption refusée : la sauvegarde ZIP n’est plus vérifiable."
+                                                    AdoptionBlock.SNAPSHOT_CHANGED -> "Adoption refusée : le profil a changé depuis la sauvegarde."
+                                                    AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT -> "Adoption refusée : ce profil appartient à un autre compte."
+                                                    AdoptionBlock.INVALID_OWNER -> "Adoption refusée : registre de propriété invalide."
+                                                    AdoptionBlock.PROFILE_NOT_FOUND -> "Adoption refusée : profil introuvable."
+                                                    else -> "Adoption refusée : vérifications de sécurité non satisfaites."
+                                                }
+                                            )
+                                        }
+                                    }
+                                }.onFailure { failure ->
+                                    rethrowCancellationOrFatalAppStorageFailure(failure)
+                                    snackbarHostState.showSnackbar(failure.message ?: "Échec de l’adoption.")
+                                }
+                            }
+                        }
+                    ) { if (isAdoptingProfile) CircularProgressIndicator() else Text("Confirmer l’adoption") }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !isAdoptingProfile,
+                        onClick = {
+                            pendingAdoptionProfileId = null
+                            pendingAdoptionUri = null
+                            pendingAdoptionReport = null
+                        }
+                    ) { Text("Annuler") }
+                }
+            )
+        }
+        if (showImportConfirm) {
+            AlertDialog(
+                onDismissRequest = { showImportConfirm = false },
+                title = { Text("Remplacer les profils de cet appareil ?") },
+                text = {
+                    Text(
+                        "L’import remplace les profils joueurs, leurs historiques, leurs captures, les données du Coach, les routines, la préparation SvS et les données d’alliance prises en charge par la sauvegarde. " +
+                            "Les données d’authentification et les autres préférences locales de cet appareil sont conservées."
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                        onClick = {
+                            if (isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer une sauvegarde.") }
+                                return@TextButton
+                            }
+                            showImportConfirm = false
+                            isBackupPickerOpen = true
+                            runCatching {
+                                backupImportLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                            }.onFailure { failure ->
+                                isBackupPickerOpen = false
+                                errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur de sauvegarde."
+                            }
+                        }
+                    ) { Text("Continuer") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showImportConfirm = false }) { Text("Annuler") }
+                }
+            )
+        }
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Lands of Jail",
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    actions = {
+                        Box {
+                            TextButton(onClick = { showLanguageMenu = true }) {
+                                Text(currentLang.label)
+                            }
+                            DropdownMenu(
+                                expanded = showLanguageMenu,
+                                onDismissRequest = { showLanguageMenu = false }
+                            ) {
+                                AppLanguage.entries.forEach { language ->
+                                    DropdownMenuItem(
+                                        text = { Text(language.label) },
+                                        onClick = {
+                                            currentLang = language
+                                            showLanguageMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                        Box {
+                            TextButton(onClick = { showBackupMenu = true }) {
+                                Icon(Icons.Outlined.FolderZip, contentDescription = null)
+                                Text("Sauvegarde")
+                            }
+                            DropdownMenu(
+                                expanded = showBackupMenu,
+                                onDismissRequest = { showBackupMenu = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Exporter mes profils") },
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    onClick = {
+                                        showBackupMenu = false
+                                        if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant d’exporter les profils.") }
+                                            return@DropdownMenuItem
+                                        }
+                                        isBackupPickerOpen = true
+                                        runCatching {
+                                            backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
+                                        }.onFailure { failure ->
+                                            isBackupPickerOpen = false
+                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’export."
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Préparer l’adoption du profil actif") },
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                    onClick = {
+                                        showBackupMenu = false
+                                        if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant de préparer l’adoption.") }
+                                            return@DropdownMenuItem
+                                        }
+                                        adoptionExportProfileId = activeProfileId
+                                        isBackupPickerOpen = true
+                                        runCatching {
+                                            backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
+                                        }.onFailure { failure ->
+                                            isBackupPickerOpen = false
+                                            adoptionExportProfileId = null
+                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’adoption."
+                                        }
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Importer une sauvegarde") },
+                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !pauseProfileAutosave,
+                                    onClick = {
+                                        showBackupMenu = false
+                                        showImportConfirm = true
+                                    }
+                                )
+                            }
+                        }
+                        TextButton(onClick = {
+                            context.startActivity(
+                                Intent(context, ScreenCaptureConsentActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                        }) {
+                            Text(
+                                when (currentLang) {
+                                    AppLanguage.FR -> "Analyser l’écran"
+                                    AppLanguage.TR -> "Ekranı Tara"
+                                    AppLanguage.RU -> "Сканировать"
+                                    AppLanguage.ZH -> "扫描屏幕"
+                                    AppLanguage.DE -> "Scannen"
+                                    AppLanguage.EN -> "Scan screen"
+                                },
+                                maxLines = 1
+                            )
+                        }
+                    }
+                )
+            },
+            bottomBar = {
+                NavigationBar {
+                    AssistantTab.entries.forEach { tab ->
+                        val icon = when (tab) {
+                            AssistantTab.TABLEAU -> Icons.Outlined.Dashboard
+                            AssistantTab.HEROS -> Icons.Outlined.Groups
+                            AssistantTab.ROBOTS -> Icons.Outlined.SmartToy
+                            AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
+                            AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
+                            AssistantTab.CODES -> Icons.Outlined.CardGiftcard
+                            AssistantTab.IDEES -> Icons.Outlined.Lightbulb
+                            AssistantTab.HISTORIQUE -> Icons.Outlined.History
+                            AssistantTab.PARAMETRES -> Icons.Outlined.Settings
+                            AssistantTab.ALLIANCE -> Icons.Outlined.Groups
+                        }
+                        NavigationBarItem(
+                            selected = currentTab == tab,
+                            onClick = { currentTab = tab },
+                            icon = { Icon(icon, contentDescription = tab.titleFor(currentLang)) },
+                            label = {
+                                Text(
+                                    text = tab.titleFor(currentLang),
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Compte : ${savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"}",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Box {
+                        TextButton(onClick = { showProfilesMenu = true }) { Text("Changer") }
+                        DropdownMenu(expanded = showProfilesMenu, onDismissRequest = { showProfilesMenu = false }) {
+                            savedProfiles.forEach { profile ->
+                                DropdownMenuItem(
+                                    text = { Text(profile.name) },
+                                    onClick = {
+                                        showProfilesMenu = false
+                                        if (profile.id != activeProfileId) switchGameProfile(profile)
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    TextButton(onClick = { newProfileName = ""; showCreateProfileDialog = true }) {
+                        Text("+ Profil")
+                    }
+                }
+                if (showCreateProfileDialog) {
+                    AlertDialog(
+                        onDismissRequest = { showCreateProfileDialog = false },
+                        title = { Text("Ajouter un compte de jeu") },
+                        text = {
+                            OutlinedTextField(
+                                value = newProfileName,
+                                onValueChange = { newProfileName = it.take(32) },
+                                label = { Text("Nom du profil (ex. Compte secondaire)") },
+                                singleLine = true
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                enabled = newProfileName.isNotBlank() && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
+                                onClick = {
+                                    if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
+                                        scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
+                                        return@TextButton
+                                    }
+                                    val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+                                    val currentSnapshot = snapshotProfile(activeProfileId, currentName)
+                                    val fresh = SavedPlayerProfile(
+                                        id = "profile-${UUID.randomUUID()}",
+                                        name = newProfileName.trim()
+                                    )
+                                    if (!ProfileOwnershipStore(profilePreferences).registerNewGuest(fresh.id)) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                "Impossible d'enregistrer la propriété locale du nouveau profil. Aucun profil n'a été créé."
+                                            )
+                                        }
+                                        return@TextButton
+                                    }
+                                    // Invalidate queued writes from the profile being left.
+                                    BackupStorageCoordinator.invalidatePendingAutosaves()
+                                    savedProfiles = savedProfiles.filterNot { it.id == activeProfileId } + currentSnapshot + fresh
+                                    activeProfileId = fresh.id
+                                    analyses = emptyList()
+                                    heroes = emptyList()
+                                    robots = emptyList()
+                                    resources = emptyList()
+                                    currentPower = null
+                                    forticladLevel = 0
+                                    forticladBuildings = emptyMap()
+                                    forticladLabProgress = emptyMap()
+                                    gorillaRuns = emptyList()
+                                    eventRecords = emptyList()
+                                    allianceWorkspace = AllianceWorkspace()
+                                    cloudAllianceId = ""
+                                    svsPreparationChecks = List(5) { false }
+                                    objectivePower = ""
+                                    objectiveTroops = ""
+                                    objectiveResources = ""
+                                    currentLang = AppLanguage.FR
+                                    playerRole = PlayerRole.POLYVALENT_F2P
+                                    adviceResult = null
+                                    currentTab = AssistantTab.TABLEAU
+                                    showCreateProfileDialog = false
+                                }
+                            ) { Text("Créer") }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showCreateProfileDialog = false }) { Text("Annuler") }
+                        }
+                    )
+                }
+                if (analysisQueue.isNotEmpty()) {
+                    val total = analysisQueue.size
+                    val done = analysisQueue.count { it.status == "done" }
+                    val waiting = analysisQueue.count { it.status == "waiting" }
+                    val failed = analysisQueue.count { it.status == "error" }
+                    val pct = (analysisQueue.sumOf { if (it.status == "done" || it.status == "skipped") 100 else it.progress } / total).coerceIn(0, 100)
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E)),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                    ) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    if (isQueueRunning) "File : $done/$total ($waiting en attente · $failed en erreur)"
+                                    else "File terminée : $done/$total · $failed en erreur",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (pct == 100) Color(0xFF34D399) else Color(0xFFF59E0B)
+                                )
+                                Text(
+                                    "$pct %",
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (pct == 100) Color(0xFF34D399) else Color(0xFFF59E0B)
+                                )
+                            }
+                            LinearProgressIndicator(
+                                progress = { pct / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (!isQueueStaging && !isQueueRunning && failed > 0) {
+                                TextButton(onClick = {
+                                    val retry = analysisQueue.map { item ->
+                                        if (item.status == "error") item.copy(
+                                            status = "waiting",
+                                            progress = 0,
+                                            summary = null
+                                        ) else item
+                                    }
+                                    if (replaceAnalysisQueue(retry)) enqueueUrisSequentially(emptyList())
+                                }) {
+                                    Text(
+                                        when (currentLang) {
+                                            AppLanguage.FR -> "Réessayer les échecs ($failed)"
+                                            AppLanguage.EN -> "Retry failed ($failed)"
+                                            AppLanguage.DE -> "Fehler erneut versuchen ($failed)"
+                                            AppLanguage.RU -> "Повторить ошибки ($failed)"
+                                            AppLanguage.TR -> "Hatalıları yeniden dene ($failed)"
+                                            AppLanguage.ZH -> "重试失败项（$failed）"
+                                        }
+                                    )
+                                }
+                            }
+                            if (!isQueueStaging && !isQueueRunning && waiting == 0 && failed == 0) {
+                                TextButton(onClick = { replaceAnalysisQueue(emptyList()) }) {
+                                    Text(
+                                        when (currentLang) {
+                                            AppLanguage.FR -> "Fermer la file"
+                                            AppLanguage.EN -> "Clear queue"
+                                            AppLanguage.DE -> "Warteschlange schließen"
+                                            AppLanguage.RU -> "Закрыть очередь"
+                                            AppLanguage.TR -> "Kuyruğu kapat"
+                                            AppLanguage.ZH -> "关闭队列"
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                } else if (isAnalyzing) {
+                    val pct = singleAnalysisPercent.coerceIn(0, 100)
+                    LinearProgressIndicator(
+                        progress = { pct / 100f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        when (currentLang) {
+                            AppLanguage.FR -> "Analyse OCR en cours : $pct %"
+                            AppLanguage.TR -> "OCR ekran analizi: %$pct"
+                            AppLanguage.RU -> "OCR-анализ: $pct %"
+                            AppLanguage.ZH -> "OCR 截图分析进度：$pct%"
+                            AppLanguage.DE -> "OCR-Analyse läuft: $pct %"
+                            AppLanguage.EN -> "OCR screen analysis: $pct%"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+                errorMessage?.let { msg ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF451A1A)),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    ) {
+                        Text(msg, modifier = Modifier.padding(12.dp), color = Color(0xFFFCA5A5))
+                    }
+                }
+
+                when (currentTab) {
+                    AssistantTab.TABLEAU -> DashboardScreenExtracted(
+                        profileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
+                        currentLang = currentLang,
+                        onChangeLang = { currentLang = it },
+                        hasUsagePermission = hasUsagePermission,
+                        hasOverlayPermission = hasOverlayPermission,
+                        alwaysKeepOverlay = alwaysKeepOverlay,
+                        onToggleAlwaysKeepOverlay = { alwaysKeepOverlay = it },
+                        isMonitoringRunning = isMonitoringRunning,
+                        isGameForeground = isGameForeground,
+                        packageFilter = packageFilter,
+                        onPackageFilterChange = { packageFilter = it },
+                        onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
+                        onStartMonitoring = {
+                            GameForegroundMonitorService.start(
+                                context = context,
+                                packageFilter = packageFilter,
+                                alwaysShowFloating = alwaysKeepOverlay
+                            )
+                        },
+                        onStopMonitoring = {
+                            GameForegroundMonitorService.stop(context)
+                        },
+                        onAnalyzeScreenNow = {
+                            context.startActivity(
+                                Intent(context, ScreenCaptureConsentActivity::class.java).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                        },
+                        playerRole = playerRole,
+                        onSelectRole = { playerRole = it },
+                        currentPower = currentPower,
+                        heroesCount = heroes.size,
+                        robotsCount = robots.size,
+                        resourcesCount = resources.size,
+                        analysesCount = analyses.size,
+                        latestAnalysis = analyses.firstOrNull(),
+                        onOpenHistory = { currentTab = AssistantTab.HISTORIQUE },
+                        onPickImage = { imagePicker.launch(arrayOf("image/*")) },
+                        onOpenHeroes = { currentTab = AssistantTab.HEROS },
+                        onOpenRobots = { currentTab = AssistantTab.ROBOTS },
+                        onOpenResources = { currentTab = AssistantTab.RESSOURCES },
+                        onOpenEvents = { currentTab = AssistantTab.CONSEILS },
+                        onOpenCodes = { currentTab = AssistantTab.CODES },
+                        onOpenIdeas = { currentTab = AssistantTab.IDEES },
+                        onOpenAlliance = { currentTab = AssistantTab.ALLIANCE },
+                        onOpenSettings = { currentTab = AssistantTab.PARAMETRES }
+                    )
+                    AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { index, original, updated ->
+                        updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it }
+                    }
+                    AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
+                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.CONSEILS -> AdviceScreenExtracted(
+                        currentLang = currentLang,
+                        onChangeLang = { currentLang = it },
+                        selectedMode = selectedAdviceMode,
+                        onSelectMode = {
+                            selectedAdviceMode = it
+                            adviceResult = null
+                        },
+                        playerRole = playerRole,
+                        eventPosition = selectedEventPosition,
+                        onEventPositionChange = { selectedEventPosition = it; adviceResult = null },
+                        selectedGorilla = selectedGorilla,
+                        onGorillaChange = { selectedGorilla = it; adviceResult = null },
+                        gorillaRuns = gorillaRuns,
+                        onAddGorillaRun = { run -> gorillaRuns = (listOf(run) + gorillaRuns).take(100) },
+                        onClearGorillaRuns = { gorillaRuns = emptyList() },
+                        advice = adviceResult,
+                        isLoading = isFetchingAdvice,
+                        onGenerateAdvice = {
+                            scope.launch {
+                                isFetchingAdvice = true
+                                errorMessage = null
+                                repository.fetchTacticalAdvice(
+                                    mode = selectedAdviceMode,
+                                    language = currentLang,
+                                    playerRole = playerRole,
+                                    heroes = heroes,
+                                    robots = robots,
+                                    powerText = currentPower?.puissanceTotaleTexte,
+                                    eventPosition = selectedEventPosition,
+                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                ).onSuccess { adviceResult = it }
+                                    .onFailure { errorMessage = it.message }
+                                isFetchingAdvice = false
+                            }
+                        }
+                    )
+                    AssistantTab.CODES -> GiftCodesScreenExtracted(currentLang, giftCodeSnapshot, giftCodesRefreshing, ::refreshGiftCodes) { code, used ->
+                        giftCodeSnapshot = GiftCodeRepository.markAsUsed(giftCodeSnapshot, code, used)
+                        giftCodePrefs.edit().putString("snapshot", gorillaJson.encodeToString(giftCodeSnapshot)).apply()
+                    }
+                    AssistantTab.IDEES -> ImprovementRequestsScreen(currentLang, authRepository)
+                    AssistantTab.ALLIANCE -> AllianceScreenRestored(
+                        language = currentLang,
+                        workspace = allianceWorkspace,
+                        heroes = heroes,
+                        robots = robots,
+                        currentPowerText = currentPower?.puissanceTotaleTexte.orEmpty(),
+                        linkedAllianceId = cloudAllianceId,
+                        onLinkedAllianceIdChange = { cloudAllianceId = it },
+                        onSaveWorkspace = { allianceWorkspace = it }
+                    )
+                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
+                    AssistantTab.PARAMETRES -> SettingsScreenExtracted(
+                        currentLang = currentLang,
+                        onChangeLang = { currentLang = it },
+                        hasUsagePermission = hasUsagePermission,
+                        hasOverlayPermission = hasOverlayPermission,
+                        alwaysKeepOverlay = alwaysKeepOverlay,
+                        onToggleAlwaysKeepOverlay = { alwaysKeepOverlay = it },
+                        packageFilter = packageFilter,
+                        onPackageFilterChange = { packageFilter = it },
+                        onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
+                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
+                        cloudProfiles = (
+                            savedProfiles.filterNot { it.id == activeProfileId } +
+                                snapshotProfile(
+                                    activeProfileId,
+                                    savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+                                )
+                        ),
+                        onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) },
+                        onRestoreCloudArchive = ::restoreCloudArchive
+                    )
+                }
+
+                pendingReview?.let { review ->
+                    AlertDialog(
+                        onDismissRequest = {
+                            pendingReview = null
+                            reviewHeroes = emptyList()
+                            reviewRobots = emptyList()
+                            pendingReviewCompletion?.complete(false)
+                        },
+                        title = { Text("Vérifier les héros détectés") },
+                        text = {
+                            Column(
+                                modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    "Corrige les informations à partir de la capture originale. Rien ne sera enregistré avant confirmation.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFFBBF24)
+                                )
+                                if (reviewHeroes.isEmpty()) {
+                                    Text("Aucun héros détecté. Tu peux confirmer pour enregistrer les autres données.")
+                                }
+                                Text("Robots / compagnons", fontWeight = FontWeight.SemiBold)
+                                if (reviewRobots.isEmpty()) {
+                                    Text("Aucun robot détecté automatiquement. Tu peux l'ajouter et compléter ses informations depuis ta capture.", style = MaterialTheme.typography.bodySmall)
+                                }
+                                reviewRobots.forEachIndexed { index, robot ->
+                                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)), modifier = Modifier.fillMaxWidth()) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Text("Robot ${index + 1}", fontWeight = FontWeight.SemiBold)
+                                            OutlinedTextField(value = robot.nom, onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(nom = value) } }, label = { Text("Nom du robot") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.niveau.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(niveau = value) } }, label = { Text("Niveau") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.puissance.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(puissance = value) } }, label = { Text("Puissance") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            OutlinedTextField(value = robot.rarete.orEmpty(), onValueChange = { value -> reviewRobots = reviewRobots.toMutableList().also { it[index] = robot.copy(rarete = value) } }, label = { Text("Rareté") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                            robot.competences.forEachIndexed { skillIndex, skill ->
+                                                OutlinedTextField(
+                                                    value = skill.niveau,
+                                                    onValueChange = { value ->
+                                                        val updatedRobots: MutableList<RobotRecord> = reviewRobots.toMutableList()
+                                                        val currentRobot: RobotRecord = updatedRobots[index]
+                                                        val updatedSkills: MutableList<RobotSkill> = currentRobot.competences.toMutableList()
+                                                        updatedSkills[skillIndex] = skill.copy(niveau = value)
+                                                        updatedRobots[index] = currentRobot.copy(competences = updatedSkills)
+                                                        reviewRobots = updatedRobots
+                                                    },
+                                                    label = { Text(skill.nom) },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            if (robot.incertain) Text(robot.raisonIncertitude ?: "Informations à vérifier", color = Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                                TextButton(onClick = { reviewRobots = reviewRobots + RobotRecord(nom = "") }) { Text("＋ Ajouter un robot") }
+                                reviewHeroes.forEachIndexed { index, hero ->
+                                    Card(
+                                        colors = CardDefaults.cardColors(containerColor = Color(0xFF172033)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                            Text("Héros ${index + 1}", fontWeight = FontWeight.SemiBold)
+                                            OutlinedTextField(
+                                                value = hero.nom,
+                                                onValueChange = { value ->
+                                                    reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(nom = value) }
+                                                },
+                                                label = { Text("Nom") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            OutlinedTextField(
+                                                value = hero.niveau?.toString() ?: "",
+                                                onValueChange = { value ->
+                                                    val level = value.toIntOrNull()
+                                                    reviewHeroes = reviewHeroes.toMutableList().also {
+                                                        it[index] = hero.copy(niveau = level, niveauTexte = level?.let { "Niv. $it" } ?: "Inconnu")
+                                                    }
+                                                },
+                                                label = { Text("Niveau") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            OutlinedTextField(
+                                                value = hero.etoiles.orEmpty(),
+                                                onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(etoiles = value) } },
+                                                label = { Text("Étoiles") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            OutlinedTextField(
+                                                value = hero.puissanceHero.orEmpty(),
+                                                onValueChange = { value -> reviewHeroes = reviewHeroes.toMutableList().also { it[index] = hero.copy(puissanceHero = value) } },
+                                                label = { Text("Puissance") },
+                                                singleLine = true,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            hero.competences.forEachIndexed { skillIndex, skill ->
+                                                OutlinedTextField(
+                                                    value = skill.niveau,
+                                                    onValueChange = { value ->
+                                                        reviewHeroes = reviewHeroes.toMutableList().also { list ->
+                                                            val current = list[index]
+                                                            list[index] = current.copy(
+                                                                competences = current.competences.toMutableList().also { skills ->
+                                                                    skills[skillIndex] = skill.copy(niveau = value)
+                                                                }
+                                                            )
+                                                        }
+                                                    },
+                                                    label = { Text(skill.nom) },
+                                                    singleLine = true,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                )
+                                            }
+                                            if (hero.incertain) {
+                                                Text(hero.raisonIncertitude ?: "Lecture incertaine : vérifie ce héros.", color = Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(
+                                enabled = !pauseProfileAutosave && reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
+                                onClick = {
+                                    val completion = pendingReviewCompletion ?: return@TextButton
+                                    val profileIdToSave = activeProfileId
+                                    val profileName = savedProfiles.firstOrNull { it.id == profileIdToSave }?.name
+                                        ?: "Compte principal"
+                                    val previousProfile = snapshotProfile(profileIdToSave, profileName)
+                                    val confirmed = review.copy(
+                                        robots = reviewRobots.map { robot ->
+                                            robot.copy(
+                                                nom = robot.nom.trim(),
+                                                incertain = robot.niveau.isNullOrBlank() ||
+                                                    robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }
+                                            )
+                                        },
+                                        heros = reviewHeroes.map { hero ->
+                                            hero.copy(
+                                                nom = hero.nom.trim(),
+                                                incertain = false,
+                                                raisonIncertitude = null,
+                                                competences = hero.competences.map { skill ->
+                                                    skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
+                                                }
+                                            )
+                                        }
+                                    )
+                                    mergeNewAnalysis(confirmed)
+                                    val updatedProfile = snapshotProfile(profileIdToSave, profileName)
+                                    val nextProfiles = savedProfiles.filterNot { it.id == profileIdToSave } + updatedProfile
+
+                                    // Do not mark the queue item as done until its analysis and image
+                                    // reference are durably committed in the profile snapshot.
+                                    pauseProfileAutosave = true
+                                    BackupStorageCoordinator.invalidatePendingAutosaves()
+                                    val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
+                                    scope.launch {
+                                        val committed = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                BackupStorageCoordinator.withExclusive {
+                                                    if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
+                                                        false
+                                                    } else {
+                                                        profilePreferences.edit()
+                                                            .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                                            .putString("active_profile_id", profileIdToSave)
+                                                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(updatedProfile.gorillaRuns))
+                                                            .commit()
+                                                    }
+                                                }
+                                            }
+                                        }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                                            .getOrDefault(false)
+
+                                        if (!committed) {
+                                            analyses = previousProfile.analyses
+                                            heroes = previousProfile.heroes
+                                            robots = previousProfile.robots
+                                            resources = previousProfile.resources
+                                            currentPower = previousProfile.currentPower
+                                            pauseProfileAutosave = false
+                                            errorMessage = "Impossible d’enregistrer durablement cette analyse. La capture reste dans la file pour réessayer."
+                                            snackbarHostState.showSnackbar(errorMessage!!)
+                                            return@launch
+                                        }
+
+                                        savedProfiles = nextProfiles
+                                        pendingReview = null
+                                        reviewHeroes = emptyList()
+                                        reviewRobots = emptyList()
+                                        pauseProfileAutosave = false
+                                        completion.complete(true)
+
+                                        isFetchingAdvice = true
+                                        repository.fetchTacticalAdvice(
+                                            mode = selectedAdviceMode,
+                                            language = currentLang,
+                                            playerRole = playerRole,
+                                            heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
+                                            robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
+                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte
+                                        ).onSuccess { adviceResult = it }
+                                            .onFailure { errorMessage = it.message }
+                                        isFetchingAdvice = false
+                                        snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
+                                    }
+                                }
+                            ) { Text("Confirmer et enregistrer") }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                enabled = !pauseProfileAutosave,
+                                onClick = {
+                                    pendingReview = null
+                                    reviewHeroes = emptyList()
+                                    reviewRobots = emptyList()
+                                    pendingReviewCompletion?.complete(false)
+                                }) {
+                                Text("Ignorer")
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun LanguageSelectorRow(
+    currentLang: AppLanguage,
+    onChangeLang: (AppLanguage) -> Unit
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(AppLanguage.entries) { lang ->
+            FilterChip(
+                selected = currentLang == lang,
+                onClick = { onChangeLang(lang) },
+                label = { Text(lang.label, fontSize = 11.sp, maxLines = 1) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GiftCodesScreenExtracted(
+    language: AppLanguage,
+    snapshot: GiftCodeSnapshot,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onToggleUsed: (String, Boolean) -> Unit
+) {
+    val labels = when (language) {
+        AppLanguage.FR -> listOf("Codes cadeaux Land of Jail", "Actualiser", "Déjà utilisé", "Marquer comme utilisé", "Aucun code répertorié.")
+        AppLanguage.EN -> listOf("Land of Jail gift codes", "Refresh", "Already used", "Mark as used", "No codes listed.")
+        AppLanguage.DE -> listOf("Land of Jail Geschenkcodes", "Aktualisieren", "Bereits verwendet", "Als verwendet markieren", "Keine Codes gelistet.")
+        AppLanguage.TR -> listOf("Land of Jail hediye kodları", "Yenile", "Kullanıldı", "Kullanıldı olarak işaretle", "Kod bulunamadı.")
+        AppLanguage.RU -> listOf("Подарочные коды Land of Jail", "Обновить", "Уже использован", "Отметить использованным", "Коды не найдены.")
+        AppLanguage.ZH -> listOf("Land of Jail 礼包码", "刷新", "已使用", "标记为已使用", "暂无代码。")
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(when (language) {
+                    AppLanguage.FR -> "La validité des codes communautaires doit être vérifiée dans le jeu."
+                    AppLanguage.EN -> "Community codes must be checked in the game."
+                    AppLanguage.DE -> "Community-Codes müssen im Spiel überprüft werden."
+                    AppLanguage.TR -> "Topluluk kodları oyun içinde kontrol edilmelidir."
+                    AppLanguage.RU -> "Работоспособность кодов сообщества нужно проверить в игре."
+                    AppLanguage.ZH -> "社区兑换码需在游戏中验证。"
+                }, style = MaterialTheme.typography.bodySmall)
+                Text((when (language) {
+                    AppLanguage.FR -> "Dernière actualisation : "
+                    AppLanguage.EN -> "Last updated: "
+                    AppLanguage.DE -> "Zuletzt aktualisiert: "
+                    AppLanguage.TR -> "Son güncelleme: "
+                    AppLanguage.RU -> "Последнее обновление: "
+                    AppLanguage.ZH -> "最后更新："
+                }) + snapshot.updatedAt.ifBlank { "—" }, style = MaterialTheme.typography.labelSmall)
+                Button(onClick = onRefresh, enabled = !refreshing) {
+                    if (refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(labels[1])
+                }
+                snapshot.sourceErrors.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        if (snapshot.entries.isEmpty()) Text(labels[4], Modifier.padding(12.dp))
+        else snapshot.entries.forEach { entry ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
+                    val statusLabel = when (entry.status) {
+                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
+                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
+                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
+                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
+                        else -> entry.status
+                    }
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
+                    Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
+                    TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
+                        Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
+                    }
+                }
+            }
+        }
+    }
+}
