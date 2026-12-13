@@ -143,6 +143,15 @@ object PlayerProfileBackupArchive {
             PROGRESSION_PREFERENCE_KEY.matches(it) || PROGRESSION_MIGRATION_KEY.matches(it)
         }
 
+    internal fun readOptionalPreferenceString(snapshot: Map<String, *>, key: String): String? {
+        if (!snapshot.containsKey(key)) return null
+        val value = snapshot[key]
+        require(value is String && value.isNotBlank()) {
+            "La préférence de sauvegarde $key est mal typée ou vide ; export interrompu sans omission silencieuse."
+        }
+        return value
+    }
+
     internal fun resolveActiveProfileId(values: Map<String, *>, profiles: List<SavedPlayerProfile>): String {
         val raw = if (values.containsKey(ACTIVE_PROFILE_KEY)) {
             values[ACTIVE_PROFILE_KEY].also {
@@ -318,7 +327,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         // Profile keys are committed together by the autosave Editor, so reading this map
         // once prevents an export from combining values from two autosave generations.
         var preferenceSnapshot = prefs.all.toMap()
-        val rawProfiles = preferenceSnapshot[PROFILES_KEY] as? String ?: "[]"
+        val rawProfiles = readOptionalPreferenceString(preferenceSnapshot, PROFILES_KEY) ?: "[]"
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         validateProfileIdentity(profiles)
 
@@ -332,7 +341,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         }
         preferenceSnapshot = prefs.all.toMap()
 
-        val rawGorilla = preferenceSnapshot[GORILLA_KEY] as? String ?: "[]"
+        val rawGorilla = readOptionalPreferenceString(preferenceSnapshot, GORILLA_KEY) ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
         val activeProfileId = resolveActiveProfileId(preferenceSnapshot, profiles)
         val activeProfile = profiles.first { it.id == activeProfileId }
@@ -380,14 +389,12 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         require(quarantinedKeys.isEmpty()) {
             "Export bloqué : des données historiques sont en quarantaine (${quarantinedKeys.size} élément(s)). Récupération nécessaire avant la sauvegarde."
         }
-        val legacyAccountSnapshot = (preferenceSnapshot["legacy_account_preferences_v1"] as? String)
-            ?.takeIf { it.isNotBlank() }
+        val legacyAccountSnapshot = readOptionalPreferenceString(preferenceSnapshot, "legacy_account_preferences_v1")
             ?: encodeLegacyPreferences(legacyAccountPrefs, setOf("analyses", "pending_background_analyses"))
-        val legacyRoutineSnapshot = (preferenceSnapshot["legacy_routine_preferences_v1"] as? String)
-            ?.takeIf { it.isNotBlank() }
+        val legacyRoutineSnapshot = readOptionalPreferenceString(preferenceSnapshot, "legacy_routine_preferences_v1")
             ?: encodeLegacyPreferences(legacyRoutinePrefs, emptySet())
 
-        val storedRoutineItemsSnapshot = preferenceSnapshot["routine_items_v1"] as? String
+        val storedRoutineItemsSnapshot = readOptionalPreferenceString(preferenceSnapshot, "routine_items_v1")
 
         // A new-format backup with no routine data means an empty schedule, not
         // "leave the destination tablet's old schedule untouched". Preserve null
