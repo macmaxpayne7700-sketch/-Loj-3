@@ -557,4 +557,65 @@ class LegacyProfileMigrationTest {
         assertFalse(profilePrefs.contains("progression_profile_profile-main"))
     }
 
+
+    @Test
+    fun malformedCoachRestoreBlockMarkerStopsProgressionMergeWithoutChangingSources() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-bad-block"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        targetPrefs.edit().remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId")
+            .putString("legacy_profile_migration_blocked_v1", "true").commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 777L).commit()
+        val historical = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 8, true, 100L))
+        )
+        oldStore.edit { it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(historical) }
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals("true", targetPrefs.all["legacy_profile_migration_blocked_v1"])
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(null, targetPrefs.all["progression_profile_migrated_$profileId"])
+        assertEquals(777L, oldInventory.getLong("forticlad_cores", -1L))
+        assertEquals(
+            ProgressionProfileCodec.encode(historical),
+            oldStore.data.first()[stringPreferencesKey("profile_json")]
+        )
+    }
+
+    @Test
+    fun malformedCoachMigrationCheckpointStopsReimportWithoutChangingSources() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-bad-checkpoint"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldInventory = context.getSharedPreferences("forticlad_inventory_$profileId", Context.MODE_PRIVATE)
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
+            .putString("progression_profile_migrated_$profileId", "true").commit()
+        oldInventory.edit().clear().putLong("forticlad_cores", 999L).commit()
+        val historical = ProgressionPlayerProfile(
+            profileId = profileId,
+            levels = listOf(ProgressionLevelRecord("warden_office", 9, true, 110L))
+        )
+        oldStore.edit { it[stringPreferencesKey("profile_json")] = ProgressionProfileCodec.encode(historical) }
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals("true", targetPrefs.all["progression_profile_migrated_$profileId"])
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(999L, oldInventory.getLong("forticlad_cores", -1L))
+        assertEquals(
+            ProgressionProfileCodec.encode(historical),
+            oldStore.data.first()[stringPreferencesKey("profile_json")]
+        )
+    }
+
+
 }
