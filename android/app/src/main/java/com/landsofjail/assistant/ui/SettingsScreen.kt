@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.width
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import java.io.File
 
 @Composable
 internal fun SettingsScreenExtracted(
@@ -49,7 +50,8 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
-    onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit
+    onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreCloudArchive: (File) -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
@@ -96,7 +98,14 @@ internal fun SettingsScreenExtracted(
             }
         }
         item { SupabaseAccountCard(language = currentLang) }
-        item { CloudPlayerProfileBackupCard(language = currentLang, localProfiles = cloudProfiles, onRestoreProfile = onRestoreCloudProfile) }
+        item {
+            CloudPlayerProfileBackupCard(
+                language = currentLang,
+                localProfiles = cloudProfiles,
+                onRestoreProfile = onRestoreCloudProfile,
+                onRestoreArchive = onRestoreCloudArchive
+            )
+        }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
