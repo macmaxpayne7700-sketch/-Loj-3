@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
 
-private fun rethrowFatalRoutineFailure(error: Throwable) {
+internal fun rethrowFatalRoutineFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
         throw error
     }
