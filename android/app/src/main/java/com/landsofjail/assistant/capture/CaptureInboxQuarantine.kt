@@ -14,6 +14,7 @@ internal object CaptureInboxQuarantine {
     private const val MAX_QUARANTINE_BYTES = 256 * 1024
     private const val MAX_QUARANTINE_ENTRIES = 512
 
+    @Synchronized
     fun preserveAndRemove(
         preferences: SharedPreferences,
         sourceKey: String,
