@@ -2426,22 +2426,75 @@ fun LandsOfJailAssistantApp(
                             TextButton(
                                 enabled = reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
                                 onClick = {
-                                    val confirmed = review.copy(robots = reviewRobots.map { robot -> robot.copy(nom = robot.nom.trim(), incertain = robot.niveau.isNullOrBlank() || robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }) }, heros = reviewHeroes.map { hero ->
-                                        hero.copy(
-                                            nom = hero.nom.trim(),
-                                            incertain = false,
-                                            raisonIncertitude = null,
-                                            competences = hero.competences.map { skill ->
-                                                skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
-                                            }
-                                        )
-                                    })
+                                    val completion = pendingReviewCompletion ?: return@TextButton
+                                    val profileIdToSave = activeProfileId
+                                    val profileName = savedProfiles.firstOrNull { it.id == profileIdToSave }?.name
+                                        ?: "Compte principal"
+                                    val previousProfile = snapshotProfile(profileIdToSave, profileName)
+                                    val confirmed = review.copy(
+                                        robots = reviewRobots.map { robot ->
+                                            robot.copy(
+                                                nom = robot.nom.trim(),
+                                                incertain = robot.niveau.isNullOrBlank() ||
+                                                    robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }
+                                            )
+                                        },
+                                        heros = reviewHeroes.map { hero ->
+                                            hero.copy(
+                                                nom = hero.nom.trim(),
+                                                incertain = false,
+                                                raisonIncertitude = null,
+                                                competences = hero.competences.map { skill ->
+                                                    skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
+                                                }
+                                            )
+                                        }
+                                    )
                                     mergeNewAnalysis(confirmed)
-                                    pendingReview = null
-                                    reviewHeroes = emptyList()
-                                    reviewRobots = emptyList()
-                                    pendingReviewCompletion?.complete(true)
+                                    val updatedProfile = snapshotProfile(profileIdToSave, profileName)
+                                    val nextProfiles = savedProfiles.filterNot { it.id == profileIdToSave } + updatedProfile
+
+                                    // Do not mark the queue item as done until its analysis and image
+                                    // reference are durably committed in the profile snapshot.
+                                    pauseProfileAutosave = true
+                                    BackupStorageCoordinator.invalidatePendingAutosaves()
+                                    val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
                                     scope.launch {
+                                        val committed = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                BackupStorageCoordinator.withExclusive {
+                                                    if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
+                                                        false
+                                                    } else {
+                                                        profilePreferences.edit()
+                                                            .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                                            .putString("active_profile_id", profileIdToSave)
+                                                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(updatedProfile.gorillaRuns))
+                                                            .commit()
+                                                    }
+                                                }
+                                            }
+                                        }.getOrDefault(false)
+
+                                        if (!committed) {
+                                            analyses = previousProfile.analyses
+                                            heroes = previousProfile.heroes
+                                            robots = previousProfile.robots
+                                            resources = previousProfile.resources
+                                            currentPower = previousProfile.currentPower
+                                            pauseProfileAutosave = false
+                                            errorMessage = "Impossible d’enregistrer durablement cette analyse. La capture reste dans la file pour réessayer."
+                                            snackbarHostState.showSnackbar(errorMessage!!)
+                                            return@launch
+                                        }
+
+                                        savedProfiles = nextProfiles
+                                        pendingReview = null
+                                        reviewHeroes = emptyList()
+                                        reviewRobots = emptyList()
+                                        pauseProfileAutosave = false
+                                        completion.complete(true)
+
                                         isFetchingAdvice = true
                                         repository.fetchTacticalAdvice(
                                             mode = selectedAdviceMode,
