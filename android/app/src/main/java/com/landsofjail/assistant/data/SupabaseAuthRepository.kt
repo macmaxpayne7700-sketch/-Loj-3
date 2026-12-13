@@ -1348,7 +1348,17 @@ class SupabaseAuthRepository(context: Context) {
         val sha256: String
     )
 
-    /** Uploads a complete ZIP archive to the private per-user bucket using TUS. */
+    private data class PendingArchiveUpload(
+        val userId: String,
+        val objectPath: String,
+        val sha256: String,
+        val filePath: String,
+        val sizeBytes: Long,
+        val uploadUrl: String,
+        val offset: Long
+    )
+
+    /** Uploads a complete ZIP archive; failed transfers retain encrypted resume state. */
     suspend fun uploadPlayerProfileArchive(file: File): Result<CloudProfileArchiveInfo> =
         withContext(Dispatchers.IO) {
             runCatching {
@@ -1357,13 +1367,129 @@ class SupabaseAuthRepository(context: Context) {
                 }
                 val active = refreshSession().getOrThrow()
                 require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
+                require(readPendingArchiveUpload() == null) {
+                    "Un transfert ZIP précédent est en attente. Reprends-le avant de créer une nouvelle sauvegarde."
+                }
+                require(file.canonicalPath.startsWith(appContext.noBackupFilesDir.canonicalPath + File.separator)) {
+                    "Le ZIP à envoyer doit être conservé dans le stockage privé durable de l'application."
+                }
                 val digest = sha256File(file)
-                val objectName = "${UUID.randomUUID()}-$digest.zip"
-                val objectPath = "${active.user_id}/$objectName"
-                uploadArchiveTus(active, file, objectPath)
-                CloudProfileArchiveInfo(objectPath, Instant.now().toString(), file.length(), digest)
+                val objectPath = "${active.user_id}/${UUID.randomUUID()}-$digest.zip"
+                var pending = PendingArchiveUpload(
+                    userId = active.user_id,
+                    objectPath = objectPath,
+                    sha256 = digest,
+                    filePath = file.canonicalPath,
+                    sizeBytes = file.length(),
+                    uploadUrl = "",
+                    offset = 0L
+                )
+                savePendingArchiveUpload(pending)
+                pending = uploadArchiveTus(active, file, pending)
+                savePendingArchiveUpload(null)
+                CloudProfileArchiveInfo(pending.objectPath, Instant.now().toString(), pending.sizeBytes, pending.sha256)
             }
         }
+
+    /** Resumes an interrupted TUS upload after process death; null means none is pending. */
+    suspend fun resumePendingPlayerProfileArchiveUpload(): Result<CloudProfileArchiveInfo?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val pending = readPendingArchiveUpload() ?: return@runCatching null
+                val active = refreshSession().getOrThrow()
+                require(active.user_id == pending.userId) {
+                    "Une sauvegarde ZIP appartient à un autre compte. Reconnecte-toi au compte d'origine pour reprendre son envoi."
+                }
+                val file = File(pending.filePath)
+                require(file.canonicalPath.startsWith(appContext.noBackupFilesDir.canonicalPath + File.separator)) {
+                    "Le chemin de reprise du ZIP n'est pas privé à l'application."
+                }
+                if (!file.isFile || file.length() != pending.sizeBytes ||
+                    sha256File(file) != pending.sha256
+                ) {
+                    error("Le fichier ZIP conservé pour la reprise est absent ou a changé. La sauvegarde locale d'origine reste intacte.")
+                }
+
+                // The process may have died after the server finalized the object but
+                // before local state was cleared. Detect that completed upload first.
+                val alreadyStored = fetchPlayerProfileArchives().getOrThrow()
+                    .firstOrNull { it.path == pending.objectPath && it.sha256 == pending.sha256 }
+                if (alreadyStored != null) {
+                    savePendingArchiveUpload(null)
+                    file.delete()
+                    return@runCatching alreadyStored
+                }
+
+                val completed = uploadArchiveTus(active, file, pending)
+                savePendingArchiveUpload(null)
+                file.delete()
+                CloudProfileArchiveInfo(
+                    completed.objectPath,
+                    Instant.now().toString(),
+                    completed.sizeBytes,
+                    completed.sha256
+                )
+            }
+        }
+
+    private fun savePendingArchiveUpload(pending: PendingArchiveUpload?) {
+        if (pending == null) {
+            check(prefs.edit()
+                .remove("archive_upload_iv_v1")
+                .remove("archive_upload_payload_v1")
+                .commit()) { "Impossible d'effacer l'état du transfert ZIP." }
+            return
+        }
+        val payload = buildJsonObject {
+            put("user_id", pending.userId)
+            put("object_path", pending.objectPath)
+            put("sha256", pending.sha256)
+            put("file_path", pending.filePath)
+            put("size_bytes", pending.sizeBytes)
+            put("upload_url", pending.uploadUrl)
+            put("offset", pending.offset)
+        }.toString().toByteArray(Charsets.UTF_8)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        val encrypted = cipher.doFinal(payload)
+        check(prefs.edit()
+            .putString("archive_upload_iv_v1", Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString("archive_upload_payload_v1", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+            .commit()) { "Impossible de sauvegarder l'état de reprise du transfert ZIP." }
+    }
+
+    private fun readPendingArchiveUpload(): PendingArchiveUpload? {
+        val iv = prefs.getString("archive_upload_iv_v1", null)
+        val payload = prefs.getString("archive_upload_payload_v1", null)
+        if (iv == null && payload == null) return null
+        require(!iv.isNullOrBlank() && !payload.isNullOrBlank()) {
+            "État de reprise du transfert ZIP incomplet ; aucune donnée locale n'a été supprimée."
+        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE,
+            getOrCreateKey(),
+            GCMParameterSpec(128, Base64.decode(iv, Base64.NO_WRAP))
+        )
+        val decoded = json.parseToJsonElement(
+            String(cipher.doFinal(Base64.decode(payload, Base64.NO_WRAP)), Charsets.UTF_8)
+        ).jsonObject
+        val pending = PendingArchiveUpload(
+            userId = decoded["user_id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            objectPath = decoded["object_path"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            sha256 = decoded["sha256"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            filePath = decoded["file_path"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            sizeBytes = decoded["size_bytes"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: -1L,
+            uploadUrl = decoded["upload_url"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            offset = decoded["offset"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: -1L
+        )
+        require(isUuid(pending.userId) && pending.objectPath.startsWith("${pending.userId}/") &&
+            pending.sha256.matches(Regex("[0-9a-f]{64}")) &&
+            pending.sizeBytes in 1L..(160L * 1024L * 1024L) &&
+            pending.offset in 0L..pending.sizeBytes
+        ) { "État de reprise du transfert ZIP invalide ; il est conservé pour diagnostic." }
+        return pending
+    }
 
     /** Lists only ZIP archives belonging to the currently authenticated user. */
     suspend fun fetchPlayerProfileArchives(): Result<List<CloudProfileArchiveInfo>> =
@@ -1478,36 +1604,37 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
-    private fun uploadArchiveTus(active: Session, file: File, objectPath: String) {
-        val storageHost = "https://cegtwxvidiiqgyfqzdix.storage.supabase.co"
-        fun metadata(value: String): String =
-            Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-        val uploadMetadata = listOf(
-            "bucketName" to "player-profile-backups",
-            "objectName" to objectPath,
-            "contentType" to "application/zip",
-            "cacheControl" to "3600"
-        ).joinToString(",") { (key, value) -> "$key ${metadata(value)}" }
-        val create = Request.Builder()
-            .url("$storageHost/storage/v1/upload/resumable")
-            .header("apikey", PUBLISHABLE_KEY)
-            .header("Authorization", "Bearer ${active.access_token}")
-            .header("Tus-Resumable", "1.0.0")
-            .header("Upload-Length", file.length().toString())
-            .header("Upload-Metadata", uploadMetadata)
-            .header("x-upsert", "false")
-            .post(ByteArray(0).toRequestBody(null))
-            .build()
-        val uploadUrl = client.newCall(create).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) error(extractApiError(body, response.code))
-            val location = response.header("Location")
-                ?: error("Le serveur n'a pas fourni l'URL de transfert TUS.")
-            response.request.url.resolve(location)?.toString()
-                ?: error("URL de transfert TUS invalide.")
+    private fun uploadArchiveTus(
+        active: Session,
+        file: File,
+        initial: PendingArchiveUpload
+    ): PendingArchiveUpload {
+        var pending = initial
+        var uploadUrl = pending.uploadUrl
+        var offset = pending.offset
+        if (uploadUrl.isNotBlank()) {
+            offset = runCatching { queryTusOffset(uploadUrl, active) }.getOrElse {
+                // Supabase TUS URLs expire after 24 hours. Start a fresh immutable object
+                // rather than reusing a stale upload capability or overwriting an object.
+                pending = pending.copy(
+                    objectPath = "${active.user_id}/${UUID.randomUUID()}-${pending.sha256}.zip",
+                    uploadUrl = "",
+                    offset = 0L
+                )
+                savePendingArchiveUpload(pending)
+                0L
+            }
+        }
+        require(offset in 0L..pending.sizeBytes) { "Position de reprise TUS invalide." }
+        pending = pending.copy(offset = offset)
+        if (uploadUrl.isBlank() || pending.uploadUrl.isBlank()) {
+            uploadUrl = createTusUploadUrl(active, pending)
+            pending = pending.copy(uploadUrl = uploadUrl, offset = offset)
+            savePendingArchiveUpload(pending)
+        } else {
+            savePendingArchiveUpload(pending)
         }
 
-        var offset = 0L
         val total = file.length()
         val chunkSize = 6L * 1024L * 1024L
         while (offset < total) {
@@ -1534,6 +1661,8 @@ class SupabaseAuthRepository(context: Context) {
                                 "Position TUS inattendue après l'envoi d'un bloc."
                             }
                             offset = next
+                            pending = pending.copy(offset = offset)
+                            savePendingArchiveUpload(pending)
                             chunkComplete = true
                         } else {
                             val errorBody = response.body?.string().orEmpty()
@@ -1543,6 +1672,8 @@ class SupabaseAuthRepository(context: Context) {
                             }
                             if (serverOffset > offset) {
                                 offset = serverOffset
+                                pending = pending.copy(offset = offset)
+                                savePendingArchiveUpload(pending)
                                 chunkComplete = true
                             } else if (response.code !in setOf(408, 409, 425, 429, 500, 502, 503, 504) || attempts == 3) {
                                 error(extractApiError(errorBody, response.code))
@@ -1556,6 +1687,8 @@ class SupabaseAuthRepository(context: Context) {
                     }
                     if (serverOffset > offset) {
                         offset = serverOffset
+                        pending = pending.copy(offset = offset)
+                        savePendingArchiveUpload(pending)
                         chunkComplete = true
                     } else if (attempts == 3) {
                         throw failure
@@ -1563,6 +1696,40 @@ class SupabaseAuthRepository(context: Context) {
                 }
             }
             check(chunkComplete) { "Transfert TUS interrompu avant la fin du fichier." }
+        }
+        return pending
+    }
+
+    private fun createTusUploadUrl(
+        active: Session,
+        pending: PendingArchiveUpload
+    ): String {
+        val storageHost = "https://cegtwxvidiiqgyfqzdix.storage.supabase.co"
+        fun metadata(value: String): String =
+            Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val uploadMetadata = listOf(
+            "bucketName" to "player-profile-backups",
+            "objectName" to pending.objectPath,
+            "contentType" to "application/zip",
+            "cacheControl" to "3600"
+        ).joinToString(",") { (key, value) -> "$key ${metadata(value)}" }
+        val create = Request.Builder()
+            .url("$storageHost/storage/v1/upload/resumable")
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${active.access_token}")
+            .header("Tus-Resumable", "1.0.0")
+            .header("Upload-Length", pending.sizeBytes.toString())
+            .header("Upload-Metadata", uploadMetadata)
+            .header("x-upsert", "false")
+            .post(ByteArray(0).toRequestBody(null))
+            .build()
+        return client.newCall(create).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) error(extractApiError(body, response.code))
+            val location = response.header("Location")
+                ?: error("Le serveur n'a pas fourni l'URL de transfert TUS.")
+            response.request.url.resolve(location)?.toString()
+                ?: error("URL de transfert TUS invalide.")
         }
     }
 
