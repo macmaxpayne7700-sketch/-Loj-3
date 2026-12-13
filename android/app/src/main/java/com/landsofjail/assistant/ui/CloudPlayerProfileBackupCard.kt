@@ -114,18 +114,6 @@ internal fun CloudPlayerProfileBackupCard(
                             message = null
                             var uploadedCount = 0
                             val result = runCatching {
-                                require(localProfiles.size in 1..100) {
-                                    "La sauvegarde cloud accepte de 1 à 100 profils."
-                                }
-                                require(localProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
-                                    "Un identifiant de profil est invalide. Aucun envoi cloud n'a été commencé."
-                                }
-                                require(localProfiles.map { it.id }.distinct().size == localProfiles.size) {
-                                    "Des identifiants de profil sont en double. Aucun envoi cloud n'a été commencé."
-                                }
-                                require(localProfiles.all { it.name.trim().length in 1..32 }) {
-                                    "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
-                                }
                                 val batchIdentity = CloudProfileBatchIdentity(
                                     auth.currentSession()?.user_id.orEmpty()
                                 )
@@ -144,8 +132,32 @@ internal fun CloudPlayerProfileBackupCard(
                                 // splitting the player profile and progression data across revisions.
                                 val cloudPayloads = withContext(Dispatchers.IO) {
                                     BackupStorageCoordinator.withExclusive {
-                                        BackupStorageCoordinator.invalidatePendingAutosaves()
-                                        val validatedPayloads = localProfiles.map { profile ->
+                                        // Read the latest durable profile snapshot under the same lock
+                                        // used by autosaves and ZIP backup. The Compose parameter can
+                                        // lag behind a queued local save and must not be the cloud source.
+                                        val sourceProfiles = codec.decodeFromString<List<SavedPlayerProfile>>(
+                                            prefs.getString("player_profiles_v1", "[]") ?: "[]"
+                                        )
+                                        require(sourceProfiles.size in 1..100) {
+                                            "La sauvegarde cloud accepte de 1 à 100 profils."
+                                        }
+                                        require(sourceProfiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
+                                            "Un identifiant de profil est invalide. Aucun envoi cloud n'a été commencé."
+                                        }
+                                        require(sourceProfiles.map { it.id }.distinct().size == sourceProfiles.size) {
+                                            "Des identifiants de profil sont en double. Aucun envoi cloud n'a été commencé."
+                                        }
+                                        require(sourceProfiles.all { it.name.trim().length in 1..32 }) {
+                                            "Chaque nom de profil doit contenir de 1 à 32 caractères. Aucun envoi cloud n'a été commencé."
+                                        }
+                                        val ownershipStore = ProfileOwnershipStore(prefs)
+                                        val profilesWithoutOwnership = sourceProfiles.filterNot {
+                                            ownershipStore.canSync(it.id, batchIdentity.userId)
+                                        }
+                                        require(profilesWithoutOwnership.isEmpty()) {
+                                            "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé."
+                                        }
+                                        val validatedPayloads = sourceProfiles.map { profile ->
                                             val cloudSafe = profile.copy(
                                                 analyses = profile.analyses.map { it.copy(imageUriString = "") }
                                             )
@@ -193,7 +205,7 @@ internal fun CloudPlayerProfileBackupCard(
                             }
                             result.onSuccess {
                                 cloudProfiles = it
-                                message = say("Sauvegarde cloud terminée : ${localProfiles.size} profil(s).", "Cloud backup complete: ${localProfiles.size} profile(s).", "Cloud-Backup abgeschlossen: ${localProfiles.size} Profil(e).", "Bulut yedeği tamamlandı: ${localProfiles.size} profil.", "Облачная копия готова: профилей — ${localProfiles.size}.", "云备份完成：${localProfiles.size} 个档案。", "Backup cloud completato: ${localProfiles.size} profili.")
+                                message = say("Sauvegarde cloud terminée : $uploadedCount profil(s).", "Cloud backup complete: $uploadedCount profile(s).", "Cloud-Backup abgeschlossen: $uploadedCount Profil(e).", "Bulut yedeği tamamlandı: $uploadedCount profil.", "Облачная копия готова: профилей — $uploadedCount.", "云备份完成：$uploadedCount 个档案。", "Backup cloud completato: $uploadedCount profili.")
                                 isError = false
                             }.onFailure {
                                 message = if (uploadedCount > 0) {
