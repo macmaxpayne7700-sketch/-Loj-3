@@ -106,7 +106,7 @@ data class ProgressionPlayerProfile(
         ).value?.toIntOrNull()?.takeIf { it >= 0 }
     }
 
-    fun confirmedStock(resourceId: String): Long? {
+    private fun resolveStock(resourceId: String): CalculatorFieldResolution {
         val canonicalId = canonicalProgressionResourceId(resourceId)
         val key = "progression:stock:$canonicalId"
         val legacy = resourceStocks.filter {
@@ -124,8 +124,11 @@ data class ProgressionPlayerProfile(
         }
         return CalculatorDataResolver.resolve(
             key, calculatorObservations + legacy, calculatorDataMode
-        ).value?.toLongOrNull()?.takeIf { it >= 0L }
+        )
     }
+
+    fun confirmedStock(resourceId: String): Long? =
+        resolveStock(resourceId).value?.toLongOrNull()?.takeIf { it >= 0L }
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
         copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
@@ -174,21 +177,11 @@ data class ProgressionPlayerProfile(
                     ?.removePrefix("progression:stock:")
             }).distinct().sorted()
         return ids.mapNotNull { resourceId ->
-            val quantity = confirmedStock(resourceId) ?: return@mapNotNull null
-            val key = "progression:stock:$resourceId"
-            val timestamp = (calculatorObservations.filter { it.fieldKey == key } +
-                resourceStocks.filter { canonicalProgressionResourceId(it.resourceId) == resourceId }
-                    .map { record ->
-                        CalculatorFieldObservation(
-                            key, record.quantity.toString(),
-                            if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
-                            else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
-                            record.updatedAtEpochMillis,
-                            if (record.confirmed) 1f else null,
-                            record.confirmed
-                        )
-                    }).filter { it.value == quantity.toString() }
-                .maxOfOrNull { it.updatedAtEpochMillis } ?: updatedAtEpochMillis
+            val resolution = resolveStock(resourceId)
+            val quantity = resolution.value?.toLongOrNull()?.takeIf { it >= 0L }
+                ?: return@mapNotNull null
+            val timestamp = resolution.observation?.updatedAtEpochMillis
+                ?: return@mapNotNull null
             PlayerResourceStock(resourceId, quantity, true, timestamp)
         }
     }
