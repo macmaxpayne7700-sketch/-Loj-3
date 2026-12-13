@@ -79,6 +79,7 @@ data class ProgressionPlayerProfile(
     init {
         require(profileId.isNotBlank())
         require(schemaVersion == 2)
+        require(updatedAtEpochMillis >= 0L)
         require(objectives.map { it.id }.distinct().size == objectives.size)
     }
 
