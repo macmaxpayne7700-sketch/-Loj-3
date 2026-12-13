@@ -1,5 +1,10 @@
 package com.landsofjail.assistant.ui
 
+internal fun rethrowFatalCaptureCleanupFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
@@ -79,7 +84,10 @@ internal object OrphanedAnalysisCaptureCleanup {
 
         val directory = File(context.filesDir, DIRECTORY)
         if (!directory.isDirectory) return 0
-        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrNull() ?: return 0
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
+            rethrowFatalCaptureCleanupFailure(error)
+            return 0
+        }
         val referencedPaths = mutableSetOf<String>()
         val profileSnapshot = profilePreferences.all["player_profiles_v1"]
         val profileReferences = collectPersistedAnalysisImagePaths(profileSnapshot, canonicalDirectory)
@@ -89,7 +97,10 @@ internal object OrphanedAnalysisCaptureCleanup {
         all.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
             .forEach { key ->
                 val raw = all[key] as? String ?: return 0
-                val entries = runCatching { JSONArray(raw) }.getOrNull() ?: return 0
+                val entries = runCatching { JSONArray(raw) }.getOrElse { error ->
+                    rethrowFatalCaptureCleanupFailure(error)
+                    return 0
+                }
                 for (index in 0 until entries.length()) {
                     val item = entries.optJSONObject(index) ?: return 0
                     val uriText = item.optString("uri").takeIf { it.isNotBlank() } ?: return 0
@@ -97,7 +108,10 @@ internal object OrphanedAnalysisCaptureCleanup {
                         val uri = Uri.parse(uriText)
                         if (uri.scheme != "file" || uri.path.isNullOrBlank()) return 0
                         File(uri.path!!).canonicalFile
-                    }.getOrNull() ?: return 0
+                    }.getOrElse { error ->
+                        rethrowFatalCaptureCleanupFailure(error)
+                        return 0
+                    }
                     if (file.parentFile != canonicalDirectory || !file.isFile) return 0
                     referencedPaths += file.path
                 }
@@ -124,12 +138,18 @@ internal object OrphanedAnalysisCaptureCleanup {
             ?.asSequence()
             ?.filter { file ->
                 if (!file.isFile || !ownedFileName.matches(file.name)) return@filter false
-                val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@filter false
+                val canonical = runCatching { file.canonicalFile }.getOrElse { error ->
+                    rethrowFatalCaptureCleanupFailure(error)
+                    return@filter false
+                }
                 canonical.parentFile == canonicalDirectory &&
                     canonical.path !in referencedPaths &&
                     file.lastModified() in 1L until cutoff
             }
-            ?.count { file -> runCatching { file.delete() }.getOrDefault(false) }
+            ?.count { file -> runCatching { file.delete() }.getOrElse { error ->
+                rethrowFatalCaptureCleanupFailure(error)
+                false
+            } }
             ?: 0
     }
 }
