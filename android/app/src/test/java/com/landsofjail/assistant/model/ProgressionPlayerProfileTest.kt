@@ -672,4 +672,30 @@ class ProgressionPlayerProfileTest {
         assertNull(result)
     }
 
+    @Test
+    fun negativeCalculatorObservationsAreNeverReturnedAsConfirmedValues() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation("progression:level:warden_office", "-3", CalculatorValueSource.MANUAL_ENTRY, 100L),
+                CalculatorFieldObservation("progression:stock:wood", "-500", CalculatorValueSource.MANUAL_ENTRY, 100L)
+            )
+        )
+        assertNull(profile.confirmedLevel("warden_office"))
+        assertNull(profile.confirmedStock("wood"))
+    }
+
+    @Test
+    fun malformedCalculatorObservationNumbersAreNeverConfirmed() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation("progression:level:warden_office", "not-a-level", CalculatorValueSource.MANUAL_ENTRY, 100L),
+                CalculatorFieldObservation("progression:stock:wood", "9223372036854775808", CalculatorValueSource.MANUAL_ENTRY, 100L)
+            )
+        )
+        assertNull(profile.confirmedLevel("warden_office"))
+        assertNull(profile.confirmedStock("wood"))
+    }
+
 }
