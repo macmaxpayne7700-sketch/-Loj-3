@@ -1412,8 +1412,10 @@ class SupabaseAuthRepository(context: Context) {
 
                 // The process may have died after the server finalized the object but
                 // before local state was cleared. Detect that completed upload first.
-                val alreadyStored = fetchPlayerProfileArchives().getOrThrow()
-                    .firstOrNull { it.path == pending.objectPath && it.sha256 == pending.sha256 }
+                val alreadyStored = runCatching {
+                    fetchPlayerProfileArchives().getOrThrow()
+                        .firstOrNull { it.path == pending.objectPath && it.sha256 == pending.sha256 }
+                }.getOrNull()
                 if (alreadyStored != null) {
                     savePendingArchiveUpload(null)
                     file.delete()
