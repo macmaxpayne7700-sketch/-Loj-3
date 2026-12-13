@@ -1896,7 +1896,11 @@ class SupabaseAuthRepository(context: Context) {
                 } finally {
                     // signOut runs on Dispatchers.IO: wait for the local deletion to
                     // reach disk so an immediate process kill cannot restore this account.
-                    if (!prefs.edit().clear().commit()) {
+                    if (!prefs.edit()
+                        .remove("iv")
+                        .remove("payload")
+                        .commit()
+                    ) {
                         error("Impossible d'effacer durablement la session locale.")
                     }
                 }
