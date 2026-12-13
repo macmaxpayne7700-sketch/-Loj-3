@@ -39,6 +39,9 @@ internal fun mergeOcrPasses(vararg passes: String): String {
 }
 
 
+internal fun shouldRethrowFatalOcrError(error: Throwable): Boolean =
+    error is VirtualMachineError || error is ThreadDeath || error is LinkageError
+
 internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): String = try {
     recognize()
 } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -84,7 +87,7 @@ object LandsOfJailOcrParser {
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
-                if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+                if (shouldRethrowFatalOcrError(error)) throw error
                 ""
             }
         } else {
