@@ -766,4 +766,18 @@ class ProgressionPlayerProfileTest {
         upsertForticladInventoryStocks(emptyList(), 0L, 0L, -1L)
     }
 
+    @Test
+    fun unknownNonLatinResourceIdRemainsUsableWhenMergingStocks() {
+        val resourceId = canonicalProgressionResourceId("晶体碎片")
+        assertTrue(resourceId.isNotBlank())
+        val merged = mergeProgressionStocks(
+            emptyList(),
+            listOf(PlayerResourceStock("晶体碎片", 42L, true, 100L))
+        )
+        assertEquals(1, merged.size)
+        assertEquals(resourceId, merged.single().resourceId)
+        assertEquals(42L, merged.single().quantity)
+        assertTrue(merged.single().confirmed)
+    }
+
 }
