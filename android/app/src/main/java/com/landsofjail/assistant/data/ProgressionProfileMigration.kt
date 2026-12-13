@@ -31,7 +31,24 @@ internal object ProgressionProfileMigration {
     private val profileJsonKey = stringPreferencesKey(PROFILE_JSON)
     private val stores = mutableMapOf<String, DataStore<Preferences>>()
 
-    suspend fun load(context: Context, profileId: String): ProgressionPlayerProfile {
+    suspend fun load(context: Context, profileId: String): ProgressionPlayerProfile =
+        BackupStorageCoordinator.withExclusive {
+            loadLocked(context, profileId, ensureBackupCheckpoint = false)
+        }
+
+    /**
+     * Called only by the ZIP exporter while it already owns BackupStorageCoordinator's lock.
+     * It migrates legacy DataStore/SharedPreferences/inventory first, then records an empty
+     * Coach snapshot too, so a destination device cannot resurrect stale local Coach data.
+     */
+    internal suspend fun loadForBackup(context: Context, profileId: String): ProgressionPlayerProfile =
+        loadLocked(context, profileId, ensureBackupCheckpoint = true)
+
+    private suspend fun loadLocked(
+        context: Context,
+        profileId: String,
+        ensureBackupCheckpoint: Boolean
+    ): ProgressionPlayerProfile {
         require(profileIdPattern.matches(profileId)) { "Identifiant de profil invalide." }
         val appContext = context.applicationContext
         val targetPrefs = appContext.getSharedPreferences(TARGET_PREFERENCES, Context.MODE_PRIVATE)
@@ -43,8 +60,6 @@ internal object ProgressionProfileMigration {
             Context.MODE_PRIVATE
         )
 
-        // Do not open an old DataStore file unless it exists and the current
-        // target has not already been committed.
         val initialValues = targetPrefs.all
         val initialTargetExists = initialValues.containsKey(targetKey)
         val initialMigrationComplete = initialValues[migratedKey] == true
@@ -57,73 +72,72 @@ internal object ProgressionProfileMigration {
             null
         }
 
-        return BackupStorageCoordinator.withExclusive {
-            val currentValues = targetPrefs.all
-            val currentEncoded = currentValues[targetKey] as? String
-            if (currentValues.containsKey(targetKey) && currentEncoded == null) {
-                error("Les données actuelles du Coach ont un format invalide ; les sources historiques sont conservées.")
-            }
-            val migrationComplete = currentValues[migratedKey] == true
-            val migrationBlocked = currentValues["legacy_profile_migration_blocked_v1"] == true
-
-            val baseProfile = when {
-                currentEncoded != null -> decodeRequired(currentEncoded, profileId, "profil actuel")
-                migrationComplete || migrationBlocked -> ProgressionPlayerProfile(profileId = profileId)
-                else -> {
-                    val dataStoreProfile = decodeOptional(
-                        legacyDataStoreJson,
-                        profileId,
-                        "ancien DataStore"
-                    )
-                    val legacyEncoded = legacyProfilePrefs.all["profile"] as? String
-                    val sharedPreferencesProfile = decodeOptional(
-                        legacyEncoded,
-                        profileId,
-                        "anciennes SharedPreferences"
-                    )
-                    dataStoreProfile ?: sharedPreferencesProfile
-                        ?: ProgressionPlayerProfile(profileId = profileId)
-                }
-            }
-
-            val inventoryValues = legacyInventoryPrefs.all
-            val importedInventory = if (migrationComplete || migrationBlocked) emptyList() else buildList {
-                if (baseProfile.confirmedStock("forticlad cores") == null) {
-                    (inventoryValues["forticlad_cores"] as? Number)?.let {
-                        add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
-                    }
-                }
-                if (baseProfile.confirmedStock("advanced forticlad cores") == null) {
-                    (inventoryValues["advanced_cores"] as? Number)?.let {
-                        add(PlayerResourceStock("advanced forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
-                    }
-                }
-            }
-            val mergedProfile = if (importedInventory.isEmpty()) {
-                baseProfile
-            } else {
-                baseProfile.copy(
-                    resourceStocks = mergeProgressionStocks(baseProfile.resourceStocks, importedInventory)
-                )
-            }
-
-            val hasLegacyProfile = !migrationComplete && !migrationBlocked &&
-                (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
-            val hasLegacyInventory = importedInventory.isNotEmpty()
-            if ((currentEncoded != null && (!migrationComplete || migrationBlocked)) ||
-                hasLegacyProfile || hasLegacyInventory
-            ) {
-                check(
-                    targetPrefs.edit()
-                        .putString(targetKey, ProgressionProfileCodec.encode(mergedProfile))
-                        .putBoolean(migratedKey, true)
-                        .commit()
-                ) {
-                    "Impossible de valider la migration du Coach ; les données historiques sont conservées."
-                }
-            }
-            mergedProfile
+        val currentValues = targetPrefs.all
+        val currentEncoded = currentValues[targetKey] as? String
+        if (currentValues.containsKey(targetKey) && currentEncoded == null) {
+            error("Les données actuelles du Coach ont un format invalide ; les sources historiques sont conservées.")
         }
+        val migrationComplete = currentValues[migratedKey] == true
+        val migrationBlocked = currentValues["legacy_profile_migration_blocked_v1"] == true
+
+        val baseProfile = when {
+            currentEncoded != null -> decodeRequired(currentEncoded, profileId, "profil actuel")
+            migrationComplete || migrationBlocked -> ProgressionPlayerProfile(profileId = profileId)
+            else -> {
+                val dataStoreProfile = decodeOptional(
+                    legacyDataStoreJson,
+                    profileId,
+                    "ancien DataStore"
+                )
+                val legacyEncoded = legacyProfilePrefs.all["profile"] as? String
+                val sharedPreferencesProfile = decodeOptional(
+                    legacyEncoded,
+                    profileId,
+                    "anciennes SharedPreferences"
+                )
+                dataStoreProfile ?: sharedPreferencesProfile
+                    ?: ProgressionPlayerProfile(profileId = profileId)
+            }
+        }
+
+        val inventoryValues = legacyInventoryPrefs.all
+        val importedInventory = if (migrationComplete || migrationBlocked) emptyList() else buildList {
+            if (baseProfile.confirmedStock("forticlad cores") == null) {
+                (inventoryValues["forticlad_cores"] as? Number)?.let {
+                    add(PlayerResourceStock("forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                }
+            }
+            if (baseProfile.confirmedStock("advanced forticlad cores") == null) {
+                (inventoryValues["advanced_cores"] as? Number)?.let {
+                    add(PlayerResourceStock("advanced forticlad cores", it.toLong().coerceAtLeast(0L), true, 0L))
+                }
+            }
+        }
+        val mergedProfile = if (importedInventory.isEmpty()) {
+            baseProfile
+        } else {
+            baseProfile.copy(
+                resourceStocks = mergeProgressionStocks(baseProfile.resourceStocks, importedInventory)
+            )
+        }
+
+        val hasLegacyProfile = !migrationComplete && !migrationBlocked &&
+            (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
+        val hasLegacyInventory = importedInventory.isNotEmpty()
+        if ((currentEncoded != null && (!migrationComplete || migrationBlocked)) ||
+            hasLegacyProfile || hasLegacyInventory ||
+            (ensureBackupCheckpoint && !migrationComplete && !migrationBlocked)
+        ) {
+            check(
+                targetPrefs.edit()
+                    .putString(targetKey, ProgressionProfileCodec.encode(mergedProfile))
+                    .putBoolean(migratedKey, true)
+                    .commit()
+            ) {
+                "Impossible de valider la migration du Coach ; les données historiques sont conservées."
+            }
+        }
+        return mergedProfile
     }
 
     private suspend fun readLegacyDataStoreJson(context: Context, profileId: String): String? {
