@@ -130,8 +130,7 @@ internal object ProgressionProfileMigration {
             (legacyDataStoreJson != null || legacyProfilePrefs.all["profile"] is String)
         val hasLegacyInventory = importedInventory.isNotEmpty()
         if ((currentEncoded != null && (!migrationComplete || migrationBlocked)) ||
-            hasLegacyProfile || hasLegacyInventory ||
-            (ensureBackupCheckpoint && !migrationComplete && !migrationBlocked)
+            hasLegacyProfile || hasLegacyInventory
         ) {
             check(
                 targetPrefs.edit()
@@ -140,6 +139,12 @@ internal object ProgressionProfileMigration {
                     .commit()
             ) {
                 "Impossible de valider la migration du Coach ; les données historiques sont conservées."
+            }
+        } else if (ensureBackupCheckpoint && !migrationComplete && !migrationBlocked) {
+            // An empty source is still meaningful for transfer, but do not materialize
+            // an empty profile record that older import behavior intentionally omitted.
+            check(targetPrefs.edit().putBoolean(migratedKey, true).commit()) {
+                "Impossible de sécuriser l'absence de données historiques du Coach."
             }
         }
         return mergedProfile
