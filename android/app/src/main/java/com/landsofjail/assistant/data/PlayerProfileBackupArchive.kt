@@ -143,6 +143,25 @@ object PlayerProfileBackupArchive {
             PROGRESSION_PREFERENCE_KEY.matches(it) || PROGRESSION_MIGRATION_KEY.matches(it)
         }
 
+    internal fun resolveActiveProfileId(values: Map<String, *>, profiles: List<SavedPlayerProfile>): String {
+        val raw = if (values.containsKey(ACTIVE_PROFILE_KEY)) {
+            values[ACTIVE_PROFILE_KEY].also {
+                require(it is String) {
+                    "L'identifiant du profil actif est mal typé ; export interrompu sans sélection arbitraire."
+                }
+            } as String
+        } else {
+            "profile-main"
+        }
+        require(raw.isNotBlank()) {
+            "L'identifiant du profil actif est vide ; export interrompu."
+        }
+        require(profiles.any { it.id == raw }) {
+            "Le profil actif est absent de la liste. Export annulé pour éviter une sauvegarde incohérente."
+        }
+        return raw
+    }
+
     internal fun validateProfileCount(count: Int) {
         require(count in 1..MAX_PROFILES) {
             "La sauvegarde doit contenir entre 1 et $MAX_PROFILES profils."
@@ -315,9 +334,8 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
 
         val rawGorilla = preferenceSnapshot[GORILLA_KEY] as? String ?: "[]"
         val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
-        val activeProfileId = preferenceSnapshot[ACTIVE_PROFILE_KEY] as? String ?: "profile-main"
-        val activeProfile = profiles.firstOrNull { it.id == activeProfileId }
-            ?: error("Le profil actif est absent de la liste. Export annulé pour éviter une sauvegarde incohérente.")
+        val activeProfileId = resolveActiveProfileId(preferenceSnapshot, profiles)
+        val activeProfile = profiles.first { it.id == activeProfileId }
         val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
         val imageBytes = linkedMapOf<String, ImageBytes>()
         var totalImageBytes = 0L
