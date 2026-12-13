@@ -1112,11 +1112,11 @@ fun LandsOfJailAssistantApp(
      * Full cloud ZIP restore. The downloaded archive is verified before this callback;
      * import still runs the complete ZIP manifest, checksum, path and rollback validation.
      */
-    fun restoreCloudArchive(archiveFile: File) {
+    fun restoreCloudArchive(archiveFile: File): Boolean {
         if (profileStorageLoadFailed) {
             archiveFile.delete()
             errorMessage = "Le stockage local est en erreur. Restauration ZIP bloquée pour protéger les données."
-            return
+            return false
         }
         if (isBackupExporting || isBackupImporting || pauseProfileAutosave || isAdoptingProfile ||
             backupExportMutex.isLocked || isQueueStaging || isAnalyzing || isQueueRunning ||
@@ -1131,7 +1131,7 @@ fun LandsOfJailAssistantApp(
                     "Restauration ZIP annulée : termine les captures et sauvegardes en cours avant de remplacer les données de cette tablette."
                 )
             }
-            return
+            return false
         }
         isBackupImporting = true
         pauseProfileAutosave = true
@@ -1177,6 +1177,7 @@ fun LandsOfJailAssistantApp(
                 isBackupImporting = false
             }
         }
+        return true
     }
 
     fun restoreCloudPlayerProfile(
