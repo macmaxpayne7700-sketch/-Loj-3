@@ -26,6 +26,18 @@ data class LocalOcrExtraction(
 internal fun normalizeOcrLanguageCode(languageCode: String): String =
     languageCode.trim().substringBefore('-').uppercase()
 
+internal fun mergeOcrPasses(vararg passes: String): String {
+    val seen = mutableSetOf<String>()
+    return passes.asSequence()
+        .flatMap { it.lineSequence() }
+        .map(String::trim)
+        .filter { line ->
+            line.isNotEmpty() && seen.add(line.lowercase().replace(Regex("\\s+"), " "))
+        }
+        .joinToString("\n")
+}
+
+
 object LandsOfJailOcrParser {
 
     private val KNOWN_HEROES = listOf(
@@ -46,17 +58,31 @@ object LandsOfJailOcrParser {
         languageCode: String
     ): String {
         val language = normalizeOcrLanguageCode(languageCode)
-        val mlKitText = recognizeWithMlKit(bitmap, language)
+        val primaryText = recognizeWithMlKit(bitmap, language)
+
+        // Run a second pass on a bounded grayscale/contrast image. The original
+        // pass remains authoritative; a failed enhancement must not discard it.
+        val enhancedText = try {
+            val enhanced = OcrImagePreprocessor.enhanceForOcr(bitmap)
+            try {
+                recognizeWithMlKit(enhanced, language)
+            } finally {
+                if (!enhanced.isRecycled) enhanced.recycle()
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            ""
+        }
+
+        val mlKitText = mergeOcrPasses(primaryText, enhancedText)
         if (language != "RU") return mlKitText
 
         val russianText = runCatching {
             RussianTesseractOcr.recognize(context.applicationContext, bitmap)
                 .joinToString("\n") { it.text }
         }.getOrDefault("")
-        return listOf(mlKitText, russianText)
-            .filter { it.isNotBlank() }
-            .distinct()
-            .joinToString("\n")
+        return mergeOcrPasses(mlKitText, russianText)
     }
 
     @OptIn(InternalCoroutinesApi::class)
