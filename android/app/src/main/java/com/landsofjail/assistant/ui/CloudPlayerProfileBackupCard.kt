@@ -120,13 +120,6 @@ internal fun CloudPlayerProfileBackupCard(
                                 require(batchIdentity.userId.isNotBlank()) {
                                     "Connecte-toi avant de sauvegarder les profils dans le cloud."
                                 }
-                                val ownershipStore = ProfileOwnershipStore(prefs)
-                                val profilesWithoutOwnership = localProfiles.filterNot {
-                                    ownershipStore.canSync(it.id, batchIdentity.userId)
-                                }
-                                require(profilesWithoutOwnership.isEmpty()) {
-                                    "Envoi bloqué : ${profilesWithoutOwnership.size} profil(s) local(aux) ne sont pas explicitement rattachés à ce compte. Aucun profil n'a été envoyé. L'adoption sécurisée sera ajoutée séparément."
-                                }
                                 // Build one consistent local snapshot (including the separate Coach DataStore)
                                 // before the first remote write. The lock prevents autosaves/imports from
                                 // splitting the player profile and progression data across revisions.
