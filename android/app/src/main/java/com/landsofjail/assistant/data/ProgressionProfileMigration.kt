@@ -213,7 +213,10 @@ internal object ProgressionProfileMigration {
         profileId: String,
         source: String
     ): ProgressionPlayerProfile? {
-        if (encoded.isNullOrBlank()) return null
+        if (encoded == null) return null
+        require(encoded.isNotBlank()) {
+            "Données $source vides ; migration interrompue sans suppression des données historiques."
+        }
         return decodeRequired(encoded, profileId, source)
     }
 
