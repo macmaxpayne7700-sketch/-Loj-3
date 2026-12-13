@@ -1340,11 +1340,7 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
-    /**
-     * Holds the same mutex used by sign-in, refresh and sign-out while a local
-     * ownership transaction reads the active identity and commits its marker.
-     * Keep the action short and never perform network I/O inside it.
-     */
+    /** Metadata for one immutable, account-owned ZIP archive in private Storage. */
     data class CloudProfileArchiveInfo(
         val path: String,
         val createdAt: String,
@@ -1428,8 +1424,10 @@ class SupabaseAuthRepository(context: Context) {
                 "Empreinte de sauvegarde invalide."
             }
             val name = archive.path.removePrefix("${active.user_id}/")
-            require(Regex("^[0-9a-fA-F-]{36}-[0-9a-f]{64}\\.zip$").matches(name)) {
-                "Chemin de sauvegarde invalide."
+            val nameMatch = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
+                ?: error("Chemin de sauvegarde invalide.")
+            require(nameMatch.groupValues[2] == archive.sha256) {
+                "L'empreinte annoncée ne correspond pas au nom de la sauvegarde."
             }
             val encodedPath = archive.path.split('/').joinToString("/") {
                 URLEncoder.encode(it, "UTF-8").replace("+", "%20")
@@ -1628,6 +1626,11 @@ class SupabaseAuthRepository(context: Context) {
         }
     }
 
+    /**
+     * Holds the same mutex used by sign-in, refresh and sign-out while a local
+     * ownership transaction reads the active identity and commits its marker.
+     * Keep the action short and never perform network I/O inside it.
+     */
     suspend fun <T> withSessionLock(action: suspend () -> T): T {
         sessionRefreshMutex.lock()
         return try {
