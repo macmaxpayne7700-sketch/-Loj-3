@@ -32,28 +32,38 @@ internal object RussianTesseractOcr {
 
             synchronized(lock) {
                 runCatching {
-                    engine.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
-                    engine.setImage(bitmap)
-                    // Forces recognition before requesting word-level geometry.
-                    engine.getUTF8Text()
-                    val iterator = engine.resultIterator ?: return@runCatching emptyList()
                     try {
-                        val boxes = mutableListOf<OcrTextBox>()
-                        iterator.begin()
-                        do {
-                            val word = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
-                                ?.trim().orEmpty()
-                            val confidence = iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
-                            val rect: Rect = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
-                            if (word.isNotEmpty() && confidence >= MIN_WORD_CONFIDENCE &&
-                                rect.width() > 0 && rect.height() > 0
-                            ) {
-                                boxes += OcrTextBox(word, rect.left, rect.top, rect.right, rect.bottom)
+                        engine.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
+                        engine.setImage(bitmap)
+                        // Forces recognition before requesting word-level geometry.
+                        engine.getUTF8Text()
+                        val iterator = engine.resultIterator
+                        if (iterator == null) {
+                            emptyList()
+                        } else {
+                            try {
+                                val boxes = mutableListOf<OcrTextBox>()
+                                iterator.begin()
+                                do {
+                                    val word = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                                        ?.trim().orEmpty()
+                                    val confidence = iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                                    val rect: Rect = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                                    if (word.isNotEmpty() && confidence >= MIN_WORD_CONFIDENCE &&
+                                        rect.width() > 0 && rect.height() > 0
+                                    ) {
+                                        boxes += OcrTextBox(word, rect.left, rect.top, rect.right, rect.bottom)
+                                    }
+                                } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE))
+                                boxes
+                            } finally {
+                                iterator.delete()
                             }
-                        } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE))
-                        boxes
+                        }
                     } finally {
-                        iterator.delete()
+                        // Keep the expensive language model initialized, but release
+                        // native page/image buffers after every screenshot.
+                        engine.clear()
                     }
                 }.getOrDefault(emptyList())
             }
