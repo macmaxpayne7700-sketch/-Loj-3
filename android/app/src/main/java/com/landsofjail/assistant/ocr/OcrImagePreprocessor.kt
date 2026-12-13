@@ -24,6 +24,18 @@ data class PowerBadgeOcrCrop(
     val scaleFactor: Float
 )
 
+internal fun boundedPowerBadgeScanPixelCount(width: Int, height: Int): Int? {
+    if (width <= 0 || height <= 0) return null
+    val count = try {
+        Math.multiplyExact(width, height)
+    } catch (_: ArithmeticException) {
+        return null
+    }
+    // This scan is optional OCR assistance. Skip unusually large areas rather
+    // than allocate a multi-megabyte pixel array on memory-constrained devices.
+    return count.takeIf { it <= 300_000 }
+}
+
 object OcrImagePreprocessor {
     const val UPSCALE_FACTOR = 1.5f
     const val POWER_BADGE_UPSCALE_FACTOR = 3f
@@ -45,7 +57,8 @@ object OcrImagePreprocessor {
         val xStep = maxOf(1, source.width / 1200)
         val scanWidth = scanRight - scanLeft
         val scanHeight = bottom - top
-        val scanPixels = IntArray(scanWidth * scanHeight)
+        val scanPixelCount = boundedPowerBadgeScanPixelCount(scanWidth, scanHeight) ?: return null
+        val scanPixels = IntArray(scanPixelCount)
         source.getPixels(scanPixels, 0, scanWidth, scanLeft, top, scanWidth, scanHeight)
         val blueColumns = mutableListOf<Int>()
 
