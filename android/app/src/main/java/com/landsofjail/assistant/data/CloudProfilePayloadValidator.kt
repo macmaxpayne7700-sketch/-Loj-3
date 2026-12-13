@@ -33,7 +33,9 @@ internal object CloudProfilePayloadValidator {
         if (profile.profileId.isBlank() || profile.profileId.length > 80) {
             return "Identifiant de progression invalide."
         }
-        if (profile.updatedAtEpochMillis < 0L) return "Horodatage de progression invalide."
+        if (profile.updatedAtEpochMillis < 0L || profile.objectives.any { it.createdAtEpochMillis < 0L }) {
+            return "Horodatage de progression invalide."
+        }
         if (profile.forticladBuildingId.isBlank() || profile.forticladBuildingId.length > 100) {
             return "Bâtiment Forticlad invalide."
         }
