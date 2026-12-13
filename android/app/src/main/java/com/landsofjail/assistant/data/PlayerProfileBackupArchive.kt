@@ -760,7 +760,9 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             return Report(restoredProfiles.size, restoredImages.size, manifest.optString("created_at"))
         } catch (failure: Throwable) {
             if (!preserveCreatedFilesForRecovery) {
-                createdFiles.forEach { file -> runCatching { file.delete() } }
+                createdFiles.forEach { file ->
+                    runCatching { file.delete() }.onFailure(::rethrowFatalBackupFailure)
+                }
             }
             throw failure
         }
