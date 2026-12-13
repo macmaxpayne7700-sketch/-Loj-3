@@ -113,10 +113,11 @@ data class ProgressionPlayerProfile(
         quantity: Long,
         enteredAtEpochMillis: Long
     ): ProgressionPlayerProfile {
+        require(quantity >= 0L) { "La quantité de ressource ne peut pas être négative." }
         val canonicalId = canonicalProgressionResourceId(resourceId)
         return recordCalculatorObservation(CalculatorFieldObservation(
             fieldKey = "progression:stock:$canonicalId",
-            value = quantity.coerceAtLeast(0L).toString(),
+            value = quantity.toString(),
             source = CalculatorValueSource.MANUAL_ENTRY,
             updatedAtEpochMillis = enteredAtEpochMillis,
             confidence = 1f,
@@ -130,10 +131,11 @@ data class ProgressionPlayerProfile(
         uncertain: Boolean,
         capturedAtEpochMillis: Long
     ): ProgressionPlayerProfile {
+        require(quantity >= 0L) { "La quantité OCR ne peut pas être négative." }
         val canonicalId = canonicalProgressionResourceId(resourceId)
         return recordCalculatorObservation(CalculatorFieldObservation(
             fieldKey = "progression:stock:$canonicalId",
-            value = quantity.coerceAtLeast(0L).toString(),
+            value = quantity.toString(),
             source = if (uncertain) CalculatorValueSource.AUTOMATIC_UNCERTAIN
                 else CalculatorValueSource.AUTOMATIC_VALIDATED,
             updatedAtEpochMillis = capturedAtEpochMillis,
@@ -333,10 +335,12 @@ fun mergeProgressionStocks(
 
 /** Replace the manually confirmed Forticlad quantities in the shared player inventory. */
 fun upsertForticladInventoryStocks(existing: List<PlayerResourceStock>, forticladCores: Long, advancedCores: Long, updatedAtEpochMillis: Long): List<PlayerResourceStock> {
+    require(forticladCores >= 0L && advancedCores >= 0L) { "Les stocks Forticlad ne peuvent pas être négatifs." }
+    require(updatedAtEpochMillis >= 0L) { "Date d'inventaire Forticlad invalide." }
     val ids = setOf("forticlad cores", "advanced forticlad cores")
     return (existing.filterNot { canonicalProgressionResourceId(it.resourceId) in ids } + listOf(
-        PlayerResourceStock("forticlad cores", forticladCores.coerceAtLeast(0L), true, updatedAtEpochMillis),
-        PlayerResourceStock("advanced forticlad cores", advancedCores.coerceAtLeast(0L), true, updatedAtEpochMillis)
+        PlayerResourceStock("forticlad cores", forticladCores, true, updatedAtEpochMillis),
+        PlayerResourceStock("advanced forticlad cores", advancedCores, true, updatedAtEpochMillis)
     )).sortedBy { canonicalProgressionResourceId(it.resourceId) }
 }
 
