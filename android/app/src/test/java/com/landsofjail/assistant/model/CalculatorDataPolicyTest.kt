@@ -1,0 +1,109 @@
+package com.landsofjail.assistant.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CalculatorDataPolicyTest {
+    @Test
+    fun automaticModeUsesValidatedOrManualValuesButNeverUncertainOcr() {
+        val observations = listOf(
+            CalculatorFieldObservation(
+                "player.power", "100", CalculatorValueSource.AUTOMATIC_UNCERTAIN, 300L
+            ),
+            CalculatorFieldObservation(
+                "player.power", "90", CalculatorValueSource.AUTOMATIC_VALIDATED, 200L
+            ),
+            CalculatorFieldObservation(
+                "player.power", "80", CalculatorValueSource.MANUAL_ENTRY, 100L
+            )
+        )
+
+        val resolved = CalculatorDataResolver.resolve(
+            "player.power", observations, CalculatorDataMode.AUTOMATIC
+        )
+
+        assertEquals(CalculatorResolutionStatus.SELECTED, resolved.status)
+        assertEquals("90", resolved.value)
+    }
+
+    @Test
+    fun mixedModeManualOverrideWinsEvenWhenAutomaticObservationIsNewer() {
+        val observations = listOf(
+            CalculatorFieldObservation(
+                "player.power", "120", CalculatorValueSource.AUTOMATIC_VALIDATED, 500L
+            ),
+            CalculatorFieldObservation(
+                "player.power", "100", CalculatorValueSource.MANUAL_CONFIRMATION, 100L
+            )
+        )
+
+        val resolved = CalculatorDataResolver.resolve(
+            "player.power", observations, CalculatorDataMode.MIXED
+        )
+
+        assertEquals(CalculatorResolutionStatus.SELECTED, resolved.status)
+        assertEquals("100", resolved.value)
+        assertTrue(resolved.observation!!.manualOverride)
+    }
+
+    @Test
+    fun equalTimestampDisagreementIsAConflictNotAnArbitraryChoice() {
+        val observations = listOf(
+            CalculatorFieldObservation(
+                "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 200L
+            ),
+            CalculatorFieldObservation(
+                "player.power", "110", CalculatorValueSource.AUTOMATIC_VALIDATED, 200L
+            )
+        )
+
+        val resolved = CalculatorDataResolver.resolve(
+            "player.power", observations, CalculatorDataMode.AUTOMATIC
+        )
+
+        assertEquals(CalculatorResolutionStatus.CONFLICT, resolved.status)
+        assertNull(resolved.value)
+    }
+
+    @Test
+    fun releasingManualOverrideKeepsHistoryAndAllowsLatestValidatedValueToWin() {
+        val observations = listOf(
+            CalculatorFieldObservation(
+                "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 100L
+            ),
+            CalculatorFieldObservation(
+                "player.power", "120", CalculatorValueSource.AUTOMATIC_VALIDATED, 500L
+            )
+        )
+        val released = CalculatorDataResolver.releaseManualOverride("player.power", observations)
+
+        assertEquals(2, released.size)
+        assertTrue(released.none { it.manualOverride })
+        assertEquals(
+            "120",
+            CalculatorDataResolver.resolve(
+                "player.power", released, CalculatorDataMode.MIXED
+            ).value
+        )
+    }
+
+    @Test
+    fun observationHistoryIsIdempotentButRetainsDistinctProvenance() {
+        val first = CalculatorFieldObservation(
+            "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 100L
+        )
+        val same = first.copy()
+        val validated = first.copy(source = CalculatorValueSource.AUTOMATIC_VALIDATED)
+        val once = CalculatorObservationHistory.upsert(emptyList(), first)
+        val twice = CalculatorObservationHistory.upsert(once, same)
+        val withValidated = CalculatorObservationHistory.upsert(twice, validated)
+
+        assertSame(once, twice)
+        assertEquals(2, withValidated.size)
+        assertTrue(withValidated.any { it.source == CalculatorValueSource.MANUAL_ENTRY })
+        assertTrue(withValidated.any { it.source == CalculatorValueSource.AUTOMATIC_VALIDATED })
+    }
+}
