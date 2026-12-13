@@ -7,10 +7,32 @@ import java.text.Normalizer
  * Keeping this transformation pure lets the caller commit the complete snapshot
  * before it acknowledges the review to the durable analysis queue.
  */
+internal fun findConfirmedScreenshotAnalysis(
+    profile: SavedPlayerProfile,
+    analysisId: String,
+    imageUriString: String
+): ScreenshotAnalysis? {
+    if (analysisId.isBlank() && imageUriString.isBlank()) return null
+    return profile.analyses.firstOrNull { analysis ->
+        analysis.reviewConfirmed && (
+            analysis.id == analysisId ||
+                (imageUriString.isNotBlank() && analysis.imageUriString == imageUriString)
+            )
+    }
+}
+
 internal fun mergeScreenshotAnalysisIntoProfile(
     profile: SavedPlayerProfile,
     result: ScreenshotAnalysis
 ): SavedPlayerProfile {
+    // A replay of a queue item already confirmed and committed must never overwrite
+    // the user's reviewed values with a fresh, unreviewed OCR result.
+    if (findConfirmedScreenshotAnalysis(profile, result.id, result.imageUriString) != null &&
+        !result.reviewConfirmed
+    ) {
+        return profile
+    }
+
     val mergedHeroes = if (result.heros.isEmpty()) {
         profile.heroes
     } else {
