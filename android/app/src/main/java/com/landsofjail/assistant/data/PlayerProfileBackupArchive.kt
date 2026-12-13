@@ -856,8 +856,13 @@ object PlayerProfileBackupArchive {
     private fun validateLegacyPreferences(raw: String) {
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
-            require(key.isNotBlank() && !isSensitivePreferenceKey(key)) {
-                "Une préférence sensible ne peut pas être importée."
+            require(
+                key.isNotBlank() &&
+                    !isSensitivePreferenceKey(key) &&
+                    !key.startsWith("legacy_corrupt_") &&
+                    key != "routine_items_corrupt_backup_v1"
+            ) {
+                "Une préférence sensible ou mise en quarantaine ne peut pas être exportée/importée."
             }
             val wrapper = snapshot.optJSONObject(key) ?: error("Préférence historique invalide.")
             when (wrapper.optString("type")) {
