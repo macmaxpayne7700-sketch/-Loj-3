@@ -1,0 +1,71 @@
+package com.landsofjail.assistant.capture
+
+import android.content.SharedPreferences
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Appends a corrupt inbox value to a versioned, bounded quarantine journal and
+ * removes the source key in the same SharedPreferences commit. If the journal
+ * cannot be extended safely, the source value is left untouched.
+ */
+internal object CaptureInboxQuarantine {
+    private const val VERSION = 1
+    private const val MAX_QUARANTINE_BYTES = 256 * 1024
+
+    fun preserveAndRemove(
+        preferences: SharedPreferences,
+        sourceKey: String,
+        quarantineKey: String,
+        originalValue: Any
+    ): Boolean {
+        val existing = preferences.all[quarantineKey]
+        val entries = decodeExisting(existing) ?: return false
+        entries.put(
+            JSONObject()
+                .put("key", sourceKey)
+                .put("original_type", originalValue.javaClass.name)
+                .put("original_value", originalValue.toString())
+        )
+        val journal = JSONObject()
+            .put("version", VERSION)
+            .put("entries", entries)
+            .toString()
+        if (journal.toByteArray(Charsets.UTF_8).size > MAX_QUARANTINE_BYTES) return false
+
+        return preferences.edit()
+            .putString(quarantineKey, journal)
+            .remove(sourceKey)
+            .commit()
+    }
+
+    private fun decodeExisting(existing: Any?): JSONArray? {
+        if (existing == null) return JSONArray()
+        if (existing !is String) return null
+
+        return try {
+            val parsed = JSONObject(existing)
+            if (parsed.optInt("version", -1) == VERSION && parsed.opt("entries") is JSONArray) {
+                JSONArray(parsed.getJSONArray("entries").toString())
+            } else if (parsed.has("original_type") && parsed.has("original_value")) {
+                JSONArray().put(parsed)
+            } else {
+                // Older versions stored the raw corrupt string directly.
+                JSONArray().put(
+                    JSONObject()
+                        .put("key", "legacy_quarantine")
+                        .put("original_type", "java.lang.String")
+                        .put("original_value", existing)
+                )
+            }
+        } catch (_: Exception) {
+            // A malformed previous journal is itself retained as an opaque legacy entry.
+            JSONArray().put(
+                JSONObject()
+                    .put("key", "legacy_quarantine")
+                    .put("original_type", "java.lang.String")
+                    .put("original_value", existing)
+            )
+        }
+    }
+}
