@@ -1,3 +1,7 @@
+internal fun rethrowFatalOwnershipFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
+
 package com.landsofjail.assistant.data
 
 import android.content.SharedPreferences
@@ -28,14 +32,20 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
                 markers[profileId] = marker
             }
             ProfileOwnershipRegistry(markers)
-        }.getOrElse { ProfileOwnershipRegistry(corrupt = true) }
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            ProfileOwnershipRegistry(corrupt = true)
+        }
     }
 
     @Synchronized
     fun registerNewGuest(profileId: String): Boolean {
         val current = read()
         if (current.corrupt) return false
-        val updated = runCatching { current.registerNewGuest(profileId) }.getOrNull() ?: return false
+        val updated = runCatching { current.registerNewGuest(profileId) }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            null
+        } ?: return false
         if (updated == current) return current.ownerOf(profileId) == PlayerProfileOwnership.Guest
         return persist(updated)
     }
@@ -62,7 +72,10 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
 
     @Synchronized
     fun persist(registry: ProfileOwnershipRegistry): Boolean =
-        runCatching { writeTo(preferences.edit(), registry).commit() }.getOrDefault(false)
+        runCatching { writeTo(preferences.edit(), registry).commit() }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            false
+        }
 
     companion object {
         const val KEY = "player_profile_ownership_v1"
