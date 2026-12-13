@@ -48,6 +48,8 @@ internal object CaptureInboxQuarantine {
     private fun decodeExisting(existing: Any?): JSONArray? {
         if (existing == null) return JSONArray()
         if (existing !is String) return null
+        // Reject oversized legacy/corrupt journals before allocating a JSON tree.
+        if (existing.toByteArray(Charsets.UTF_8).size > MAX_QUARANTINE_BYTES) return null
 
         return try {
             val parsed = JSONObject(existing)
