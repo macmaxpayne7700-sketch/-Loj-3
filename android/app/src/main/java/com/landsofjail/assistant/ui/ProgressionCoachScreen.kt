@@ -122,6 +122,24 @@ fun ProgressionCoachScreen(
     var targetLevel by remember(profileId) { mutableStateOf("") }
     var statusMessage by remember(context, profileId) { mutableStateOf("") }
 
+    fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String) {
+        try {
+            saveProgressionProfile(context, updatedProfile)
+            profile = updatedProfile
+            statusMessage = successMessage
+        } catch (error: Exception) {
+            statusMessage = text(
+                fr = "Échec de l'enregistrement. Les données précédentes restent conservées.",
+                en = "Save failed. Previous data remains intact.",
+                de = "Speichern fehlgeschlagen. Die bisherigen Daten bleiben erhalten.",
+                tr = "Kaydetme başarısız. Önceki veriler korunuyor.",
+                ru = "Не удалось сохранить. Прежние данные сохранены.",
+                zh = "保存失败，原有数据保持不变。",
+                it = "Salvataggio non riuscito. I dati precedenti restano invariati."
+            )
+        }
+    }
+
     LaunchedEffect(context, profileId) {
         profileLoaded = false
         statusMessage = ""
@@ -306,11 +324,13 @@ fun ProgressionCoachScreen(
                                     )
                                 }
                                 val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-                                profile = profile.copy(objectives = objectives, levels = levels,
+                                val updatedProfile = profile.copy(objectives = objectives, levels = levels,
                                     resourceStocks = stocks, updatedAtEpochMillis = now)
-                                saveProgressionProfile(context, profile)
-                                statusMessage = text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
-                                    tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
+                                persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
+                                        tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
+                                )
                                 currentLevel = ""
                                 targetLevel = ""
                             } else {
@@ -364,20 +384,32 @@ fun ProgressionCoachScreen(
                             color = MaterialTheme.colorScheme.primary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = profileLoaded, onClick = {
-                                profile = profile.copy(objectives = profile.objectives.map {
+                                val updatedProfile = profile.copy(objectives = profile.objectives.map {
                                     it.copy(isPrimary = it.id == goal.id)
                                 }, updatedAtEpochMillis = System.currentTimeMillis())
-                                saveProgressionProfile(context, profile)
+                                persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif principal mis à jour.", en = "Primary goal updated.",
+                                        de = "Hauptziel aktualisiert.", tr = "Ana hedef güncellendi.",
+                                        ru = "Основная цель обновлена.", zh = "主要目标已更新。",
+                                        it = "Obiettivo principale aggiornato.")
+                                )
                             }) {
                                 Text(text(fr = "Principal", en = "Make primary", de = "Als Hauptziel", tr = "Ana yap",
                                     ru = "Сделать главной", zh = "设为主要目标", it = "Imposta principale"))
                             }
                             Button(enabled = profileLoaded, onClick = {
-                                profile = profile.copy(
+                                val updatedProfile = profile.copy(
                                     objectives = removeProgressionObjective(profile.objectives, goal.id),
                                     updatedAtEpochMillis = System.currentTimeMillis()
                                 )
-                                saveProgressionProfile(context, profile)
+                                persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif supprimé.", en = "Goal deleted.",
+                                        de = "Ziel gelöscht.", tr = "Hedef silindi.",
+                                        ru = "Цель удалена.", zh = "目标已删除。",
+                                        it = "Obiettivo eliminato.")
+                                )
                             }) {
                                 Text(text(fr = "Supprimer", en = "Delete", de = "Löschen", tr = "Sil", ru = "Удалить", zh = "删除", it = "Elimina"))
                             }
@@ -418,26 +450,3 @@ fun ProgressionCoachScreen(
                             zh = "LOJ Wiki 社区参考数据 · 2026/11/25 核对 · 不含加成的基础时间。",
                             it = "Riferimento community LOJ Wiki · verificato il 25/11/2026 · tempo base senza bonus."),
                             style = MaterialTheme.typography.bodySmall)
-                        if (buildingCurrentLevel == null) {
-                            Text(text(fr = "Niveau actuel non confirmé : renseigne-le dans l’objectif.",
-                                en = "Current level is not confirmed: enter it in the goal.",
-                                de = "Das aktuelle Level ist nicht bestätigt: Gib es im Ziel ein.",
-                                tr = "Mevcut seviye doğrulanmadı: hedefe gir.",
-                                ru = "Текущий уровень не подтверждён: укажи его в цели.",
-                                zh = "当前等级尚未确认，请在目标中填写。",
-                                it = "Il livello attuale non è confermato: inseriscilo nell'obiettivo."),
-                                style = MaterialTheme.typography.bodySmall)
-                        } else if (supportedBuildingGoal.targetLevel <= buildingCurrentLevel) {
-                            Text(text(fr = "Objectif déjà atteint.", en = "Target already reached.", de = "Ziel bereits erreicht.",
-                                tr = "Hedefe ulaşıldı.", ru = "Цель уже достигнута.", zh = "目标已达成。",
-                                it = "Obiettivo già raggiunto."), style = MaterialTheme.typography.bodySmall)
-                        } else if (supportedBuildingGoal.targetLevel > buildingMaxLevel) {
-                            Text(text(fr = "Les données sourcées disponibles couvrent ce bâtiment jusqu’au niveau $buildingMaxLevel seulement. Les coûts suivants restent inconnus et ne sont pas estimés.",
-                                en = "Sourced data currently covers this building only through level $buildingMaxLevel. Later costs remain unknown and are not estimated.",
-                                de = "Belegte Daten decken dieses Gebäude nur bis Level $buildingMaxLevel ab. Weitere Kosten sind unbekannt.",
-                                tr = "Kaynaklı veriler bu binayı yalnızca $buildingMaxLevel. seviyeye kadar kapsar. Sonraki maliyetler bilinmiyor.",
-                                ru = "Источники содержат данные по этому зданию только до уровня $buildingMaxLevel. Дальнейшие затраты неизвестны.",
-                                zh = "有来源的数据仅覆盖此建筑至 $buildingMaxLevel 级，之后费用未知，不作估算。",
-                                it = "I dati documentati coprono questo edificio solo fino al livello $buildingMaxLevel. I costi successivi restano sconosciuti."),
-                                style = MaterialTheme.typography.bodySmall)
-                        } else {
