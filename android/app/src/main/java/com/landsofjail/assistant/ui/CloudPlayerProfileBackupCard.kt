@@ -433,18 +433,39 @@ internal fun CloudPlayerProfileBackupCard(
                                 val restoreStarted = onRestoreArchive(verifiedFile)
                                 if (restoreStarted) {
                                     message = say(
-                                    "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
-                                    "Archive downloaded and SHA-256 verified. Local restore started.",
-                                    "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
-                                    "Arşiv indirildi ve SHA-256 doğrulandı. Yerel geri yükleme başlatıldı.",
-                                    "Архив загружен, SHA-256 проверен. Локальное восстановление запущено.",
-                                    "备份已下载并通过 SHA-256 验证。已启动本地恢复。",
-                                    "Archivio scaricato e SHA-256 verificato. Ripristino locale avviato."
-                                )
-                                isError = false
+                                        "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
+                                        "Archive downloaded and SHA-256 verified. Local restore started.",
+                                        "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
+                                        "Arşiv indirildi ve SHA-256 doğrulandı. Yerel geri yükleme başlatıldı.",
+                                        "Архив загружен, SHA-256 проверен. Локальное восстановление запущено.",
+                                        "备份已下载并通过 SHA-256 验证。已启动本地恢复。",
+                                        "Archivio scaricato e SHA-256 verificato. Ripristino locale avviato."
+                                    )
+                                    isError = false
+                                } else {
+                                    verifiedFile.delete()
+                                    message = say(
+                                        "Restauration refusée : termine les opérations en cours sur cette tablette puis réessaie.",
+                                        "Restore rejected: finish ongoing operations on this tablet and try again.",
+                                        "Wiederherstellung abgelehnt: Beende laufende Vorgänge auf diesem Tablet und versuche es erneut.",
+                                        "Geri yükleme reddedildi: tabletteki işlemleri bitirip yeniden dene.",
+                                        "Восстановление отклонено: заверши текущие операции на планшете и повтори попытку.",
+                                        "恢复已拒绝：请先完成平板上的操作，然后重试。",
+                                        "Ripristino rifiutato: termina le operazioni in corso sul tablet e riprova."
+                                    )
+                                    isError = true
+                                }
                             }.onFailure {
                                 destination.delete()
-                                message = it.message ?: say("Téléchargement de la sauvegarde impossible.", "Backup download failed.", "Backup-Download fehlgeschlagen.", "Yedek indirilemedi.", "Не удалось скачать резервную копию.", "备份下载失败。", "Download del backup non riuscito.")
+                                message = it.message ?: say(
+                                    "Téléchargement de la sauvegarde impossible.",
+                                    "Backup download failed.",
+                                    "Backup-Download fehlgeschlagen.",
+                                    "Yedek indirilemedi.",
+                                    "Не удалось скачать резервную копию.",
+                                    "备份下载失败。",
+                                    "Download del backup non riuscito."
+                                )
                                 isError = true
                             }
                             busy = false
