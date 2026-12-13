@@ -88,7 +88,7 @@ class ProfileAnalysisMergeTest {
         val confirmed = ScreenshotAnalysis(
             id = "legacy-random-id",
             imageUriString = "file:///staged-capture.jpg",
-            reviewConfirmed = true
+            reviewConfirmed = false
         )
         val profile = SavedPlayerProfile(
             id = "profile-main",
