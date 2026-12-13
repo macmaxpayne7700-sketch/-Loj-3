@@ -1364,6 +1364,7 @@ class SupabaseAuthRepository(context: Context) {
     /** Uploads a complete ZIP archive; failed transfers retain encrypted resume state. */
     suspend fun uploadPlayerProfileArchive(file: File): Result<CloudProfileArchiveInfo> =
         withContext(Dispatchers.IO) {
+            archiveUploadMutex.withLock {
             runCatching {
                 require(file.isFile && file.length() in 1L..(160L * 1024L * 1024L)) {
                     "Fichier ZIP absent, vide ou supérieur à 160 Mio."
@@ -1392,11 +1393,13 @@ class SupabaseAuthRepository(context: Context) {
                 savePendingArchiveUpload(null)
                 CloudProfileArchiveInfo(pending.objectPath, Instant.now().toString(), pending.sizeBytes, pending.sha256)
             }
+            }
         }
 
     /** Resumes an interrupted TUS upload after process death; null means none is pending. */
     suspend fun resumePendingPlayerProfileArchiveUpload(): Result<CloudProfileArchiveInfo?> =
         withContext(Dispatchers.IO) {
+            archiveUploadMutex.withLock {
             runCatching {
                 val pending = readPendingArchiveUpload() ?: return@runCatching null
                 val active = refreshSession().getOrThrow()
@@ -1434,6 +1437,7 @@ class SupabaseAuthRepository(context: Context) {
                     completed.sizeBytes,
                     completed.sha256
                 )
+            }
             }
         }
 
@@ -2023,6 +2027,9 @@ class SupabaseAuthRepository(context: Context) {
 
     companion object {
         private val sessionRefreshMutex = Mutex()
+        // Only one upload or resume may own the single encrypted pending-transfer slot.
+        // This is process-wide because the repository can be instantiated by multiple screens.
+        private val archiveUploadMutex = Mutex()
         // Serialize token registration with sign-out so an in-flight registration cannot
         // recreate a server-side device subscription after its deletion has completed.
         private val fcmTokenMutex = Mutex()
