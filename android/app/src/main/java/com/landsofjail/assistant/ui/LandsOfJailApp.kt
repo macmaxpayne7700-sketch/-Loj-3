@@ -1344,6 +1344,7 @@ fun LandsOfJailAssistantApp(
                     currentTab = AssistantTab.TABLEAU
                     snackbarHostState.showSnackbar("Profil « ${restored.name} » restauré. Les autres profils locaux sont conservés.")
                 }.onFailure { failure ->
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
                     errorMessage = failure.message ?: "Restauration cloud impossible."
                 }
             } finally {
@@ -1956,6 +1957,7 @@ fun LandsOfJailAssistantApp(
                                         }
                                     }
                                 }.onFailure { failure ->
+                                    rethrowCancellationOrFatalAppStorageFailure(failure)
                                     snackbarHostState.showSnackbar(failure.message ?: "Échec de l’adoption.")
                                 }
                             }
