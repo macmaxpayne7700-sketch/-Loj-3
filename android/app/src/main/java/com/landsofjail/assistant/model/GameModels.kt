@@ -477,7 +477,9 @@ data class ScreenshotAnalysis(
     val ressources: List<ResourceRecord> = emptyList(),
     val heros: List<HeroRecord> = emptyList(),
     val robots: List<RobotRecord> = emptyList(),
-    val champsIncertains: List<UncertainItem> = emptyList()
+    val champsIncertains: List<UncertainItem> = emptyList(),
+    /** True only after the user confirmed this capture and its profile snapshot was committed. */
+    val reviewConfirmed: Boolean = false
 )
 
 @Serializable
