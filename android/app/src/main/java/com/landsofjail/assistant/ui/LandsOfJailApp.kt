@@ -963,7 +963,11 @@ fun LandsOfJailAssistantApp(
                 PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
             }
             withContext(Dispatchers.IO) {
-                OrphanedAnalysisCaptureCleanup.deleteAbandoned(context, analysisQueuePreferences)
+                OrphanedAnalysisCaptureCleanup.deleteAbandoned(
+                    context,
+                    analysisQueuePreferences,
+                    profilePreferences
+                )
             }
             withContext(Dispatchers.IO) {
                 com.landsofjail.assistant.capture.CaptureTempFileCleanup.deleteAbandoned(
