@@ -35,6 +35,7 @@ import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.CaptureTempFileCleanup
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
@@ -398,27 +399,29 @@ class GameForegroundMonitorService : Service() {
                             val legacyKey = "pending_screen_capture_$activeProfileId"
                             val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
 
-                            fun quarantinePendingValue(label: String, value: Any?) {
-                                if (value == null || queuePreferences.contains(quarantineKey)) return
-                                val backup = org.json.JSONObject()
-                                    .put("key", label)
-                                    .put("original_type", value.javaClass.name)
-                                    .put("original_value", value.toString())
-                                    .toString()
-                                check(queuePreferences.edit().putString(quarantineKey, backup).commit()) {
-                                    "Impossible de préserver l'ancienne file des captures d'écran."
-                                }
-                            }
-
                             val storedPending = queuePreferences.all[pendingKey]
                             val parsedPending = CaptureInboxValueParser.parse(storedPending)
-                            if (parsedPending.isCorrupt) quarantinePendingValue(pendingKey, storedPending)
+                            if (parsedPending.isCorrupt && storedPending != null) {
+                                check(
+                                    CaptureInboxQuarantine.preserveAndRemove(
+                                        queuePreferences,
+                                        pendingKey,
+                                        quarantineKey,
+                                        storedPending,
+                                        org.json.JSONArray(parsedPending.uris).toString()
+                                    )
+                                ) { "Impossible de préserver la file corrompue ; sa valeur source est conservée." }
+                            }
                             val storedLegacy = queuePreferences.all[legacyKey]
                             val parsedLegacy = CaptureInboxValueParser.parse(storedLegacy)
                             val legacyPendingUri = when {
                                 storedLegacy == null -> null
                                 parsedLegacy.isCorrupt || parsedLegacy.uris.size != 1 -> {
-                                    quarantinePendingValue(legacyKey, storedLegacy)
+                                    check(
+                                        CaptureInboxQuarantine.preserveAndRemove(
+                                            queuePreferences, legacyKey, quarantineKey, storedLegacy
+                                        )
+                                    ) { "Impossible de préserver l'ancienne capture ; sa valeur source est conservée." }
                                     null
                                 }
                                 else -> parsedLegacy.uris.singleOrNull()
