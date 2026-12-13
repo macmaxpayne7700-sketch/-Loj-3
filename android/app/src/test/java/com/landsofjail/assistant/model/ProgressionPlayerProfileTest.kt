@@ -801,4 +801,31 @@ class ProgressionPlayerProfileTest {
         )
     }
 
+
+    @Test
+    fun calculatorObjectiveSelectionDoesNotGuessWhenSeveralCandidatesExist() {
+        val first = ProgressionObjective("first", ProgressionDomain.BUILDING, "lab", 5)
+        val second = ProgressionObjective("second", ProgressionDomain.BUILDING, "gate", 4)
+        assertNull(selectUnambiguousPrimaryOrSingleObjective(listOf(first, second)))
+    }
+
+    @Test
+    fun calculatorObjectiveSelectionPrefersOneExplicitPrimaryCandidate() {
+        val first = ProgressionObjective("first", ProgressionDomain.BUILDING, "lab", 5)
+        val primary = ProgressionObjective("primary", ProgressionDomain.BUILDING, "gate", 4, isPrimary = true)
+        assertEquals(primary, selectUnambiguousPrimaryOrSingleObjective(listOf(first, primary)))
+    }
+
+    @Test
+    fun calculatorObjectiveSelectionUsesSoleCandidateAsFallback() {
+        val only = ProgressionObjective("only", ProgressionDomain.BUILDING, "lab", 5)
+        assertEquals(only, selectUnambiguousPrimaryOrSingleObjective(listOf(only)))
+    }
+
+    @Test
+    fun calculatorObjectiveSelectionRejectsMultiplePrimaryCandidates() {
+        val first = ProgressionObjective("first", ProgressionDomain.BUILDING, "lab", 5, isPrimary = true)
+        val second = ProgressionObjective("second", ProgressionDomain.BUILDING, "gate", 4, isPrimary = true)
+        assertNull(selectUnambiguousPrimaryOrSingleObjective(listOf(first, second)))
+    }
 }
