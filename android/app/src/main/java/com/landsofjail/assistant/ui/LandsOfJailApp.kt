@@ -1559,7 +1559,7 @@ fun LandsOfJailAssistantApp(
                 adoptionExportProfileId = null
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        "Sauvegarde annulée : termine ou ignore les analyses en cours, puis relance l’export."
+                        "Sauvegarde annulée : termine ou réessaie les captures en attente/en erreur avant de relancer l’export."
                     )
                 }
                 return@rememberLauncherForActivityResult
@@ -1629,7 +1629,7 @@ fun LandsOfJailAssistantApp(
             ) {
                 scope.launch {
                     snackbarHostState.showSnackbar(
-                        "Restauration annulée : termine ou ignore les analyses en attente, puis relance l’import."
+                        "Restauration annulée : termine ou réessaie les captures en attente/en erreur avant l’import."
                     )
                 }
                 return@rememberLauncherForActivityResult
@@ -1858,7 +1858,7 @@ fun LandsOfJailAssistantApp(
                                     onClick = {
                                         showBackupMenu = false
                                         if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences)) {
-                                            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant d’exporter les profils.") }
+                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant d’exporter les profils.") }
                                             return@DropdownMenuItem
                                         }
                                         isBackupPickerOpen = true
@@ -1876,7 +1876,7 @@ fun LandsOfJailAssistantApp(
                                     onClick = {
                                         showBackupMenu = false
                                         if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences)) {
-                                            scope.launch { snackbarHostState.showSnackbar("Termine les analyses en cours avant de préparer l’adoption.") }
+                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant de préparer l’adoption.") }
                                             return@DropdownMenuItem
                                         }
                                         adoptionExportProfileId = activeProfileId
