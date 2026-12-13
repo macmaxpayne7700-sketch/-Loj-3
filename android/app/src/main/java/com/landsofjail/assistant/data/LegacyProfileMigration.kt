@@ -27,9 +27,12 @@ object LegacyProfileMigration {
         // A ZIP restore is authoritative for the destination device. Never merge its
         // pre-existing flat legacy preferences into the restored source profiles.
         val profilePreferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        if (profilePreferences.getBoolean("legacy_profile_migration_blocked_v1", false)) {
-            return currentProfiles
+        val migrationBlockedKey = "legacy_profile_migration_blocked_v1"
+        val migrationBlockedValue = profilePreferences.all[migrationBlockedKey]
+        if (profilePreferences.contains(migrationBlockedKey) && migrationBlockedValue !is Boolean) {
+            error("Marqueur de protection de restauration invalide ; migration historique interrompue sans fusion.")
         }
+        if (migrationBlockedValue == true) return currentProfiles
 
         val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
         val allianceWorkspace = decode(
