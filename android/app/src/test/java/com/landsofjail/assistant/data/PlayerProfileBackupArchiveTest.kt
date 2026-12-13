@@ -35,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.math.BigDecimal
 import java.io.ByteArrayOutputStream
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -60,6 +61,25 @@ class PlayerProfileBackupArchiveTest {
             .edit().clear().commit()
     }
 
+
+    @Test
+    fun backupLongParserRejectsPreciseFractionsAndPreservesExactLongBounds() {
+        assertEquals(0L, parseBackupNonNegativeLong(BigDecimal("0.000")))
+        assertEquals(1L, parseBackupNonNegativeLong(BigDecimal("1.000")))
+        assertEquals(Long.MAX_VALUE, parseBackupNonNegativeLong(BigDecimal(Long.MAX_VALUE)))
+        assertEquals(0L, parseBackupNonNegativeLong(BigDecimal("0")))
+        assertEquals(null, parseBackupNonNegativeLong(BigDecimal("1.00000000000000001")))
+        assertEquals(null, parseBackupNonNegativeLong(BigDecimal("-0.0001")))
+        assertEquals(null, parseBackupNonNegativeLong(BigDecimal("9223372036854775808")))
+        assertEquals(null, parseBackupNonNegativeLong(Double.NaN))
+        assertEquals(null, parseBackupNonNegativeLong(Double.POSITIVE_INFINITY))
+    }
+
+    @Test
+    fun backupLongParserAcceptsExactIntegerNumbersWithoutDoubleRounding() {
+        assertEquals(9_007_199_254_740_993L, parseBackupNonNegativeLong(9_007_199_254_740_993L))
+        assertEquals(9_007_199_254_740_992L, parseBackupNonNegativeLong(BigDecimal("9007199254740992")))
+    }
 
     @Test
     fun presentBackupPreferenceWithUnexpectedTypeIsRejectedInsteadOfOmitted() {
