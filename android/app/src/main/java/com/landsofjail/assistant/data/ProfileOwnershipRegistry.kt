@@ -118,7 +118,10 @@ data class ProfileOwnershipRegistry(
         private fun canonicalUuid(value: String?): String? {
             if (value.isNullOrBlank() || value != value.trim()) return null
             return runCatching { UUID.fromString(value).toString() }
-                .getOrNull()
+                .getOrElse { error ->
+                    rethrowFatalOwnershipFailure(error)
+                    null
+                }
                 ?.takeIf { it.equals(value, ignoreCase = true) }
         }
     }
