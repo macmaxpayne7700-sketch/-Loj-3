@@ -1,11 +1,11 @@
-internal fun rethrowFatalOwnershipFailure(error: Throwable) {
-    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
-}
-
 package com.landsofjail.assistant.data
 
 import android.content.SharedPreferences
 import org.json.JSONObject
+
+internal fun rethrowFatalOwnershipFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+}
 
 /**
  * Durable local ownership markers. Missing markers are intentionally interpreted
