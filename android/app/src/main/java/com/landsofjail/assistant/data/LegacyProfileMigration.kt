@@ -148,6 +148,7 @@ object LegacyProfileMigration {
         if (raw == null) return fallback
         return runCatching { json.decodeFromString<T>(raw) }
             .getOrElse {
+                rethrowFatalMigrationFailure(it)
                 quarantineMalformedJson(preferences, key, raw)
                 fallback
             }
@@ -161,9 +162,16 @@ object LegacyProfileMigration {
         if (raw == null) return null
         return runCatching { json.decodeFromString<PowerMetric?>(raw) }
             .getOrElse {
+                rethrowFatalMigrationFailure(it)
                 quarantineMalformedJson(preferences, "current_power", raw)
                 null
             }
+    }
+
+    private fun rethrowFatalMigrationFailure(error: Throwable) {
+        if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+            throw error
+        }
     }
 
     private fun quarantineMalformedJson(
