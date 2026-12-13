@@ -44,6 +44,7 @@ import com.landsofjail.assistant.model.mergeProgressionStocks
 import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
 import com.landsofjail.assistant.model.upsertProgressionObjective
 import com.landsofjail.assistant.model.removeProgressionObjective
+import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
@@ -133,7 +134,7 @@ fun ProgressionCoachScreen(
             statusMessage = error.message ?: "Impossible de charger les données du Coach. Les anciennes données sont conservées."
         }
     }
-    val supportedBuildingGoal = profile.objectives.firstOrNull {
+    val supportedBuildingGoals = profile.objectives.filter {
         it.domain == ProgressionDomain.BUILDING &&
             it.targetId.trim().lowercase() in setOf(
                 "lab", "laboratory", "labo", "laboratoire",
@@ -145,6 +146,7 @@ fun ProgressionCoachScreen(
                 "laundry", "buanderie", "wäsche", "playground", "terrain de jeu", "spielplatz", "shower_room", "shower room", "douche", "shower"
             )
     }
+    val supportedBuildingGoal = selectUnambiguousPrimaryOrSingleObjective(supportedBuildingGoals)
     val isLabGoal = supportedBuildingGoal?.targetId?.trim()?.lowercase()?.let {
         it in setOf("lab", "laboratory", "labo", "laboratoire")
     } == true
@@ -359,6 +361,21 @@ fun ProgressionCoachScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (supportedBuildingGoals.size > 1 && supportedBuildingGoal == null) {
+            item {
+                Text(
+                    text(fr = "Plusieurs objectifs de bâtiments sont définis. Marque celui à calculer comme objectif principal pour éviter un choix automatique.",
+                        en = "Several building objectives are set. Mark the one to calculate as the primary objective to avoid an automatic choice.",
+                        de = "Mehrere Gebäudeziele sind festgelegt. Markiere das zu berechnende Ziel als Hauptziel, damit keines automatisch ausgewählt wird.",
+                        tr = "Birden fazla bina hedefi var. Otomatik seçim yapılmaması için hesaplanacak hedefi birincil olarak işaretle.",
+                        ru = "Задано несколько целей по зданиям. Отметьте нужную цель основной, чтобы не выбирать её автоматически.",
+                        zh = "已设置多个建筑目标。请将要计算的目标设为主要目标，避免自动选择。",
+                        it = "Sono presenti più obiettivi edificio. Contrassegna come principale quello da calcolare per evitare una scelta automatica."),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
 
