@@ -994,8 +994,10 @@ fun LandsOfJailAssistantApp(
                     .putString("snapshot", gorillaJson.encodeToString(refreshed))
                     .putLong("last_check_at", System.currentTimeMillis())
                     .apply()
-            } catch (error: Exception) { errorMessage = error.message ?: "Actualisation des codes impossible." }
-            finally { giftCodesRefreshing = false }
+            } catch (error: Exception) {
+                rethrowCancellationOrFatalAppStorageFailure(error)
+                errorMessage = error.message ?: "Actualisation des codes impossible."
+            } finally { giftCodesRefreshing = false }
         }
     }
     LaunchedEffect(Unit) {
@@ -1017,6 +1019,7 @@ fun LandsOfJailAssistantApp(
                 OrphanedCaptureSourceCleanup.deleteAbandoned(context, analysisQueuePreferences)
             }
         } catch (failure: Exception) {
+            rethrowCancellationOrFatalAppStorageFailure(failure)
             errorMessage = failure.message ?: "Nettoyage des sauvegardes temporaires impossible."
         }
         val lastCheck = giftCodePrefs.getLong("last_check_at", 0L)
