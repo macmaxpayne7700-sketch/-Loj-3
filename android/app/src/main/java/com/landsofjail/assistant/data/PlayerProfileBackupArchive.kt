@@ -17,6 +17,7 @@ import java.io.FileInputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.math.BigDecimal
 import java.security.MessageDigest
 import java.time.Instant
 import java.util.zip.ZipEntry
@@ -26,16 +27,13 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
-/** Strict JSON number conversion: reject saturation, fractions and values outside Long range. */
+/** Exact numeric conversion: reject fractions, overflow and lossy floating-point coercion. */
 internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
     is Int -> raw.toLong().takeIf { it >= 0L }
     is Long -> raw.takeIf { it >= 0L }
-    is Number -> {
-        val value = raw.toDouble()
-        if (!value.isFinite() || value < 0.0 || value % 1.0 != 0.0 ||
-            value >= 9_223_372_036_854_775_808.0
-        ) null else value.toLong()
-    }
+    is Number -> runCatching {
+        BigDecimal(raw.toString()).longValueExact().takeIf { it >= 0L }
+    }.getOrNull()
     else -> null
 }
 
