@@ -926,6 +926,12 @@ fun LandsOfJailAssistantApp(
             withContext(Dispatchers.IO) {
                 OrphanedAnalysisCaptureCleanup.deleteAbandoned(context, analysisQueuePreferences)
             }
+            withContext(Dispatchers.IO) {
+                com.landsofjail.assistant.capture.CaptureTempFileCleanup.deleteAbandoned(
+                    File(context.filesDir, "captures")
+                )
+                OrphanedCaptureSourceCleanup.deleteAbandoned(context, analysisQueuePreferences)
+            }
         } catch (failure: Exception) {
             errorMessage = failure.message ?: "Nettoyage des sauvegardes temporaires impossible."
         }
