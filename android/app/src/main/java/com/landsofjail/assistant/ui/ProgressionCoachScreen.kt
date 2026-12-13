@@ -42,6 +42,7 @@ import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.mergeProgressionStocks
 import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
+import com.landsofjail.assistant.model.upsertProgressionObjective
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
@@ -257,9 +258,13 @@ fun ProgressionCoachScreen(
                             if (targetId.isNotBlank() && target != null && current != null && target > current) {
                                 val id = "${selectedDomain.name.lowercase()}-${targetId.trim().lowercase()}-$target"
                                 val now = System.currentTimeMillis()
-                                val objectives = profile.objectives.filterNot { it.id == id } +
-                                    ProgressionObjective(id, selectedDomain, targetId.trim(), target,
-                                        isPrimary = profile.objectives.none { it.isPrimary }, createdAtEpochMillis = now)
+                                val objectives = upsertProgressionObjective(
+                                    profile.objectives,
+                                    ProgressionObjective(
+                                        id, selectedDomain, targetId.trim(), target,
+                                        createdAtEpochMillis = now
+                                    )
+                                )
                                 val levels = profile.levels.filterNot { it.itemId == targetId.trim() } +
                                     ProgressionLevelRecord(targetId.trim(), current, true, now)
                                 val observedStocks = resources.mapNotNull { resource ->
