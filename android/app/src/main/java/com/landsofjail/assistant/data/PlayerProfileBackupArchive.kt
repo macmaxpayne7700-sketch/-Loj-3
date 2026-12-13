@@ -1095,11 +1095,12 @@ private fun validateLegacyPreferences(raw: String) {
             // archive's central directory and end-of-central-directory record are present.
             // Validate the completed ZIP container first so a truncated tail cannot be
             // mistaken for a complete backup merely because all local entries were readable.
-            ZipFile(stagedInput).use { archive ->
-                val entryCount = archive.entries().asSequence().count()
-                require(entryCount in 2..MAX_ENTRIES) {
+            val centralDirectoryNames = ZipFile(stagedInput).use { archive ->
+                val names = archive.entries().asSequence().map { it.name }.toList()
+                require(names.size in 2..MAX_ENTRIES && names.distinct().size == names.size) {
                     "Archive ZIP incomplète ou contenant un nombre d'entrées invalide."
                 }
+                names.toSet()
             }
             stagedInput.inputStream().buffered().use { staged ->
                 ZipInputStream(staged).use { zip ->
@@ -1141,6 +1142,12 @@ private fun validateLegacyPreferences(raw: String) {
                         zip.closeEntry()
                     }
                 }
+            }
+            // Validate that local file headers and the central directory describe
+            // exactly the same entries. Checking only the central entry count leaves
+            // room for a ZIP whose local stream contains different hidden entries.
+            require(result.keys == centralDirectoryNames) {
+                "Les entrées locales et le répertoire central ZIP ne correspondent pas."
             }
         } finally {
             stagedInput.delete()
