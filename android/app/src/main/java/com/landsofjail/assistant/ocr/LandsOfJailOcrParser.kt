@@ -83,10 +83,17 @@ object LandsOfJailOcrParser {
         val mlKitText = mergeOcrPasses(primaryText, enhancedText)
         if (language != "RU") return mlKitText
 
-        val russianText = runCatching {
+        val russianText = try {
             RussianTesseractOcr.recognize(context.applicationContext, bitmap)
                 .joinToString("\n") { it.text }
-        }.getOrDefault("")
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // Cancellation must stop the whole OCR pipeline, not become an empty
+            // Russian fallback result that lets parsing continue in the background.
+            throw cancelled
+        } catch (_: Throwable) {
+            // A missing/unavailable optional Tesseract model must not discard ML Kit.
+            ""
+        }
         return mergeOcrPasses(mlKitText, russianText)
     }
 
