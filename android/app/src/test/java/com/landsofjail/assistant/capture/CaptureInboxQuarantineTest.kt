@@ -13,7 +13,9 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class CaptureInboxQuarantineTest {
     private fun preferences() =
-        RuntimeEnvironment.getApplication().getSharedPreferences("capture-quarantine-test", Context.MODE_PRIVATE)
+        RuntimeEnvironment.getApplication()
+            .getSharedPreferences("capture-quarantine-test", Context.MODE_PRIVATE)
+            .also { it.edit().clear().commit() }
 
     @Test
     fun appendsMultipleCorruptValuesWithoutLosingEarlierOnes() {
