@@ -144,13 +144,27 @@ object CalculatorObservationHistory {
         existing: List<CalculatorFieldObservation>,
         incoming: CalculatorFieldObservation
     ): List<CalculatorFieldObservation> {
-        if (existing.any {
-                it.fieldKey == incoming.fieldKey &&
-                    it.value == incoming.value &&
-                    it.source == incoming.source &&
-                    it.updatedAtEpochMillis == incoming.updatedAtEpochMillis &&
-                    it.manualOverride == incoming.manualOverride
-            }) return existing
+        val duplicateIndex = existing.indexOfFirst {
+            it.fieldKey == incoming.fieldKey &&
+                it.value == incoming.value &&
+                it.source == incoming.source &&
+                it.updatedAtEpochMillis == incoming.updatedAtEpochMillis &&
+                it.manualOverride == incoming.manualOverride
+        }
+        if (duplicateIndex >= 0) {
+            val previous = existing[duplicateIndex]
+            val previousConfidence = previous.confidence
+            val incomingConfidence = incoming.confidence
+            val bestConfidence = when {
+                previousConfidence == null -> incomingConfidence
+                incomingConfidence == null -> previousConfidence
+                else -> maxOf(previousConfidence, incomingConfidence)
+            }
+            if (bestConfidence == previousConfidence) return existing
+            return existing.toMutableList().also { observations ->
+                observations[duplicateIndex] = previous.copy(confidence = bestConfidence)
+            }
+        }
         return (existing + incoming).sortedWith(
             compareBy<CalculatorFieldObservation> { it.fieldKey }
                 .thenBy { it.updatedAtEpochMillis }
