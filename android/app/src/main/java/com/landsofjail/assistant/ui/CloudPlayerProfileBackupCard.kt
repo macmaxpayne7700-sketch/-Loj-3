@@ -169,6 +169,10 @@ internal fun CloudPlayerProfileBackupCard(
                                             require(progression.profileId == cloudSafe.id) {
                                                 "Les données du Coach ne correspondent pas au profil « ${profile.name} »."
                                             }
+                                            require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
+                                                CloudProfilePayloadValidator.validateProgression(progression)
+                                                    ?: "Les données du Coach du profil « ${profile.name} » dépassent les limites autorisées."
+                                            }
                                             val stateJson = codec.encodeToString(
                                                 CloudGameAccountProfilePayload(
                                                     playerProfile = cloudSafe,
@@ -513,6 +517,7 @@ internal fun CloudPlayerProfileBackupCard(
                             val profile = payload.playerProfile
                             val progression = payload.progressionProfile
                             val payloadProblem = CloudProfilePayloadValidator.validate(profile)
+                                ?: progression?.let(CloudProfilePayloadValidator::validateProgression)
                             if (profile.id != cloud.profileId ||
                                 profile.name.trim() != cloud.profileName.trim() ||
                                 profile.id.isBlank() || payloadProblem != null ||
