@@ -13,6 +13,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FileInputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -207,7 +208,14 @@ object PlayerProfileBackupArchive {
         require(source.isFile && source.length() in 1L..MAX_ARCHIVE_BYTES) {
             "Fichier de sauvegarde absent, vide ou supérieur à 160 Mio."
         }
-        return importFromUri(context.applicationContext, Uri.fromFile(source))
+        return BackupStorageCoordinator.withExclusive {
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            try {
+                importFromInputLocked(context.applicationContext) { FileInputStream(source) }
+            } finally {
+                BackupStorageCoordinator.invalidatePendingAutosaves()
+            }
+        }
     }
 
     /** Re-reads the user-selected SAF document and verifies the exact bytes approved at export. */
@@ -386,19 +394,34 @@ object PlayerProfileBackupArchive {
             }
 
             val expectedArchive = digestStream(stagedArchive.inputStream())
-            val output = app.contentResolver.openOutputStream(destination, "wt")
-                ?: error("Impossible d'écrire le fichier de sauvegarde.")
+            val isPrivateFile = destination.scheme == "file"
+            if (isPrivateFile) {
+                val target = File(requireNotNull(destination.path) { "Chemin de fichier privé absent." })
+                require(target.canonicalPath.startsWith(app.cacheDir.canonicalPath + File.separator)) {
+                    "L'export fichier privé est limité au cache de l'application."
+                }
+            }
+            val output = if (isPrivateFile) {
+                FileOutputStream(File(requireNotNull(destination.path)))
+            } else {
+                app.contentResolver.openOutputStream(destination, "wt")
+                    ?: error("Impossible d'écrire le fichier de sauvegarde.")
+            }
             output.use { stream ->
                 stagedArchive.inputStream().buffered().use { input ->
                     input.copyTo(stream)
                     stream.flush()
                 }
+                if (stream is FileOutputStream) stream.fd.sync()
             }
 
-            // Do not report a successful export until the SAF provider can read back
-            // exactly the bytes that were staged in the private cache.
-            val writtenStream = app.contentResolver.openInputStream(destination)
-                ?: error("Impossible de relire la sauvegarde après écriture.")
+            // Verify the exact bytes written for both SAF destinations and app-private files.
+            val writtenStream = if (isPrivateFile) {
+                FileInputStream(File(requireNotNull(destination.path)))
+            } else {
+                app.contentResolver.openInputStream(destination)
+                    ?: error("Impossible de relire la sauvegarde après écriture.")
+            }
             val writtenArchive = digestStream(writtenStream)
             require(writtenArchive == expectedArchive) {
                 "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
@@ -435,9 +458,18 @@ object PlayerProfileBackupArchive {
             }
         }
 
-    private fun importFromUriLocked(context: Context, source: Uri): Report {
+    private fun importFromUriLocked(context: Context, source: Uri): Report =
+        importFromInputLocked(context.applicationContext) {
+            context.applicationContext.contentResolver.openInputStream(source)
+                ?: error("Impossible de lire le fichier de sauvegarde.")
+        }
+
+    private fun importFromInputLocked(
+        context: Context,
+        openSource: () -> InputStream
+    ): Report {
         val app = context.applicationContext
-        val entries = readArchive(app, source)
+        val entries = readArchive(app, openSource)
         val manifestBytes = entries["manifest.json"]
             ?: error("Manifeste absent : sauvegarde invalide.")
         val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
@@ -875,16 +907,17 @@ object PlayerProfileBackupArchive {
         return ImageBytes("$IMAGE_PREFIX$digest.bin", bytes)
     }
 
-    private fun readArchive(context: Context, source: Uri): Map<String, ByteArray> {
+    private fun readArchive(
+        context: Context,
+        openSource: () -> InputStream
+    ): Map<String, ByteArray> {
         val result = linkedMapOf<String, ByteArray>()
         var total = 0L
         // Stage the complete source through a bounded stream before ZIP parsing.
         // ZipInputStream can stop at the central directory without consuming trailing padding.
         val stagedInput = File.createTempFile("loj-import-check-", ".zip", context.cacheDir)
         try {
-            val input = context.contentResolver.openInputStream(source)
-                ?: error("Impossible de lire le fichier de sauvegarde.")
-            input.use { raw ->
+            openSource().use { raw ->
                 stagedInput.outputStream().buffered().use { output ->
                     MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES).copyTo(output)
                 }
