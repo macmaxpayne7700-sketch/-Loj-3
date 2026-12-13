@@ -2,8 +2,20 @@ package com.landsofjail.assistant.ocr
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 
 class OcrLanguageRoutingTest {
+    @Test
+    fun unavailablePrimaryOcrReturnsEmptyTextSoOptionalFallbackCanRun() = runBlocking {
+        assertEquals("", runPrimaryOcrPassSafely { throw IllegalStateException("ML Kit unavailable") })
+    }
+
+    @Test(expected = CancellationException::class)
+    fun primaryOcrCancellationIsNotConvertedIntoAnEmptyResult() = runBlocking {
+        runPrimaryOcrPassSafely { throw CancellationException("OCR cancelled") }
+    }
+
     @Test
     fun chineseRegionalLocaleSelectsChineseRecognizer() {
         assertEquals("ZH", normalizeOcrLanguageCode("zh-CN"))
