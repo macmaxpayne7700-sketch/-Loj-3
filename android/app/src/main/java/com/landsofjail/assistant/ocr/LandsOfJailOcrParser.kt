@@ -62,16 +62,21 @@ object LandsOfJailOcrParser {
 
         // Run a second pass on a bounded grayscale/contrast image. The original
         // pass remains authoritative; a failed enhancement must not discard it.
-        val enhancedText = try {
-            val enhanced = OcrImagePreprocessor.enhanceForOcr(bitmap)
+        val enhancedText = if (maxOf(bitmap.width, bitmap.height) <= 2400) {
             try {
-                recognizeWithMlKit(enhanced, language)
-            } finally {
-                if (!enhanced.isRecycled) enhanced.recycle()
+                val enhanced = OcrImagePreprocessor.enhanceForOcr(bitmap)
+                try {
+                    recognizeWithMlKit(enhanced, language)
+                } finally {
+                    if (!enhanced.isRecycled) enhanced.recycle()
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                ""
             }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
+        } else {
+            // Keep peak memory bounded on full-resolution QHD+ screenshots.
             ""
         }
 
