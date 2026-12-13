@@ -1220,6 +1220,7 @@ fun LandsOfJailAssistantApp(
                             )
                         }
                         .onFailure { failure ->
+                            rethrowCancellationOrFatalAppStorageFailure(failure)
                             snackbarHostState.showSnackbar(
                                 failure.message
                                     ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
@@ -1227,6 +1228,7 @@ fun LandsOfJailAssistantApp(
                         }
                 }.onFailure { failure ->
                     pauseProfileAutosave = false
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
                     snackbarHostState.showSnackbar(
                         failure.message ?: "Échec de la restauration ZIP cloud. Les données locales précédentes sont conservées."
                     )
@@ -1444,8 +1446,8 @@ fun LandsOfJailAssistantApp(
             .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
         return remote.getOrElse { remoteFailure ->
-            // A cancelled remote request must not trigger a second, local OCR pass.
-            if (remoteFailure is kotlinx.coroutines.CancellationException) throw remoteFailure
+            // A cancelled or fatal remote failure must not trigger a second, local OCR pass.
+            rethrowCancellationOrFatalAppStorageFailure(remoteFailure)
             val bitmap = runCatching {
                 decodeScreenshotBitmap(context, stableImageUri)
             }.getOrNull()
@@ -1520,6 +1522,7 @@ fun LandsOfJailAssistantApp(
                                 sourceUriString = source.toString()
                             )
                         }.getOrElse { failure ->
+                            rethrowCancellationOrFatalAppStorageFailure(failure)
                             failures += (failure.message ?: "Impossible de conserver une capture.")
                             null
                         }
@@ -1581,7 +1584,7 @@ fun LandsOfJailAssistantApp(
                         // Cancellation means the owning lifecycle/job is stopping, not
                         // that the screenshot analysis failed. Leave the persisted item
                         // as "analyzing": startup recovery will safely return it to waiting.
-                        if (err is kotlinx.coroutines.CancellationException) throw err
+                        rethrowCancellationOrFatalAppStorageFailure(err)
                         replaceAnalysisQueue(analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
@@ -1798,7 +1801,8 @@ fun LandsOfJailAssistantApp(
                         )
                     }
                 }.onFailure { failure ->
-                    adoptionExportProfileId = null;
+                    adoptionExportProfileId = null
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
                     snackbarHostState.showSnackbar(
                         failure.message ?: "Échec de la sauvegarde."
                     )
@@ -1858,6 +1862,7 @@ fun LandsOfJailAssistantApp(
                             }
                             .onFailure { failure ->
                                 // Keep autosave paused: stale in-memory state must never overwrite restored data.
+                                rethrowCancellationOrFatalAppStorageFailure(failure)
                                 snackbarHostState.showSnackbar(
                                     failure.message ?: "Les données sont restaurées, mais l'écran n'a pas pu être actualisé. Ferme et relance l'application avant toute modification."
                                 )
@@ -1865,6 +1870,7 @@ fun LandsOfJailAssistantApp(
                     }.onFailure { failure ->
                         // A rejected import leaves the existing profile state authoritative.
                         pauseProfileAutosave = false
+                        rethrowCancellationOrFatalAppStorageFailure(failure)
                         snackbarHostState.showSnackbar(
                             failure.message ?: "Échec de la restauration."
                         )
