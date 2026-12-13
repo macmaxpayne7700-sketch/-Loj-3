@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.landsofjail.assistant.capture.CapturedScreenPayload
+import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
@@ -1566,22 +1567,18 @@ fun LandsOfJailAssistantApp(
         val pendingKey = "pending_screen_captures_$activeProfileId"
         val legacyPendingKey = "pending_screen_capture_$activeProfileId"
         val quarantineKey = "pending_screen_captures_corrupt_backup_$activeProfileId"
-        fun quarantinePendingValue(key: String, value: Any) {
-            if (analysisQueuePreferences.contains(quarantineKey)) return
-            val backup = org.json.JSONObject()
-                .put("key", key)
-                .put("original_type", value.javaClass.name)
-                .put("original_value", value.toString())
-                .toString()
+        fun quarantinePendingValue(key: String, value: Any, replacementValue: String? = null) {
             check(
-                analysisQueuePreferences.edit().putString(quarantineKey, backup).commit()
-            ) { "Impossible de préserver une file de captures illisible." }
+                CaptureInboxQuarantine.preserveAndRemove(
+                    analysisQueuePreferences, key, quarantineKey, value, replacementValue
+                )
+            ) { "Impossible d'ajouter la valeur à la quarantaine ; la source est conservée." }
         }
         fun readPendingUris(key: String): List<String> {
             val stored = analysisQueuePreferences.all[key] ?: return emptyList()
             val parsed = CaptureInboxValueParser.parse(stored)
             if (parsed.isCorrupt) {
-                quarantinePendingValue(key, stored)
+                quarantinePendingValue(key, stored, org.json.JSONArray(parsed.uris).toString())
                 errorMessage = errorMessage ?: "La file des captures contient des données invalides ; la valeur d’origine est préservée."
             }
             return parsed.uris
