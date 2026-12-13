@@ -923,6 +923,9 @@ fun LandsOfJailAssistantApp(
             withContext(Dispatchers.IO) {
                 PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
             }
+            withContext(Dispatchers.IO) {
+                OrphanedAnalysisCaptureCleanup.deleteAbandoned(context, analysisQueuePreferences)
+            }
         } catch (failure: Exception) {
             errorMessage = failure.message ?: "Nettoyage des sauvegardes temporaires impossible."
         }
