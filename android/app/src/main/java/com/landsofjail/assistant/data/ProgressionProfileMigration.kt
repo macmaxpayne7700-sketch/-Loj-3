@@ -69,9 +69,9 @@ internal object ProgressionProfileMigration {
         val values = appContext.getSharedPreferences(TARGET_PREFERENCES, Context.MODE_PRIVATE).all
         val targetKey = "progression_profile_$profileId"
         val migratedKey = "progression_profile_migrated_$profileId"
-        if (values.containsKey(targetKey) || values[migratedKey] == true ||
-            values["legacy_profile_migration_blocked_v1"] == true
-        ) return null
+        val migrationComplete = readBooleanMarker(values, migratedKey)
+        val migrationBlocked = readBooleanMarker(values, "legacy_profile_migration_blocked_v1")
+        if (values.containsKey(targetKey) || migrationComplete || migrationBlocked) return null
         return readLegacyDataStoreJson(appContext, profileId)
     }
 
@@ -97,8 +97,8 @@ internal object ProgressionProfileMigration {
         if (currentValues.containsKey(targetKey) && currentEncoded == null) {
             error("Les données actuelles du Coach ont un format invalide ; les sources historiques sont conservées.")
         }
-        val migrationComplete = currentValues[migratedKey] == true
-        val migrationBlocked = currentValues["legacy_profile_migration_blocked_v1"] == true
+        val migrationComplete = readBooleanMarker(currentValues, migratedKey)
+        val migrationBlocked = readBooleanMarker(currentValues, "legacy_profile_migration_blocked_v1")
         val legacyProfileValues = legacyProfilePrefs.all
         val legacyProfileValue = legacyProfileValues["profile"]
         if (!migrationComplete && !migrationBlocked &&
@@ -170,6 +170,20 @@ internal object ProgressionProfileMigration {
             }
         }
         return mergedProfile
+    }
+
+    /**
+     * Migration markers are control data, not hints. A present value with an
+     * unexpected SharedPreferences type must stop migration rather than being
+     * interpreted as false and allowing stale destination data to be merged.
+     */
+    private fun readBooleanMarker(values: Map<String, *>, key: String): Boolean {
+        if (!values.containsKey(key)) return false
+        val value = values[key]
+        require(value is Boolean) {
+            "Marqueur de migration invalide ($key) ; fusion historique interrompue sans modification des sources."
+        }
+        return value
     }
 
     /**
