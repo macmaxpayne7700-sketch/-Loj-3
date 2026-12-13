@@ -411,6 +411,20 @@ internal fun Double?.toNonNegativeWholeLongOrNull(): Long? {
     return value.toLong()
 }
 
+/**
+ * Returns a stock only when exactly one matching, confirmed OCR/manual row exists.
+ * Ambiguous duplicates and uncertain observations remain unknown rather than
+ * being selected arbitrarily by display order.
+ */
+internal fun resolveUniqueConfirmedResourceQuantity(
+    resources: List<ResourceRecord>,
+    matches: (ResourceRecord) -> Boolean
+): Long? {
+    val candidates = resources.filter { !it.incertain && matches(it) }
+    if (candidates.size != 1) return null
+    return candidates.single().quantiteNumerique.toNonNegativeWholeLongOrNull()
+}
+
 @Serializable
 data class PowerMetric(
     val puissanceTotaleTexte: String,
