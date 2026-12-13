@@ -26,6 +26,13 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
+import okio.BufferedSink
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -1338,6 +1345,289 @@ class SupabaseAuthRepository(context: Context) {
      * ownership transaction reads the active identity and commits its marker.
      * Keep the action short and never perform network I/O inside it.
      */
+    data class CloudProfileArchiveInfo(
+        val path: String,
+        val createdAt: String,
+        val sizeBytes: Long,
+        val sha256: String
+    )
+
+    /** Uploads a complete ZIP archive to the private per-user bucket using TUS. */
+    suspend fun uploadPlayerProfileArchive(file: File): Result<CloudProfileArchiveInfo> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(file.isFile && file.length() in 1L..(160L * 1024L * 1024L)) {
+                    "Fichier ZIP absent, vide ou supérieur à 160 Mio."
+                }
+                val active = refreshSession().getOrThrow()
+                require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
+                val digest = sha256File(file)
+                val objectName = "${UUID.randomUUID()}-$digest.zip"
+                val objectPath = "${active.user_id}/$objectName"
+                uploadArchiveTus(active, file, objectPath)
+                CloudProfileArchiveInfo(objectPath, Instant.now().toString(), file.length(), digest)
+            }
+        }
+
+    /** Lists only ZIP archives belonging to the currently authenticated user. */
+    suspend fun fetchPlayerProfileArchives(): Result<List<CloudProfileArchiveInfo>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val active = refreshSession().getOrThrow()
+                require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
+                val payload = buildJsonObject {
+                    put("prefix", "${active.user_id}/")
+                    put("limit", 100)
+                    put("offset", 0)
+                    put("sortBy", buildJsonObject {
+                        put("column", "created_at")
+                        put("order", "desc")
+                    })
+                }
+                val request = Request.Builder()
+                    .url("$BASE_URL/storage/v1/object/list/player-profile-backups")
+                    .header("apikey", PUBLISHABLE_KEY)
+                    .header("Authorization", "Bearer ${active.access_token}")
+                    .header("Content-Type", "application/json")
+                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    val body = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) error(extractApiError(body, response.code))
+                    json.parseToJsonElement(body).jsonArray.mapNotNull { item ->
+                        val row = item.jsonObject
+                        val name = row["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
+                        val match = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
+                            ?: return@mapNotNull null
+                        val size = row["metadata"]?.jsonObject
+                            ?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                        CloudProfileArchiveInfo(
+                            path = "${active.user_id}/$name",
+                            createdAt = row["created_at"]?.jsonPrimitive?.contentOrNull
+                                ?: row["updated_at"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                            sizeBytes = size,
+                            sha256 = match.groupValues[2]
+                        )
+                    }
+                }
+            }
+        }
+
+    /** Streams a private archive to disk and verifies its SHA-256 before returning it. */
+    suspend fun downloadPlayerProfileArchive(
+        archive: CloudProfileArchiveInfo,
+        destination: File
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val active = refreshSession().getOrThrow()
+            require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
+            require(archive.path.startsWith("${active.user_id}/")) {
+                "Cette sauvegarde n'appartient pas au compte connecté."
+            }
+            require(archive.sha256.matches(Regex("[0-9a-f]{64}"))) {
+                "Empreinte de sauvegarde invalide."
+            }
+            val name = archive.path.removePrefix("${active.user_id}/")
+            require(Regex("^[0-9a-fA-F-]{36}-[0-9a-f]{64}\\.zip$").matches(name)) {
+                "Chemin de sauvegarde invalide."
+            }
+            val encodedPath = archive.path.split('/').joinToString("/") {
+                URLEncoder.encode(it, "UTF-8").replace("+", "%20")
+            }
+            val request = Request.Builder()
+                .url("$BASE_URL/storage/v1/object/authenticated/player-profile-backups/$encodedPath")
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .get()
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        error(extractApiError(response.body?.string().orEmpty(), response.code))
+                    }
+                    val body = response.body ?: error("Archive cloud vide.")
+                    require(body.contentLength() <= 160L * 1024L * 1024L) {
+                        "La sauvegarde cloud dépasse la limite de 160 Mio."
+                    }
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var total = 0L
+                    body.byteStream().use { input ->
+                        FileOutputStream(destination).use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val count = input.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                require(total <= 160L * 1024L * 1024L) {
+                                    "La sauvegarde cloud dépasse la limite de 160 Mio."
+                                }
+                                digest.update(buffer, 0, count)
+                                output.write(buffer, 0, count)
+                            }
+                            output.fd.sync()
+                        }
+                    }
+                    val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+                    require(actual == archive.sha256) {
+                        "Empreinte SHA-256 incorrecte : la sauvegarde cloud est endommagée."
+                    }
+                    destination
+                }
+            } catch (failure: Throwable) {
+                destination.delete()
+                throw failure
+            }
+        }
+    }
+
+    private fun uploadArchiveTus(active: Session, file: File, objectPath: String) {
+        val storageHost = "https://cegtwxvidiiqgyfqzdix.storage.supabase.co"
+        fun metadata(value: String): String =
+            Base64.encodeToString(value.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        val uploadMetadata = listOf(
+            "bucketName" to "player-profile-backups",
+            "objectName" to objectPath,
+            "contentType" to "application/zip",
+            "cacheControl" to "3600"
+        ).joinToString(",") { (key, value) -> "$key ${metadata(value)}" }
+        val create = Request.Builder()
+            .url("$storageHost/storage/v1/upload/resumable")
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${active.access_token}")
+            .header("Tus-Resumable", "1.0.0")
+            .header("Upload-Length", file.length().toString())
+            .header("Upload-Metadata", uploadMetadata)
+            .header("x-upsert", "false")
+            .post(ByteArray(0).toRequestBody(null))
+            .build()
+        val uploadUrl = client.newCall(create).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) error(extractApiError(body, response.code))
+            val location = response.header("Location")
+                ?: error("Le serveur n'a pas fourni l'URL de transfert TUS.")
+            response.request.url.resolve(location)?.toString()
+                ?: error("URL de transfert TUS invalide.")
+        }
+
+        var offset = 0L
+        val total = file.length()
+        val chunkSize = 6L * 1024L * 1024L
+        while (offset < total) {
+            val length = minOf(chunkSize, total - offset)
+            var attempts = 0
+            var chunkComplete = false
+            while (!chunkComplete && attempts < 3) {
+                attempts += 1
+                try {
+                    val patch = Request.Builder()
+                        .url(uploadUrl)
+                        .header("apikey", PUBLISHABLE_KEY)
+                        .header("Authorization", "Bearer ${active.access_token}")
+                        .header("Tus-Resumable", "1.0.0")
+                        .header("Upload-Offset", offset.toString())
+                        .header("Content-Type", "application/offset+octet-stream")
+                        .patch(FileSegmentRequestBody(file, offset, length))
+                        .build()
+                    client.newCall(patch).execute().use { response ->
+                        if (response.isSuccessful) {
+                            val next = response.header("Upload-Offset")?.toLongOrNull()
+                                ?: error("Le serveur n'a pas confirmé la position du transfert.")
+                            require(next == offset + length) {
+                                "Position TUS inattendue après l'envoi d'un bloc."
+                            }
+                            offset = next
+                            chunkComplete = true
+                        } else {
+                            val errorBody = response.body?.string().orEmpty()
+                            val serverOffset = queryTusOffset(uploadUrl, active)
+                            require(serverOffset in offset..total) {
+                                "Le serveur a renvoyé une position TUS invalide."
+                            }
+                            if (serverOffset > offset) {
+                                offset = serverOffset
+                                chunkComplete = true
+                            } else if (response.code !in setOf(408, 409, 425, 429, 500, 502, 503, 504) || attempts == 3) {
+                                error(extractApiError(errorBody, response.code))
+                            }
+                        }
+                    }
+                } catch (failure: IOException) {
+                    val serverOffset = queryTusOffset(uploadUrl, active)
+                    require(serverOffset in offset..total) {
+                        "Le serveur a renvoyé une position TUS invalide."
+                    }
+                    if (serverOffset > offset) {
+                        offset = serverOffset
+                        chunkComplete = true
+                    } else if (attempts == 3) {
+                        throw failure
+                    }
+                }
+            }
+            check(chunkComplete) { "Transfert TUS interrompu avant la fin du fichier." }
+        }
+    }
+
+    private fun queryTusOffset(uploadUrl: String, active: Session): Long {
+        val request = Request.Builder()
+            .url(uploadUrl)
+            .header("apikey", PUBLISHABLE_KEY)
+            .header("Authorization", "Bearer ${active.access_token}")
+            .header("Tus-Resumable", "1.0.0")
+            .head()
+            .build()
+        return client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) error("Impossible de reprendre le transfert TUS (HTTP ${response.code}).")
+            response.header("Upload-Offset")?.toLongOrNull()
+                ?: error("Le serveur n'a pas fourni la position du transfert TUS.")
+        }
+    }
+
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    }
+
+    private class FileSegmentRequestBody(
+        private val file: File,
+        private val start: Long,
+        private val length: Long
+    ) : RequestBody() {
+        override fun contentType() = "application/offset+octet-stream".toMediaType()
+        override fun contentLength(): Long = length
+
+        override fun writeTo(sink: BufferedSink) {
+            FileInputStream(file).use { input ->
+                var skipped = 0L
+                while (skipped < start) {
+                    val count = input.skip(start - skipped)
+                    if (count <= 0L) {
+                        if (input.read() == -1) error("Archive tronquée pendant le transfert.")
+                        skipped += 1L
+                    } else {
+                        skipped += count
+                    }
+                }
+                var remaining = length
+                val buffer = ByteArray(64 * 1024)
+                while (remaining > 0L) {
+                    val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                    if (count < 0) error("Archive tronquée pendant le transfert.")
+                    sink.write(buffer, 0, count)
+                    remaining -= count
+                }
+            }
+        }
+    }
+
     suspend fun <T> withSessionLock(action: suspend () -> T): T {
         sessionRefreshMutex.lock()
         return try {
