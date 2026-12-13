@@ -55,6 +55,33 @@ class RussianTessdataAssetInstrumentedTest {
     }
 
     @Test
+    fun detailedRecognitionPipelineIncludesOfflineRussianFallback() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val bitmap = Bitmap.createBitmap(1200, 220, Bitmap.Config.ARGB_8888)
+        try {
+            val canvas = Canvas(bitmap)
+            canvas.drawColor(Color.WHITE)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                textSize = 76f
+                typeface = android.graphics.Typeface.create(
+                    "sans-serif",
+                    android.graphics.Typeface.NORMAL
+                )
+            }
+            canvas.drawText("Герой Альянс Магазин", 24f, 130f, paint)
+
+            val recognized = LandsOfJailOcrParser.recognizeBitmap(context, bitmap, "ru").lowercase()
+            assertTrue(
+                "Le pipeline complet doit conserver le fallback russe hors ligne : $recognized",
+                listOf("герой", "альянс", "магазин").any(recognized::contains)
+            )
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun russianResourceLabelsReachTheCurrentSixCategoryParser() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val bitmap = Bitmap.createBitmap(1800, 760, Bitmap.Config.ARGB_8888)
