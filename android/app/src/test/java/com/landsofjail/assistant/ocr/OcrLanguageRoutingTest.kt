@@ -16,6 +16,11 @@ class OcrLanguageRoutingTest {
         runPrimaryOcrPassSafely { throw CancellationException("OCR cancelled") }
     }
 
+    @Test(expected = OutOfMemoryError::class)
+    fun fatalMemoryErrorsAreNotHiddenByPrimaryOcrFallback() = runBlocking {
+        runPrimaryOcrPassSafely { throw OutOfMemoryError("memory exhausted") }
+    }
+
     @Test
     fun chineseRegionalLocaleSelectsChineseRecognizer() {
         assertEquals("ZH", normalizeOcrLanguageCode("zh-CN"))
