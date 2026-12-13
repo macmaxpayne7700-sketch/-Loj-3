@@ -35,6 +35,7 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -204,6 +205,10 @@ internal fun CloudPlayerProfileBackupCard(
                                     uploadedCount += 1
                                 }
                                 auth.fetchGameAccountProfiles(expectedUserId = batchIdentity.userId).getOrThrow()
+                            }.onFailure { failure ->
+                                // runCatching also captures coroutine cancellation; never turn a
+                                // cancelled upload into an ordinary recoverable UI error.
+                                if (failure is CancellationException) throw failure
                             }
                             result.onSuccess {
                                 cloudProfiles = it
@@ -288,7 +293,13 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                 // A completed upload remains a success even if listing the
                                 // archive history has a temporary network outage.
-                                auth.fetchPlayerProfileArchives().getOrElse { listOf(uploaded) }
+                                auth.fetchPlayerProfileArchives().getOrElse { failure ->
+                                    if (failure is CancellationException) throw failure
+                                    listOf(uploaded)
+                                }
+                            }.onFailure { failure ->
+                                // Preserve structured cancellation across the outer runCatching.
+                                if (failure is CancellationException) throw failure
                             }
                             result.onSuccess { archives ->
                                 staged?.delete()
