@@ -21,6 +21,12 @@ import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
 
+private fun rethrowFatalRoutineFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+        throw error
+    }
+}
+
 @Composable
 internal fun ResourcesScreenExtracted(
     currentLang: AppLanguage,
@@ -63,6 +69,7 @@ internal fun ResourcesScreenExtracted(
         runCatching { loadAndroidRoutineItems(routineContext) }
             .fold({ it to false }, {
                 if (it is kotlinx.coroutines.CancellationException) throw it
+                rethrowFatalRoutineFailure(it)
                 defaultAndroidRoutineItems() to true
             })
     }
@@ -173,6 +180,7 @@ internal fun ResourcesScreenExtracted(
                 }
                 .onFailure {
                     if (it is kotlinx.coroutines.CancellationException) throw it
+                    rethrowFatalRoutineFailure(it)
                     routineLoadFailed = true
                 }
             routineLoadedRestoreGeneration = backupRestoreGeneration
@@ -197,6 +205,7 @@ internal fun ResourcesScreenExtracted(
                 if (committed != null) check(committed) { "Échec de l’enregistrement durable des routines." }
             }.onFailure {
                 if (it is kotlinx.coroutines.CancellationException) throw it
+                rethrowFatalRoutineFailure(it)
                 routineLoadFailed = true
             }
         }
