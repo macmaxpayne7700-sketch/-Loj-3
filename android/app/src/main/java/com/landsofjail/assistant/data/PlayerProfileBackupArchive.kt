@@ -964,24 +964,26 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         // Wrong preference types and invalid JSON must preserve all possibly referenced images.
         val rawProfiles = runCatching {
             prefs.getString(PROFILES_KEY, "[]") ?: "[]"
-        }.getOrNull() ?: return deleted
+        }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return deleted
         val profiles = runCatching {
             json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
-        }.getOrNull() ?: return deleted
+        }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return deleted
 
-        val canonicalFolder = runCatching { folder.canonicalFile }.getOrNull() ?: return deleted
+        val canonicalFolder = runCatching { folder.canonicalFile }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return deleted
         val referencedPaths = profiles
             .flatMap { it.analyses }
             .mapNotNull { analysis ->
-                val uri = runCatching { Uri.parse(analysis.imageUriString) }.getOrNull()
+                val uri = runCatching { Uri.parse(analysis.imageUriString) }
+                    .onFailure(::rethrowFatalBackupFailure).getOrNull()
                     ?: return@mapNotNull null
                 if (uri.scheme != "file") return@mapNotNull null
-                runCatching { File(uri.path ?: return@runCatching null).canonicalPath }.getOrNull()
+                runCatching { File(uri.path ?: return@runCatching null).canonicalPath }
+                    .onFailure(::rethrowFatalBackupFailure).getOrNull()
             }
             .toSet()
 
         folder.listFiles()?.forEach { file ->
-            val canonical = runCatching { file.canonicalFile }.getOrNull() ?: return@forEach
+            val canonical = runCatching { file.canonicalFile }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return@forEach
             if (canonical.parentFile != canonicalFolder) return@forEach
             // Delete only temp files created by the SHA-256 staging protocol; never
             // sweep arbitrary files merely because they share the private directory.
