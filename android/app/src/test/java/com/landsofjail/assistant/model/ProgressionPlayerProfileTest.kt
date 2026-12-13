@@ -780,4 +780,25 @@ class ProgressionPlayerProfileTest {
         assertTrue(merged.single().confirmed)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeObjectiveTimestampIsRejectedAtModelBoundary() {
+        ProgressionObjective(
+            id = "objective-invalid-time",
+            domain = ProgressionDomain.BUILDING,
+            targetId = "wardens_office",
+            targetLevel = 2,
+            createdAtEpochMillis = -1L
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeLevelTimestampIsRejectedAtModelBoundary() {
+        ProgressionLevelRecord(
+            itemId = "wardens_office",
+            level = 2,
+            confirmed = true,
+            updatedAtEpochMillis = -1L
+        )
+    }
+
 }
