@@ -173,11 +173,10 @@ internal fun CloudPlayerProfileBackupCard(
                                             }
                                             Triple(cloudSafe.id, cloudSafe.name.trim(), stateJson)
                                         }
-                                        // Persist the matching local player-profile snapshot only after
-                                        // every cloud payload (including Coach data) has passed validation.
-                                        check(prefs.edit()
-                                            .putString("player_profiles_v1", codec.encodeToString(localProfiles))
-                                            .commit()) { "Impossible d'enregistrer la copie locale avant l'envoi cloud." }
+                                        // Cloud backup is read-only for local player data. Do not write the
+                                        // Compose snapshot back to SharedPreferences here: it may have been
+                                        // captured before a newer autosave/profile update. ZIP restore remains
+                                        // the only operation that intentionally replaces the local snapshot.
                                         validatedPayloads
                                     }
                                 }
