@@ -42,6 +42,14 @@ import java.util.concurrent.TimeUnit
 import java.net.URLEncoder
 import java.util.UUID
 
+private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
+    if (error is kotlinx.coroutines.CancellationException ||
+        error is VirtualMachineError ||
+        error is ThreadDeath ||
+        error is LinkageError
+    ) throw error
+}
+
 /**
  * Supabase email/password authentication.
  * The publishable key is intentionally public; never put a service_role key in the Android app.
@@ -1179,7 +1187,7 @@ class SupabaseAuthRepository(context: Context) {
                         .getOrNull()?.takeIf { it.isNotBlank() }
                         ?: error("Le serveur n'a pas retourné le résultat attendu.")
                 }
-            }
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
         }
 
     private suspend fun callAllianceRpcJson(
@@ -1204,7 +1212,7 @@ class SupabaseAuthRepository(context: Context) {
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
                 json.parseToJsonElement(body)
             }
-        }
+        }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
     private fun isUuid(value: String): Boolean =
