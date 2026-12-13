@@ -41,6 +41,7 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.mergeProgressionStocks
+import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
@@ -185,7 +186,7 @@ fun ProgressionCoachScreen(
         if (!profileLoaded) return@LaunchedEffect
         val now = System.currentTimeMillis()
         val observedStocks = resources.mapNotNull { resource ->
-            val quantity = resource.quantiteNumerique?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+            val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
             if (quantity == null) null else PlayerResourceStock(
                 canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
             )
@@ -262,7 +263,7 @@ fun ProgressionCoachScreen(
                                 val levels = profile.levels.filterNot { it.itemId == targetId.trim() } +
                                     ProgressionLevelRecord(targetId.trim(), current, true, now)
                                 val observedStocks = resources.mapNotNull { resource ->
-                                    val quantity = resource.quantiteNumerique?.takeIf { it.isFinite() && it >= 0 }?.toLong()
+                                    val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
                                     if (quantity == null) null else PlayerResourceStock(
                                         canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
                                     )
