@@ -2424,7 +2424,7 @@ fun LandsOfJailAssistantApp(
                         },
                         confirmButton = {
                             TextButton(
-                                enabled = reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
+                                enabled = !pauseProfileAutosave && reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
                                 onClick = {
                                     val completion = pendingReviewCompletion ?: return@TextButton
                                     val profileIdToSave = activeProfileId
@@ -2512,7 +2512,9 @@ fun LandsOfJailAssistantApp(
                             ) { Text("Confirmer et enregistrer") }
                         },
                         dismissButton = {
-                            TextButton(onClick = {
+                            TextButton(
+                                enabled = !pauseProfileAutosave,
+                                onClick = {
                                     pendingReview = null
                                     reviewHeroes = emptyList()
                                     reviewRobots = emptyList()
