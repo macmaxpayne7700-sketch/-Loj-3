@@ -190,7 +190,9 @@ object PlayerProfileBackupArchive {
      */
     fun exportToCacheFile(context: Context): Pair<File, Report> {
         val app = context.applicationContext
-        val archive = File.createTempFile("loj-profile-backup-cloud-", ".zip", app.cacheDir)
+        // noBackupFilesDir survives process death and is excluded from Android device backup.
+        // TUS can therefore resume this exact immutable source after the app is reopened.
+        val archive = File.createTempFile("loj-profile-backup-cloud-", ".zip", app.noBackupFilesDir)
         return try {
             val report = exportToUri(app, Uri.fromFile(archive))
             require(archive.isFile && archive.length() in 1L..MAX_ARCHIVE_BYTES) {
@@ -413,8 +415,10 @@ object PlayerProfileBackupArchive {
             val isPrivateFile = destination.scheme == "file"
             if (isPrivateFile) {
                 val target = File(requireNotNull(destination.path) { "Chemin de fichier privé absent." })
-                require(target.canonicalPath.startsWith(app.cacheDir.canonicalPath + File.separator)) {
-                    "L'export fichier privé est limité au cache de l'application."
+                val allowedRoots = listOf(app.cacheDir, app.noBackupFilesDir)
+                    .map { it.canonicalPath + File.separator }
+                require(allowedRoots.any(target.canonicalPath::startsWith)) {
+                    "L'export fichier privé est limité au stockage interne de l'application."
                 }
             }
             val output = if (isPrivateFile) {
