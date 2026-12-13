@@ -25,9 +25,8 @@ import java.io.File
  * migration checkpoint, and a failed commit can safely be retried.
  */
 /**
- * Parse historical SharedPreferences inventory without accepting Float.toLong()
- * saturation at Long.MAX_VALUE. The upper bound is exclusive because 2^63 is
- * representable as Float/Double while Long.MAX_VALUE is not.
+ * Parse historical SharedPreferences inventory without accepting values whose
+ * original integer precision may already have been lost in a Float preference.
  */
 internal fun parseLegacyInventoryStockValue(raw: Any?): Long? = when (raw) {
     is Int -> raw.toLong().takeIf { it >= 0L }
@@ -36,7 +35,7 @@ internal fun parseLegacyInventoryStockValue(raw: Any?): Long? = when (raw) {
         // Above 2^24, Float cannot represent every integer. The original
         // quantity may already have been rounded before it reached storage.
         // Refuse the ambiguous value so the historical source can be repaired.
-        it.isFinite() && it >= 0f && it % 1f == 0f && it <= 16_777_216f
+        it.isFinite() && it >= 0f && it % 1f == 0f && it < 16_777_216f
     }?.toLong()
     else -> null
 }
