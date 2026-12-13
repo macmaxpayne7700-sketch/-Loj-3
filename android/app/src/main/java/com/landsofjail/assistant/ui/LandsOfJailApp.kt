@@ -41,6 +41,7 @@ import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
+import com.landsofjail.assistant.data.commitProfileBeforeCompletingReview
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
@@ -918,6 +919,7 @@ fun LandsOfJailAssistantApp(
     var pendingReview by remember { mutableStateOf<ScreenshotAnalysis?>(null) }
     var reviewHeroes by remember { mutableStateOf<List<HeroRecord>>(emptyList()) }
     var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var isCommittingReview by remember { mutableStateOf(false) }
     var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
     var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
     var svsPreparationChecks by remember { mutableStateOf(initialProfile?.svsPreparationChecks ?: List(5) { false }) }
@@ -1291,46 +1293,6 @@ fun LandsOfJailAssistantApp(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    fun mergeNewAnalysis(result: ScreenshotAnalysis) {
-        analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
-        result.puissance?.let { currentPower = it }
-        if (result.heros.isNotEmpty()) {
-            val merged = (heroes + result.heros).associateBy { it.nom.lowercase() }
-            heroes = merged.values.toList()
-        }
-        if (result.robots.isNotEmpty()) {
-            robots = mergeRobotRecords(robots, result.robots)
-        }
-        if (result.ressources.isNotEmpty()) {
-            fun resourceKey(rawName: String): String {
-                val normalized = java.text.Normalizer.normalize(rawName.lowercase(), java.text.Normalizer.Form.NFD)
-                    .replace(Regex("\\p{Mn}+"), "")
-                    .replace(Regex("\\([^)]*\\)"), "")
-                    .replace(Regex("[^a-z0-9]+"), "")
-                return when {
-                    "nourriture" in normalized || "food" in normalized -> "food"
-                    "bois" in normalized || "wood" in normalized -> "wood"
-                    "acier" in normalized || "steel" in normalized -> "steel"
-                    "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
-                    "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
-                    else -> normalized
-                }
-            }
-            val merged = linkedMapOf<String, ResourceRecord>()
-            (resources + result.ressources).forEach { candidate ->
-                val key = resourceKey(candidate.nom)
-                val previous = merged[key]
-                merged[key] = when {
-                    previous == null -> candidate
-                    previous.incertain && !candidate.incertain -> candidate
-                    !previous.incertain && candidate.incertain -> previous
-                    else -> candidate
-                }
-            }
-            resources = merged.values.toList()
-        }
     }
 
     suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
@@ -2372,10 +2334,12 @@ fun LandsOfJailAssistantApp(
                 pendingReview?.let { review ->
                     AlertDialog(
                         onDismissRequest = {
-                            pendingReview = null
-                            reviewHeroes = emptyList()
-                            reviewRobots = emptyList()
-                            pendingReviewCompletion?.complete(false)
+                            if (!isCommittingReview) {
+                                pendingReview = null
+                                reviewHeroes = emptyList()
+                                reviewRobots = emptyList()
+                                pendingReviewCompletion?.complete(false)
+                            }
                         },
                         title = { Text("Vérifier les héros détectés") },
                         text = {
@@ -2494,47 +2458,111 @@ fun LandsOfJailAssistantApp(
                         },
                         confirmButton = {
                             TextButton(
-                                enabled = reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } && reviewRobots.all { it.nom.isNotBlank() },
+                                enabled = !isCommittingReview &&
+                                    reviewHeroes.all { it.nom.isNotBlank() && (it.niveau == null || it.niveau in 1..999) } &&
+                                    reviewRobots.all { it.nom.isNotBlank() },
                                 onClick = {
-                                    val confirmed = review.copy(robots = reviewRobots.map { robot -> robot.copy(nom = robot.nom.trim(), incertain = robot.niveau.isNullOrBlank() || robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }) }, heros = reviewHeroes.map { hero ->
-                                        hero.copy(
-                                            nom = hero.nom.trim(),
-                                            incertain = false,
-                                            raisonIncertitude = null,
-                                            competences = hero.competences.map { skill ->
-                                                skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
-                                            }
-                                        )
-                                    })
-                                    mergeNewAnalysis(confirmed)
-                                    pendingReview = null
-                                    reviewHeroes = emptyList()
-                                    reviewRobots = emptyList()
-                                    pendingReviewCompletion?.complete(true)
+                                    if (isCommittingReview) return@TextButton
+                                    val confirmed = review.copy(
+                                        robots = reviewRobots.map { robot ->
+                                            robot.copy(
+                                                nom = robot.nom.trim(),
+                                                incertain = robot.niveau.isNullOrBlank() ||
+                                                    robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }
+                                            )
+                                        },
+                                        heros = reviewHeroes.map { hero ->
+                                            hero.copy(
+                                                nom = hero.nom.trim(),
+                                                incertain = false,
+                                                raisonIncertitude = null,
+                                                competences = hero.competences.map { skill ->
+                                                    skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
+                                                }
+                                            )
+                                        }
+                                    )
+                                    val reviewProfileId = activeProfileId
+                                    val reviewProfileName = savedProfiles.firstOrNull { it.id == reviewProfileId }?.name
+                                        ?: "Compte principal"
+                                    val confirmedProfile = mergeScreenshotAnalysisIntoProfile(
+                                        snapshotProfile(reviewProfileId, reviewProfileName),
+                                        confirmed
+                                    )
+                                    val profilesToPersist = savedProfiles
+                                        .filterNot { it.id == reviewProfileId } + confirmedProfile
+
+                                    isCommittingReview = true
                                     scope.launch {
-                                        isFetchingAdvice = true
-                                        repository.fetchTacticalAdvice(
-                                            mode = selectedAdviceMode,
-                                            language = currentLang,
-                                            playerRole = playerRole,
-                                            heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
-                                            robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
-                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte
-                                        ).onSuccess { adviceResult = it }
-                                            .onFailure { errorMessage = it.message }
-                                        isFetchingAdvice = false
-                                        snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
+                                        try {
+                                            val committed = commitProfileBeforeCompletingReview(
+                                                persistProfile = {
+                                                    withContext(Dispatchers.IO) {
+                                                        BackupStorageCoordinator.withExclusive {
+                                                            BackupStorageCoordinator.invalidatePendingAutosaves()
+                                                            profilePreferences.edit()
+                                                                .putString("player_profiles_v1", gorillaJson.encodeToString(profilesToPersist))
+                                                                .putString("active_profile_id", reviewProfileId)
+                                                                .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(confirmedProfile.gorillaRuns))
+                                                                .commit()
+                                                        }
+                                                    }
+                                                },
+                                                completeReview = {
+                                                    analyses = confirmedProfile.analyses
+                                                    heroes = confirmedProfile.heroes
+                                                    robots = confirmedProfile.robots
+                                                    resources = confirmedProfile.resources
+                                                    currentPower = confirmedProfile.currentPower
+                                                    pendingReview = null
+                                                    reviewHeroes = emptyList()
+                                                    reviewRobots = emptyList()
+                                                    pendingReviewCompletion?.complete(true)
+                                                }
+                                            )
+                                            if (!committed) {
+                                                errorMessage = "Impossible d’enregistrer durablement cette capture. Elle reste en attente : réessaie."
+                                                return@launch
+                                            }
+                                            scope.launch {
+                                                isFetchingAdvice = true
+                                                repository.fetchTacticalAdvice(
+                                                    mode = selectedAdviceMode,
+                                                    language = currentLang,
+                                                    playerRole = playerRole,
+                                                    heroes = confirmedProfile.heroes,
+                                                    robots = confirmedProfile.robots,
+                                                    powerText = confirmed.puissance?.puissanceTotaleTexte
+                                                        ?: confirmedProfile.currentPower?.puissanceTotaleTexte
+                                                ).onSuccess { adviceResult = it }
+                                                    .onFailure { errorMessage = it.message }
+                                                isFetchingAdvice = false
+                                                snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
+                                            }
+                                        } catch (failure: kotlinx.coroutines.CancellationException) {
+                                            throw failure
+                                        } catch (failure: Exception) {
+                                            errorMessage = failure.message
+                                                ?: "Impossible d’enregistrer durablement cette capture."
+                                        } finally {
+                                            isCommittingReview = false
+                                        }
                                     }
                                 }
-                            ) { Text("Confirmer et enregistrer") }
+                            ) {
+                                Text(if (isCommittingReview) "Enregistrement…" else "Confirmer et enregistrer")
+                            }
                         },
                         dismissButton = {
-                            TextButton(onClick = {
+                            TextButton(
+                                enabled = !isCommittingReview,
+                                onClick = {
                                     pendingReview = null
                                     reviewHeroes = emptyList()
                                     reviewRobots = emptyList()
                                     pendingReviewCompletion?.complete(false)
-                                }) {
+                                }
+                            ) {
                                 Text("Ignorer")
                             }
                         }
