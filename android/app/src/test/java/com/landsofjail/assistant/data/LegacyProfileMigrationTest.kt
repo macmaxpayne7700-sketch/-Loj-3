@@ -514,4 +514,23 @@ class LegacyProfileMigrationTest {
         assertEquals(true, targetPrefs.getBoolean("progression_profile_migrated_$profileId", false))
     }
 
+    @Test
+    fun blankHistoricalProgressionDataIsRetainedAndDoesNotCompleteMigration() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-blank"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val oldStore = ProgressionProfileMigration.legacyDataStore(context, profileId)
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        oldStore.edit { it[stringPreferencesKey("profile_json")] = "   " }
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertFalse(targetPrefs.getBoolean("progression_profile_migrated_$profileId", false))
+        assertEquals("   ", oldStore.data.first()[stringPreferencesKey("profile_json")])
+    }
+
 }
