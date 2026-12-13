@@ -42,6 +42,7 @@ import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
 import com.landsofjail.assistant.data.commitProfileBeforeCompletingReview
+import com.landsofjail.assistant.data.captureAnalysisIdForQueueItem
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.service.GameForegroundMonitorService
@@ -1295,13 +1296,13 @@ fun LandsOfJailAssistantApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    suspend fun analyzeSingleUriInternal(uri: Uri, onProgress: (Int) -> Unit): ScreenshotAnalysis {
+    suspend fun analyzeSingleUriInternal(uri: Uri, analysisId: String, onProgress: (Int) -> Unit): ScreenshotAnalysis {
         onProgress(15)
         // Queue entries are copied into app-private storage before they are persisted.
         // Reuse that durable file rather than creating a second copy for every retry.
         val stableImageUri = uri
         val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
-            .map { it.copy(imageUriString = stableImageUri.toString()) }
+            .map { it.copy(id = analysisId, imageUriString = stableImageUri.toString()) }
         onProgress(55)
         return remote.getOrElse { remoteFailure ->
             // A cancelled remote request must not trigger a second, local OCR pass.
@@ -1340,7 +1341,7 @@ fun LandsOfJailAssistantApp(
                 "Image importée (aucun texte OCR lisible)"
             }
             ScreenshotAnalysis(
-                id = UUID.randomUUID().toString(),
+                id = analysisId,
                 analyzedAtIso = Instant.now().toString(),
                 imageUriString = stableImageUri.toString(),
                 typeCapture = localExtraction.detectedCategory,
@@ -1411,8 +1412,24 @@ fun LandsOfJailAssistantApp(
                     if (!replaceAnalysisQueue(analysisQueue.map {
                         if (it.id == nextItem.id) it.copy(status = "analyzing", progress = 15) else it
                     })) break
+                    val stableAnalysisId = captureAnalysisIdForQueueItem(nextItem.id)
+                    val reviewProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name
+                        ?: "Compte principal"
+                    val previouslyConfirmed = findConfirmedScreenshotAnalysis(
+                        snapshotProfile(activeProfileId, reviewProfileName),
+                        stableAnalysisId,
+                        nextItem.uri.toString()
+                    )
+                    if (previouslyConfirmed != null) {
+                        replaceAnalysisQueue(analysisQueue.map {
+                            if (it.id == nextItem.id) {
+                                it.copy(status = "done", progress = 100, summary = previouslyConfirmed.resumeCapture)
+                            } else it
+                        })
+                        continue
+                    }
                     val result = runCatching {
-                        analyzeSingleUriInternal(nextItem.uri) { pct ->
+                        analyzeSingleUriInternal(nextItem.uri, stableAnalysisId) { pct ->
                             replaceAnalysisQueue(analysisQueue.map {
                                 if (it.id == nextItem.id) it.copy(progress = pct) else it
                             })
@@ -2474,6 +2491,7 @@ fun LandsOfJailAssistantApp(
                                 onClick = {
                                     if (isCommittingReview) return@TextButton
                                     val confirmed = review.copy(
+                                        reviewConfirmed = true,
                                         robots = reviewRobots.map { robot ->
                                             robot.copy(
                                                 nom = robot.nom.trim(),
