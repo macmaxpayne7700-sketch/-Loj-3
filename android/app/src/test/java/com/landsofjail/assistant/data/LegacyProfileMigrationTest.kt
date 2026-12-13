@@ -33,6 +33,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class LegacyProfileMigrationTest {
     @Test
+    fun legacyFloatInventoryValuesAreAcceptedOnlyWithinExactIntegerRange() {
+        assertEquals(16_777_216L, parseLegacyInventoryStockValue(16_777_216f))
+        assertEquals(null, parseLegacyInventoryStockValue(16_777_218f))
+        assertEquals(null, parseLegacyInventoryStockValue(Float.MAX_VALUE))
+    }
+
+
+    @Test
     fun allianceWorkspaceDoesNotPreventOtherLegacyFieldsFromMigrating() {
         val context = RuntimeEnvironment.getApplication()
         val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
