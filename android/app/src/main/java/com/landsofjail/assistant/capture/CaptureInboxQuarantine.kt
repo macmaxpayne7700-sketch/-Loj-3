@@ -17,7 +17,8 @@ internal object CaptureInboxQuarantine {
         preferences: SharedPreferences,
         sourceKey: String,
         quarantineKey: String,
-        originalValue: Any
+        originalValue: Any,
+        replacementValue: String? = null
     ): Boolean {
         val existing = preferences.all[quarantineKey]
         val entries = decodeExisting(existing) ?: return false
@@ -33,10 +34,10 @@ internal object CaptureInboxQuarantine {
             .toString()
         if (journal.toByteArray(Charsets.UTF_8).size > MAX_QUARANTINE_BYTES) return false
 
-        return preferences.edit()
-            .putString(quarantineKey, journal)
-            .remove(sourceKey)
-            .commit()
+        val editor = preferences.edit().putString(quarantineKey, journal)
+        if (replacementValue == null) editor.remove(sourceKey)
+        else editor.putString(sourceKey, replacementValue)
+        return editor.commit()
     }
 
     private fun decodeExisting(existing: Any?): JSONArray? {
