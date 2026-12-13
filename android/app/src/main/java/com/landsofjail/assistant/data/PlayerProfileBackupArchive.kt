@@ -212,6 +212,10 @@ object PlayerProfileBackupArchive {
         require(source.isFile && source.length() in 1L..MAX_ARCHIVE_BYTES) {
             "Fichier de sauvegarde absent, vide ou supérieur à 160 Mio."
         }
+        val app = context.applicationContext
+        require(source.canonicalPath.startsWith(app.cacheDir.canonicalPath + File.separator)) {
+            "L'import cloud doit utiliser un fichier temporaire du cache privé de l'application."
+        }
         return BackupStorageCoordinator.withExclusive {
             BackupStorageCoordinator.invalidatePendingAutosaves()
             try {
