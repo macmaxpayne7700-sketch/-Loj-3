@@ -18,7 +18,7 @@ import com.landsofjail.assistant.data.OnDeviceIdeaTranslator
 import com.landsofjail.assistant.model.AppLanguage
 
 private fun translatedIdeaUiText(
-    language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String
+    language: AppLanguage, fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String, ja: String = en, ko: String = en
 ): String = when (language) {
     AppLanguage.FR -> fr
     AppLanguage.EN -> en
@@ -27,6 +27,8 @@ private fun translatedIdeaUiText(
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
     AppLanguage.IT -> it
+    AppLanguage.JA -> ja
+    AppLanguage.KO -> ko
 }
 
 private data class IdeaTranslationState(
