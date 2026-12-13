@@ -318,6 +318,17 @@ object PlayerProfileBackupArchive {
 
         val legacyAccountPrefs = app.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
         val legacyRoutinePrefs = app.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+        val quarantinedKeys = (
+            preferenceSnapshot.keys +
+                legacyAccountPrefs.all.keys +
+                legacyRoutinePrefs.all.keys
+            ).filter { key ->
+                key.contains("corrupt", ignoreCase = true) &&
+                    key.contains("backup", ignoreCase = true)
+            }.distinct()
+        require(quarantinedKeys.isEmpty()) {
+            "Export bloqué : des données historiques sont en quarantaine (${quarantinedKeys.size} élément(s)). Récupération nécessaire avant la sauvegarde."
+        }
         val legacyAccountSnapshot = (preferenceSnapshot["legacy_account_preferences_v1"] as? String)
             ?.takeIf { it.isNotBlank() }
             ?: encodeLegacyPreferences(legacyAccountPrefs, setOf("analyses", "pending_background_analyses"))
