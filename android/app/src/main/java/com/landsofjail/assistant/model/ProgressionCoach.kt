@@ -55,6 +55,7 @@ data class PlayerResourceStock(
 ) {
     init {
         require(resourceId.isNotBlank() && quantity >= 0)
+        require(updatedAtEpochMillis >= 0L)
     }
 }
 
