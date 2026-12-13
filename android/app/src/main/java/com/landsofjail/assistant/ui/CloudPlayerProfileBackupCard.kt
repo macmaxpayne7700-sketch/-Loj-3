@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.CloudProfileBatchIdentity
 import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.CloudGameAccountProfilePayload
@@ -39,12 +40,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.io.File
 
 @Composable
 internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
-    onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit
+    onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreArchive: (File) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -54,7 +57,9 @@ internal fun CloudPlayerProfileBackupCard(
     }
     val codec = remember { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
     var cloudProfiles by remember { mutableStateOf<List<SupabaseAuthRepository.GameAccountProfileCloud>>(emptyList()) }
+    var cloudArchives by remember { mutableStateOf<List<SupabaseAuthRepository.CloudProfileArchiveInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<SupabaseAuthRepository.GameAccountProfileCloud?>(null) }
+    var selectedArchive by remember { mutableStateOf<SupabaseAuthRepository.CloudProfileArchiveInfo?>(null) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
@@ -246,6 +251,120 @@ internal fun CloudPlayerProfileBackupCard(
                     Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna"))
                 }
             }
+            Text(
+                say(
+                    "Transfert complet du téléphone vers la tablette : profils, progression, routines et images dans une archive ZIP privée.",
+                    "Full phone-to-tablet transfer: profiles, progression, routines and images in a private ZIP archive.",
+                    "Vollständiger Transfer: Profile, Fortschritt, Routinen und Bilder in einem privaten ZIP-Archiv.",
+                    "Tam aktarım: profiller, ilerleme, rutinler ve görseller özel bir ZIP arşivinde.",
+                    "Полный перенос: профили, прогресс, процедуры и изображения в приватном ZIP-архиве.",
+                    "完整迁移：档案、进度、例程和图片保存在私有 ZIP 备份中。",
+                    "Trasferimento completo: profili, progressi, routine e immagini in un archivio ZIP privato."
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFFB8C3D1)
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = null
+                            var staged: File? = null
+                            val result = runCatching {
+                                val prepared = withContext(Dispatchers.IO) {
+                                    PlayerProfileBackupArchive.exportToCacheFile(context)
+                                }
+                                staged = prepared.first
+                                auth.uploadPlayerProfileArchive(prepared.first).getOrThrow()
+                                auth.fetchPlayerProfileArchives().getOrThrow()
+                            }
+                            staged?.delete()
+                            result.onSuccess {
+                                cloudArchives = it
+                                message = say(
+                                    "Sauvegarde ZIP complète envoyée et vérifiée. Le téléphone conserve toutes ses données.",
+                                    "Full ZIP backup uploaded and verified. The phone keeps all its data.",
+                                    "Vollständiges ZIP-Backup hochgeladen und geprüft. Alle Daten bleiben auf dem Telefon.",
+                                    "Tam ZIP yedeği yüklendi ve doğrulandı. Telefondaki veriler korunur.",
+                                    "Полная ZIP-копия загружена и проверена. Данные на телефоне сохранены.",
+                                    "完整 ZIP 备份已上传并验证。手机上的数据保持不变。",
+                                    "Backup ZIP completo caricato e verificato. I dati sul telefono restano intatti."
+                                )
+                                isError = false
+                            }.onFailure {
+                                message = it.message ?: say(
+                                    "Échec du transfert ZIP. Les données locales n'ont pas été supprimées.",
+                                    "ZIP transfer failed. Local data was not deleted.",
+                                    "ZIP-Transfer fehlgeschlagen. Lokale Daten wurden nicht gelöscht.",
+                                    "ZIP aktarımı başarısız. Yerel veriler silinmedi.",
+                                    "Перенос ZIP не удался. Локальные данные не удалены.",
+                                    "ZIP 传输失败。本地数据未删除。",
+                                    "Trasferimento ZIP non riuscito. I dati locali non sono stati eliminati."
+                                )
+                                isError = true
+                            }
+                            busy = false
+                        }
+                    }
+                ) {
+                    Text(say("Envoyer ZIP complet", "Upload full ZIP", "Vollständiges ZIP senden", "Tam ZIP yükle", "Загрузить полный ZIP", "上传完整 ZIP", "Carica ZIP completo"))
+                }
+                OutlinedButton(
+                    enabled = !busy,
+                    modifier = Modifier.weight(1f),
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val result = auth.fetchPlayerProfileArchives()
+                            result.onSuccess {
+                                cloudArchives = it
+                                message = say(
+                                    "${it.size} sauvegarde(s) ZIP trouvée(s).",
+                                    "${it.size} ZIP backup(s) found.",
+                                    "${it.size} ZIP-Sicherung(en) gefunden.",
+                                    "${it.size} ZIP yedeği bulundu.",
+                                    "Найдено ZIP-копий: ${it.size}.",
+                                    "找到 ${it.size} 个 ZIP 备份。",
+                                    "Trovati ${it.size} backup ZIP."
+                                )
+                                isError = false
+                            }.onFailure {
+                                message = it.message ?: say("Lecture des ZIP impossible.", "Could not list ZIP backups.", "ZIP-Backups konnten nicht gelesen werden.", "ZIP yedekleri okunamadı.", "Не удалось получить список ZIP.", "无法读取 ZIP 备份列表。", "Impossibile leggere i backup ZIP.")
+                                isError = true
+                            }
+                            busy = false
+                        }
+                    }
+                ) {
+                    Text(say("Lister les ZIP", "List ZIPs", "ZIPs anzeigen", "ZIP'leri listele", "Список ZIP", "列出 ZIP", "Elenca ZIP"))
+                }
+            }
+            cloudArchives.forEach { archive ->
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF202B3A)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(archive.path.substringAfterLast('/'), style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                "${archive.createdAt} • ${archive.sizeBytes / (1024L * 1024L)} Mio",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFB8C3D1)
+                            )
+                        }
+                        TextButton(enabled = !busy, onClick = { selectedArchive = archive }) {
+                            Text(say("Restaurer ZIP", "Restore ZIP", "ZIP wiederherstellen", "ZIP'yi geri yükle", "Восстановить ZIP", "恢复 ZIP", "Ripristina ZIP"))
+                        }
+                    }
+                }
+            }
             if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
             message?.let { Text(it, color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall) }
             cloudProfiles.forEach { cloud ->
@@ -268,6 +387,63 @@ internal fun CloudPlayerProfileBackupCard(
                 }
             }
         }
+    }
+
+    selectedArchive?.let { archive ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) selectedArchive = null },
+            title = { Text(say("Restaurer cette sauvegarde complète ?", "Restore this full backup?", "Dieses vollständige Backup wiederherstellen?", "Bu tam yedek geri yüklensin mi?", "Восстановить эту полную копию?", "恢复此完整备份？", "Ripristinare questo backup completo?")) },
+            text = {
+                Text(
+                    say(
+                        "Cette opération remplacera les profils, routines et données de progression présents sur cette tablette par ceux de l'archive. Les données du téléphone ne seront pas touchées. La restauration ne démarre qu'après confirmation.",
+                        "This replaces the profiles, routines and progression data on this tablet with the archive. The phone's data is not touched. Restore starts only after confirmation.",
+                        "Dieses Archiv ersetzt Profile, Routinen und Fortschrittsdaten auf diesem Tablet. Die Telefondaten bleiben unberührt. Die Wiederherstellung beginnt erst nach Bestätigung.",
+                        "Bu işlem tabletteki profilleri, rutinleri ve ilerleme verilerini arşivdekilerle değiştirir. Telefon verileri etkilenmez. Geri yükleme yalnızca onaydan sonra başlar.",
+                        "Архив заменит профили, процедуры и прогресс на планшете. Данные телефона не затрагиваются. Восстановление начнётся только после подтверждения.",
+                        "此操作将用备份替换平板上的档案、例程和进度数据。手机数据不会被修改。只有确认后才开始恢复。",
+                        "Questa operazione sostituirà profili, routine e progressi sul tablet con quelli dell'archivio. I dati del telefono non verranno toccati. Il ripristino parte solo dopo conferma."
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busy,
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            message = null
+                            val destination = File.createTempFile("loj-cloud-restore-", ".zip", context.cacheDir)
+                            val result = auth.downloadPlayerProfileArchive(archive, destination)
+                            result.onSuccess { verifiedFile ->
+                                selectedArchive = null
+                                onRestoreArchive(verifiedFile)
+                                message = say(
+                                    "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
+                                    "Archive downloaded and SHA-256 verified. Local restore started.",
+                                    "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
+                                    "Arşiv indirildi ve SHA-256 doğrulandı. Yerel geri yükleme başlatıldı.",
+                                    "Архив загружен, SHA-256 проверен. Локальное восстановление запущено.",
+                                    "备份已下载并通过 SHA-256 验证。已启动本地恢复。",
+                                    "Archivio scaricato e SHA-256 verificato. Ripristino locale avviato."
+                                )
+                                isError = false
+                            }.onFailure {
+                                destination.delete()
+                                message = it.message ?: say("Téléchargement de la sauvegarde impossible.", "Backup download failed.", "Backup-Download fehlgeschlagen.", "Yedek indirilemedi.", "Не удалось скачать резервную копию.", "备份下载失败。", "Download del backup non riuscito.")
+                                isError = true
+                            }
+                            busy = false
+                        }
+                    }
+                ) { Text(say("Confirmer la restauration", "Confirm restore", "Wiederherstellung bestätigen", "Geri yüklemeyi onayla", "Подтвердить восстановление", "确认恢复", "Conferma ripristino")) }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = { selectedArchive = null }) {
+                    Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla"))
+                }
+            }
+        )
     }
 
     selected?.let { cloud ->
