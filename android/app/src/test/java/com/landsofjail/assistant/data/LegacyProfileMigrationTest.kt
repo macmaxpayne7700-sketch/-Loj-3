@@ -401,6 +401,25 @@ class LegacyProfileMigrationTest {
     }
 
     @Test
+    fun legacyCoachProfileWithUnexpectedTypeStopsMigrationWithoutLosingSource() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val profileId = "legacy-ds-bad-profile"
+        val targetPrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyProfilePrefs = context.getSharedPreferences("progression_profile_$profileId", Context.MODE_PRIVATE)
+        targetPrefs.edit().remove("legacy_profile_migration_blocked_v1")
+            .remove("progression_profile_$profileId")
+            .remove("progression_profile_migrated_$profileId").commit()
+        legacyProfilePrefs.edit().clear().putInt("profile", 42).commit()
+
+        val result = runCatching { ProgressionProfileMigration.load(context, profileId) }
+
+        assertTrue(result.isFailure)
+        assertEquals(42, legacyProfilePrefs.all["profile"])
+        assertEquals(null, targetPrefs.all["progression_profile_$profileId"])
+        assertEquals(null, targetPrefs.all["progression_profile_migrated_$profileId"])
+    }
+
+    @Test
     fun negativeLegacyForticladStockStopsMigrationInsteadOfBecomingZero() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val profileId = "legacy-ds-bad-negative"
