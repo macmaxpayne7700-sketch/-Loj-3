@@ -195,7 +195,21 @@ object PlayerProfileBackupArchive {
         val profileFingerprints: Map<String, String> = emptyMap()
     )
 
-    internal fun rethrowFatalBackupFailure(error: Throwable) {
+    internal fun parseLegacyCloudAllianceId(values: Map<String, *>): String? {
+    if (!values.containsKey("cloud_alliance_id")) return null
+    val raw = values["cloud_alliance_id"]
+    require(raw is String) {
+        "Identifiant d'alliance historique mal typé ; export interrompu sans omission silencieuse."
+    }
+    val normalized = raw.trim()
+    if (normalized.isEmpty()) return null
+    require(normalized.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) {
+        "Identifiant d'alliance historique invalide ; export interrompu sans omission silencieuse."
+    }
+    return normalized
+}
+
+internal fun rethrowFatalBackupFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
         throw error
     }
@@ -366,11 +380,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             preferenceSnapshot,
             preferenceSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
         )
-        val cloudAllianceId = runCatching {
-            legacyAccountPrefs.getString("cloud_alliance_id", null)
-        }.getOrNull()?.trim()?.takeIf {
-            it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))
-        }
+        val cloudAllianceId = parseLegacyCloudAllianceId(legacyAccountPrefs.all)
         routineItemsSnapshot?.let(::validateRoutineItems)
         legacyAccountSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
         legacyRoutineSnapshot.takeIf { it != "{}" }?.let(::validateLegacyPreferences)
