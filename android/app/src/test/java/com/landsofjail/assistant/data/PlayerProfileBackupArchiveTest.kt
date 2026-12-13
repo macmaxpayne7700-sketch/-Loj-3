@@ -1948,6 +1948,53 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zipLocalEntriesMustMatchCentralDirectoryBeforeReplacingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val existingProfiles = listOf(SavedPlayerProfile(id = "tablet-profile", name = "Profil tablette"))
+        val existingJson = json.encodeToString(existingProfiles)
+        prefs.edit()
+            .putString("player_profiles_v1", existingJson)
+            .putString("active_profile_id", "tablet-profile")
+            .putString("gorilla_damage_log_v1", "[]")
+            .commit()
+
+        val archive = File(context.cacheDir, "local-central-mismatch.zip")
+        ZipOutputStream(archive.outputStream()).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("{}".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("profiles.json"))
+            zip.write("{}".toByteArray(Charsets.UTF_8))
+            zip.closeEntry()
+        }
+
+        // Change only the central-directory filename; the local header still
+        // advertises profiles.json. The two ZIP structures must not disagree.
+        val bytes = archive.readBytes()
+        val originalName = "profiles.json".toByteArray(Charsets.UTF_8)
+        val replacement = "shadow__.json".toByteArray(Charsets.UTF_8)
+        assertEquals(originalName.size, replacement.size)
+        val positions = mutableListOf<Int>()
+        for (index in 0..bytes.size - originalName.size) {
+            if (originalName.indices.all { offset -> bytes[index + offset] == originalName[offset] }) {
+                positions += index
+            }
+        }
+        assertEquals(2, positions.size)
+        replacement.copyInto(bytes, positions.last())
+        archive.writeBytes(bytes)
+
+        val result = runCatching {
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+        }
+
+        assertTrue(result.isFailure)
+        assertEquals(existingJson, prefs.getString("player_profiles_v1", null))
+        assertEquals("tablet-profile", prefs.getString("active_profile_id", null))
+        assertEquals("[]", prefs.getString("gorilla_damage_log_v1", null))
+    }
+
+    @Test
     fun identicalScreenshotBytesAcrossProfilesAreArchivedOnceAndRestoredForBoth() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val imageBytes = byteArrayOf(4, 8, 15, 16, 23, 42)
