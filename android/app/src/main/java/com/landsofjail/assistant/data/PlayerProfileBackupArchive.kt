@@ -642,8 +642,8 @@ object PlayerProfileBackupArchive {
                 previousSnapshot,
                 previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
             )
-            val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"] as? Boolean
-            val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"] as? Boolean
+            val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"]
+            val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
             val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
@@ -684,10 +684,8 @@ object PlayerProfileBackupArchive {
                 if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
                 if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
                 if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
-                if (previousMigrationBlock == null) rollback.remove("legacy_profile_migration_blocked_v1")
-                else rollback.putBoolean("legacy_profile_migration_blocked_v1", previousMigrationBlock)
-                if (previousCloudAllianceMigration == null) rollback.remove("profile_cloud_alliance_migrated_v1")
-                else rollback.putBoolean("profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
+                restorePreferenceValue(rollback, "legacy_profile_migration_blocked_v1", previousMigrationBlock)
+                restorePreferenceValue(rollback, "profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
                     if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
                     else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
@@ -777,6 +775,31 @@ object PlayerProfileBackupArchive {
      * Reject likely credentials regardless of separators or casing in the preference name.
      * This is intentionally conservative: backup archives must never carry authentication material.
      */
+    /**
+     * Restore a value from a SharedPreferences snapshot without coercing its type.
+     * Rollback must preserve even malformed pre-existing markers byte-for-byte in
+     * meaning; converting an unexpected String to absence would destroy evidence.
+     */
+    internal fun restorePreferenceValue(
+        editor: android.content.SharedPreferences.Editor,
+        key: String,
+        value: Any?
+    ) {
+        when (value) {
+            null -> editor.remove(key)
+            is String -> editor.putString(key, value)
+            is Boolean -> editor.putBoolean(key, value)
+            is Int -> editor.putInt(key, value)
+            is Long -> editor.putLong(key, value)
+            is Float -> editor.putFloat(key, value)
+            is Set<*> -> {
+                require(value.all { it is String }) { "Ensemble de préférences invalide pour $key." }
+                editor.putStringSet(key, value.filterIsInstance<String>().toSet())
+            }
+            else -> error("Type SharedPreferences non restaurable pour $key.")
+        }
+    }
+
     private fun isSensitivePreferenceKey(key: String): Boolean {
         val normalized = key.lowercase().filter(Char::isLetterOrDigit)
         return listOf(
