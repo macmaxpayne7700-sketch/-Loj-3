@@ -598,17 +598,10 @@ internal fun ResourcesScreenExtracted(
                 item {
                     Button(
                         onClick = {
-                            val base = System.currentTimeMillis()
-                            routineItems = routineItems.map {
-                                if (it.enabled) {
-                                    it.copy(
-                                        endsAtMs = base + it.minutes * 60_000L,
-                                        pausedRemainingMs = null
-                                    )
-                                } else {
-                                    it
-                                }
-                            }
+                            routineItems = startEnabledRoutinesWithoutActiveTimers(
+                                routineItems,
+                                System.currentTimeMillis()
+                            )
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
