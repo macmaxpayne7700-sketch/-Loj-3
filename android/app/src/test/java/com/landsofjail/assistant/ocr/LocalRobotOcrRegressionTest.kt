@@ -73,7 +73,7 @@ class LocalRobotOcrRegressionTest {
     @Test
     fun doesNotAttachRobotStatsFromFollowingLines() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
-            "Yokozuna Level 10\\nPower 900000\\nRarity 5"
+            "Yokozuna Level 10\nPower 900000\nRarity 5"
         )
 
         val robot = result.robots.single()
