@@ -151,12 +151,12 @@ enum class AdviceMode(
             AppLanguage.EN -> "Manage matchmaking power, save speedups & hero shards for Preparation Phase, then fight in War Phase."
         }
         TURMOIL_SURGE -> when (lang) {
-            AppLanguage.FR -> "20 vagues (~40 min) : les vagues 10 & 20 visent les Tourelles (Sentry Turrets), et les vagues 7, 14 & 17 ciblent les joueurs en ligne. Échangez vos garnisons."
-            AppLanguage.TR -> "20 dalga: 10. ve 20. dalgalar Kulelere, 7/14/17. dalgalar aktif oyunculara saldırır. Müttefiklerle garnizon takası yapın."
-            AppLanguage.RU -> "20 волн: 10 и 20 бьют по турелям, 7/14/17 — по игрокам онлайн. Обменивайтесь подкреплениями с союзниками."
-            AppLanguage.ZH -> "20波进攻：第10、20波攻击炮塔，第7、14、17波攻击在线玩家，与盟友互换驻防。"
-            AppLanguage.DE -> "20 Wellen: 10 & 20 treffen Sentry Turrets; 7, 14 & 17 aktive Spieler. Garnisonen mit Verbündeten tauschen."
-            AppLanguage.EN -> "20 waves (~40 min): waves 10 & 20 hit Sentry Turrets; Frenzy waves 7, 14 & 17 hit online players. Swap ally garrisons."
+            AppLanguage.FR -> "Défense d'alliance : séparer garnison personnelle, renfort d'un allié et défense des deux Tourelles. Vagues 7/14/17 : joueurs en ligne ; vagues 10/20 : tourelles. Minyeon & Taehun (Bombardier) sont un candidat : compétence 1 annoncée à +30 % de dégâts contre les ennemis du Tumulte, à vérifier au niveau réel et dans le rapport. Aucun ratio universel confirmé : calculer selon l'effectif, les consignes et les troupes disponibles."
+            AppLanguage.TR -> "İttifak savunması: kendi hapishane garnizonunu, müttefik takviyesini ve iki nöbetçi kulesinin savunmasını ayrı planla. 7/14/17. dalgalar çevrimiçi oyuncuları, 10/20. dalgalar kuleleri hedefler. Minyeon & Taehun'un 1. Savaş becerisi Tumult düşmanlarına karşı +%30 hasar adayıdır; gerçek seviyeyi ve savaş raporunu doğrula. Evrensel birlik oranı doğrulanmadı."
+            AppLanguage.RU -> "Оборона альянса: отдельно планируй гарнизон своей тюрьмы, подкрепление союзника и защиту двух турелей. Волны 7/14/17 атакуют игроков онлайн, 10/20 — турели. Первый военный навык Minyeon & Taehun заявлен как +30% урона врагам Tumult; проверь уровень и боевой отчёт. Универсальное соотношение войск не подтверждено."
+            AppLanguage.ZH -> "联盟防守：分别规划自己的监狱驻军、支援盟友和两座哨戒炮塔防守。第7/14/17波攻击在线玩家，第10/20波攻击炮塔。Minyeon & Taehun的首个战争技能据称对动乱敌人造成+30%伤害，需核实技能等级和战报。没有已确认的通用兵种比例。"
+            AppLanguage.DE -> "Allianzverteidigung: eigene Gefängnisgarnison, Verstärkung eines Verbündeten und Verteidigung beider Wachtürme getrennt planen. Wellen 7/14/17 treffen Online-Spieler, 10/20 die Türme. Minyeon & Taehun sind Kandidaten: Ihr erstes Kriegstalent soll +30 % Schaden gegen Tumult-Gegner gewähren; Skillstufe und Kampfbericht prüfen. Kein universelles Truppenverhältnis bestätigt."
+            AppLanguage.EN -> "Alliance defense: plan your own prison garrison, ally reinforcements and both Sentry Turrets separately. Waves 7/14/17 target online players; 10/20 target turrets. Minyeon & Taehun are a candidate: their first War skill is reported to deal +30% damage to Turmoil enemies; verify its level and battle report. No universal troop ratio is confirmed."
         }
         GORILLA_LEGION -> when (lang) {
             AppLanguage.FR -> "Boss individuel à dégâts : vérifiez le gorille et son bonus actif. Commencez par 0/15/85 (Shield/Bomber/Shooter), puis comparez 0/0/100 ou le ratio du guide du jour. Les sources divergent : testez à héros, équipement et effectif constants."
