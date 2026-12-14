@@ -419,12 +419,12 @@ class GeminiAssistantRepository(
 
         val compText = if (heroNames.isNotEmpty()) {
             when (language) {
-                AppLanguage.FR -> "Héros détectés : ${heroNames.joinToString(", ")}."
-                AppLanguage.TR -> "Tespit edilen kahramanlar: ${heroNames.joinToString(", ")}."
-                AppLanguage.RU -> "Обнаруженные герои: ${heroNames.joinToString(", ")}."
-                AppLanguage.ZH -> "已检测英雄：${heroNames.joinToString(", ")}。"
-                AppLanguage.DE -> "Erkannte Helden: ${heroNames.joinToString(", ")}."
-                AppLanguage.EN -> "Detected heroes: ${heroNames.joinToString(", ")}."
+                AppLanguage.FR -> "Héros du profil (non classés) : ${heroNames.joinToString(", ")}."
+                AppLanguage.TR -> "Profildeki kahramanlar (sıralanmadı): ${heroNames.joinToString(", ")}."
+                AppLanguage.RU -> "Герои профиля (без рейтинга): ${heroNames.joinToString(", ")}."
+                AppLanguage.ZH -> "档案中的英雄（未排名）：${heroNames.joinToString(", ")}。"
+                AppLanguage.DE -> "Helden im Profil (nicht bewertet): ${heroNames.joinToString(", ")}."
+                AppLanguage.EN -> "Heroes in profile (not ranked): ${heroNames.joinToString(", ")}."
             }
         } else {
             noHeroesWarning(language)
