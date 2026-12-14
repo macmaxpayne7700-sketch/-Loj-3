@@ -315,6 +315,19 @@ data class RobotSkill(
     val raisonIncertitude: String? = null
 )
 
+/**
+ * Parse the editable robot skill list. Accept ASCII and full-width colons so
+ * Chinese/Japanese keyboard input is not silently stored as part of the name.
+ */
+fun parseRobotSkillInputLines(text: String, unknownLevel: String): List<RobotSkill> =
+    text.lineSequence().mapNotNull { line ->
+        val parts = line.split(Regex("[:：]"), limit = 2)
+        val skillName = parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }
+            ?: return@mapNotNull null
+        val skillLevel = parts.getOrNull(1)?.trim().orEmpty().ifBlank { unknownLevel }
+        RobotSkill(nom = skillName, niveau = skillLevel)
+    }.toList()
+
 @Serializable
 data class RobotRecord(
     val nom: String,
