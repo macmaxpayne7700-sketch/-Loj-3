@@ -50,6 +50,16 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
     ) throw error
 }
 
+/** Advance Storage pagination by raw server rows, not by rows surviving client-side filtering. */
+internal fun nextCloudArchivePageOffset(
+    currentOffset: Int,
+    rawPageSize: Int,
+    pageLimit: Int = 100
+): Int? {
+    require(currentOffset >= 0 && rawPageSize >= 0 && pageLimit > 0)
+    return if (rawPageSize < pageLimit) null else Math.addExact(currentOffset, rawPageSize)
+}
+
 /**
  * Supabase email/password authentication.
  * The publishable key is intentionally public; never put a service_role key in the Android app.
@@ -1591,10 +1601,11 @@ class SupabaseAuthRepository(context: Context) {
                         .header("Content-Type", "application/json")
                         .post(payload.toString().toRequestBody("application/json".toMediaType()))
                         .build()
-                    val page = client.newCall(request).execute().use { response ->
+                    val (rawPageSize, page) = client.newCall(request).execute().use { response ->
                         val body = response.body?.string().orEmpty()
                         if (!response.isSuccessful) error(extractApiError(body, response.code))
-                        json.parseToJsonElement(body).jsonArray.mapNotNull { item ->
+                        val rows = json.parseToJsonElement(body).jsonArray
+                        val parsedArchives = rows.mapNotNull { item ->
                             val row = item.jsonObject
                             val name = row["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                             val match = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
@@ -1609,15 +1620,17 @@ class SupabaseAuthRepository(context: Context) {
                                 sha256 = match.groupValues[2]
                             )
                         }
+                        rows.size to parsedArchives
                     }
-                    if (page.isEmpty()) break
+                    if (rawPageSize == 0) break
                     page.forEach { archive ->
                         require(archives.putIfAbsent(archive.path, archive) == null) {
                             "Le serveur a renvoyé une page de sauvegardes répétée ; pagination interrompue."
                         }
                     }
-                    if (page.size < 100) break
-                    offset += page.size
+                    val nextOffset = nextCloudArchivePageOffset(offset, rawPageSize)
+                        ?: break
+                    offset = nextOffset
                     require(offset <= 100_000) {
                         "Trop de sauvegardes cloud pour une lecture sûre."
                     }
