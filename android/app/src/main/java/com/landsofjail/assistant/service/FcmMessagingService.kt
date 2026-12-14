@@ -137,9 +137,12 @@ class FcmMessagingService : FirebaseMessagingService() {
         super.onMessageReceived(message)
         val body = message.notification?.body
             ?: message.data["body"]
+        val activeUserId = SupabaseAuthRepository(applicationContext).currentSession()?.user_id
+        val recipientUserId = message.data["recipient_user_id"]
         if (!shouldDisplayAlliancePush(
                 hasNotificationPermission = FcmPushManager.hasNotificationPermission(this),
-                hasActiveSession = SupabaseAuthRepository(applicationContext).currentSession() != null,
+                activeUserId = activeUserId,
+                recipientUserId = recipientUserId,
                 hasMessageBody = !body.isNullOrBlank()
             )
         ) return
