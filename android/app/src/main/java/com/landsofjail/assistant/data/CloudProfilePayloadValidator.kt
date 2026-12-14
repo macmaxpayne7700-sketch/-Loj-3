@@ -29,6 +29,8 @@ internal object CloudProfilePayloadValidator {
         return null
     }
 
+    private const val MAX_IDENTIFIER_LENGTH = 160
+
     fun validateProgression(profile: ProgressionPlayerProfile): String? {
         if (profile.profileId.isBlank() || profile.profileId.length > 80) {
             return "Identifiant de progression invalide."
@@ -48,6 +50,10 @@ internal object CloudProfilePayloadValidator {
         if (profile.levels.any { it.updatedAtEpochMillis < 0L } ||
             profile.resourceStocks.any { it.updatedAtEpochMillis < 0L }
         ) return "Un horodatage de progression est négatif."
+        if (profile.objectives.any { it.id.length > MAX_IDENTIFIER_LENGTH || it.targetId.length > MAX_IDENTIFIER_LENGTH } ||
+            profile.levels.any { it.itemId.length > MAX_IDENTIFIER_LENGTH } ||
+            profile.resourceStocks.any { it.resourceId.length > MAX_IDENTIFIER_LENGTH }
+        ) return "Un identifiant de progression dépasse les limites autorisées."
         if (profile.calculatorObservations.any {
                 it.fieldKey.length > 160 || it.value.length > 256 || it.updatedAtEpochMillis < 0L
             }
