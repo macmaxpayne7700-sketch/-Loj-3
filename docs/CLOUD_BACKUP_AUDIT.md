@@ -1,0 +1,38 @@
+# Audit sauvegardes cloud et transfert téléphone–tablette
+
+Date : 14/12/2026  
+Branche examinée : `android/rebuild-from-main`  
+Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `CloudGameAccountProfilePayload.kt`, `CloudProfilePayloadValidator.kt`, `PlayerProfileBackupArchive.kt`.
+
+## Résultat vérifié
+
+### 1. Synchronisation légère d'un profil cloud
+- **CODE PRÉSENT** — `syncGameAccountProfile()` sérialise un seul `CloudGameAccountProfilePayload` dans `game_account_profiles`.
+- **CODE PRÉSENT** — limite UTF-8 de 750 000 octets contrôlée avant parsing/envoi et de nouveau avant restauration depuis la carte cloud.
+- **CODE PRÉSENT** — le payload versionné transporte `SavedPlayerProfile` et une progression facultative ; les anciennes lignes au format direct restent lisibles.
+- **LIMITE CONFIRMÉE** — restauration d'un profil isolé efface les URI d'images d'analyses (`imageUriString = ""`). L'interface annonce explicitement que les images de captures ne sont pas incluses. Ce mécanisme n'est donc pas une sauvegarde complète.
+
+### 2. Archive ZIP cloud complète
+- **CODE PRÉSENT** — archive immuable dans le bucket privé `player-profile-backups`, chemin préfixé par l'UUID du compte et suffixé par UUID + SHA-256.
+- **CODE PRÉSENT** — taille autorisée de 1 octet à 160 Mio ; export ZIP stocké dans `noBackupFilesDir`.
+- **CODE PRÉSENT** — TUS reprenable par blocs de 6 Mio ; position confirmée côté serveur ; reprises après interruption et contrôle du fichier local par taille + SHA-256.
+- **CODE PRÉSENT** — état de reprise chiffré AES/GCM, clé conservée via Android Keystore ; lié à l'identifiant du compte.
+- **CODE PRÉSENT** — redirections HTTP désactivées pour TUS ; URL de reprise validée en HTTPS sur l'hôte Storage attendu.
+- **CODE PRÉSENT** — listing limité au préfixe du compte connecté ; téléchargement authentifié, limite 160 Mio et vérification SHA-256 avant restitution du fichier.
+- **CODE PRÉSENT** — l'interface demande confirmation avant restauration ZIP et indique que profils, routines et progression de la tablette seront remplacés ; les données du téléphone source ne sont pas modifiées.
+- **CODE PRÉSENT** — le ZIP local est ensuite remis au restaurateur d'archive existant, qui conserve ses contrôles d'intégrité et son rollback.
+
+### 3. Écarts et risques encore ouverts
+- **À FAIRE** — le téléchargement vérifie le SHA-256 mais ne compare pas explicitement le nombre d'octets téléchargés à `CloudProfileArchiveInfo.sizeBytes`. Le hash protège l'intégrité, mais la cohérence des métadonnées de taille n'est pas vérifiée.
+- **À FAIRE** — le parcours cloud de restauration complète doit être testé avec une archive réelle, un compte de test et des données préexistantes sur la tablette ; aucun test appareil n'est revendiqué.
+- **À FAIRE** — comparer explicitement les catégories ZIP (profils, profil actif, progression, routines, plannings, images, captures, métadonnées) avec le besoin de transfert et vérifier le comportement de restauration pour chacune.
+- **À FAIRE** — réduire le pic mémoire de l'export/import ZIP : les images et entrées décompressées sont encore conservées en `ByteArray` en mémoire ; un staging disque et un hash en flux sont nécessaires.
+- **À FAIRE** — documenter et tester les conflits multi-appareils et la sélection de l'archive à restaurer ; le ZIP est une restauration complète avec remplacement confirmé, pas une fusion automatique.
+- **À FAIRE** — vérifier la conservation du ZIP local après upload réussi et la politique de nettoyage des fichiers temporaires dans tous les chemins d'erreur/reprise.
+- **NON EXÉCUTÉ** — aucun test, build, workflow GitHub Actions, transfert réel téléphone→tablette ou restauration réelle n'a été lancé pendant cet audit.
+
+## Décisions
+- **GARDER** la synchronisation légère pour restaurer un profil sans images et préserver les autres profils locaux.
+- **GARDER** le ZIP cloud comme voie de transfert complet, sous réserve de tests réels et de la réduction du pic mémoire.
+- **NE PAS** présenter les deux voies comme équivalentes : l'une est une restauration ciblée de profil, l'autre remplace les données couvertes par l'archive après confirmation.
+- **PROTÉGER** le téléphone source : aucune désinstallation, purge, suppression de sauvegarde ou suppression de données n'est autorisée par cet audit.
