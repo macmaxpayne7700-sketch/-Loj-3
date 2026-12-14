@@ -1219,7 +1219,7 @@ private fun validateLegacyPreferences(raw: String) {
                                 .also { temporaryImages.add(it) }
                         } else null
                         val digest = if (isImage) MessageDigest.getInstance("SHA-256") else null
-                        val output: java.io.OutputStream = imageFile?.let(::FileOutputStream)
+                        val output: java.io.OutputStream = imageFile?.let { FileOutputStream(it) }
                             ?: ByteArrayOutputStream()
                         var entrySize = 0L
                         try {
