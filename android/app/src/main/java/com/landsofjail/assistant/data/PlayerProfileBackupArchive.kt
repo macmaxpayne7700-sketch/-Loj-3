@@ -768,7 +768,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
 
 
     /** Validate routine snapshots before either exporting or replacing local data on import. */
-    private fun validateRoutineItems(raw: String) {
+    internal fun validateRoutineItems(raw: String) {
         val routines = org.json.JSONArray(raw)
         require(routines.length() <= SUPPORTED_ROUTINE_IDS.size) {
             "Trop de routines dans la sauvegarde."
@@ -801,6 +801,12 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             val pausedRemainingMs = optionalTimestamp("pausedRemainingMs")
             require(endsAtMs == null || pausedRemainingMs == null) {
                 "Échéance et pause ne peuvent pas être actives simultanément."
+            }
+            // A paused timer can only retain part of its configured duration.
+            // Bounding it here prevents a crafted archive from overflowing when
+            // the UI resumes it with now + pausedRemainingMs.
+            require(pausedRemainingMs == null || pausedRemainingMs <= minutes * 60_000L) {
+                "Temps restant d'une routine supérieur à sa durée configurée."
             }
             if (item.has("durationInput")) {
                 val durationInput = item.opt("durationInput") as? String
