@@ -252,7 +252,38 @@ internal fun AdviceScreenExtracted(
                     }
                 }
             }
-            if (selectedMode != AdviceMode.GORILLA_LEGION) {
+            if (selectedMode == AdviceMode.TURMOIL_SURGE) {
+                Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = eventPosition == "garrison",
+                        onClick = { onEventPositionChange("garrison") },
+                        label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军")) }
+                    )
+                    FilterChip(
+                        selected = eventPosition == "reinforcement",
+                        onClick = { onEventPositionChange("reinforcement") },
+                        label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友")) }
+                    )
+                    FilterChip(
+                        selected = eventPosition == "turret",
+                        onClick = { onEventPositionChange("turret") },
+                        label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守")) }
+                    )
+                }
+                Text(
+                    gt(
+                        "Le Coach séparera garnison, renfort et défense des tourelles. Il ne forcera pas un ratio non confirmé.",
+                        "The Coach separates garrison, reinforcements and turret defense. It will not force an unverified ratio.",
+                        "Der Coach trennt Garnison, Verstärkung und Turmverteidigung. Kein unbestätigtes Verhältnis wird erzwungen.",
+                        "Koç garnizon, takviye ve kule savunmasını ayırır. Doğrulanmamış bir oranı zorla önermez.",
+                        "Тренер разделяет гарнизон, подкрепление и защиту турелей. Неподтверждённое соотношение не будет навязываться.",
+                        "教练会分别处理驻军、增援和炮塔防守，不会强行给出未经验证的兵种比例。"
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF94A3B8)
+                )
+            } else if (selectedMode != AdviceMode.GORILLA_LEGION) {
                 Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长")) })
