@@ -52,33 +52,27 @@ Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `C
 - **NON EXÉCUTÉ** — aucun test automatisé ni build n'a été lancé ; le correctif doit être validé par les tests du lot K.
 
 
-## Lot 50 — audit détaillé du pic mémoire ZIP (14/12/2026)
+## Lot 50 — rectification après refactorisation du ZIP (14/12/2026)
 
-### Vérifications directes du code
-- **AUDITÉ — NON MODIFIÉ** `exportToUriLocked()`: chaque URI source est lue par `readImage()` dans un `ByteArray`; les images uniques restent référencées dans `imageBytes` pendant la préparation de l'archive.
-- **CONFIRMÉ** Après sérialisation des profils (plafond 16 Mio), le code construit `entries: LinkedHashMap<String, ByteArray>` et y place les mêmes tableaux d'images. Il n'y a pas une seconde copie complète à cet endroit, mais toutes les images uniques restent vivantes en mémoire jusqu'à leur écriture ZIP.
-- **AUDITÉ — NON MODIFIÉ** `readArchive()` copie d'abord le ZIP source dans `loj-import-check-*.zip`, valide le conteneur avec `ZipFile`, puis relit les entrées via `ZipInputStream` et accumule chaque entrée dans un `ByteArrayOutputStream`. La map retournée conserve les tableaux décompressés ensemble.
-- **CONFIRMÉ** `importFromInputLocked()` calcule ensuite les checksums sur ces tableaux, valide le JSON métier et les références d'images, puis réécrit les images dans des fichiers temporaires durables. Le ZIP intermédiaire est supprimé par `readArchive()` avant ces validations métier et la restauration.
-- **GARANTIES À PRÉSERVER** contrôle central/local des entrées, rejet des chemins dangereux/doublons, limites par entrée et globales, SHA-256 du manifeste et des images, validation intégrale avant modification des préférences, fsync/rename des images et rollback des préférences/fichiers.
+La description historique ci-dessous, qui signalait des images et entrées ZIP conservées en `ByteArray`, n'est plus à jour. La branche actuelle contient le staging disque.
 
-### Plan de refactorisation sûr — non encore implémenté
-1. Export : créer un répertoire temporaire privé propre à l'opération ; copier chaque image source en flux vers un fichier de staging tout en bornant 32 Mio et en calculant SHA-256 ; dédupliquer par digest ; ne conserver en mémoire que les correspondances URI→nom/digest et les métadonnées JSON.
-2. Export ZIP : écrire les entrées images depuis les fichiers de staging en flux ; conserver uniquement `profiles.json` et `manifest.json` en mémoire dans leurs limites ; fermer/valider le ZIP avant de retourner le rapport ; nettoyer le staging dans `finally` sans supprimer la destination choisie.
-3. Import : conserver le ZIP source privé jusqu'à la fin de la validation métier ; extraire les images directement vers un staging privé avec compteur, limite, digest et nom stricts ; garder uniquement manifeste et JSON profils en mémoire ; comparer toujours la liste des entrées locales au répertoire central.
-4. Import : valider toutes les références d'images et les données métier avant toute écriture SharedPreferences ; ensuite promouvoir les images validées par renommage durable, puis effectuer le commit des préférences ; conserver la logique actuelle de rollback et le traitement de l'annulation.
-5. Nettoyage : distinguer les fichiers de staging d'une restauration en cours des fichiers orphelins ; supprimer les temporaires de l'opération dans `finally` et prévoir un nettoyage de reprise après arrêt brutal sans toucher aux images référencées.
-6. Tests à écrire avant validation finale : dépassement de limite pendant copie, disque plein/écriture interrompue, digest erroné, doublons d'images, archive locale/centrale divergente, annulation coroutine, rollback et nettoyage après arrêt simulé.
+### État actuel vérifié dans le code
+- **CORRIGÉ** — export des images en flux vers des fichiers privés temporaires ; taille par image bornée et SHA-256 calculé en flux. Les correspondances URI→fichier/digest restent en mémoire, pas les octets complets des images.
+- **CORRIGÉ** — import des entrées image ZIP en flux vers des fichiers temporaires privés ; limites par entrée et globales appliquées pendant la copie ; empreintes calculées en flux.
+- **CORRIGÉ** — `StagedArchiveEntries` garde les métadonnées JSON en mémoire et les images sous forme de références de fichiers `StagedArchiveImage`.
+- **CORRIGÉ** — le staging est nettoyé dans le chemin de fin d'import ; les images ne sont publiées qu'après validation des références et empreintes.
+- **GARANTIES À PRÉSERVER** — validation du conteneur ZIP, comparaison des entrées locales/centrales, rejet des chemins dangereux et doublons, limites, SHA-256, validation métier avant commit des préférences, fsync/rename et rollback.
 
-### État et décision
-- **FAIT** — audit ciblé du code d'export, d'import et des tests Robolectric existants.
-- **À FAIRE** — implémenter le staging disque et le hash en flux ; aucun code applicatif modifié dans ce lot.
-- **NON EXÉCUTÉ** — aucun test, build, APK, workflow Actions ou transfert appareil ; aucun compte, profil, secret ou fichier source supprimé.
-- **Décision** — ne pas réduire les limites arbitrairement et ne pas simplifier les contrôles ZIP ; déplacer les octets volumineux sur disque tout en conservant la validation avant commit.
+### Vérifications qui restent nécessaires
+1. Tests Robolectric du staging, du disque plein, des erreurs d'écriture, de l'annulation, des empreintes erronées et du rollback.
+2. Essai sur appareil avec une archive proche des limites de taille et un stockage presque plein.
+3. Vérifier après arrêt forcé que les temporaires abandonnés sont nettoyés sans toucher aux images référencées.
 
-### Rectification de suivi Lot 48/49
-Le point Lot 48 qui indiquait que la concordance taille annoncée/taille téléchargée restait à faire est historique et a été corrigé au Lot 49 (commits `2dda8fb` et `b08f4b1`). Il ne constitue plus une tâche ouverte.
-
-
+### Statut
+- **CODE PRÉSENT** — staging disque et hash en flux repérés dans `PlayerProfileBackupArchive.kt`.
+- **TESTS ÉCRITS** — plusieurs tests de staging/rollback sont présents dans `PlayerProfileBackupArchiveTest.kt`, mais leur exécution reste réservée au lot K.
+- **NON EXÉCUTÉ** — aucun test, build, APK, workflow Actions ou transfert appareil dans cette passe.
+- **Décision** — conserver les contrôles d'intégrité et les limites ; ne pas revenir à une accumulation des images décompressées en mémoire.
 
 ## Lot 51 — validation du payload cloud par profil (14/12/2026)
 
