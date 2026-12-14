@@ -13,9 +13,9 @@ Statut : **AUDITÉ — raccordement identifié ; aucun correctif applicatif dans
 - `data/PlayerProfileBackupArchive.kt` (audit complémentaire déjà tracé aux lots 48–51).
 
 ## Flux actuel vérifié
-1. `analyzeSingleUriInternal()` copie/ouvre la capture, exécute `recognizeBitmap()`, puis `parseLocalOcrText()`.
-2. Il construit ensuite `ScreenshotAnalysis` avec type, résumé, puissance, ressources, héros et éléments incertains.
-3. **Le constructeur n'affecte pas `robots`** : le champ reste à sa valeur par défaut `emptyList()`. Ainsi, malgré le libellé de catégorie `robots`, aucune fiche robot locale n'est produite ni transmise à la revue.
+1. `analyzeSingleUriInternal()` tente d'abord le chemin serveur via `GeminiAssistantRepository.analyzeSharedScreenshot()`. Si le serveur répond correctement, son `AnalyzeWrapper.analysis` est décodé directement en `ScreenshotAnalysis`, y compris son champ `robots`.
+2. Le prompt vision de `server.ts` demande explicitement les robots visibles (nom, niveau, puissance/rareté, compétences/bonus), interdit de les confondre avec les héros et exige `robots: []` si aucun robot n'est visible. Le schéma JSON serveur expose aussi ces champs.
+3. **Écart limité au fallback local** : si l'appel serveur échoue, `analyzeSingleUriInternal()` exécute `recognizeBitmap()` puis `parseLocalOcrText()`, et construit `ScreenshotAnalysis` sans affecter `robots`. Le champ reste alors à sa valeur par défaut `emptyList()` ; aucune fiche robot n'est produite hors ligne/par fallback.
 4. La boîte de revue initialise `reviewRobots = analysis.robots`. Elle affiche donc normalement « Aucun robot détecté automatiquement » et permet un ajout manuel, puis l'édition nom/niveau/puissance/rareté/compétences.
 5. À la confirmation, `review.copy(robots = reviewRobots...)` injecte les robots révisés dans l'analyse ; `mergeNewAnalysis()` les fusionne avec `mergeRobotRecords()`.
 6. Le snapshot de profil inclut `robots`; le profil actif est donc déjà le point de persistance à alimenter. La navigation `RobotsScreenExtracted` reçoit ce même état.
@@ -42,7 +42,8 @@ Dans la confirmation, `robot.copy(incertain = robot.niveau.isNullOrBlank() || ..
 
 ## Statuts
 - Flux capture → OCR → analyse → revue → profil : **AUDITÉ**.
-- Raccordement OCR robot dans `ScreenshotAnalysis` : **ABSENT / À FAIRE**.
+- Extraction robot via serveur : **CODE PRÉSENT**, à valider avec corpus réel et contrôles de réponse.
+- Extraction robot via fallback OCR local : **ABSENTE / À FAIRE**.
 - Persistance `robots` dans le profil : **CODE PRÉSENT**.
 - Revue manuelle : **CODE PRÉSENT**, à renforcer pour préserver les incertitudes.
 - Tests : **À ÉCRIRE / NON EXÉCUTÉS**.
