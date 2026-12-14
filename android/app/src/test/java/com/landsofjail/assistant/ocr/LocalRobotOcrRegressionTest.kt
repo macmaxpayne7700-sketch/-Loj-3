@@ -2,6 +2,9 @@ package com.landsofjail.assistant.ocr
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import com.landsofjail.assistant.model.RobotRecord
+import com.landsofjail.assistant.model.RobotSkill
+import com.landsofjail.assistant.model.applyManualRobotEdit
 import org.junit.Test
 
 class LocalRobotOcrRegressionTest {
@@ -103,6 +106,45 @@ class LocalRobotOcrRegressionTest {
 
         assertEquals(1, result.robots.size)
         assertTrue(result.robots.single().incertain)
+    }
+
+
+    @Test
+    fun manualRobotWithoutExplicitReviewRemainsUncertain() {
+        val robot = applyManualRobotEdit(
+            previous = null,
+            name = "Yokozuna",
+            level = "10",
+            power = "900000",
+            rarity = "5",
+            skills = listOf(RobotSkill(nom = "Impact", niveau = "3")),
+            confirmAllData = false
+        )
+
+        assertTrue(robot.incertain)
+        assertTrue(robot.raisonIncertitude.orEmpty().contains("vérifiées"))
+    }
+
+    @Test
+    fun explicitManualRobotReviewClearsUncertainty() {
+        val robot = applyManualRobotEdit(
+            previous = RobotRecord(
+                nom = "Yokozuna",
+                niveau = "10",
+                incertain = true,
+                raisonIncertitude = "OCR à vérifier",
+                competences = listOf(RobotSkill(nom = "Impact", niveau = "3", incertain = true))
+            ),
+            name = "Yokozuna",
+            level = "10",
+            power = "900000",
+            rarity = "5",
+            skills = listOf(RobotSkill(nom = "Impact", niveau = "3")),
+            confirmAllData = true
+        )
+
+        assertTrue(!robot.incertain)
+        assertTrue(robot.competences.none { it.incertain })
     }
 
 }
