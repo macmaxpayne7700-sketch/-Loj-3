@@ -74,6 +74,22 @@ class LocalRobotOcrRegressionTest {
     }
 
     @Test
+    fun doesNotShareSameLineStatsAcrossTwoRobotIdentities() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Ranger Level 10 Power 900000 Rarity 5"
+        )
+
+        assertEquals(2, result.robots.size)
+        result.robots.forEach { robot ->
+            assertEquals(null, robot.niveau)
+            assertEquals(null, robot.puissance)
+            assertEquals(null, robot.rarete)
+            assertTrue(robot.incertain)
+            assertTrue(robot.raisonIncertitude.orEmpty().contains("Plusieurs robots"))
+        }
+    }
+
+    @Test
     fun doesNotAttachRobotStatsFromFollowingLines() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
             "Yokozuna Level 10\nPower 900000\nRarity 5"
