@@ -770,12 +770,9 @@ private data class StagedArchiveEntries(
             // Capture the complete previous state once before attempting the atomic replacement.
             // This keeps rollback values from different SharedPreferences generations from mixing.
             val previousSnapshot = prefs.all.toMap()
-            val previousProfiles = previousSnapshot[PROFILES_KEY] as? String
-            val previousActive = previousSnapshot[ACTIVE_PROFILE_KEY] as? String
-            val previousGorilla = previousSnapshot[GORILLA_KEY] as? String
-            val previousLegacyAccount = previousSnapshot["legacy_account_preferences_v1"] as? String
-            val previousLegacyRoutine = previousSnapshot["legacy_routine_preferences_v1"] as? String
-            val previousRoutineItems = previousSnapshot["routine_items_v1"] as? String
+            // Keep the original values with their exact SharedPreferences types.
+            // A malformed pre-existing value is still destination data and must
+            // survive a failed import rollback rather than being silently removed.
             val previousLocalProgress = encodeLegacyPreferences(
                 previousSnapshot,
                 previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
@@ -819,22 +816,19 @@ private data class StagedArchiveEntries(
 
             if (!editor.commit()) {
                 val rollback = prefs.edit()
-                if (previousProfiles == null) rollback.remove(PROFILES_KEY) else rollback.putString(PROFILES_KEY, previousProfiles)
-                if (previousActive == null) rollback.remove(ACTIVE_PROFILE_KEY) else rollback.putString(ACTIVE_PROFILE_KEY, previousActive)
-                if (previousGorilla == null) rollback.remove(GORILLA_KEY) else rollback.putString(GORILLA_KEY, previousGorilla)
+                restorePreferenceValue(rollback, PROFILES_KEY, previousSnapshot[PROFILES_KEY])
+                restorePreferenceValue(rollback, ACTIVE_PROFILE_KEY, previousSnapshot[ACTIVE_PROFILE_KEY])
+                restorePreferenceValue(rollback, GORILLA_KEY, previousSnapshot[GORILLA_KEY])
                 restorePreferenceValue(rollback, "legacy_profile_migration_blocked_v1", previousMigrationBlock)
                 restorePreferenceValue(rollback, "profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
-                    if (previousLegacyAccount == null) rollback.remove("legacy_account_preferences_v1")
-                    else rollback.putString("legacy_account_preferences_v1", previousLegacyAccount)
+                    restorePreferenceValue(rollback, "legacy_account_preferences_v1", previousSnapshot["legacy_account_preferences_v1"])
                 }
                 if (payload.legacyRoutinePreferencesJson != null) {
-                    if (previousLegacyRoutine == null) rollback.remove("legacy_routine_preferences_v1")
-                    else rollback.putString("legacy_routine_preferences_v1", previousLegacyRoutine)
+                    restorePreferenceValue(rollback, "legacy_routine_preferences_v1", previousSnapshot["legacy_routine_preferences_v1"])
                 }
                 if (payload.routineItemsJson != null || payload.legacyRoutinePreferencesJson != null) {
-                    if (previousRoutineItems == null) rollback.remove("routine_items_v1")
-                    else rollback.putString("routine_items_v1", previousRoutineItems)
+                    restorePreferenceValue(rollback, "routine_items_v1", previousSnapshot["routine_items_v1"])
                 }
                 if (payload.localProgressPreferencesJson != null) {
                     applyLocalProgressPreferences(rollback, previousLocalProgress, previousSnapshot.keys)
