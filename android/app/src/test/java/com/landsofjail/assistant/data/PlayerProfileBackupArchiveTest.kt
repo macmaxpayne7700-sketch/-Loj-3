@@ -2171,6 +2171,7 @@ class PlayerProfileBackupArchiveTest {
                 .putInt("player_profiles_v1", 42)
                 .putLong("active_profile_id", 99L)
                 .putStringSet("routine_items_v1", originalSet)
+                .putBoolean("restored_cloud_alliance_id", true)
                 .commit()
         )
         val snapshot = prefs.all.toMap()
@@ -2179,7 +2180,8 @@ class PlayerProfileBackupArchiveTest {
             .putString("player_profiles_v1", "replacement")
             .putString("active_profile_id", "replacement")
             .putString("routine_items_v1", "replacement")
-        listOf("player_profiles_v1", "active_profile_id", "routine_items_v1").forEach { key ->
+            .putString("restored_cloud_alliance_id", "replacement")
+        listOf("player_profiles_v1", "active_profile_id", "routine_items_v1", "restored_cloud_alliance_id").forEach { key ->
             PlayerProfileBackupArchive.restorePreferenceValue(rollback, key, snapshot[key])
         }
 
@@ -2187,6 +2189,7 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(42, prefs.all["player_profiles_v1"])
         assertEquals(99L, prefs.all["active_profile_id"])
         assertEquals(originalSet, prefs.all["routine_items_v1"])
+        assertEquals(true, prefs.all["restored_cloud_alliance_id"])
     }
 
     @Test
