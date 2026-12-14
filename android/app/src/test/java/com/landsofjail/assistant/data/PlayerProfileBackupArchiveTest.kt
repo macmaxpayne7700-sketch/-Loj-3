@@ -2388,4 +2388,28 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(1, bounded.read())
     }
 
+
+    @Test
+    fun cleanupAbandonedCloudArchiveFilesOnlyRemovesGeneratedZipFiles() {
+        val abandoned = File(
+            context.noBackupFilesDir,
+            "loj-profile-backup-cloud-12345678.zip"
+        ).apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val unrelatedZip = File(
+            context.noBackupFilesDir,
+            "user-export.zip"
+        ).apply { writeBytes(byteArrayOf(4, 5, 6)) }
+        val similarlyNamedTemp = File(
+            context.noBackupFilesDir,
+            "loj-profile-backup-cloud-12345678.tmp"
+        ).apply { writeBytes(byteArrayOf(7, 8, 9)) }
+
+        val deleted = PlayerProfileBackupArchive.cleanupAbandonedCloudBackupArchives(context)
+
+        assertEquals(1, deleted)
+        assertFalse(abandoned.exists())
+        assertTrue(unrelatedZip.exists())
+        assertTrue(similarlyNamedTemp.exists())
+    }
+
 }
