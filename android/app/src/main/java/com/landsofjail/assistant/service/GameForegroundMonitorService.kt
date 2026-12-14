@@ -51,6 +51,29 @@ import kotlin.math.abs
  * Copies one ImageReader frame and always releases the temporary padded bitmap,
  * including when the pixel buffer is incomplete or cropping fails.
  */
+/** Returns the padded bitmap width only when the ImageReader row layout is safe. */
+internal fun boundedCaptureBufferWidth(
+    width: Int,
+    height: Int,
+    pixelStride: Int,
+    rowStride: Int,
+    maxPixels: Long = 12_000_000L
+): Int? {
+    if (width <= 0 || height <= 0 || pixelStride <= 0 || rowStride <= 0 || maxPixels <= 0L) {
+        return null
+    }
+    val rowPadding = rowStride.toLong() - pixelStride.toLong() * width
+    if (rowPadding < 0L) return null
+    val paddedWidth = width.toLong() + rowPadding / pixelStride
+    if (paddedWidth !in 1L..Int.MAX_VALUE.toLong()) return null
+    val pixels = try {
+        Math.multiplyExact(paddedWidth, height.toLong())
+    } catch (_: ArithmeticException) {
+        return null
+    }
+    return paddedWidth.toInt().takeIf { pixels <= maxPixels }
+}
+
 /** Reject unreasonable display dimensions before ImageReader allocates native buffers. */
 internal fun isCaptureResolutionWithinLimit(
     width: Int,
@@ -396,17 +419,12 @@ class GameForegroundMonitorService : Service() {
                     val buffer = plane.buffer
                     val pixelStride = plane.pixelStride
                     val rowStride = plane.rowStride
-                    require(pixelStride > 0 && rowStride > 0) { "Disposition de pixels invalide." }
-                    val rowPadding = rowStride.toLong() - pixelStride.toLong() * width
-                    require(rowPadding >= 0L) { "Disposition de lignes invalide." }
-                    val paddedWidth = width.toLong() + rowPadding / pixelStride
-                    require(paddedWidth in 1L..Int.MAX_VALUE.toLong() &&
-                        isCaptureResolutionWithinLimit(paddedWidth.toInt(), height)) {
-                        "Le tampon de capture dépasse la limite mémoire autorisée."
-                    }
+                    val paddedWidth = boundedCaptureBufferWidth(
+                        width, height, pixelStride, rowStride
+                    ) ?: throw IllegalArgumentException("Disposition du tampon de capture invalide ou trop volumineuse.")
 
                     val fullBitmap = Bitmap.createBitmap(
-                        paddedWidth.toInt(),
+                        paddedWidth,
                         height,
                         Bitmap.Config.ARGB_8888
                     )
