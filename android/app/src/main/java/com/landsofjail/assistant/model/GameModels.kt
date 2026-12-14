@@ -201,6 +201,34 @@ fun updateHeroAtIndex(
     return existing.toMutableList().also { it[index] = updated }
 }
 
+/**
+ * Apply a manual hero edit without treating a partial edit as verification of
+ * every OCR-derived field. Only an explicit full-review confirmation clears
+ * uncertainty on the hero and its skills.
+ */
+fun applyManualHeroEdit(
+    previous: HeroRecord,
+    updated: HeroRecord,
+    confirmAllData: Boolean
+): HeroRecord {
+    if (confirmAllData) {
+        return updated.copy(
+            incertain = false,
+            raisonIncertitude = null,
+            competences = updated.competences.map {
+                it.copy(incertain = false, raisonIncertitude = null)
+            }
+        )
+    }
+    return updated.copy(
+        incertain = previous.incertain || updated.incertain,
+        raisonIncertitude = if (previous.incertain) {
+            previous.raisonIncertitude ?: updated.raisonIncertitude
+        } else updated.raisonIncertitude,
+        competences = updated.competences
+    )
+}
+
 @Serializable
 data class HeroRecord(
     val nom: String,
