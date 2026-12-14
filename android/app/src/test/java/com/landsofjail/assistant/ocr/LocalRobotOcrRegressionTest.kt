@@ -57,4 +57,30 @@ class LocalRobotOcrRegressionTest {
         assertTrue(robot.competences.isEmpty())
         assertTrue(robot.incertain)
     }
+    @Test
+    fun extractsOnlyExplicitlyLabelledRobotStatsFromIdentityLine() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10 Power 900000 Rarity 5"
+        )
+
+        val robot = result.robots.single()
+        assertEquals("10", robot.niveau)
+        assertEquals("900000", robot.puissance)
+        assertEquals("5", robot.rarete)
+        assertTrue(robot.incertain)
+    }
+
+    @Test
+    fun doesNotAttachRobotStatsFromFollowingLines() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10\\nPower 900000\\nRarity 5"
+        )
+
+        val robot = result.robots.single()
+        assertEquals("10", robot.niveau)
+        assertEquals(null, robot.puissance)
+        assertEquals(null, robot.rarete)
+        assertTrue(robot.incertain)
+    }
+
 }
