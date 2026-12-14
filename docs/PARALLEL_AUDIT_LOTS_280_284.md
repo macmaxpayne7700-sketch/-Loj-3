@@ -6,7 +6,7 @@ Commit de correction : `6afa94f761d3141e3fe14b9a4242593b8bda11e4`
 Aucun workflow, build ou test exécuté.
 
 ## Lot 280 — empêcher un faux succès sans rapports unitaires
-<badge>FAIT — CODE MODIFIÉ, NON EXÉCUTÉ</badge>
+**FAIT — CODE MODIFIÉ, NON EXÉCUTÉ**
 
 Fichier : `.github/workflows/android-apk.yml`.
 
