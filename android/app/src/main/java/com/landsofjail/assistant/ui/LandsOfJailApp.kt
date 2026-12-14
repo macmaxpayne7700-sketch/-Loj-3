@@ -307,11 +307,20 @@ internal fun defaultAndroidRoutineItems() = listOf(
 internal fun startEnabledRoutinesWithoutActiveTimers(
     items: List<AndroidRoutineItem>,
     nowMs: Long
-): List<AndroidRoutineItem> = items.map { item ->
-    if (item.enabled && item.endsAtMs == null && item.pausedRemainingMs == null) {
-        item.copy(endsAtMs = nowMs + item.minutes * 60_000L)
-    } else {
-        item
+): List<AndroidRoutineItem> {
+    if (nowMs < 0L) return items
+    return items.map { item ->
+        if (item.enabled && item.endsAtMs == null && item.pausedRemainingMs == null &&
+            item.minutes in 1..10080) {
+            val deadline = try {
+                Math.addExact(nowMs, Math.multiplyExact(item.minutes.toLong(), 60_000L))
+            } catch (_: ArithmeticException) {
+                null
+            }
+            if (deadline != null && deadline >= 0L) item.copy(endsAtMs = deadline) else item
+        } else {
+            item
+        }
     }
 }
 
