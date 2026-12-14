@@ -1261,7 +1261,8 @@ Consignes :
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/&/g, 'and')
-      .replace(/[^a-z0-9]+/g, ' ')
+      // Preserve Cyrillic, CJK and other scripts used by the six app languages.
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
       .trim()
       .replace(/\s+/g, ' ');
   }
