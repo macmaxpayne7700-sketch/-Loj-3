@@ -23,6 +23,16 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun radarRoutineIsRestoredAsOptionalAndDisabledByDefault() {
+        val radar = defaultAndroidRoutineItems().single { it.id == "radar" }
+
+        assertEquals("Missions Radar", radar.title)
+        assertEquals(360, radar.minutes)
+        assertEquals(false, radar.enabled)
+        assertEquals(null, radar.endsAtMs)
+    }
+
+    @Test
     fun malformedRoutineJsonIsQuarantinedAndDefaultsRemainUsable() {
         val raw = "[{not-json"
         preferences.edit().putString(ROUTINE_STATE_KEY, raw).commit()
