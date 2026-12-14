@@ -6,6 +6,23 @@ import org.junit.Test
 
 class UsageForegroundEventStateTest {
     @Test
+    fun usageEventsWindowIsAlwaysOrderedAndHandlesClockRollback() {
+        assertEquals(
+            UsageEventsQueryWindow(8_000L, 10_000L),
+            usageEventsQueryWindow(10_000L, 10_000L, 86_400_000L)
+        )
+        assertEquals(
+            UsageEventsQueryWindow(0L, 5_000L),
+            usageEventsQueryWindow(10_000L, 5_000L, 86_400_000L)
+        )
+        assertEquals(
+            UsageEventsQueryWindow(0L, 1L),
+            usageEventsQueryWindow(0L, 1L, Long.MAX_VALUE)
+        )
+        assertEquals(null, usageEventsQueryWindow(0L, 0L, 1L))
+    }
+
+    @Test
     fun backgroundTransitionClearsPreviouslyForegroundPackage() {
         val state = UsageForegroundEventState()
 
