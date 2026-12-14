@@ -187,6 +187,22 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun startingRoutineDoesNotCreateOverflowedOrNegativeDeadlines() {
+        val defaults = defaultAndroidRoutineItems()
+        val unchangedOnOverflow = startEnabledRoutinesWithoutActiveTimers(
+            defaults,
+            nowMs = Long.MAX_VALUE - 100L
+        )
+        assertEquals(defaults, unchangedOnOverflow)
+
+        val unchangedOnNegativeClock = startEnabledRoutinesWithoutActiveTimers(
+            defaults,
+            nowMs = -1L
+        )
+        assertEquals(defaults, unchangedOnNegativeClock)
+    }
+
+    @Test
     fun routinePreferenceWithUnexpectedTypeIsQuarantined() {
         preferences.edit().putInt(ROUTINE_STATE_KEY, 42).commit()
 
