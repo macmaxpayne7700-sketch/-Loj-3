@@ -8,10 +8,10 @@ internal fun shouldDisplayAlliancePush(
     hasNotificationPermission: Boolean,
     activeUserId: String?,
     recipientUserId: String?,
-    hasMessageBody: Boolean
+    hasMessageId: Boolean
 ): Boolean =
     hasNotificationPermission &&
         !activeUserId.isNullOrBlank() &&
         !recipientUserId.isNullOrBlank() &&
         activeUserId == recipientUserId &&
-        hasMessageBody
+        hasMessageId
