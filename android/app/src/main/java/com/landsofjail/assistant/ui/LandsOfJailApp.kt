@@ -1336,12 +1336,18 @@ fun LandsOfJailAssistantApp(
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
             return
         }
-        if (isQueueStaging || isAnalyzing || isQueueRunning ||
+        if (isBackupExporting || isBackupImporting || pauseProfileAutosave ||
+            backupExportMutex.isLocked || isAdoptingProfile ||
+            isQueueStaging || isAnalyzing || isQueueRunning ||
             analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
             pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
         ) {
-            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de restaurer un profil cloud.") }
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Restauration du profil cloud refusée : termine d'abord la sauvegarde, la restauration ou l'adoption déjà en cours."
+                )
+            }
             return
         }
         val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
