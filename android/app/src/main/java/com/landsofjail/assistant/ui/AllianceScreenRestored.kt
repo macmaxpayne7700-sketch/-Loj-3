@@ -132,7 +132,11 @@ internal fun AllianceScreenRestored(
     }
 
     suspend fun refreshMyAllianceData() {
-        cloud.fetchMyAllianceMemberships().onSuccess {
+        val requestAllianceId = latestLinkedAllianceId
+        val requestUserId = latestCloudUserId
+        val membershipsResult = cloud.fetchMyAllianceMemberships()
+        if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) return
+        membershipsResult.onSuccess {
             myMemberships = it
             myMembershipsLoaded = true
             cloudStatus = if (it.isEmpty()) tr("Aucune adhésion cloud existante trouvée.", "No existing cloud memberships found.", "Keine bestehenden Cloud-Mitgliedschaften gefunden.", "Mevcut bulut ittifak üyeliği bulunamadı.", "Существующие облачные членства не найдены.", "未找到现有云端联盟成员关系。", "Nessuna appartenenza cloud esistente trovata.", "既存のクラウド同盟メンバーシップはありません。", "기존 클라우드 연맹 가입 정보를 찾을 수 없습니다.") else tr("${it.size} adhésion(s) cloud récupérée(s).", "${it.size} cloud membership(s) retrieved.", "${it.size} Cloud-Mitgliedschaft(en) abgerufen.", "${it.size} bulut ittifak üyeliği alındı.", "Получено облачных членств: ${it.size}.", "已获取 ${it.size} 个云端联盟成员关系。", "Recuperate ${it.size} appartenenze cloud.", "クラウドの所属情報を${it.size}件取得しました。", "클라우드 연맹 가입 정보 ${it.size}개를 가져왔습니다.")
@@ -140,7 +144,9 @@ internal fun AllianceScreenRestored(
             myMembershipsLoaded = false
             cloudStatus = it.message ?: tr("Impossible de récupérer les adhésions du compte.", "Unable to retrieve account memberships.", "Kontomitgliedschaften konnten nicht abgerufen werden.", "Hesap üyelikleri alınamadı.", "Не удалось получить членство аккаунта.", "无法获取账号联盟成员关系。", "Impossibile recuperare le appartenenze dell’account.", "アカウントの所属情報を取得できません。", "계정 가입 정보를 가져오지 못했습니다.")
         }
-        cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+        val requestsResult = cloud.fetchMyAllianceJoinRequests()
+        if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) return
+        requestsResult.onSuccess { myJoinRequests = it }
     }
 
     LaunchedEffect(linkedAllianceId, cloudUserId) {
@@ -592,8 +598,12 @@ internal fun AllianceScreenRestored(
                         scope.launch {
                             cloudBusy = true
                             val allianceId = linkedAllianceId
-                            cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-                                .onFailure { actionStatus = it.message ?: tr("Chargement impossible.", "Unable to load.", "Laden fehlgeschlagen.", "Yüklenemedi.", "Не удалось загрузить.", "无法加载。", "Impossibile caricare.", "読み込めませんでした。", "불러오지 못했습니다.") }
+                            val requestUserId = cloudUserId
+                            val requestsResult = cloud.fetchPendingAllianceJoinRequests(allianceId)
+                            if (isCurrentAllianceRequest(allianceId, requestUserId)) {
+                                requestsResult.onSuccess { pendingRequests = it }
+                                    .onFailure { actionStatus = it.message ?: tr("Chargement impossible.", "Unable to load.", "Laden fehlgeschlagen.", "Yüklenemedi.", "Не удалось загрузить.", "无法加载。", "Impossibile caricare.", "読み込めませんでした。", "불러오지 못했습니다.") }
+                            }
                             cloudBusy = false
                         }
                     }) { Text(tr("Actualiser les demandes", "Refresh requests", "Anfragen aktualisieren", "İstekleri yenile", "Обновить заявки", "刷新申请", "Aggiorna richieste", "申請を更新", "신청 새로고침")) }
