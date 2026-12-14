@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.RobotSkill
-import com.landsofjail.assistant.model.canonicalRobotIdentity
 import com.landsofjail.assistant.model.applyManualRobotEdit
 
 @Composable
