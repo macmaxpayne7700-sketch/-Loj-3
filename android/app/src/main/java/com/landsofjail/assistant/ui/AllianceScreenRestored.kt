@@ -534,8 +534,10 @@ internal fun AllianceScreenRestored(
                                     postResult.onSuccess { messageId ->
                                         announcementTitle = ""; announcementBody = ""; announcementPinned = false; announcementSendToAll = false; announcementCategory = "general"
                                         actionStatus = if (sendPush) tr("Annonce publiée. Envoi des notifications push…", "Announcement published. Sending push notifications…", "Ankündigung veröffentlicht. Push-Benachrichtigungen werden gesendet…", "Duyuru yayımlandı. Anlık bildirimler gönderiliyor…", "Объявление опубликовано. Отправка push-уведомлений…", "公告已发布。正在发送推送通知…", "Annuncio pubblicato. Invio delle notifiche push…", "お知らせを公開しました。プッシュ通知を送信中…", "공지사항이 게시되었습니다. 푸시 알림을 보내는 중…") else tr("Annonce publiée.", "Announcement published.", "Ankündigung veröffentlicht.", "Duyuru yayımlandı.", "Объявление опубликовано.", "公告已发布。", "Annuncio pubblicato.", "お知らせを公開しました。", "공지사항이 게시되었습니다.")
-                                        if (sendPush) {
-                                            cloud.sendAlliancePush(messageId)
+                                        if (sendPush && isCurrentAllianceRequest(allianceId, requestUserId)) {
+                                             val pushResult = cloud.sendAlliancePush(messageId)
+                                             if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                             pushResult
                                                 .onSuccess { actionStatus = tr("Annonce publiée et notifications push envoyées.", "Announcement published and push notifications sent.", "Ankündigung veröffentlicht und Push-Benachrichtigungen gesendet.", "Duyuru yayımlandı ve anlık bildirimler gönderildi.", "Объявление опубликовано, push-уведомления отправлены.", "公告已发布，推送通知已发送。", "Annuncio pubblicato e notifiche push inviate.", "お知らせを公開し、プッシュ通知を送信しました。", "공지사항이 게시되었고 푸시 알림이 전송되었습니다.") }
                                                 .onFailure { actionStatus = "Annonce publiée, mais notifications push non envoyées : ${it.message ?: tr("service non configuré", "service not configured", "Dienst nicht konfiguriert", "hizmet yapılandırılmadı", "сервис не настроен", "服务未配置", "servizio non configurato", "サービスが設定されていません", "서비스가 설정되지 않았습니다")}" }
                                         }
