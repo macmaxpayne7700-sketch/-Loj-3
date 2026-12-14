@@ -258,16 +258,10 @@ internal fun AdviceScreenExtracted(
                     item {
                         FilterChip(
                             selected = eventPosition == "garrison",
-                        onClick = { onEventPositionChange("garrison") },
-                        label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军")) }
+                            onClick = { onEventPositionChange("garrison") },
+                            label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军")) }
                         )
                     }
-                    item {
-                        FilterChip(
-                        selected = eventPosition == "reinforcement",
-                        onClick = { onEventPositionChange("reinforcement") },
-                        label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友")) }
-                    )
                     item {
                         FilterChip(
                             selected = eventPosition == "reinforcement",
