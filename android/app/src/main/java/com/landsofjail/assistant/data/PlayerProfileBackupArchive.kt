@@ -1113,10 +1113,10 @@ private fun validateLegacyPreferences(raw: String) {
 
     private fun readImage(context: Context, uriText: String): ImageFile {
         val uri = Uri.parse(uriText)
-        val input = context.contentResolver.openInputStream(uri)
-            ?: error("Une capture enregistrée est inaccessible. Export annulé pour éviter une sauvegarde incomplète.")
         val staged = File.createTempFile("loj-export-image-", ".tmp", context.cacheDir)
         return try {
+            val input = context.contentResolver.openInputStream(uri)
+                ?: error("Une capture enregistrée est inaccessible. Export annulé pour éviter une sauvegarde incomplète.")
             val (length, hash) = copyImageStreamToFile(input, staged, MAX_ENTRY_BYTES)
             ImageFile("$IMAGE_PREFIX$hash.bin", staged, length)
         } catch (failure: Throwable) {
