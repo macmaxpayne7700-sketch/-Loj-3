@@ -511,6 +511,19 @@ fun ProgressionCoachScreen(
                                     zh = "等级 ${step.fromLevel} → ${step.toLevel}：$stepCosts",
                                     it = "Liv. ${step.fromLevel} → ${step.toLevel}: $stepCosts"),
                                     style = MaterialTheme.typography.bodySmall)
+                                if (step.id in plan.blockedStepIds || step.id in plan.cyclicStepIds) {
+                                    Text(
+                                        text(fr = "BLOQUÉ — prérequis absent ou dépendance circulaire.",
+                                            en = "BLOCKED — missing prerequisite or dependency cycle.",
+                                            de = "GESPERRT — Voraussetzung fehlt oder Abhängigkeitszyklus.",
+                                            tr = "ENGELLENDİ — ön koşul eksik veya bağımlılık döngüsü var.",
+                                            ru = "ЗАБЛОКИРОВАНО — отсутствует требование или есть цикл зависимостей.",
+                                            zh = "已阻止 — 缺少前置条件或存在依赖循环。",
+                                            it = "BLOCCATO — prerequisito mancante o ciclo di dipendenze."),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
                                 catalogRows.firstOrNull { it.step.id == step.id }
                                     ?.prerequisiteNotes
                                     ?.takeIf { it.isNotEmpty() }
