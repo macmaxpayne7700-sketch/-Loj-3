@@ -56,4 +56,25 @@ class CloudGameAccountProfilePayloadTest {
 
         assertEquals(true, result.isFailure)
     }
+    @Test
+    fun unsupportedEnvelopeVersionIsRejectedInsteadOfDowngraded() {
+        val player = SavedPlayerProfile(id = "profile-main", name = "Main")
+        val raw = json.encodeToString(player).let { playerJson ->
+            """{"version":2,"playerProfile":$playerJson}"""
+        }
+
+        val result = runCatching { decodeCloudGameAccountProfilePayload(raw, json) }
+
+        assertEquals(true, result.isFailure)
+    }
+
+    @Test
+    fun malformedEnvelopeMarkerIsNotTreatedAsLegacyProfile() {
+        val raw = """{"version":"invalid","playerProfile":{}}"""
+
+        val result = runCatching { decodeCloudGameAccountProfilePayload(raw, json) }
+
+        assertEquals(true, result.isFailure)
+    }
+
 }
