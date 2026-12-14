@@ -2449,6 +2449,7 @@ fun LandsOfJailAssistantApp(
                         selectedMode = selectedAdviceMode,
                         onSelectMode = {
                             selectedAdviceMode = it
+                            selectedEventPosition = if (it == AdviceMode.TURMOIL_SURGE) "reinforcement" else "joiner"
                             adviceResult = null
                         },
                         playerRole = playerRole,
