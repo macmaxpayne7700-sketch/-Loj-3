@@ -360,8 +360,11 @@ fun applyManualRobotEdit(
             } else null
         )
     }
-    val keepRobotUncertain = !confirmAllData && previous?.incertain == true
-    val uncertain = keepRobotUncertain || reviewedSkills.any { it.incertain }
+    // An unchecked review box must never turn a new or edited record into
+    // trusted data. Explicit confirmation is the only path that clears it.
+    val keepRobotUncertain = !confirmAllData &&
+        (previous == null || previous.incertain)
+    val uncertain = !confirmAllData || keepRobotUncertain || reviewedSkills.any { it.incertain }
     return RobotRecord(
         nom = name.trim(),
         niveau = level?.trim()?.ifBlank { null },
@@ -370,7 +373,9 @@ fun applyManualRobotEdit(
         competences = reviewedSkills,
         incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            previous?.raisonIncertitude ?: reviewedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+            previous?.raisonIncertitude
+                ?: reviewedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+                ?: "Données du robot non entièrement vérifiées"
         } else null
     )
 }
