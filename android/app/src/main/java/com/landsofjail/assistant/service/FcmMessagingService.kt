@@ -28,6 +28,46 @@ internal fun rethrowFatalFcmFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
 }
 
+
+internal data class FcmFallbackLabels(val title: String, val channel: String)
+
+private const val MAX_FCM_PROFILE_PREFERENCES_CHARS = 1_048_576
+
+/** Reads the active profile language without running migrations or writing preferences. */
+internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: String?): FcmFallbackLabels {
+    val language = if (!rawProfiles.isNullOrBlank() &&
+        rawProfiles.length <= MAX_FCM_PROFILE_PREFERENCES_CHARS &&
+        !activeProfileId.isNullOrBlank()
+    ) {
+        runCatching {
+            val profiles = org.json.JSONArray(rawProfiles)
+            (0 until profiles.length()).asSequence()
+                .mapNotNull { profiles.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == activeProfileId }
+                ?.optString("languageCode")
+                ?.lowercase(java.util.Locale.ROOT)
+        }.getOrNull()
+    } else null
+
+    return when (language) {
+        "tr" -> FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları")
+        "ru" -> FcmFallbackLabels("Новое объявление альянса", "Объявления альянса")
+        "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告")
+        "de" -> FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen")
+        "en" -> FcmFallbackLabels("New alliance announcement", "Alliance announcements")
+        else -> FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance")
+    }
+}
+
+private fun readFcmFallbackLabels(context: Context): FcmFallbackLabels {
+    val preferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+    val rawProfiles = runCatching { preferences.getString("player_profiles_v1", null) }
+        .onFailure(::rethrowFatalFcmFailure).getOrNull()
+    val activeProfileId = runCatching { preferences.getString("active_profile_id", "profile-main") }
+        .onFailure(::rethrowFatalFcmFailure).getOrNull()
+    return resolveFcmFallbackLabels(rawProfiles, activeProfileId)
+}
+
 object FcmPushManager {
     private const val PREFS = "loj_fcm_installation"
     private const val DEVICE_ID = "device_id"
@@ -104,16 +144,17 @@ class FcmMessagingService : FirebaseMessagingService() {
             )
         ) return
 
+        val fallbackLabels = readFcmFallbackLabels(applicationContext)
         val title = message.notification?.title
             ?: message.data["title"]
-            ?: "Nouvelle annonce de l'alliance"
+            ?: fallbackLabels.title
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(
                     FcmPushManager.NOTIFICATION_CHANNEL_ID,
-                    "Annonces de l'alliance",
+                    fallbackLabels.channel,
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )
