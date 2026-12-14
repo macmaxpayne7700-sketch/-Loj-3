@@ -800,7 +800,8 @@ fun LandsOfJailAssistantApp(
     sharedScreenshotUris: List<Uri>,
     onConsumeSharedUris: () -> Unit,
     capturedScreenPayload: CapturedScreenPayload?,
-    onConsumeCapturedScreen: () -> Unit
+    onConsumeCapturedScreen: () -> Unit,
+    allianceNotificationRequestCount: Int = 0
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -911,6 +912,9 @@ fun LandsOfJailAssistantApp(
         mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
     }
     var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
+    LaunchedEffect(allianceNotificationRequestCount) {
+        if (allianceNotificationRequestCount > 0) currentTab = AssistantTab.ALLIANCE
+    }
     var playerRole by remember {
         mutableStateOf(PlayerRole.entries.firstOrNull { it.name == initialProfile?.playerRoleName } ?: PlayerRole.POLYVALENT_F2P)
     }
