@@ -396,10 +396,17 @@ class GameForegroundMonitorService : Service() {
                     val buffer = plane.buffer
                     val pixelStride = plane.pixelStride
                     val rowStride = plane.rowStride
-                    val rowPadding = rowStride - pixelStride * width
+                    require(pixelStride > 0 && rowStride > 0) { "Disposition de pixels invalide." }
+                    val rowPadding = rowStride.toLong() - pixelStride.toLong() * width
+                    require(rowPadding >= 0L) { "Disposition de lignes invalide." }
+                    val paddedWidth = width.toLong() + rowPadding / pixelStride
+                    require(paddedWidth in 1L..Int.MAX_VALUE.toLong() &&
+                        isCaptureResolutionWithinLimit(paddedWidth.toInt(), height)) {
+                        "Le tampon de capture dépasse la limite mémoire autorisée."
+                    }
 
                     val fullBitmap = Bitmap.createBitmap(
-                        width + rowPadding / pixelStride,
+                        paddedWidth.toInt(),
                         height,
                         Bitmap.Config.ARGB_8888
                     )
