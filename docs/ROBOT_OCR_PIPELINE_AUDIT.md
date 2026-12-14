@@ -21,13 +21,13 @@ Statut : **AUDITÉ — raccordement identifié ; aucun correctif applicatif dans
 6. Le snapshot de profil inclut `robots`; le profil actif est donc déjà le point de persistance à alimenter. La navigation `RobotsScreenExtracted` reçoit ce même état.
 
 ## Point de vigilance supplémentaire
-Dans la confirmation, `robot.copy(incertain = robot.niveau.isNullOrBlank() || ...)` recalcule le drapeau global à partir du niveau et des niveaux de compétences. Cette expression ne conserve pas explicitement un `robot.incertain` déjà vrai ni les drapeaux `RobotSkill.incertain`. Avant de brancher le nouvel extracteur, il faudra définir une règle claire : confirmation manuelle explicite d'un champ peut lever son incertitude, mais la simple présence d'autres champs remplis ne doit pas blanchir une incertitude indépendante. Le motif d'incertitude doit être conservé/actualisé de façon cohérente.
+**État corrigé après vérification du code actuel :** la confirmation de la revue appelle désormais `preserveRobotReviewUncertainty()`, définie dans `GameModels.kt`. Cette fonction conserve `robot.incertain`, les drapeaux `RobotSkill.incertain`, et maintient l'incertitude si le niveau ou une compétence est manquant/inconnu. Elle préserve aussi une raison d'incertitude existante ou en fournit une. Le défaut décrit dans la version initiale de cet audit est donc déjà corrigé dans la branche ; ne pas le réimplémenter.
 
 ## Décision de raccordement
 - Le nouvel extracteur doit produire `List<RobotRecord>` dans `LocalOcrExtraction`.
 - `analyzeSingleUriInternal()` doit placer cette liste dans `ScreenshotAnalysis.robots`.
 - La revue existante doit rester le sas de confirmation ; aucune écriture directe du résultat OCR non confirmé dans le profil.
-- La confirmation doit normaliser et valider les champs sans supprimer les drapeaux d'incertitude indépendants.
+- **CODE PRÉSENT** — la confirmation appelle `preserveRobotReviewUncertainty()` et conserve les incertitudes indépendantes du robot et de ses compétences.
 - `mergeRobotRecords()` reste la fusion centrale afin de protéger les données manuelles déjà fiables.
 - La persistance par profil et l'archive ZIP existantes doivent être conservées ; les tests devront vérifier export/import et changement de profil.
 
@@ -45,7 +45,19 @@ Dans la confirmation, `robot.copy(incertain = robot.niveau.isNullOrBlank() || ..
 - Extraction robot via serveur : **CODE PRÉSENT**, à valider avec corpus réel et contrôles de réponse.
 - Extraction robot via fallback OCR local : **PARTIELLE / CODE PRÉSENT** (nom + niveau même ligne) ; autres champs **À FAIRE**.
 - Persistance `robots` dans le profil : **CODE PRÉSENT**.
-- Revue manuelle : **CODE PRÉSENT**, à renforcer pour préserver les incertitudes.
+- Revue manuelle : **CODE PRÉSENT** ; conservation des incertitudes vérifiée statiquement via `preserveRobotReviewUncertainty()`. Tests ciblés à exécuter au lot K.
 - Tests : **À ÉCRIRE / NON EXÉCUTÉS**.
 - Build, APK, Actions, capture réelle : **NON EXÉCUTÉS**.
 - Données joueurs, comptes, secrets et sauvegardes : **NON MODIFIÉS**.
+
+
+## Lot 47 — vérification de la conservation des incertitudes (14/12/2026)
+
+Le point de vigilance historique ci-dessus a été recontrôlé dans le code courant.
+
+- **FAIT** — la boîte de revue utilise `reviewRobots.map(::preserveRobotReviewUncertainty)`.
+- **FAIT** — la fonction conserve le drapeau global `robot.incertain`, chaque `RobotSkill.incertain`, les champs niveau manquants/inconnus et la raison existante.
+- **FAIT** — le contrôle de confirmation ne transforme pas à lui seul un OCR incertain en fiche fiable.
+- **À FAIRE** — ajouter/compléter les tests unitaires directs pour les incertitudes indépendantes du robot et des compétences, puis exécuter au lot K.
+- **NON EXÉCUTÉ** — aucun test, lint, build, workflow Actions ou APK lancé.
+- **NON MODIFIÉ** — aucune donnée joueur, compte, sauvegarde, secret ou donnée Supabase modifié.
