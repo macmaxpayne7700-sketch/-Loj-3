@@ -157,8 +157,9 @@ Deno.serve(async (request: Request) => {
     }
     const accessToken = await getFirebaseAccessToken(serviceAccount);
     const results = await Promise.all(registrations.map(async (registration) => {
-      const notification = notifications.find((row) => row.recipient_user_id === registration.user_id);
-      if (!notification) return { ok: false, invalid: false };
+      if (!notifications.some((row) => row.recipient_user_id === registration.user_id)) {
+        return { ok: false, invalid: false };
+      }
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
         {
@@ -171,12 +172,9 @@ Deno.serve(async (request: Request) => {
             message: {
               token: registration.fcm_token,
               data: {
-                // Bind each push to its intended account; the Android client rejects
-                // stale notifications after an account switch on the same device.
+                // Pushes contain no announcement text: membership can change between
+                // the server check and FCM delivery. The RLS-protected inbox is authoritative.
                 recipient_user_id: registration.user_id,
-                title: notification.title,
-                body: notification.body,
-                category: notification.category,
                 message_id: messageId,
                 screen: "alliance_notifications",
               },
