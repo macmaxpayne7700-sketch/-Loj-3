@@ -27,9 +27,13 @@ internal fun rethrowFatalShareIntentFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
 }
 
+internal fun isAllianceNotificationIntent(openAllianceNotifications: Boolean, messageId: String?): Boolean =
+    openAllianceNotifications && !messageId.isNullOrBlank()
+
 class MainActivity : ComponentActivity() {
 
     private var pendingSharedUris by mutableStateOf<List<Uri>>(emptyList())
+    private var allianceNotificationRequestCount by mutableStateOf(0)
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -45,6 +49,7 @@ class MainActivity : ComponentActivity() {
         // SharedPreferences. Keep that recovery write under the same lock as backup I/O.
         pendingSharedUris = BackupStorageCoordinator.withExclusive { loadPendingSharedUris() }
         handleShareIntent(intent)
+        handleAllianceNotificationIntent(intent)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
@@ -75,7 +80,8 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 capturedScreenPayload = capturedScreen,
-                onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() }
+                onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() },
+                allianceNotificationRequestCount = allianceNotificationRequestCount
             )
         }
     }
@@ -89,7 +95,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         handleShareIntent(intent)
+        handleAllianceNotificationIntent(intent)
+    }
+
+    private fun handleAllianceNotificationIntent(intent: Intent?) {
+        val open = intent?.getBooleanExtra("open_alliance_notifications", false) == true
+        val messageId = intent?.getStringExtra("alliance_message_id")
+        if (isAllianceNotificationIntent(open, messageId)) {
+            allianceNotificationRequestCount += 1
+        }
     }
 
     private fun handleShareIntent(intent: Intent?) {
