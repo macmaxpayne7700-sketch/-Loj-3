@@ -1175,6 +1175,29 @@ Consignes :
         en: `${modeName} · Role: ${roleLabel}. `,
       };
 
+      // Keep structured recommendation targets inside the player's actual roster.
+      // Model output is not trusted as a data boundary, even with an explicit prompt rule.
+      const ownedHeroNames = new Map(
+        roster.map((hero) => [canonicalHeroSkillName(hero.nom), hero.nom] as const)
+          .filter(([key]) => key.length > 0)
+      );
+      const validatedRecommendations = (personalized.recommandations ?? []).map((item, index) => {
+        const requestedTargets = Array.isArray(item.herosCibles) ? item.herosCibles : [];
+        const matchedTargets = requestedTargets
+          .map((name) => ownedHeroNames.get(canonicalHeroSkillName(String(name))))
+          .filter((name): name is string => Boolean(name));
+        const hadUnknownTarget = matchedTargets.length !== requestedTargets.length;
+        return {
+          ...item,
+          herosCibles: [...new Set(matchedTargets)],
+          incertain: Boolean(item.incertain) || hadUnknownTarget || (requestedTargets.length > 0 && matchedTargets.length === 0),
+          ...(hadUnknownTarget ? {
+            raisonIncertitude: [item.raisonIncertitude, 'Un ou plusieurs héros proposés ne correspondent pas au roster fourni ; seuls les héros possédés sont conservés.'].filter(Boolean).join(' '),
+          } : {}),
+          imageUrl: liveGuides[index]?.imageUrl ?? null,
+        };
+      });
+
       res.json({
         advice: {
           mode,
@@ -1192,10 +1215,7 @@ Consignes :
                 : ratioNotValidatedByLang[targetLang]
               : personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
           ratioTroupesStructure: validatedTroopRatio,
-          recommandations: (personalized.recommandations ?? []).map((item, index) => ({
-            ...item,
-            imageUrl: liveGuides[index]?.imageUrl ?? null,
-          })),
+          recommandations: validatedRecommendations,
           informationsIncertaines: personalized.informationsIncertaines ?? [],
           sources: [...liveGuides.map((g) => ({ title: g.title, url: g.url, detectedDate: g.date, imageUrl: g.imageUrl })), ...communityResearchSources.map((s) => ({ title: s.title, url: s.url, detectedDate: s.date, imageUrl: null }))].filter((source, index, all) => all.findIndex((item) => item.url === source.url) === index),
           requetesRecherche: [modeName, targetLang],
