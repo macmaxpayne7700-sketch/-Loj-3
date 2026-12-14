@@ -86,6 +86,8 @@ class ProgressionCoachTest {
         val missing = ProgressionCoach.calculate(
             listOf(dependent.copy(prerequisites = listOf("not-in-plan"))), emptyList())
         assertEquals(listOf("not-in-plan"), missing.missingPrerequisiteIds)
+        assertEquals(listOf("lab-2"), missing.blockedStepIds)
+        assertTrue(missing.steps.any { it.id == "lab-2" })
         assertNull(missing.totalKnownDurationSeconds)
 
         val cycle = ProgressionCoach.calculate(
@@ -94,6 +96,22 @@ class ProgressionCoachTest {
                 dependent.copy(prerequisites = listOf("lab-1"))
             ), emptyList())
         assertEquals(setOf("lab-1", "lab-2"), cycle.cyclicStepIds.toSet())
+    }
+
+    @Test
+    fun downstreamStepIsBlockedButNotMislabelledAsPartOfCycle() {
+        val cycleA = ProgressionStep("cycle-a", ProgressionDomain.BUILDING, "A", 1, 2,
+            emptyList(), prerequisites = listOf("cycle-b"))
+        val cycleB = ProgressionStep("cycle-b", ProgressionDomain.BUILDING, "B", 1, 2,
+            emptyList(), prerequisites = listOf("cycle-a"))
+        val downstream = ProgressionStep("after-cycle", ProgressionDomain.RESEARCH, "C", 1, 2,
+            emptyList(), prerequisites = listOf("cycle-a"))
+
+        val plan = ProgressionCoach.calculate(listOf(downstream, cycleA, cycleB), emptyList())
+
+        assertEquals(setOf("cycle-a", "cycle-b"), plan.cyclicStepIds.toSet())
+        assertEquals(listOf("after-cycle"), plan.blockedStepIds)
+        assertNull(plan.totalKnownDurationSeconds)
     }
 
     @Test
