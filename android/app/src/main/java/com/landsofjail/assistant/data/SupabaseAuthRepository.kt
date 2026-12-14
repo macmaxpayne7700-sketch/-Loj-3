@@ -60,6 +60,19 @@ internal fun nextCloudArchivePageOffset(
     return if (rawPageSize < pageLimit) null else Math.addExact(currentOffset, rawPageSize)
 }
 
+/** Parse and bound Storage's archive size metadata; never turn malformed metadata into zero. */
+internal fun parseCloudProfileArchiveSize(raw: String?): Long {
+    require(!raw.isNullOrBlank() && raw.matches(Regex("^[0-9]+$"))) {
+        "Métadonnée de taille d'archive cloud absente ou invalide."
+    }
+    val size = raw.toLongOrNull()
+        ?: error("Métadonnée de taille d'archive cloud hors limites.")
+    require(size in 1L..(160L * 1024L * 1024L)) {
+        "Taille d'archive cloud hors limites."
+    }
+    return size
+}
+
 /**
  * Supabase email/password authentication.
  * The publishable key is intentionally public; never put a service_role key in the Android app.
@@ -1610,8 +1623,9 @@ class SupabaseAuthRepository(context: Context) {
                             val name = row["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                             val match = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
                                 ?: return@mapNotNull null
-                            val size = row["metadata"]?.jsonObject
-                                ?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+                            val sizeRaw = row["metadata"]?.jsonObject
+                                ?.get("size")?.jsonPrimitive?.contentOrNull
+                            val size = parseCloudProfileArchiveSize(sizeRaw)
                             CloudProfileArchiveInfo(
                                 path = "${active.user_id}/$name",
                                 createdAt = row["created_at"]?.jsonPrimitive?.contentOrNull
