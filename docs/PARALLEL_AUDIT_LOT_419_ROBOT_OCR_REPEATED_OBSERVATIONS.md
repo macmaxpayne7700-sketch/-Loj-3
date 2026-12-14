@@ -9,6 +9,7 @@ Le parseur collecte désormais les observations nommées répétées, puis les f
 - les valeurs déjà présentes et incertaines ne sont pas remplacées arbitrairement par une autre valeur incertaine ;
 - une ligne de statistique sans identité de robot reste ignorée ;
 - les alias connus continuent d'être normalisés et fusionnés ;
+- tous les robots issus de cette extraction locale restent explicitement marqués à vérifier, y compris si l'observation ne contient que le nom ;
 - le robot reste marqué incertain après OCR, même si certains champs ont été extraits.
 
 ## Régression ajoutée
