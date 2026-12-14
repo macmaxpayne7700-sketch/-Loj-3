@@ -169,6 +169,7 @@ object LandsOfJailOcrParser {
         val heroes = mutableListOf<HeroRecord>()
         val robots = mutableListOf<RobotRecord>()
         val seenHeroKeys = mutableSetOf<String>()
+        val seenRobotKeys = mutableSetOf<String>()
         val seenResKeys = mutableSetOf<String>()
         var power: PowerMetric? = null
         var wardenLevel: String? = null
@@ -265,7 +266,7 @@ object LandsOfJailOcrParser {
                 )
                 if (robotPattern.containsMatchIn(line)) {
                     val identity = canonicalRobotIdentity(robotName)
-                    if (identity.isNotBlank()) {
+                    if (identity.isNotBlank() && seenRobotKeys.add(identity)) {
                         // Les statistiques ne sont associées que si leur libellé et leur
                         // valeur figurent sur la même ligne que l'identité du robot.
                         // Un simple nombre ou une statistique sur une ligne voisine peut
@@ -339,7 +340,7 @@ object LandsOfJailOcrParser {
             )
         }
 
-        val mergedRobots = mergeRobotRecords(emptyList(), robots).map { robot ->
+        val reviewedRobots = robots.map { robot ->
             // Every locally parsed robot still requires review, even when repeated
             // identity lines supplied enough labelled fields to merge.
             robot.copy(
@@ -362,7 +363,7 @@ object LandsOfJailOcrParser {
             power = power,
             resources = resources,
             heroes = heroes,
-            robots = mergedRobots,
+            robots = reviewedRobots,
             uncertainItems = uncertain
         )
     }
