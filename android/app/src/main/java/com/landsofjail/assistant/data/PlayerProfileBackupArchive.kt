@@ -366,11 +366,13 @@ private data class ImageFile(val entryName: String, val file: File, val length: 
                                 existing.also { imageBytes[source] = it }
                             } else {
                                 totalImageBytes += loaded.length
-                                require(totalImageBytes <= MAX_ARCHIVE_BYTES) {
-                                    "Les images dépassent la limite de 160 Mio."
+                                if (totalImageBytes > MAX_ARCHIVE_BYTES) {
+                                    loaded.file.delete()
+                                    error("Les images dépassent la limite de 160 Mio.")
                                 }
-                                require(imageBytes.values.map { it.entryName }.distinct().size < MAX_IMAGES) {
-                                    "La sauvegarde contient plus de 1 000 images."
+                                if (imageBytes.values.map { it.entryName }.distinct().size >= MAX_IMAGES) {
+                                    loaded.file.delete()
+                                    error("La sauvegarde contient plus de 1 000 images.")
                                 }
                                 loaded.also { imageBytes[source] = it }
                             }
@@ -1031,7 +1033,9 @@ private fun validateLegacyPreferences(raw: String) {
             val isStagedArchive = file.isFile && file.name.endsWith(".zip") &&
                 (file.name.startsWith("loj-profile-backup-") ||
                     file.name.startsWith("loj-import-check-"))
-            if (isStagedArchive && file.delete()) {
+            val isStagedExportImage = file.isFile &&
+                file.name.startsWith("loj-export-image-") && file.name.endsWith(".tmp")
+            if ((isStagedArchive || isStagedExportImage) && file.delete()) {
                 deleted += 1
             }
         }
