@@ -44,6 +44,8 @@ internal fun AdviceScreenExtracted(
     playerRole: PlayerRole,
     eventPosition: String,
     onEventPositionChange: (String) -> Unit,
+    marchCapacity: String,
+    onMarchCapacityChange: (String) -> Unit,
     selectedGorilla: String,
     onGorillaChange: (String) -> Unit,
     gorillaRuns: List<GorillaDamageRecord>,
@@ -296,6 +298,16 @@ internal fun AdviceScreenExtracted(
                     FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者")) })
                     FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人")) })
                 }
+            }
+            if (selectedMode == AdviceMode.TRIAL_CAGE || selectedMode == AdviceMode.TURMOIL_SURGE) {
+                OutlinedTextField(
+                    value = marchCapacity,
+                    onValueChange = { onMarchCapacityChange(it.filter(Char::isDigit).take(15)) },
+                    label = { Text(gt("Capacité de marche (troupes)", "March capacity (troops)", "Marschkapazität (Truppen)", "Yürüyüş kapasitesi (birlik)", "Вместимость марша (войска)", "行军容量（部队）")) },
+                    supportingText = { Text(gt("Indique le nombre maximal de troupes que tu peux envoyer.", "Enter the maximum number of troops you can send.", "Gib die maximale Anzahl sendbarer Truppen ein.", "Gönderebileceğin en yüksek birlik sayısını gir.", "Укажи максимальное число войск для отправки.", "输入可派遣部队的最大数量。")) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
             }
             Spacer(Modifier.height(6.dp))
             Button(onClick = onGenerateAdvice, enabled = !isLoading) {
