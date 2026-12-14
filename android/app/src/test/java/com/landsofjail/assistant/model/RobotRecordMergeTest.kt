@@ -216,6 +216,61 @@ class RobotRecordMergeTest {
     }
 
     @Test
+    fun screenshotReviewPreservesRobotAndSkillUncertaintyIndependently() {
+        val robot = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            puissance = "80000",
+            rarete = "Epic",
+            incertain = true,
+            raisonIncertitude = "Rareté OCR ambiguë",
+            competences = listOf(
+                RobotSkill(
+                    nom = "War",
+                    niveau = "10",
+                    incertain = true,
+                    raisonIncertitude = "Niveau de compétence ambigu"
+                )
+            )
+        )
+
+        val reviewed = preserveRobotReviewUncertainty(robot)
+
+        assertTrue(reviewed.incertain)
+        assertEquals("Rareté OCR ambiguë", reviewed.raisonIncertitude)
+        assertTrue(reviewed.competences.single().incertain)
+        assertEquals("Niveau de compétence ambigu", reviewed.competences.single().raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewMarksMissingLevelOrSkillAsUncertain() {
+        val missingLevel = preserveRobotReviewUncertainty(RobotRecord(nom = "Ranger"))
+        assertTrue(missingLevel.incertain)
+        assertEquals("Niveau du robot non confirmé", missingLevel.raisonIncertitude)
+
+        val missingSkill = preserveRobotReviewUncertainty(
+            RobotRecord(nom = "Ranger", niveau = "60", competences = listOf(RobotSkill("War", "")))
+        )
+        assertTrue(missingSkill.incertain)
+        assertEquals("Compétence du robot à vérifier", missingSkill.raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewDoesNotInventUncertaintyForCompleteConfirmedRobot() {
+        val reviewed = preserveRobotReviewUncertainty(
+            RobotRecord(
+                nom = "Ranger",
+                niveau = "60",
+                puissance = "80000",
+                rarete = "Epic",
+                competences = listOf(RobotSkill("War", "10"))
+            )
+        )
+        assertFalse(reviewed.incertain)
+        assertEquals(null, reviewed.raisonIncertitude)
+    }
+
+    @Test
     fun manuallyCreatedRobotStartsAsUserConfirmed() {
         val created = applyManualRobotEdit(
             previous = null,
