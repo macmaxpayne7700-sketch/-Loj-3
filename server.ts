@@ -785,7 +785,7 @@ Règles strictes :
         language?: TargetLang;
         playerRole?: string;
         playerRoleLabel?: string;
-        eventPosition?: 'leader' | 'joiner' | 'solo';
+        eventPosition?: 'leader' | 'joiner' | 'solo' | 'garrison' | 'reinforcement' | 'turret';
         gorillaName?: string;
         robots?: Array<{
           nom: string;
@@ -898,7 +898,7 @@ Ces descriptions ne concordent pas parfaitement sur le fonctionnement des partic
         crystal_clash: `Pour Crystal Clash, utilise les guides d'événement récupérés en direct. Distingue attaque, défense, contrôle des objectifs, durée de présence et points. Ne transpose pas les ratios de Trial Cage.`,
         sandsea_conquest: `Pour Sandsea Conquest, utilise uniquement les règles et guides propres à cet événement récupérés en direct. Distingue mobilité, contrôle, objectifs et combat selon les règles observées. Ne transpose pas les ratios de Trial Cage.`,
         svs: `Pour SvS / Supreme Honor, distingue préparation, jours de score, combat et récupération. Vérifie les calendriers et règles actuels dans les sources récupérées ; ne conseille pas de dépenser des ressources sans relier cela au jour et à l'objectif.`,
-        turmoil_surge: `Pour Turmoil Surge, utilise les guides et règles spécifiques récupérés en direct. Distingue les objectifs et récompenses réels ; ne transpose pas les formations d'un autre événement.`,
+        turmoil_surge: `TURMOIL SURGE — défense d'alliance, pas un boss de dégâts ni un rally Cage. 20 vagues : les vagues 7, 14 et 17 ciblent les joueurs en ligne ; les vagues 10 et 20 ciblent les deux Tourelles Sentinelles. Préparer les deux tourelles et les affectations de défense avant le départ. La référence consultée indique qu'au moins 50 % des attaquants doivent être éliminés pour une défense réussie ; vérifier le seuil affiché dans la version actuelle. Distinguer les points personnels de renforts/tues et les points d'alliance de défense des tourelles. Minyeon & Taehun (Bombardier) sont un candidat documenté : leur première compétence Tacit Strike annonce +30 % de dégâts contre les ennemis de Turmoil Surge ; vérifier le héros possédé, le niveau de la compétence et son effet dans le rapport. Ne suppose pas qu'un héros envoyé en renfort transmet automatiquement son bonus à tous les défenseurs. Aucun ratio universel Bouclier/Bombardier/Tireur n'est confirmé par les sources consultées : ne fabrique pas de ratio.`,
         gold_hunter: `Pour Gold Hunter & Sprint, utilise les guides spécifiques récupérés en direct. Prends en compte les marches, les déplacements, les coffres et le timing uniquement si la source les confirme ; ne transpose pas les ratios de combat d'un autre événement.`,
         gorilla_legion: `GORILLA LEGION — boss individuel, classement basé sur le meilleur coup et non un ralliement (confirmer les règles sur l'écran du joueur).
 Le calendrier publié par LOJ Strats associe lundi Space/Satellite, mardi Wise/Technology, mercredi Cyber/Power Armor, jeudi Primal/Tome, vendredi Armed/Hero Equipment, samedi Treasure/Trove Collection, dimanche Gorilla Warlord/High Chieftain avec les six bonus. Attention : LOJ XLab affiche un ordre différent pour mercredi/jeudi (Primal et Cyber). Ne déduis donc jamais le gorille du seul jour de la semaine : demande ou utilise le nom et le bonus visibles dans la capture du jeu.
@@ -907,7 +907,13 @@ Priorité : bonus du jour réellement actifs, compétences de héros, équipemen
 Protocole de test : garder héros, niveaux de compétences, équipement et nombre total de troupes identiques ; ne changer que le ratio, enregistrer les dégâts par escouade et répéter plusieurs attaques. Le classement retient le meilleur coup selon les guides consultés. Ne pas mélanger les consignes de Trial Cage ni de ralliement.`,
 
       };
-      const communityResearchSources = mode === 'gorilla_legion'
+      const communityResearchSources = mode === 'turmoil_surge'
+        ? [
+            { title: 'Lands of Jail · RUS — Turmoil: turrets, waves and reinforcements', url: 'https://loj.dookee.ru/en/knowledge/turmoil/', date: '2026-11-23' },
+            { title: 'GuideLOJ — Turmoil Surge: Reinforcement, Turrets & Rewards', url: 'https://guideloj.com/en/events/alliance/turmoil-surge', date: '2026-11-30' },
+            { title: 'Jail of Turan — Turmoil Surge field guide', url: 'https://jailofturan.com/en/guides/gameplay', date: '2026-10-01' },
+          ]
+        : mode === 'gorilla_legion'
         ? [
             { title: 'LOJ Strats — Gorilla Legion : calendrier et ratios quotidiens', url: 'https://lojstrats.com/gorilla', date: '2026-11-22' },
             { title: 'LOJ XLab — Gorilla Legion : tests et divergences de ratios', url: 'https://lojxlab.com/gorilla-legion/', date: '2026-11-22' },
@@ -927,14 +933,23 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
             { title: 'GuideLOJ — centre de guides', url: 'https://guideloj.com/fr/tips', date: '2026-11-04' },
           ];
       const roleLabel = playerRoleLabel || playerRole || 'Polyvalent / F2P';
-      const validEventPositions = ['leader', 'joiner', 'solo'] as const;
-      const selectedEventPosition = mode === 'gorilla_legion' ? 'solo' : (eventPosition && validEventPositions.includes(eventPosition) ? eventPosition : 'joiner');
-      const eventPositionLabels: Record<typeof selectedEventPosition, string> = {
+      const validEventPositions = mode === 'turmoil_surge'
+        ? ['garrison', 'reinforcement', 'turret'] as const
+        : ['leader', 'joiner', 'solo'] as const;
+      const selectedEventPosition = mode === 'gorilla_legion'
+        ? 'solo'
+        : eventPosition && (validEventPositions as readonly string[]).includes(eventPosition)
+          ? eventPosition
+          : mode === 'turmoil_surge' ? 'reinforcement' : 'joiner';
+      const eventPositionLabels: Record<string, string> = {
         leader: 'Leader / lanceur de ralliement',
-        joiner: 'Participant / renfort',
+        joiner: 'Participant / renfort de ralliement',
         solo: 'Action ou attaque solo',
+        garrison: 'Garnison de ma propre prison',
+        reinforcement: 'Renfort envoyé à une prison alliée',
+        turret: 'Défense des Tourelles Sentinelles',
       };
-      const eventPositionLabel = eventPositionLabels[selectedEventPosition];
+      const eventPositionLabel = eventPositionLabels[selectedEventPosition] ?? 'Rôle non précisé';
       const validGorillas = ['Space Gorilla', 'Wise Gorilla', 'Cyber Gorilla', 'Primal Gorilla', 'Armed Gorilla', 'Treasure Gorilla', 'Gorilla Warlord / High Chieftain'];
       const selectedGorilla = gorillaName && validGorillas.includes(gorillaName) ? gorillaName : ''; 
       const researchNotes = communityResearchByMode[mode];
@@ -977,10 +992,12 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
       }));
 
       const cageRules = mode === 'trial_cage'
-        ? `RÈGLES SPÉCIFIQUES TRIAL CAGE : le critère déterminant est le total de dégâts infligés à l'adversaire. Priorise les héros, compétences, bonus et synergies qui augmentent directement les dégâts (attaque, létalité, dégâts de compétence, réduction de défense ennemie, amplification des dégâts, attaques de zone). Ne valorise pas les bonus de PV, défense, soins ou réduction des dégâts subis s'ils n'augmentent pas les dégâts infligés dans ce mode. Ne recommande pas un héros uniquement parce qu'il est tank ou support défensif. Explique les synergies et l'ordre de priorité.`
-        : mode === 'gorilla_legion'
-          ? `RÈGLES GORILLA LEGION : événement individuel de dégâts, pas un ralliement. Gorille sélectionné par le joueur : ${selectedGorilla || 'NON CONFIRMÉ'}. Si non confirmé, ne devine jamais lequel est actif et demande une capture ou confirmation. Adapte les conseils au gorille choisi et au bonus réellement affiché. Analyse les compétences de héros, équipement exclusif et modules/armures liés au bonus du jour. Les ratios communautaires sont contradictoires : donne un point de départ et un test comparatif, pas un optimum garanti.`
-          : `Pour cet événement, distingue les objectifs réels (dégâts, contrôle, défense, occupation, collecte ou points) et sélectionne les héros/compétences en conséquence. Ne transpose pas automatiquement les critères de Trial Cage aux autres modes.`;
+        ? `RÈGLES SPÉCIFIQUES TRIAL CAGE : le critère du joueur est le total de dégâts infligés. Si position=leader, sélectionne les trois héros du leader et évalue leur kit complet de compétences de guerre, les niveaux, l'équipement exclusif et les conditions d'activation. Si position=joiner, évalue en priorité la première compétence de guerre du premier héros ; rappelle que les sources décrivent une sélection limitée des compétences de participants et que la règle exacte doit être vérifiée dans Rally Bonus après l'entrée. Évite les doublons de bonus lorsqu'un effet équivalent est déjà retenu. Priorise les effets offensifs réellement applicables. Ratios candidats issus des guides : leader 0/10/90, leader Ada 1/9/90 sous condition, participant 0/10/90 ou 0/0/100. Ne choisis pas un ratio sans expliquer sa source et ses conditions. Ne valorise pas PV, défense, soins ou réduction de dégâts subis sans effet offensif démontré.`
+        : mode === 'turmoil_surge'
+          ? `RÈGLES SPÉCIFIQUES TURMOIL SURGE : défense d'alliance. La position sélectionnée est ${eventPositionLabel}. Pour garrison, prépare les trois héros qui doivent rester en garnison et ne les considère pas comme disponibles pour une marche envoyée. Pour reinforcement, choisis les héros et troupes à envoyer à la prison alliée en fonction de la consigne de l'alliance ; ne suppose pas que les compétences du renfort se transmettent à tous les défenseurs sans preuve. Pour turret, prépare une composition dédiée à la défense des deux Tourelles Sentinelles, et rappelle le rappel/redéploiement avant les vagues 10 et 20. Les vagues 7/14/17 ciblent les joueurs connectés. Minyeon & Taehun sont un candidat offensif contre les ennemis du Tumulte seulement si le joueur les possède et si la compétence 1 confirmée est développée ; ne les présente pas comme meilleurs héros de garnison par défaut. Aucun ratio universel n'est établi : demande les effectifs disponibles et consignes de défense, ou indique que le ratio ne peut pas être déterminé. Ne transforme pas un ratio Cage en ratio Tumulte.`
+          : mode === 'gorilla_legion'
+            ? `RÈGLES GORILLA LEGION : événement individuel de dégâts, pas un ralliement. Gorille sélectionné par le joueur : ${selectedGorilla || 'NON CONFIRMÉ'}. Si non confirmé, ne devine jamais lequel est actif et demande une capture ou confirmation. Adapte les conseils au gorille choisi et au bonus réellement affiché. Analyse les compétences de héros, équipement exclusif et modules/armures liés au bonus du jour. Les ratios communautaires sont contradictoires : donne un point de départ et un test comparatif, pas un optimum garanti.`
+            : `Pour cet événement, distingue les objectifs réels (dégâts, contrôle, défense, occupation, collecte ou points) et sélectionne les héros/compétences en conséquence. Ne transpose pas automatiquement les critères de Trial Cage aux autres modes.`;
 
       const ai = getAiClient();
       const tacticalResponse = await ai.models.generateContent({
@@ -1055,27 +1072,27 @@ Consignes :
         fr:
           heroNames.length > 0
             ? `Héros du compte intégrés : ${heroNames.join(', ')} (rôle : ${roleLabel}).`
-            : `Aucun héros encore scanné : utilisez vos meilleurs Shieldbearers devant et Shooters derrière (${roleLabel}).`,
+            : `Aucun héros encore scanné : analysez votre roster pour obtenir une recommandation personnalisée ; aucune composition de héros ne peut être classée pour le moment.`,
         tr:
           heroNames.length > 0
             ? `Tespit edilen kahramanlar: ${heroNames.join(', ')} (rol: ${roleLabel}).`
-            : `Henüz kahraman taranmadı: ön safta Shieldbearers, arkada Shooters kullanın.`,
+            : `Henüz kahraman taranmadı: kişiselleştirilmiş öneri için kahraman listenizi tarayın; şu anda kahraman sıralaması yapılamaz.`,
         ru:
           heroNames.length > 0
             ? `Обнаруженные герои: ${heroNames.join(', ')} (роль: ${roleLabel}).`
-            : `Герои ещё не отсканированы: ставьте Shieldbearers вперёд, Shooters назад.`,
+            : `Герои ещё не отсканированы: отсканируйте свой список для персональной рекомендации; ранжирование пока невозможно.`,
         zh:
           heroNames.length > 0
             ? `已加入账号英雄：${heroNames.join('、')}（定位：${roleLabel}）。`
-            : `暂未扫描到英雄：前排推荐 Shieldbearers，后排配置 Shooters。`,
+            : `尚未扫描到英雄：请先扫描英雄列表以获取个性化建议，目前无法进行英雄排名。`,
         de:
           heroNames.length > 0
             ? `Erkannte Helden: ${heroNames.join(', ')} (Rolle: ${roleLabel}).`
-            : `Noch keine Helden gescannt: Shieldbearers vorne, Shooters hinten einsetzen.`,
+            : `Noch keine Helden gescannt: Scanne deine Heldenliste für persönliche Empfehlungen; eine Rangliste ist noch nicht möglich.`,
         en:
           heroNames.length > 0
             ? `Account heroes included: ${heroNames.join(', ')} (role: ${roleLabel}).`
-            : `No heroes scanned yet: pair frontline Shieldbearers with backline Shooters (${roleLabel}).`,
+            : `No heroes scanned yet: scan your roster for personalized recommendations; no hero lineup can be ranked yet.`,
       };
 
       const synthPrefix: Record<TargetLang, string> = {
