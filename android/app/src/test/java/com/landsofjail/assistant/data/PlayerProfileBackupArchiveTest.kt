@@ -2349,4 +2349,43 @@ class PlayerProfileBackupArchiveTest {
             validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put(2))
         }
     }
+
+    @Test
+    fun boundedArchiveStreamAcceptsExactPhysicalByteLimit() {
+        val source = byteArrayOf(10, 20, 30, 40)
+        val bounded = MaxBytesInputStream(ByteArrayInputStream(source), source.size.toLong())
+        val received = ByteArray(source.size)
+
+        assertEquals(source.size, bounded.read(received))
+        assertArrayEquals(source, received)
+        assertEquals(-1, bounded.read())
+    }
+
+    @Test
+    fun boundedArchiveStreamRejectsOneByteBeyondPhysicalLimit() {
+        val bounded = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 2L)
+        val received = ByteArray(8)
+
+        assertEquals(2, bounded.read(received))
+        assertThrows(IOException::class.java) { bounded.read() }
+    }
+
+    @Test
+    fun boundedArchiveStreamCannotBypassLimitWithSkip() {
+        val bounded = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 2L)
+
+        assertEquals(2L, bounded.skip(8L))
+        assertThrows(IOException::class.java) { bounded.skip(1L) }
+    }
+
+    @Test
+    fun boundedArchiveStreamDoesNotSupportMarkOrReset() {
+        val bounded = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 3L)
+
+        assertFalse(bounded.markSupported())
+        bounded.mark(3)
+        assertThrows(IOException::class.java) { bounded.reset() }
+        assertEquals(1, bounded.read())
+    }
+
 }
