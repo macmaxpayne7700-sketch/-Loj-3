@@ -38,4 +38,12 @@ internal class UsageForegroundEventState {
 
     fun currentPackage(): String? =
         latestPackage.takeIf { hasEvent && !latestTimestampAmbiguous && latestWasForeground }
+
+    fun reset() {
+        hasEvent = false
+        latestTimestamp = 0L
+        latestPackage = null
+        latestWasForeground = false
+        latestTimestampAmbiguous = false
+    }
 }
