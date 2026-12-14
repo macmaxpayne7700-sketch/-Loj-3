@@ -271,7 +271,7 @@ object LandsOfJailOcrParser {
                         robots.add(
                             RobotRecord(
                                 nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
-                                niveau = robotLevel?.let { "Niv. $it" },
+                                niveau = robotLevel,
                                 incertain = true,
                                 raisonIncertitude = if (robotLevel == null) {
                                     "Nom reconnu par OCR local ; niveau, puissance, rareté et compétences à vérifier"
