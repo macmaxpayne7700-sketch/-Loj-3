@@ -420,62 +420,102 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
         val legacyStored = appPrefs.all["legacy_routine_preferences_v1"]
         val legacySnapshot = legacyStored as? String
-        val legacyValues = when {
-            legacyStored == null -> JSONObject("{}")
-            legacySnapshot != null -> runCatching { JSONObject(legacySnapshot) }
-                .onFailure(::rethrowFatalAppStorageFailure).getOrElse {
-                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
-                if (!appPrefs.contains(backupKey)) {
-                    check(appPrefs.edit().putString(backupKey, legacySnapshot).commit()) {
-                        "Impossible de préserver l’ancienne sauvegarde des routines."
-                    }
-                }
-                JSONObject("{}")
+        val legacyAll = legacyPrefs.all
+        val legacyValues = try {
+            when {
+                legacyStored == null -> JSONObject()
+                legacySnapshot != null -> JSONObject(legacySnapshot)
+                else -> throw IllegalArgumentException("Type de sauvegarde historique inattendu.")
             }
-            else -> {
-                val backupKey = "legacy_routine_preferences_corrupt_backup_v1"
-                if (!appPrefs.contains(backupKey)) {
-                    val rawType = JSONObject()
-                        .put("original_type", legacyStored.javaClass.name)
-                        .put("original_value", legacyStored.toString())
-                        .toString()
-                    check(appPrefs.edit().putString(backupKey, rawType).commit()) {
-                        "Impossible de préserver le type inattendu de l’ancienne sauvegarde des routines."
-                    }
-                }
-                JSONObject("{}")
+        } catch (error: Exception) {
+            rethrowFatalAppStorageFailure(error)
+            null
+        }
+
+        fun quarantineLegacyMigration() {
+            val backupKey = "legacy_routine_migration_corrupt_backup_v1"
+            if (appPrefs.contains(backupKey)) return
+            val rawOffline = JSONObject()
+            legacyAll.forEach { (key, value) ->
+                rawOffline.put(key, JSONObject()
+                    .put("type", value?.javaClass?.name ?: "null")
+                    .put("value", value?.toString() ?: JSONObject.NULL))
+            }
+            val rawSnapshot = when {
+                legacyStored == null -> JSONObject().put("type", "absent")
+                else -> JSONObject()
+                    .put("type", legacyStored.javaClass.name)
+                    .put("value", legacyStored.toString())
+            }
+            val backup = JSONObject()
+                .put("format", "legacy-routine-migration-quarantine-v1")
+                .put("legacy_snapshot", rawSnapshot)
+                .put("offline_routine_preferences", rawOffline)
+                .toString()
+            check(appPrefs.edit().putString(backupKey, backup).commit()) {
+                "Impossible de préserver les anciennes données de routines."
             }
         }
-        val legacyAll = legacyPrefs.all
-        val migrated = defaults.map { base ->
-            fun legacyValue(key: String): Any? {
-                val wrapper = legacyValues.optJSONObject(key) ?: return null
-                return wrapper.opt("value")
+
+        val migrated = try {
+            require(legacyValues != null) { "Ancienne sauvegarde JSON invalide." }
+            defaults.map { base ->
+                fun legacyValue(key: String): Any? {
+                    if (legacyAll.containsKey(key)) return legacyAll[key]
+                    if (!legacyValues.has(key)) return null
+                    val wrapper = legacyValues.optJSONObject(key)
+                        ?: throw IllegalArgumentException("Enveloppe historique invalide : $key.")
+                    require(wrapper.has("value") && !wrapper.isNull("value")) {
+                        "Valeur historique absente : $key."
+                    }
+                    return wrapper.opt("value")
+                }
+
+                fun exactMinutes(key: String): Int {
+                    val raw = legacyValue(key) ?: return base.minutes
+                    val parsed = parseRoutineExactLong(raw)
+                    require(parsed != null && parsed in 1L..10080L) {
+                        "Durée historique invalide : $key."
+                    }
+                    return parsed.toInt()
+                }
+
+                fun exactTimestamp(key: String): Long? {
+                    val raw = legacyValue(key) ?: return null
+                    val parsed = parseRoutineExactLong(raw)
+                    require(parsed != null && parsed >= 0L) {
+                        "Horodatage historique invalide : $key."
+                    }
+                    return parsed
+                }
+
+                val minutes = exactMinutes("minutes_${base.id}")
+                val enabled = legacyValue("enabled_${base.id}")?.let {
+                    it as? Boolean ?: throw IllegalArgumentException("Activation historique invalide : ${base.id}.")
+                } ?: base.enabled
+                val end = exactTimestamp("end_${base.id}")
+                val paused = exactTimestamp("paused_${base.id}")
+                val pausedRemainingMs = paused
+                val endsAtMs = if (pausedRemainingMs == null) end else null
+                val duration = legacyValue("duration_${base.id}")?.let {
+                    it as? String ?: throw IllegalArgumentException("Saisie historique invalide : ${base.id}.")
+                } ?: minutes.toString()
+                require(duration.length <= 5 && duration.all(Char::isDigit) &&
+                    (duration.isBlank() || duration.toIntOrNull() in 1..10080)) {
+                    "Saisie de durée historique invalide : ${base.id}."
+                }
+                base.copy(
+                    minutes = minutes,
+                    enabled = enabled,
+                    endsAtMs = endsAtMs,
+                    pausedRemainingMs = pausedRemainingMs,
+                    durationInput = duration.ifBlank { minutes.toString() }
+                )
             }
-            val minutes = (legacyAll["minutes_${base.id}"] as? Number)?.toInt()
-                ?: (legacyValue("minutes_${base.id}") as? Number)?.toInt()
-                ?: base.minutes
-            val enabled = (legacyAll["enabled_${base.id}"] as? Boolean)
-                ?: (legacyValue("enabled_${base.id}") as? Boolean)
-                ?: base.enabled
-            val end = (legacyAll["end_${base.id}"] as? Number)?.toLong()
-                ?: (legacyValue("end_${base.id}") as? Number)?.toLong()
-            val paused = (legacyAll["paused_${base.id}"] as? Number)?.toLong()
-                ?: (legacyValue("paused_${base.id}") as? Number)?.toLong()
-            val pausedRemainingMs = paused?.takeIf { it >= 0L }
-            // A paused timer must never retain a running deadline as well. Older
-            // preference snapshots could contain both after an interrupted pause.
-            val endsAtMs = if (pausedRemainingMs == null) end?.takeIf { it >= 0L } else null
-            val duration = (legacyAll["duration_${base.id}"] as? String)
-                ?: (legacyValue("duration_${base.id}") as? String)
-                ?: minutes.toString()
-            base.copy(
-                minutes = minutes.coerceIn(1, 10080),
-                enabled = enabled,
-                endsAtMs = endsAtMs,
-                pausedRemainingMs = pausedRemainingMs,
-                durationInput = duration.filter(Char::isDigit).take(5).ifBlank { minutes.toString() }
-            )
+        } catch (error: Exception) {
+            rethrowFatalAppStorageFailure(error)
+            quarantineLegacyMigration()
+            defaults
         }
         check(appPrefs.edit().putString(ROUTINE_STATE_KEY, encodeRoutineItems(migrated)).commit()) {
             "Impossible d’enregistrer la migration des routines."
