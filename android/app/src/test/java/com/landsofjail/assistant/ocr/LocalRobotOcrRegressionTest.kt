@@ -83,4 +83,18 @@ class LocalRobotOcrRegressionTest {
         assertTrue(robot.incertain)
     }
 
+    @Test
+    fun mergesExplicitStatsFromRepeatedIdentityLineWithoutUsingUnlabelledNeighbors() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10\\nYokozuna Power 900000 Rarity 5\\nPower 777777"
+        )
+
+        assertEquals(1, result.robots.size)
+        val robot = result.robots.single()
+        assertEquals("10", robot.niveau)
+        assertEquals("900000", robot.puissance)
+        assertEquals("5", robot.rarete)
+        assertTrue(robot.incertain)
+    }
+
 }
