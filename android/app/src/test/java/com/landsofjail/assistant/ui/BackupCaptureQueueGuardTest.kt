@@ -90,4 +90,31 @@ class BackupCaptureQueueGuardTest {
             .commit()
         assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
+    @Test
+    fun legacySingularInboxAndMalformedInboxValuesBlockBackup() {
+        preferences.edit().putString(
+            "pending_screen_capture_profile-legacy",
+            """["file:///data/captures/legacy.jpg"]"""
+        ).commit()
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+
+        preferences.edit().clear().commit()
+        preferences.edit().putInt("pending_screen_captures_profile-main", 7).commit()
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+
+        preferences.edit().clear().commit()
+        sharedInboxPreferences.edit().putInt("pending_uris", 9).commit()
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
+    @Test
+    fun unresolvedQueueOnInactiveProfileAlsoBlocksBackup() {
+        preferences.edit().putString(
+            "queue_profile-not-active",
+            """[{"id":"other","uri":"file:///data/capture.jpg","status":"error"}]"""
+        ).commit()
+
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
 }
