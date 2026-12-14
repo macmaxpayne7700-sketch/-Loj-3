@@ -38,4 +38,24 @@ class CloudArchivePaginationTest {
     fun negativeServerPageSizeIsRejected() {
         nextCloudArchivePageOffset(currentOffset = 0, rawPageSize = -1)
     }
+
+    @Test
+    fun validCloudArchiveSizesAreParsedWithinTheLimit() {
+        assertEquals(1L, parseCloudProfileArchiveSize("1"))
+        assertEquals(160L * 1024L * 1024L, parseCloudProfileArchiveSize("167772160"))
+    }
+
+    @Test
+    fun missingAndMalformedCloudArchiveSizesAreRejected() {
+        listOf(null, "", " ", "0", "-1", "12.5", "abc", "167772161").forEach { raw ->
+            val result = runCatching { parseCloudProfileArchiveSize(raw) }
+            org.junit.Assert.assertTrue("Expected rejection for size=$raw", result.isFailure)
+        }
+    }
+
+    @Test
+    fun cloudArchiveSizeOverflowIsRejected() {
+        val result = runCatching { parseCloudProfileArchiveSize("999999999999999999999999999") }
+        org.junit.Assert.assertTrue(result.isFailure)
+    }
 }
