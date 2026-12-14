@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
@@ -133,6 +135,13 @@ internal fun AllianceScreenRestored(
     }
 
     LaunchedEffect(linkedAllianceId, cloudUserId) {
+        // Compose cancels this effect when the linked alliance/account changes.
+        // Re-check cancellation immediately after each repository call before applying its result.
+        suspend fun <T> guardedFetch(block: suspend () -> T): T {
+            val result = block()
+            currentCoroutineContext().ensureActive()
+            return result
+        }
         val allianceId = linkedAllianceId
         // Never keep management privileges or another alliance's data while changing links.
         cloudRank = null
@@ -152,15 +161,15 @@ internal fun AllianceScreenRestored(
             refreshMyAllianceData()
         } else {
             // A ZIP restore carries only this non-secret alliance identifier, never auth tokens.
-            cloud.fetchMyAllianceRank(allianceId)
+            guardedFetch { cloud.fetchMyAllianceRank(allianceId) }
                 .onSuccess { rank ->
                     cloudRank = rank
                     permissions = allianceUiPermissions(rank, cloud.isAppDeveloper().getOrDefault(false))
                     if (!permissions.canManageMessages) announcementPinned = false
                     if (permissions.canManageAlliance) {
-                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
-                        cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
-                        cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
+                        guardedFetch { cloud.fetchAllianceMessages(allianceId) }.onSuccess { messages = it }
+                        guardedFetch { cloud.fetchPendingAllianceJoinRequests(allianceId) }.onSuccess { pendingRequests = it }
+                        guardedFetch { cloud.fetchAllianceProfileVerifications(allianceId) }.onSuccess { profileVerifications = it }
                     }
                 }
                 .onFailure {
@@ -168,8 +177,8 @@ internal fun AllianceScreenRestored(
                     permissions = AllianceUiPermissions()
                     cloudStatus = it.message ?: tr("Impossible de vérifier le rang de cette alliance.", "Unable to verify this alliance rank.", "Der Rang dieser Allianz kann nicht überprüft werden.", "Bu ittifakın rütbesi doğrulanamadı.", "Не удалось проверить ранг этого альянса.", "无法验证该联盟的职位。", "Impossibile verificare il grado di questa alleanza.", "この同盟のランクを確認できません。", "이 연맹의 직급을 확인할 수 없습니다.")
                 }
-            cloud.fetchAllianceRoster(allianceId).onSuccess { cloudMembers = it }
-            cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
+            guardedFetch { cloud.fetchAllianceRoster(allianceId) }.onSuccess { cloudMembers = it }
+            guardedFetch { cloud.fetchAllianceMemberNotifications(allianceId) }.onSuccess { memberNotifications = it }
         }
     }
 
