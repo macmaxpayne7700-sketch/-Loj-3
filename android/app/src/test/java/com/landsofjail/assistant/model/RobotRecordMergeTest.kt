@@ -155,4 +155,80 @@ class RobotRecordMergeTest {
         )
     }
 
+    @Test
+    fun partialManualEditPreservesUncertaintyForUnreviewedRobotAndSkillData() {
+        val previous = RobotRecord(
+            nom = "Ranger",
+            niveau = "6O",
+            puissance = "80000",
+            incertain = true,
+            raisonIncertitude = "Niveau OCR ambigu",
+            competences = listOf(
+                RobotSkill(
+                    nom = "War",
+                    niveau = "1O",
+                    incertain = true,
+                    raisonIncertitude = "Niveau de compétence ambigu"
+                )
+            )
+        )
+
+        val edited = applyManualRobotEdit(
+            previous = previous,
+            name = "Ranger Prime",
+            level = "6O",
+            power = "80000",
+            rarity = null,
+            skills = listOf(RobotSkill(nom = "War", niveau = "1O")),
+            confirmAllData = false
+        )
+
+        assertTrue(edited.incertain)
+        assertEquals("Niveau OCR ambigu", edited.raisonIncertitude)
+        assertTrue(edited.competences.single().incertain)
+        assertEquals("Niveau de compétence ambigu", edited.competences.single().raisonIncertitude)
+    }
+
+    @Test
+    fun explicitManualConfirmationClearsRobotAndSkillUncertainty() {
+        val previous = RobotRecord(
+            nom = "Ranger",
+            niveau = "6O",
+            incertain = true,
+            raisonIncertitude = "OCR ambigu",
+            competences = listOf(RobotSkill("War", "1O", incertain = true, raisonIncertitude = "OCR ambigu"))
+        )
+
+        val edited = applyManualRobotEdit(
+            previous = previous,
+            name = "Ranger",
+            level = "60",
+            power = "80000",
+            rarity = "Epic",
+            skills = listOf(RobotSkill(nom = "War", niveau = "10")),
+            confirmAllData = true
+        )
+
+        assertFalse(edited.incertain)
+        assertEquals(null, edited.raisonIncertitude)
+        assertFalse(edited.competences.single().incertain)
+        assertEquals(null, edited.competences.single().raisonIncertitude)
+    }
+
+    @Test
+    fun manuallyCreatedRobotStartsAsUserConfirmed() {
+        val created = applyManualRobotEdit(
+            previous = null,
+            name = "New Robot",
+            level = "20",
+            power = null,
+            rarity = null,
+            skills = listOf(RobotSkill("War", "3")),
+            confirmAllData = true
+        )
+
+        assertFalse(created.incertain)
+        assertFalse(created.competences.single().incertain)
+    }
+
 }
