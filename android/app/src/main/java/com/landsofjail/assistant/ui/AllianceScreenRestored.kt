@@ -697,9 +697,16 @@ internal fun AllianceScreenRestored(
                                             onClick = {
                                                 scope.launch {
                                                     cloudBusy = true
-                                                    cloud.setAllianceMemberRank(linkedAllianceId, member.id, selectedRank.name).onSuccess {
+                                                    val requestAllianceId = linkedAllianceId
+                                                    val requestUserId = cloudUserId
+                                                    val rankChangeResult = cloud.setAllianceMemberRank(requestAllianceId, member.id, selectedRank.name)
+                                                    if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                                    rankChangeResult.onSuccess {
                                                         actionStatus = tr("Rang de ${member.playerName} modifié.", "Rank changed for ${member.playerName}.", "Rang von ${member.playerName} geändert.", "${member.playerName} oyuncusunun rütbesi değiştirildi.", "Ранг игрока ${member.playerName} изменён.", "已更改 ${member.playerName} 的职位。", "Grado di ${member.playerName} modificato.", "${member.playerName}のランクを変更しました。", "${member.playerName} 플레이어의 직급을 변경했습니다.")
-                                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                                        val rosterResult = cloud.fetchAllianceRoster(requestAllianceId)
+                                                        if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                            rosterResult.onSuccess { cloudMembers = it }
+                                                        }
                                                     }.onFailure { actionStatus = it.message ?: tr("Modification du rang impossible.", "Unable to change the rank.", "Rang konnte nicht geändert werden.", "Rütbe değiştirilemedi.", "Не удалось изменить ранг.", "无法更改职位。", "Impossibile modificare il grado.", "ランクを変更できませんでした。", "직급을 변경하지 못했습니다.") }
                                                     cloudBusy = false
                                                 }
@@ -708,15 +715,25 @@ internal fun AllianceScreenRestored(
                                             TextButton(enabled = !cloudBusy && member.rank != AllianceRank.R5, onClick = {
                                                 scope.launch {
                                                     cloudBusy = true
-                                                    cloud.transferAllianceR5(linkedAllianceId, member.id).onSuccess {
+                                                    val requestAllianceId = linkedAllianceId
+                                                    val requestUserId = cloudUserId
+                                                    val transferResult = cloud.transferAllianceR5(requestAllianceId, member.id)
+                                                    if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                                    transferResult.onSuccess {
                                                         actionStatus = tr("Transfert R5 effectué vers ${member.playerName}.", "R5 transferred to ${member.playerName}.", "R5 wurde an ${member.playerName} übertragen.", "R5 yetkisi ${member.playerName} oyuncusuna devredildi.", "Полномочия R5 переданы игроку ${member.playerName}.", "R5 已转交给 ${member.playerName}。", "Ruolo R5 trasferito a ${member.playerName}.", "R5を${member.playerName}に移管しました。", "R5 권한을 ${member.playerName} 플레이어에게 이전했습니다.")
-                                                        cloud.fetchMyAllianceRank(linkedAllianceId).onSuccess { newRank ->
-                                                            cloudRank = newRank
-                                                            permissions = allianceUiPermissions(newRank, cloud.isAppDeveloper().getOrDefault(false))
-                                                            if (!permissions.canManageMessages) announcementPinned = false
-                                                            messageToDelete = null
+                                                        val newRankResult = cloud.fetchMyAllianceRank(requestAllianceId)
+                                                        if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                            newRankResult.onSuccess { newRank ->
+                                                                cloudRank = newRank
+                                                                permissions = allianceUiPermissions(newRank, cloud.isAppDeveloper().getOrDefault(false))
+                                                                if (!permissions.canManageMessages) announcementPinned = false
+                                                                messageToDelete = null
+                                                            }
                                                         }
-                                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                                        val rosterResult = cloud.fetchAllianceRoster(requestAllianceId)
+                                                        if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                            rosterResult.onSuccess { cloudMembers = it }
+                                                        }
                                                     }.onFailure { actionStatus = it.message ?: tr("Transfert R5 impossible.", "Unable to transfer R5.", "R5 konnte nicht übertragen werden.", "R5 devredilemedi.", "Не удалось передать полномочия R5.", "无法转交 R5。", "Impossibile trasferire il ruolo R5.", "R5を移管できませんでした。", "R5 권한을 이전하지 못했습니다.") }
                                                     cloudBusy = false
                                                 }
@@ -749,9 +766,16 @@ internal fun AllianceScreenRestored(
                                     TextButton(enabled = !cloudBusy && !verification.verified, onClick = {
                                         scope.launch {
                                             cloudBusy = true
-                                            cloud.verifyAllianceMemberProfile(linkedAllianceId, verification.memberUserId).onSuccess { result ->
+                                            val requestAllianceId = linkedAllianceId
+                                            val requestUserId = cloudUserId
+                                            val verificationResult = cloud.verifyAllianceMemberProfile(requestAllianceId, verification.memberUserId)
+                                            if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                            verificationResult.onSuccess { result ->
                                                 actionStatus = if (result.verified) tr("Profil confirmé.", "Profile confirmed.", "Profil bestätigt.", "Profil doğrulandı.", "Профиль подтверждён.", "个人资料已确认。", "Profilo confermato.", "プロフィールを確認しました。", "프로필이 확인되었습니다.") else tr("Confirmation enregistrée (${result.confirmationCount}/2).", "Confirmation recorded (${result.confirmationCount}/2).", "Bestätigung gespeichert (${result.confirmationCount}/2).", "Onay kaydedildi (${result.confirmationCount}/2).", "Подтверждение сохранено (${result.confirmationCount}/2).", "已记录确认（${result.confirmationCount}/2）。", "Conferma registrata (${result.confirmationCount}/2).", "確認を記録しました（${result.confirmationCount}/2）。", "확인이 기록되었습니다(${result.confirmationCount}/2).")
-                                                cloud.fetchAllianceProfileVerifications(linkedAllianceId).onSuccess { profileVerifications = it }
+                                                val verificationsResult = cloud.fetchAllianceProfileVerifications(requestAllianceId)
+                                                if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                    verificationsResult.onSuccess { profileVerifications = it }
+                                                }
                                             }.onFailure { actionStatus = it.message ?: tr("Vérification impossible.", "Unable to verify.", "Überprüfung nicht möglich.", "Doğrulama yapılamadı.", "Не удалось выполнить проверку.", "无法完成验证。", "Impossibile verificare.", "確認できませんでした。", "확인할 수 없습니다.") }
                                             cloudBusy = false
                                         }
