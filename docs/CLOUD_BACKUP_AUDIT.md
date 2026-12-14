@@ -82,3 +82,34 @@ La description historique ci-dessous, qui signalait des images et entrées ZIP c
 - **FAIT** Ajout de deux tests de non-régression dans `CloudGameAccountProfilePayloadTest.kt` : version 2 rejetée ; marqueur d'enveloppe mal formé non rétrogradé en profil historique.
 - **NON EXÉCUTÉ** Tests non lancés, aucun build/APK/Actions. Aucun code de production, donnée joueur, compte, sauvegarde ou secret modifié/supprimé.
 - **Limite restante** : ces tests verrouillent un comportement déjà présent ; ils ne prouvent pas encore l'intégralité des champs de tous les modèles ni la restauration réelle. Les tests restent réservés au lot K.
+
+
+## Lot 409 — inventaire réel des données transportées par le ZIP (14/12/2026)
+
+### Couverture confirmée dans le code et les tests existants
+
+- **PROFILS** — tous les profils enregistrés, pas seulement le profil actif ; l'identifiant actif est transporté séparément et doit correspondre à un profil présent.
+- **DONNÉES DE JEU** — analyses terminées, héros, robots, ressources, puissance, niveau et bâtiments Forticlad, progression du laboratoire, historique Gorilla et événements.
+- **ALLIANCE** — le modèle `SavedPlayerProfile` contient `allianceWorkspace` et `cloudAllianceId` ; ces champs sont donc sérialisés avec chaque profil. Le test de transfert vérifie serveur 311, alliance YRo, rang R5 et membre.
+- **COACH** — migration des données Coach de chaque profil avant le snapshot ; les clés `progression_profile_<id>` et leurs marqueurs de migration sont incluses dans les préférences de progression.
+- **SVS / OBJECTIFS** — objectifs de puissance, troupes et ressources ainsi que les cinq cases de préparation SvS.
+- **ROUTINES** — `routine_items_v1` et l'ancien magasin `offline_routine` ; un snapshot vide signifie bien une liste vide à restaurer, et non la conservation de l'ancien planning tablette.
+- **CAPTURES** — les images référencées par les analyses terminées sont ajoutées au ZIP, dédupliquées par SHA-256 ; leurs références sont réécrites vers les entrées de l'archive puis restaurées vers des fichiers privés vérifiés.
+- **JOURNAL GORILLA** — le journal global est exporté ; si celui-ci est vide, le journal du profil actif sert de repli.
+
+Les tests présents dans `PlayerProfileBackupArchiveTest.kt` vérifient notamment le transfert de héros, robots, ressources, Forticlad, Alliance, SvS, identifiants cloud, routines, objectifs et Coach multi-profils. Ils sont écrits mais **pas encore exécutés** (lot K).
+
+### Exclusions intentionnelles / limites à ne pas masquer
+
+- Les secrets, jetons, sessions et identifiants d'authentification ne sont pas exportés.
+- Les préférences locales sans rapport avec les données joueur ne sont pas remplacées.
+- La file d'analyses en attente (`pending_background_analyses`) et les analyses historiques hors du modèle de profils ne sont pas transportées comme tâches en cours ; seules les analyses déjà enregistrées dans les profils et leurs images accessibles sont couvertes.
+- Les temporaires de capture et fichiers de cache non référencés ne sont pas des données de sauvegarde.
+- Le ZIP restaure l'ensemble des données couvertes et remplace l'état correspondant sur la tablette ; il ne fusionne pas automatiquement les deux appareils.
+
+### Conclusion du lot 409
+
+- **COUVERTURE DU MODÈLE CONFIRMÉE** — aucune omission du modèle `SavedPlayerProfile` n'a été trouvée dans le chemin ZIP inspecté.
+- **COUVERTURE DES PRÉFÉRENCES CONFIRMÉE** — Coach, objectifs, SvS, routines et données historiques supportées ont un chemin d'export/import explicite.
+- **À VALIDER ENCORE** — exécution des tests, essai réel téléphone→tablette, stockage faible, arrêt forcé et réseau interrompu.
+- **NON EXÉCUTÉ** — aucun test, build, workflow Actions, APK ou transfert réel lancé pendant ce lot.
