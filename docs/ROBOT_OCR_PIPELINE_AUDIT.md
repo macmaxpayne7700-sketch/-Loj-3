@@ -15,7 +15,7 @@ Statut : **AUDITÉ — raccordement identifié ; aucun correctif applicatif dans
 ## Flux actuel vérifié
 1. `analyzeSingleUriInternal()` tente d'abord le chemin serveur via `GeminiAssistantRepository.analyzeSharedScreenshot()`. Si le serveur répond correctement, son `AnalyzeWrapper.analysis` est décodé directement en `ScreenshotAnalysis`, y compris son champ `robots`.
 2. Le prompt vision de `server.ts` demande explicitement les robots visibles (nom, niveau, puissance/rareté, compétences/bonus), interdit de les confondre avec les héros et exige `robots: []` si aucun robot n'est visible. Le schéma JSON serveur expose aussi ces champs.
-3. **Écart limité au fallback local** : si l'appel serveur échoue, `analyzeSingleUriInternal()` exécute `recognizeBitmap()` puis `parseLocalOcrText()`, et construit `ScreenshotAnalysis` sans affecter `robots`. Le champ reste alors à sa valeur par défaut `emptyList()` ; aucune fiche robot n'est produite hors ligne/par fallback.
+3. **Fallback local partiel** : si l'appel serveur échoue, `analyzeSingleUriInternal()` exécute `recognizeBitmap()` puis `parseLocalOcrText()`. La liste `LocalOcrExtraction.robots` est transmise à `ScreenshotAnalysis.robots` ; les identités connues et le niveau explicitement présent sur la même ligne peuvent donc atteindre la revue. Les autres statistiques restent absentes et incertaines.
 4. La boîte de revue initialise `reviewRobots = analysis.robots`. Elle affiche donc normalement « Aucun robot détecté automatiquement » et permet un ajout manuel, puis l'édition nom/niveau/puissance/rareté/compétences.
 5. À la confirmation, `review.copy(robots = reviewRobots...)` injecte les robots révisés dans l'analyse ; `mergeNewAnalysis()` les fusionne avec `mergeRobotRecords()`.
 6. Le snapshot de profil inclut `robots`; le profil actif est donc déjà le point de persistance à alimenter. La navigation `RobotsScreenExtracted` reçoit ce même état.
@@ -43,7 +43,7 @@ Dans la confirmation, `robot.copy(incertain = robot.niveau.isNullOrBlank() || ..
 ## Statuts
 - Flux capture → OCR → analyse → revue → profil : **AUDITÉ**.
 - Extraction robot via serveur : **CODE PRÉSENT**, à valider avec corpus réel et contrôles de réponse.
-- Extraction robot via fallback OCR local : **ABSENTE / À FAIRE**.
+- Extraction robot via fallback OCR local : **PARTIELLE / CODE PRÉSENT** (nom + niveau même ligne) ; autres champs **À FAIRE**.
 - Persistance `robots` dans le profil : **CODE PRÉSENT**.
 - Revue manuelle : **CODE PRÉSENT**, à renforcer pour préserver les incertitudes.
 - Tests : **À ÉCRIRE / NON EXÉCUTÉS**.
