@@ -121,6 +121,52 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun invalidLegacyRoutineValuesAreQuarantinedWithoutCoercionOrDeletingSources() {
+        val offline = context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+        offline.edit()
+            .putFloat("minutes_g1", 30.5f)
+            .putBoolean("enabled_g1", true)
+            .putLong("end_g1", -1L)
+            .putString("duration_g1", "30min")
+            .commit()
+        val rawLegacy = """{"minutes_g2":{"value":9.223372036854776E18}}"""
+        preferences.edit().putString("legacy_routine_preferences_v1", rawLegacy).commit()
+
+        val restored = loadAndroidRoutineItems(context)
+
+        assertEquals(defaultAndroidRoutineItems(), restored)
+        val quarantine = preferences.getString("legacy_routine_migration_corrupt_backup_v1", null).orEmpty()
+        assertTrue(quarantine.contains("30.5"))
+        assertTrue(quarantine.contains("-1"))
+        assertTrue(quarantine.contains("30min"))
+        assertTrue(quarantine.contains("9.223372036854776E18"))
+        assertEquals(30.5f, offline.getFloat("minutes_g1", 0f))
+        assertEquals(-1L, offline.getLong("end_g1", 0L))
+        assertEquals("30min", offline.getString("duration_g1", null))
+        assertEquals(rawLegacy, preferences.getString("legacy_routine_preferences_v1", null))
+    }
+
+    @Test
+    fun legacyRoutineMigrationAcceptsExactValidValues() {
+        context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("minutes_g1", 45)
+            .putBoolean("enabled_g1", false)
+            .putLong("end_g1", 5_000L)
+            .putString("duration_g1", "45")
+            .commit()
+
+        val migrated = loadAndroidRoutineItems(context)
+        val harvest = migrated.single { it.id == "g1" }
+
+        assertEquals(45, harvest.minutes)
+        assertEquals(false, harvest.enabled)
+        assertEquals(5_000L, harvest.endsAtMs)
+        assertEquals("45", harvest.durationInput)
+        assertTrue(!preferences.contains("legacy_routine_migration_corrupt_backup_v1"))
+    }
+
+    @Test
     fun startingAllActiveRoutinesDoesNotResetExistingRunningOrDueTimers() {
         val defaults = defaultAndroidRoutineItems()
         val running = defaults[0].copy(endsAtMs = 90_000L)
