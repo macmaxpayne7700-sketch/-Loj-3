@@ -132,8 +132,20 @@ data class ProgressionPlayerProfile(
         return resolveStock(resourceId).value?.toLongOrNull()?.takeIf { it >= 0L }
     }
 
-    fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
-        copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
+    fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile {
+        if (observation.fieldKey.startsWith("progression:stock:")) {
+            val resourceId = observation.fieldKey.removePrefix("progression:stock:")
+            require(canonicalProgressionResourceId(resourceId).isNotBlank()) {
+                "L'observation de stock doit identifier une ressource valide."
+            }
+        }
+        return copy(
+            calculatorObservations = CalculatorObservationHistory.upsert(
+                calculatorObservations,
+                observation
+            )
+        )
+    }
 
     fun recordManualResourceValue(
         resourceId: String,
