@@ -38,6 +38,38 @@ internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
 }
 
 /** Limits physical source bytes, including ZIP padding after the final entry. */
+/** Copies an image with a bounded buffer, durable file flush and incremental SHA-256. */
+internal fun copyImageStreamToFile(
+    input: InputStream,
+    destination: File,
+    maxBytes: Long
+): Pair<Long, String> {
+    require(maxBytes >= 0L)
+    try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        input.use { stream ->
+            FileOutputStream(destination).use { output ->
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val count = stream.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= maxBytes) { "Une capture dépasse la limite autorisée." }
+                    digest.update(buffer, 0, count)
+                    output.write(buffer, 0, count)
+                }
+                output.fd.sync()
+            }
+        }
+        val hash = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        return total to hash
+    } catch (failure: Throwable) {
+        destination.delete()
+        throw failure
+    }
+}
+
 internal class MaxBytesInputStream(
     input: InputStream,
     private val maxBytes: Long
@@ -1084,25 +1116,9 @@ private fun validateLegacyPreferences(raw: String) {
         val input = context.contentResolver.openInputStream(uri)
             ?: error("Une capture enregistrée est inaccessible. Export annulé pour éviter une sauvegarde incomplète.")
         val staged = File.createTempFile("loj-export-image-", ".tmp", context.cacheDir)
-        try {
-            val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
-            input.use { stream ->
-                FileOutputStream(staged).use { output ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val count = stream.read(buffer)
-                        if (count < 0) break
-                        total += count
-                        require(total <= MAX_ENTRY_BYTES) { "Une capture dépasse la limite de 32 Mio." }
-                        digest.update(buffer, 0, count)
-                        output.write(buffer, 0, count)
-                    }
-                    output.fd.sync()
-                }
-            }
-            val hash = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-            return ImageFile("$IMAGE_PREFIX$hash.bin", staged, total)
+        return try {
+            val (length, hash) = copyImageStreamToFile(input, staged, MAX_ENTRY_BYTES)
+            ImageFile("$IMAGE_PREFIX$hash.bin", staged, length)
         } catch (failure: Throwable) {
             staged.delete()
             throw failure
