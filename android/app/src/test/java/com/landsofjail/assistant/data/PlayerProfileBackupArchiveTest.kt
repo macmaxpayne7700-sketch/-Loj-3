@@ -1769,6 +1769,11 @@ class PlayerProfileBackupArchiveTest {
         assertEquals(tabletCoach, prefs.getString("progression_profile_tablet001", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_tablet001", false))
         assertFalse(File(context.filesDir, "profile-backup-images/$imageFileName").exists())
+        assertTrue(
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-image-") && it.name.endsWith(".tmp")
+            }
+        )
     }
 
 
@@ -2088,7 +2093,11 @@ class PlayerProfileBackupArchiveTest {
         val restoredFile = File(requireNotNull(Uri.parse(firstUri).path))
         assertTrue(restoredFile.isFile)
         assertArrayEquals(imageBytes, restoredFile.readBytes())
-    }
+        assertTrue(
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-image-") && it.name.endsWith(".tmp")
+            }
+        )
 
 
     @Test
