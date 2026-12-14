@@ -8,7 +8,11 @@ class UsageForegroundEventStateTest {
     @Test
     fun usageEventsWindowIsAlwaysOrderedAndHandlesClockRollback() {
         assertEquals(
-            UsageEventsQueryWindow(8_000L, 10_000L),
+            UsageEventsQueryWindow(7_000L, 10_000L),
+            usageEventsQueryWindow(9_000L, 10_000L, 86_400_000L)
+        )
+        assertEquals(
+            UsageEventsQueryWindow(0L, 10_000L),
             usageEventsQueryWindow(10_000L, 10_000L, 86_400_000L)
         )
         assertEquals(
