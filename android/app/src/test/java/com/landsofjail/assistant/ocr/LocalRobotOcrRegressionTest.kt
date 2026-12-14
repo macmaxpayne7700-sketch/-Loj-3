@@ -97,4 +97,12 @@ class LocalRobotOcrRegressionTest {
         assertTrue(robot.incertain)
     }
 
+    @Test
+    fun keepsNameOnlyRobotUncertainAfterRepeatedObservationMerge() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText("Yokozuna\\nYokozuna")
+
+        assertEquals(1, result.robots.size)
+        assertTrue(result.robots.single().incertain)
+    }
+
 }
