@@ -263,6 +263,12 @@ internal fun CloudPlayerProfileBackupCard(
                                     "Connecte-toi avant de consulter les sauvegardes cloud."
                                 }
                                 auth.fetchGameAccountProfiles(expectedUserId = expectedUserId).getOrThrow()
+                            }.onFailure { failure ->
+                                if (failure is CancellationException ||
+                                    failure is VirtualMachineError ||
+                                    failure is ThreadDeath ||
+                                    failure is LinkageError
+                                ) throw failure
                             }
                             refreshResult
                                 .onSuccess {
