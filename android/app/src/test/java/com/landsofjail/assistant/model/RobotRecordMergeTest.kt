@@ -7,6 +7,19 @@ import org.junit.Test
 
 class RobotRecordMergeTest {
     @Test
+    fun robotSkillInputAcceptsAsciiAndFullWidthColons() {
+        val skills = parseRobotSkillInputLines(
+            "War: 10\n技能：3\nスキル",
+            unknownLevel = "Unknown"
+        )
+
+        assertEquals(3, skills.size)
+        assertEquals(RobotSkill("War", "10"), skills[0])
+        assertEquals(RobotSkill("技能", "3"), skills[1])
+        assertEquals(RobotSkill("スキル", "Unknown"), skills[2])
+    }
+
+    @Test
     fun newCaptureDoesNotOverwriteTrustedManualValues() {
         val saved = RobotRecord(
             nom = "Phantom Cat",
