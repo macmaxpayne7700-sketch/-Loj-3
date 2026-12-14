@@ -49,11 +49,11 @@ class FcmMessagingServiceTest {
     @Test
     fun fallbackLabelsSupportAllSixLanguages() {
         val expected = mapOf(
-            "fr" to FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
+            "fr" to FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance", "Ouvre l’application pour consulter l’annonce."),
             "tr" to FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları", "Duyuruyu görüntülemek için uygulamayı aç."),
             "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса", "Откройте приложение, чтобы посмотреть объявление."),
             "zh-CN" to FcmFallbackLabels("新的联盟公告", "联盟公告", "打开应用查看公告。"),
-            "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
+            "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen", "Öffne die App, um die Ankündigung zu sehen."),
             "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement.")
         )
         expected.forEach { (language, labels) ->
@@ -64,7 +64,7 @@ class FcmMessagingServiceTest {
 
     @Test
     fun fallbackLabelsUseFrenchForMissingOrInvalidActiveProfile() {
-        val french = FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance")
+        val french = FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance", "Ouvre l’application pour consulter l’annonce.")
         assertEquals(french, resolveFcmFallbackLabels(null, "active"))
         assertEquals(french, resolveFcmFallbackLabels("not-json", "active"))
         assertEquals(french, resolveFcmFallbackLabels("""[{"id":"other","languageCode":"de"}]""", "active"))
