@@ -194,6 +194,7 @@ class GameForegroundMonitorService : Service() {
                 // the detector can never identify the game; also re-check after process
                 // recreation or when the user revokes access in Android Settings.
                 if (!UsageStatsDetector.hasUsageStatsPermission(this)) {
+                    UsageStatsDetector.resetForegroundState()
                     monitorJob?.cancel()
                     monitorJob = null
                     _isRunning.value = false
@@ -823,6 +824,7 @@ class GameForegroundMonitorService : Service() {
     }
 
     private fun stopMonitoringAndSelf() {
+        UsageStatsDetector.resetForegroundState()
         isStopping = true
         isCapturingNow = false
         monitorJob?.cancel()
@@ -837,6 +839,7 @@ class GameForegroundMonitorService : Service() {
     }
 
     override fun onDestroy() {
+        UsageStatsDetector.resetForegroundState()
         isStopping = true
         isCapturingNow = false
         monitorJob?.cancel()
