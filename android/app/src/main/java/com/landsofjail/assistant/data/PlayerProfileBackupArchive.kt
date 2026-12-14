@@ -773,10 +773,6 @@ private data class StagedArchiveEntries(
             // Keep the original values with their exact SharedPreferences types.
             // A malformed pre-existing value is still destination data and must
             // survive a failed import rollback rather than being silently removed.
-            val previousLocalProgress = encodeLegacyPreferences(
-                previousSnapshot,
-                previousSnapshot.keys.filterNot(::isLocalProgressPreferenceKey).toSet()
-            )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"]
             val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
             val editor = prefs.edit()
@@ -830,7 +826,11 @@ private data class StagedArchiveEntries(
                     restorePreferenceValue(rollback, "routine_items_v1", previousSnapshot["routine_items_v1"])
                 }
                 if (payload.localProgressPreferencesJson != null) {
-                    applyLocalProgressPreferences(rollback, previousLocalProgress, previousSnapshot.keys)
+                    restoreLocalProgressPreferenceSnapshot(
+                        rollback,
+                        previousSnapshot,
+                        prefs.all.keys
+                    )
                 }
                 restorePreferenceValue(
                     rollback,
@@ -925,6 +925,26 @@ private data class StagedArchiveEntries(
      * Rollback must preserve even malformed pre-existing markers byte-for-byte in
      * meaning; converting an unexpected String to absence would destroy evidence.
      */
+    /**
+     * Restore the exact local Coach/SvS preference snapshot after a failed archive import.
+     * Clear keys introduced by the failed import as well as previous keys, then restore
+     * the original SharedPreferences values without coercing malformed legacy types.
+     */
+    internal fun restoreLocalProgressPreferenceSnapshot(
+        editor: android.content.SharedPreferences.Editor,
+        previousSnapshot: Map<String, *>,
+        currentKeys: Set<String>
+    ) {
+        val previousKeys = localProgressPreferenceKeys(previousSnapshot.keys)
+        val keysToClear = localProgressPreferenceKeys(previousSnapshot.keys + currentKeys)
+        keysToClear.forEach(editor::remove)
+        previousKeys.forEach { key ->
+            if (previousSnapshot.containsKey(key)) {
+                restorePreferenceValue(editor, key, previousSnapshot[key])
+            }
+        }
+    }
+
     internal fun restorePreferenceValue(
         editor: android.content.SharedPreferences.Editor,
         key: String,
