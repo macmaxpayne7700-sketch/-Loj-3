@@ -328,6 +328,22 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun editingSecondLegacyPrimaryPreservesTheEditedGoalAsPrimary() {
+        val existing = listOf(
+            ProgressionObjective("legacy-one", ProgressionDomain.BUILDING, "gate", 8, true),
+            ProgressionObjective("legacy-two", ProgressionDomain.BUILDING, "lab", 10, true)
+        )
+
+        val updated = upsertProgressionObjective(
+            existing,
+            ProgressionObjective("legacy-two", ProgressionDomain.BUILDING, "lab", 12)
+        )
+
+        assertEquals(listOf("legacy-two"), updated.filter { it.isPrimary }.map { it.id })
+        assertEquals(12, updated.single { it.id == "legacy-two" }.targetLevel)
+    }
+
+    @Test
     fun updatingSecondaryGoalDoesNotStealPrimaryStatus() {
         val existing = listOf(
             ProgressionObjective("primary", ProgressionDomain.BUILDING, "warden_office", 20, true),
