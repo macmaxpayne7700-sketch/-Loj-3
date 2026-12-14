@@ -32,4 +32,45 @@ class FcmMessagingServiceTest {
         }
         throw AssertionError("Expected fatal failure to be rethrown")
     }
+
+    @Test
+    fun fallbackLabelsFollowActiveProfileLanguage() {
+        val profiles = """[{"id":"profile-main","languageCode":"fr"},{"id":"profile-2","languageCode":"de"}]"""
+        assertEquals(
+            FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
+            resolveFcmFallbackLabels(profiles, "profile-main")
+        )
+        assertEquals(
+            FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
+            resolveFcmFallbackLabels(profiles, "profile-2")
+        )
+    }
+
+    @Test
+    fun fallbackLabelsSupportAllSixLanguages() {
+        val expected = mapOf(
+            "fr" to FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
+            "tr" to FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları"),
+            "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса"),
+            "zh" to FcmFallbackLabels("新的联盟公告", "联盟公告"),
+            "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
+            "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements")
+        )
+        expected.forEach { (language, labels) ->
+            val profiles = """[{"id":"active","languageCode":"$language"}]"""
+            assertEquals(labels, resolveFcmFallbackLabels(profiles, "active"))
+        }
+    }
+
+    @Test
+    fun fallbackLabelsUseFrenchForMissingOrInvalidActiveProfile() {
+        val french = FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance")
+        assertEquals(french, resolveFcmFallbackLabels(null, "active"))
+        assertEquals(french, resolveFcmFallbackLabels("not-json", "active"))
+        assertEquals(french, resolveFcmFallbackLabels("""[{"id":"other","languageCode":"de"}]""", "active"))
+        assertEquals(french, resolveFcmFallbackLabels("""[{"id":"active","languageCode":"it"}]""", "active"))
+        assertEquals(french, resolveFcmFallbackLabels("x".repeat(1_048_577), "active"))
+    }
+
+
 }
