@@ -30,15 +30,15 @@ Cible : `ResourcesScreen.kt` rassemble inventaire, calculs, SvS, objectifs et ro
 **À FAIRE :** vérifier icônes et noms de ressources, calculs, progression par profil, checklist SvS et objectifs. Décider si les routines sont communes ou par profil avant migration.
 
 ## Lot 233 — Robots, Codes, Idées, Alliance et Paramètres
-**ÉTAT : FONCTIONS CIBLES IDENTIFIÉES ; COMPARAISON ANCIENNE LIMITÉE.**
+**ÉTAT : FONCTIONS CIBLES IDENTIFIÉES ; COMPARAISON ANCIENNE LIMITÉE.** (Correction logout consignée ci-dessous.)
 
 - Aucun composant dédié `RobotsView` n'a été repéré dans l'arbre historique consulté ; la cible possède `RobotsScreen.kt` avec ajout, édition, compétences et incertitudes. C'est une fonction cible nouvelle, pas une restauration à comparer pixel par pixel.
 - La cible contient `GiftCodeRepository.kt), des migrations et composants de traduction d'idées, et des raccourcis Dashboard Codes/Idées. Le dépôt historique consulté ne montre pas de composants Codes/Idées dédiés.
 - La cible contient `AllianceScreenRestored.kt) ; aucun écran Alliance correspondant n'a été trouvé dans les composants web historiques examinés.
 - La cible possède `SettingsScreen.kt) pour langue, compte cloud, sauvegarde, boutique et permissions.
-- **Déconnexion : absente de l'interface Settings examinée.** `SettingsScreenExtracted` n'expose aucun callback de déconnexion et ne rend aucun bouton de logout. L'import `Logout` est présent mais inutilisé dans ce fichier.
+- **Déconnexion : présente via la carte de compte imbriquée.** `SettingsScreenExtracted` affiche `SupabaseAccountCard`; ce composant présente un bouton Déconnexion, une confirmation et appelle `auth.signOut()`.
 
-**À FAIRE :** confirmer les destinations réelles Codes/Idées dans la navigation globale, ajouter/relier la déconnexion sûre si elle manque dans toute l'application, puis vérifier l'état des onglets et la conservation des données après déconnexion.
+**CORRECTION APRÈS CONTRÔLE DU COMPOSANT IMBRIQUÉ :** la déconnexion existe bien dans `SupabaseAccountCard.kt`, affichée dans `SettingsScreen` via `SupabaseAccountCard(language = currentLang)`. Elle demande confirmation, précise que les données de jeu locales ne sont pas supprimées, appelle `auth.signOut()` et met la session UI à null en cas de succès. Le bouton n'est donc pas absent ; il est simplement porté par la carte de compte et non directement par `SettingsScreenExtracted`.
 
 ## Lot 234 — langues, icône et aide contextuelle
 **ÉTAT : PARTIEL / À INVENTORIER.**
