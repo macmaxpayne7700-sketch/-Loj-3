@@ -119,12 +119,12 @@ enum class AdviceMode(
 
     fun briefFor(lang: AppLanguage): String = when (this) {
         TRIAL_CAGE -> when (lang) {
-            AppLanguage.FR -> "Objectif : maximiser les dégâts infligés. Priorisez attaque, létalité, dégâts de compétence, réduction de défense ennemie et attaques de zone. Les bonus défensifs ne sont pas prioritaires s’ils n’augmentent pas les dégâts."
-            AppLanguage.TR -> "Ön safa Shieldbearers, arkaya Shooters koyun. Ralli Lideri ile Katılımcı becerilerini ayırın."
-            AppLanguage.RU -> "Ставьте Shieldbearers вперёд, а Shooters назад. Разделяйте героев лидера и участников."
-            AppLanguage.ZH -> "前排放置盾兵英雄，后排放置射手输出，区分集结队长与跟车规则。"
-            AppLanguage.DE -> "Shieldbearers vorne, Shooters mit DPS hinten. Rally-Leader und Joiner trennen."
-            AppLanguage.EN -> "Place Shieldbearers frontline and Shooters DPS backline. Separate Rally Leaders from Joiners (4-skill rule)."
+            AppLanguage.FR -> "Coach distinct : chef = choisir les 3 héros et leurs compétences de guerre ; participant = choisir le meilleur premier héros et vérifier la compétence retenue dans Rally Bonus. Comparer les bonus pour éviter les doublons. Ratios candidats selon le rôle : 0/10/90, 1/9/90 avec Ada sous condition, ou 0/0/100 ; vérifier la règle et les rapports en jeu avant de les considérer comme optimaux."
+            AppLanguage.TR -> "Lider: üç kahramanı ve Savaş becerilerini seç. Katılımcı: ilk kahramanın ilk Savaş becerisini seç ve Rally Bonus'ta uygulandığını doğrula. Aynı bonusları tekrarlama. 0/10/90, Ada için koşullu 1/9/90 veya 0/0/100 oranlarını oyun içi raporlarla doğrula."
+            AppLanguage.RU -> "Лидер: выбери трёх героев и их военные навыки. Участник: выбери первого героя и проверь применение его первого навыка в Rally Bonus. Избегай дублирования бонусов. Соотношения 0/10/90, условное 1/9/90 с Ada или 0/0/100 проверяй по игровым отчётам."
+            AppLanguage.ZH -> "队长：选择三名英雄及其战争技能。参与者：选择首位英雄，并在集结加成中确认其首个战争技能生效。避免重复相同增益。0/10/90、Ada条件下的1/9/90或0/0/100比例都需通过游戏战报验证。"
+            AppLanguage.DE -> "Anführer: drei Helden und ihre Kriegstalente auswählen. Teilnehmer: ersten Helden wählen und prüfen, ob dessen erstes Kriegstalent unter Rally-Bonus angewendet wird. Doppelte Boni vermeiden. Verhältnisse 0/10/90, bedingt 1/9/90 mit Ada oder 0/0/100 anhand von Spielberichten prüfen."
+            AppLanguage.EN -> "Leader: choose three heroes and their War skills. Joiner: choose the first hero and verify its first War skill under Rally Bonus. Avoid duplicate bonuses. Treat 0/10/90, conditional 1/9/90 with Ada, and 0/0/100 as candidates to verify in battle reports."
         }
         CRYSTAL_CLASH -> when (lang) {
             AppLanguage.FR -> "Capturez Crystal Prisons, Ironholds & Energy Hubs en Phase 1, poussez Central Ironprison en Phase 2 et utilisez les fenêtres de soin (~12 min)."
