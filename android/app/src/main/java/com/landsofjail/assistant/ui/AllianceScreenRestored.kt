@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -73,6 +74,14 @@ internal fun AllianceScreenRestored(
     val scope = rememberCoroutineScope()
     val cloud = remember(context) { SupabaseAuthRepository(context) }
     val cloudUserId = cloud.currentSession()?.user_id.orEmpty()
+    // Manual cloud actions can outlive the composition that launched them.
+    // Read the latest identity after each suspension before publishing a result.
+    val latestLinkedAllianceId by rememberUpdatedState(linkedAllianceId)
+    val latestCloudUserId by rememberUpdatedState(cloudUserId)
+    fun isCurrentAllianceRequest(allianceId: String, userId: String): Boolean =
+        latestLinkedAllianceId == allianceId &&
+            latestCloudUserId == userId &&
+            cloud.currentSession()?.user_id.orEmpty() == userId
     var server by remember(workspace.server) { mutableStateOf(workspace.server) }
     var alliance by remember(workspace.allianceName) { mutableStateOf(workspace.allianceName) }
     var player by remember(workspace.ownProfile.playerName) { mutableStateOf(workspace.ownProfile.playerName) }
@@ -227,10 +236,20 @@ internal fun AllianceScreenRestored(
                             ))
                             scope.launch {
                                 cloudBusy = true
-                                cloud.syncPlayerProfile(own, heroes).onSuccess {
+                                val requestAllianceId = linkedAllianceId
+                                val requestUserId = cloudUserId
+                                val syncResult = cloud.syncPlayerProfile(own, heroes)
+                                if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                    cloudBusy = false
+                                    return@launch
+                                }
+                                syncResult.onSuccess {
                                     cloudStatus = tr("Profil joueur synchronisé dans le compte cloud. Les responsables autorisés pourront le voir dans le roster.", "Player profile synced to the cloud account. Authorized leaders can see it in the roster.", "Spielerprofil mit dem Cloud-Konto synchronisiert. Berechtigte Leiter können es im Kader sehen.", "Oyuncu profili bulut hesabıyla eşitlendi. Yetkili liderler profili kadroda görebilir.", "Профиль игрока синхронизирован с облачным аккаунтом. Уполномоченные руководители увидят его в составе.", "玩家档案已同步到云端账号。获授权的管理者可在名单中查看。", "Profilo giocatore sincronizzato con l’account cloud. I responsabili autorizzati potranno vederlo nel roster.", "プレイヤープロフィールをクラウドアカウントと同期しました。権限のあるリーダーは名簿で確認できます。", "플레이어 프로필이 클라우드 계정과 동기화되었습니다. 권한이 있는 운영진이 명단에서 볼 수 있습니다.")
                                     if (linkedAllianceId.isNotBlank()) {
-                                        cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
+                                        val rosterResult = cloud.fetchAllianceRoster(requestAllianceId)
+                                        if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                            rosterResult.onSuccess { cloudMembers = it }
+                                        }
                                     }
                                 }.onFailure {
                                     cloudStatus = it.message ?: tr("Synchronisation du profil joueur impossible.", "Unable to sync player profile.", "Spielerprofil konnte nicht synchronisiert werden.", "Oyuncu profili eşitlenemedi.", "Не удалось синхронизировать профиль игрока.", "无法同步玩家档案。", "Impossibile sincronizzare il profilo giocatore.", "プレイヤープロフィールを同期できません。", "플레이어 프로필을 동기화할 수 없습니다.")
@@ -473,6 +492,7 @@ internal fun AllianceScreenRestored(
                                 scope.launch {
                                     cloudBusy = true
                                     val allianceId = linkedAllianceId
+                                val requestUserId = cloudUserId
                                     val sendPush = announcementSendToAll
                                     cloud.postAllianceAnnouncement(
                                         allianceId, announcementTitle, announcementBody,
@@ -485,7 +505,9 @@ internal fun AllianceScreenRestored(
                                                 .onSuccess { actionStatus = tr("Annonce publiée et notifications push envoyées.", "Announcement published and push notifications sent.", "Ankündigung veröffentlicht und Push-Benachrichtigungen gesendet.", "Duyuru yayımlandı ve anlık bildirimler gönderildi.", "Объявление опубликовано, push-уведомления отправлены.", "公告已发布，推送通知已发送。", "Annuncio pubblicato e notifiche push inviate.", "お知らせを公開し、プッシュ通知を送信しました。", "공지사항이 게시되었고 푸시 알림이 전송되었습니다.") }
                                                 .onFailure { actionStatus = "Annonce publiée, mais notifications push non envoyées : ${it.message ?: tr("service non configuré", "service not configured", "Dienst nicht konfiguriert", "hizmet yapılandırılmadı", "сервис не настроен", "服务未配置", "servizio non configurato", "サービスが設定されていません", "서비스가 설정되지 않았습니다")}" }
                                         }
-                                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                        val messagesResult = cloud.fetchAllianceMessages(allianceId)
+                                        if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                        messagesResult.onSuccess { messages = it }
                                     }.onFailure { actionStatus = it.message ?: tr("Publication impossible.", "Unable to publish.", "Veröffentlichung fehlgeschlagen.", "Yayımlanamadı.", "Не удалось опубликовать.", "无法发布。", "Impossibile pubblicare.", "公開できませんでした。", "게시하지 못했습니다.") }
                                     cloudBusy = false
                                 }
@@ -591,7 +613,12 @@ internal fun AllianceScreenRestored(
                                 if (allianceId.isBlank()) {
                                     cloudStatus = tr("Aucune alliance cloud liée. Le roster local reste disponible.", "No cloud alliance is linked. The local roster remains available.", "Keine Cloud-Allianz verknüpft. Die lokale Mitgliederliste bleibt verfügbar.", "Bağlı bir bulut ittifakı yok. Yerel üye listesi kullanılabilir durumda.", "Облачный альянс не привязан. Локальный список участников доступен.", "未关联云端联盟。本地成员列表仍可使用。", "Nessuna alleanza cloud collegata. L’elenco locale dei membri resta disponibile.", "クラウド同盟がリンクされていません。ローカルメンバー一覧は引き続き利用できます。", "연결된 클라우드 연맹이 없습니다. 로컬 명단은 계속 사용할 수 있습니다.")
                                 } else {
-                                    cloud.fetchMyAllianceRank(allianceId).onSuccess {
+                                    val rankResult = cloud.fetchMyAllianceRank(allianceId)
+                                    if (!isCurrentAllianceRequest(allianceId, requestUserId)) {
+                                        cloudBusy = false
+                                        return@launch
+                                    }
+                                    rankResult.onSuccess {
                                         cloudRank = it
                                         permissions = allianceUiPermissions(it, cloud.isAppDeveloper().getOrDefault(false))
                                         if (!permissions.canManageMessages) announcementPinned = false
@@ -601,23 +628,34 @@ internal fun AllianceScreenRestored(
                                         permissions = AllianceUiPermissions()
                                         cloudStatus = it.message ?: tr("Lecture du rang cloud impossible.", "Unable to load the cloud rank.", "Cloud-Rang konnte nicht geladen werden.", "Bulut rütbesi yüklenemedi.", "Не удалось загрузить облачный ранг.", "无法读取云端职位。", "Impossibile leggere il grado cloud.", "クラウドの役職を読み込めませんでした。", "클라우드 직급을 불러오지 못했습니다.")
                                     }
-                                    cloud.fetchAllianceRoster(allianceId).onSuccess { fetched ->
+                                    val rosterResult = cloud.fetchAllianceRoster(allianceId)
+                                    if (!isCurrentAllianceRequest(allianceId, requestUserId)) {
+                                        cloudBusy = false
+                                        return@launch
+                                    }
+                                    rosterResult.onSuccess { fetched ->
                                         cloudMembers = fetched
                                         cloudStatus = tr("${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées.", "${fetched.size} member(s) retrieved from the cloud. Local data was not overwritten.", "${fetched.size} Mitglied(er) aus der Cloud abgerufen. Lokale Daten wurden nicht überschrieben.", "Buluttan ${fetched.size} üye alındı. Yerel verilerin üzerine yazılmadı.", "Из облака получено участников: ${fetched.size}. Локальные данные не перезаписаны.", "已从云端获取 ${fetched.size} 名成员。本地数据未被覆盖。", "Recuperati ${fetched.size} membri dal cloud. I dati locali non sono stati sovrascritti.", "クラウドからメンバーを${fetched.size}人取得しました。ローカルデータは上書きされていません。", "클라우드에서 회원 ${fetched.size}명을 가져왔습니다. 로컬 데이터는 덮어쓰지 않았습니다.")
                                     }.onFailure { cloudStatus = it.message ?: tr("Lecture du roster cloud impossible.", "Unable to load the cloud roster.", "Cloud-Mitgliederliste konnte nicht geladen werden.", "Bulut üye listesi yüklenemedi.", "Не удалось загрузить облачный список участников.", "无法读取云端成员列表。", "Impossibile leggere l’elenco membri cloud.", "クラウドのメンバー一覧を読み込めませんでした。", "클라우드 회원 명단을 불러오지 못했습니다.") }
                                     if (permissions.canManageAlliance) {
                                         cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
                                             .onFailure { cloudStatus = it.message ?: tr("Lecture des annonces impossible.", "Unable to load announcements.", "Ankündigungen konnten nicht geladen werden.", "Duyurular yüklenemedi.", "Не удалось загрузить объявления.", "无法读取公告。", "Impossibile leggere gli annunci.", "お知らせを読み込めませんでした。", "공지사항을 불러오지 못했습니다.") }
-                                        cloud.fetchPendingAllianceJoinRequests(allianceId).onSuccess { pendingRequests = it }
+                                        val requestsResult = cloud.fetchPendingAllianceJoinRequests(allianceId)
+                                        if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                        requestsResult.onSuccess { pendingRequests = it }
                                             .onFailure { cloudStatus = it.message ?: tr("Lecture des demandes impossible.", "Unable to load requests.", "Anfragen konnten nicht geladen werden.", "İstekler yüklenemedi.", "Не удалось загрузить заявки.", "无法读取申请。", "Impossibile leggere le richieste.", "申請を読み込めませんでした。", "요청을 불러오지 못했습니다.") }
-                                        cloud.fetchAllianceProfileVerifications(allianceId).onSuccess { profileVerifications = it }
+                                        val verificationsResult = cloud.fetchAllianceProfileVerifications(allianceId)
+                                        if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                        verificationsResult.onSuccess { profileVerifications = it }
                                             .onFailure { cloudStatus = it.message ?: tr("Lecture des vérifications impossible.", "Unable to load verifications.", "Überprüfungen konnten nicht geladen werden.", "Doğrulamalar yüklenemedi.", "Не удалось загрузить проверки.", "无法读取验证信息。", "Impossibile leggere le verifiche.", "確認情報を読み込めませんでした。", "확인 정보를 불러오지 못했습니다.") }
                                     } else {
                                         messages = emptyList()
                                         pendingRequests = emptyList()
                                         profileVerifications = emptyList()
                                     }
-                                    cloud.fetchAllianceMemberNotifications(allianceId).onSuccess { memberNotifications = it }
+                                    val notificationsResult = cloud.fetchAllianceMemberNotifications(allianceId)
+                                    if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                    notificationsResult.onSuccess { memberNotifications = it }
                                         .onFailure { cloudStatus = it.message ?: tr("Lecture des notifications impossible.", "Unable to load notifications.", "Benachrichtigungen konnten nicht geladen werden.", "Bildirimler yüklenemedi.", "Не удалось загрузить уведомления.", "无法读取通知。", "Impossibile leggere le notifiche.", "通知を読み込めませんでした。", "알림을 불러오지 못했습니다.") }
                                 }
                                 cloudBusy = false
