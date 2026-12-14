@@ -88,6 +88,23 @@ jobs:
         working-directory: android
         run: gradle testReleaseUnitTest --no-daemon --stacktrace
 
+      - name: Vérifier que les tests unitaires ont réellement produit des résultats
+        run: |
+          RESULTS="android/app/build/test-results/testReleaseUnitTest"
+          test -d "$RESULTS" || {
+            echo "::error::Le dossier des résultats unitaires Release est absent."
+            exit 1
+          }
+          REPORT_COUNT=$(find "$RESULTS" -type f -name 'TEST-*.xml' -size +0c | wc -l)
+          test "$REPORT_COUNT" -gt 0 || {
+            echo "::error::Aucun rapport XML de tests unitaires Release n'a été produit."
+            exit 1
+          }
+          grep -hE '<testsuite[^>]*tests="[1-9][0-9]*"' "$RESULTS"/TEST-*.xml >/dev/null || {
+            echo "::error::Les rapports XML ne prouvent l'exécution d'aucun test."
+            exit 1
+          }
+
       - name: Contrôle lint Release
         working-directory: android
         run: gradle lintRelease --no-daemon --stacktrace
