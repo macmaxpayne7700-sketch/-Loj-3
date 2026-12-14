@@ -126,7 +126,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: notifications, error: notificationError } = await admin
       .from("alliance_member_notifications")
-      .select("recipient_user_id,title,body,category")
+      .select("recipient_user_id")
       .eq("source_message_id", messageId)
       .eq("author_user_id", userId);
     if (notificationError) throw notificationError;
