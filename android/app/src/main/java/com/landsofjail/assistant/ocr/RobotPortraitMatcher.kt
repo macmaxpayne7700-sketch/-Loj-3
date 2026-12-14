@@ -18,8 +18,9 @@ data class RobotPortraitTemplate(
     init {
         require(robotId.isNotBlank()) { "robotId must not be blank" }
         require(displayName.isNotBlank()) { "displayName must not be blank" }
-        require(width > 0 && height > 0)
-        require(argbPixels.size == width * height)
+        require(hasExactRobotPortraitPixelCount(width, height, argbPixels.size)) {
+            "Portrait dimensions overflow or do not match the pixel array"
+        }
     }
 }
 
@@ -32,6 +33,12 @@ data class RobotPortraitMatch(
     val isConfirmed: Boolean,
     val reason: String
 )
+
+internal fun hasExactRobotPortraitPixelCount(width: Int, height: Int, pixelCount: Int): Boolean {
+    if (width <= 0 || height <= 0 || pixelCount < 0) return false
+    val expected = width.toLong() * height.toLong()
+    return expected <= Int.MAX_VALUE.toLong() && expected == pixelCount.toLong()
+}
 
 object RobotPortraitMatcher {
     const val DEFAULT_MIN_SIMILARITY = 0.92f
@@ -53,8 +60,9 @@ object RobotPortraitMatcher {
         minSimilarity: Float = DEFAULT_MIN_SIMILARITY,
         minMargin: Float = DEFAULT_MIN_MARGIN
     ): RobotPortraitMatch {
-        require(width > 0 && height > 0)
-        require(argbPixels.size == width * height)
+        require(hasExactRobotPortraitPixelCount(width, height, argbPixels.size)) {
+            "Portrait dimensions overflow or do not match the pixel array"
+        }
         require(minSimilarity in 0f..1f)
         require(minMargin in 0f..1f)
 
