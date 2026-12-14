@@ -1092,12 +1092,17 @@ Consignes :
         Number.isInteger(proposedRatio.shooterPercent) &&
         [proposedRatio.shieldPercent, proposedRatio.bomberPercent, proposedRatio.shooterPercent].every((value) => value >= 0 && value <= 100) &&
         proposedRatio.shieldPercent + proposedRatio.bomberPercent + proposedRatio.shooterPercent === 100;
-      const adaHasConfirmedSkill = roster.some((hero) =>
+      const adaHasConfirmedOffensiveSkill = roster.some((hero) =>
         hero.nom.trim().toLowerCase() === 'ada' && !hero.incertain &&
-        hero.competences.some((skill) => !skill.incertain && skill.niveau.trim().length > 0 && !/^(inconnu|unknown|n\/?a|-)$/i.test(skill.niveau.trim()))
+        hero.competences.some((skill) => {
+          const levelKnown = skill.niveau.trim().length > 0 && !/^(inconnu|unknown|n\/?a|-)$/i.test(skill.niveau.trim());
+          const effectText = `${skill.nom} ${skill.description}`.toLowerCase();
+          const offensiveEffectConfirmed = /(attaque|attack|dégâts|degats|damage|offensif|offensive|défense ennemie|enemy defense)/i.test(effectText);
+          return !skill.incertain && levelKnown && skill.nom.trim().length > 0 && skill.description.trim().length > 0 && offensiveEffectConfirmed;
+        })
       );
       const allowedCageRatios = selectedEventPosition === 'leader'
-        ? [[0, 10, 90], ...(adaHasConfirmedSkill ? [[1, 9, 90]] : [])]
+        ? [[0, 10, 90], ...(adaHasConfirmedOffensiveSkill ? [[1, 9, 90]] : [])]
         : selectedEventPosition === 'joiner' ? [[0, 10, 90], [0, 0, 100]] : [];
       const validatedTroopRatio = mode === 'trial_cage' && percentagesAreValid &&
         allowedCageRatios.some(([shield, bomber, shooter]) =>
