@@ -110,6 +110,35 @@ class LocalRobotOcrRegressionTest {
 
 
     @Test
+    fun parsesExplicitRobotStatsWithChineseJapaneseAndKoreanLabels() {
+        val samples = listOf(
+            "Yokozuna 等级 10 战力 900000 稀有度 5",
+            "Yokozuna レベル 10 戦力 900000 レアリティ 5",
+            "Yokozuna 레벨 10 전투력 900000 희귀도 5"
+        )
+
+        samples.forEach { sample ->
+            val robot = LandsOfJailOcrParser.parseLocalOcrText(sample).robots.single()
+            assertEquals("10", robot.niveau)
+            assertEquals("900000", robot.puissance)
+            assertEquals("5", robot.rarete)
+            assertTrue(robot.incertain)
+        }
+    }
+
+    @Test
+    fun parsesExplicitRobotStatsWithRussianLabels() {
+        val robot = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna уровень 10 мощь 900000 редкость 5"
+        ).robots.single()
+
+        assertEquals("10", robot.niveau)
+        assertEquals("900000", robot.puissance)
+        assertEquals("5", robot.rarete)
+        assertTrue(robot.incertain)
+    }
+
+    @Test
     fun manualRobotWithoutExplicitReviewRemainsUncertain() {
         val robot = applyManualRobotEdit(
             previous = null,
