@@ -17,6 +17,7 @@ import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.applyManualRobotEdit
+import com.landsofjail.assistant.model.parseRobotSkillInputLines
 
 @Composable
 internal fun RobotsScreenExtracted(
@@ -123,15 +124,7 @@ internal fun RobotsScreenExtracted(
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    val parsedSkills = skills.lines().mapNotNull { line ->
-                        val parts = line.split(":", limit = 2)
-                        parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { skillName ->
-                            RobotSkill(
-                                nom = skillName,
-                                niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] }
-                            )
-                        }
-                    }
+                    val parsedSkills = parseRobotSkillInputLines(skills, labels[16])
                     val item = applyManualRobotEdit(
                         previous = robots.getOrNull(editingIndex),
                         name = name,
