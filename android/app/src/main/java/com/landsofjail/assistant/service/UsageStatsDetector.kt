@@ -24,7 +24,7 @@ internal fun usageEventsQueryWindow(
     if (endTimeMs <= 0L) return null
     val safeWindow = windowMs.coerceAtLeast(1L)
     val fallbackStart = if (safeWindow >= endTimeMs) 0L else endTimeMs - safeWindow
-    val overlapStart = if (lastQueriedAtMs <= 0L) {
+    val overlapStart = if (lastQueriedAtMs <= 0L || endTimeMs <= lastQueriedAtMs) {
         fallbackStart
     } else {
         val overlap = if (lastQueriedAtMs <= 2_000L) 0L else lastQueriedAtMs - 2_000L
