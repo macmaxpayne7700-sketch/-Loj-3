@@ -241,7 +241,7 @@ internal fun rethrowFatalBackupFailure(error: Throwable) {
     }
 }
 
-private data class ImageBytes(val entryName: String, val bytes: ByteArray)
+private data class ImageFile(val entryName: String, val file: File, val length: Long)
 
     /**
      * Creates a complete archive in the app-private cache for cloud transport.
@@ -344,9 +344,10 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         val activeProfileId = resolveActiveProfileId(preferenceSnapshot, profiles)
         val activeProfile = profiles.first { it.id == activeProfileId }
         val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
-        val imageBytes = linkedMapOf<String, ImageBytes>()
+        val imageBytes = linkedMapOf<String, ImageFile>()
         var totalImageBytes = 0L
 
+        try {
         val archivedProfiles = profiles.map { profile ->
             profile.copy(
                 analyses = profile.analyses.map { analysis ->
@@ -356,15 +357,15 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                     } else {
                         val image = imageBytes[source] ?: readImage(app, source).let { loaded ->
                             // Different source URIs can resolve to identical image bytes.
-                            // Reuse the already retained payload for that digest instead of
-                            // keeping another full ByteArray outside the unique-image budget.
+                            // Keep only one staged file for each SHA-256 entry.
                             val existing = imageBytes.values.firstOrNull {
                                 it.entryName == loaded.entryName
                             }
                             if (existing != null) {
+                                loaded.file.delete()
                                 existing.also { imageBytes[source] = it }
                             } else {
-                                totalImageBytes += loaded.bytes.size
+                                totalImageBytes += loaded.length
                                 require(totalImageBytes <= MAX_ARCHIVE_BYTES) {
                                     "Les images dépassent la limite de 160 Mio."
                                 }
@@ -438,12 +439,11 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
         require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
             "Les données des profils dépassent la limite de 16 Mio. Export annulé."
         }
-        val entries = linkedMapOf<String, ByteArray>()
-        entries["profiles.json"] = payloadBytes
-        imageBytes.values.forEach { entries[it.entryName] = it.bytes }
-
         val checksums = JSONObject()
-        entries.forEach { (name, bytes) -> checksums.put(name, sha256(bytes)) }
+            .put("profiles.json", sha256(payloadBytes))
+        imageBytes.values.distinctBy { it.entryName }.forEach { image ->
+            checksums.put(image.entryName, sha256(image.file))
+        }
         val createdAt = Instant.now().toString()
         val manifestBytes = JSONObject()
             .put("format", FORMAT)
@@ -461,7 +461,9 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             "Le manifeste dépasse la limite de 1 Mio. Export annulé."
         }
 
-        val totalArchiveBytes = entries.values.sumOf { it.size.toLong() } + manifestBytes.size
+        val totalArchiveBytes = payloadBytes.size.toLong() +
+            imageBytes.values.distinctBy { it.entryName }.sumOf { it.length } +
+            manifestBytes.size.toLong()
         require(totalArchiveBytes <= MAX_ARCHIVE_BYTES) {
             "La sauvegarde dépasse la taille maximale autorisée de 160 Mio."
         }
@@ -473,7 +475,10 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             stagedArchive.outputStream().buffered().use { stream ->
                 ZipOutputStream(stream).use { zip ->
                     putEntry(zip, "manifest.json", manifestBytes)
-                    entries.forEach { (name, bytes) -> putEntry(zip, name, bytes) }
+                    putEntry(zip, "profiles.json", payloadBytes)
+                    imageBytes.values.distinctBy { it.entryName }.forEach { image ->
+                        putEntry(zip, image.entryName, image.file)
+                    }
                 }
             }
             require(stagedArchive.length() <= MAX_ARCHIVE_BYTES) {
@@ -526,6 +531,11 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
             verifiedArchiveSha256 = requireNotNull(verifiedArchiveSha256) { "Archive non vérifiée." },
             profileFingerprints = profileFingerprints
         )
+        } finally {
+            imageBytes.values.map { it.file }.distinct().forEach { file ->
+                if (file.exists()) file.delete()
+            }
+        }
     }
 
     /**
@@ -1065,25 +1075,34 @@ private fun validateLegacyPreferences(raw: String) {
         return deleted
     }
 
-    private fun readImage(context: Context, uriText: String): ImageBytes {
+    private fun readImage(context: Context, uriText: String): ImageFile {
         val uri = Uri.parse(uriText)
         val input = context.contentResolver.openInputStream(uri)
             ?: error("Une capture enregistrée est inaccessible. Export annulé pour éviter une sauvegarde incomplète.")
-        val bytes = input.use { stream ->
-            val output = ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
+        val staged = File.createTempFile("loj-export-image-", ".tmp", context.cacheDir)
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
             var total = 0L
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                total += count
-                require(total <= MAX_ENTRY_BYTES) { "Une capture dépasse la limite de 32 Mio." }
-                output.write(buffer, 0, count)
+            input.use { stream ->
+                FileOutputStream(staged).use { output ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = stream.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= MAX_ENTRY_BYTES) { "Une capture dépasse la limite de 32 Mio." }
+                        digest.update(buffer, 0, count)
+                        output.write(buffer, 0, count)
+                    }
+                    output.fd.sync()
+                }
             }
-            output.toByteArray()
+            val hash = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+            return ImageFile("$IMAGE_PREFIX$hash.bin", staged, total)
+        } catch (failure: Throwable) {
+            staged.delete()
+            throw failure
         }
-        val digest = sha256(bytes)
-        return ImageBytes("$IMAGE_PREFIX$digest.bin", bytes)
     }
 
     private fun readArchive(
@@ -1196,6 +1215,12 @@ private fun validateLegacyPreferences(raw: String) {
     private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
         zip.putNextEntry(ZipEntry(name))
         zip.write(bytes)
+        zip.closeEntry()
+    }
+
+    private fun putEntry(zip: ZipOutputStream, name: String, file: File) {
+        zip.putNextEntry(ZipEntry(name))
+        FileInputStream(file).use { input -> input.copyTo(zip, 8192) }
         zip.closeEntry()
     }
 }
