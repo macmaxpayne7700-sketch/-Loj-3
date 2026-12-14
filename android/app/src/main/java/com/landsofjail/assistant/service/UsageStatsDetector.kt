@@ -10,6 +10,30 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 
+internal data class UsageEventsQueryWindow(
+    val startTimeMs: Long,
+    val endTimeMs: Long
+)
+
+/** Builds a strictly ordered, overflow-safe UsageStats query interval. */
+internal fun usageEventsQueryWindow(
+    lastQueriedAtMs: Long,
+    endTimeMs: Long,
+    windowMs: Long
+): UsageEventsQueryWindow? {
+    if (endTimeMs <= 0L) return null
+    val safeWindow = windowMs.coerceAtLeast(1L)
+    val fallbackStart = if (safeWindow >= endTimeMs) 0L else endTimeMs - safeWindow
+    val overlapStart = if (lastQueriedAtMs <= 0L) {
+        fallbackStart
+    } else {
+        val overlap = if (lastQueriedAtMs <= 2_000L) 0L else lastQueriedAtMs - 2_000L
+        maxOf(overlap, fallbackStart)
+    }
+    val start = overlapStart.coerceAtMost(endTimeMs - 1L)
+    return UsageEventsQueryWindow(start, endTimeMs)
+}
+
 object UsageStatsDetector {
 
     private val foregroundStateLock = Any()
@@ -74,13 +98,15 @@ object UsageStatsDetector {
         val endTime = System.currentTimeMillis()
 
         return synchronized(foregroundStateLock) {
-            val firstRead = lastQueriedAt == 0L
-            val startTime = if (firstRead) {
-                endTime - windowMs.coerceAtLeast(1L)
-            } else {
-                (lastQueriedAt - 2_000L).coerceAtLeast(endTime - 86_400_000L)
+            // Wall-clock corrections can move time backwards. Drop the old event
+            // cursor/state so a query is never issued with startTime > endTime.
+            if (lastQueriedAt > 0L && endTime <= lastQueriedAt) {
+                lastQueriedAt = 0L
+                foregroundEventState.reset()
             }
-            val events = usm.queryEvents(startTime, endTime)
+            val interval = usageEventsQueryWindow(lastQueriedAt, endTime, windowMs)
+                ?: return@synchronized null
+            val events = usm.queryEvents(interval.startTimeMs, interval.endTimeMs)
             val event = UsageEvents.Event()
 
             while (events.hasNextEvent()) {
