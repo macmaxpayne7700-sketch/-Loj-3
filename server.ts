@@ -1025,6 +1025,8 @@ ${cageRules}
 
 Consignes :
 - Choisis uniquement parmi les héros présents dans le roster fourni. Ne propose jamais de héros non possédés comme composition principale.
+- Renseigne obligatoirement herosComposition comme tableau de noms EXACTEMENT repris du roster, pour la composition principale. N'utilise jamais compositionRecommandee pour choisir les héros : ce texte libre est ignoré côté serveur pour éviter les héros inventés.
+- Un héros marqué incertain dans le roster ne doit pas être présenté comme possédé avec certitude ni placé dans herosComposition.
 - Évalue niveau, rareté, étoiles, puissance individuelle, type de troupe et niveaux/descriptions de compétences. Une donnée inconnue ou incertaine ne doit pas être inventée.
 - Donne la meilleure composition possible avec les informations disponibles, puis une alternative si pertinente.
 - Explique pourquoi chaque héros est retenu et quels héros du compte sont moins prioritaires.
@@ -1142,30 +1144,12 @@ Consignes :
       };
 
       const compTextByLang: Record<TargetLang, string> = {
-        fr:
-          heroNames.length > 0
-            ? `Héros du compte intégrés : ${heroNames.join(', ')} (rôle : ${roleLabel}).`
-            : `Aucun héros encore scanné : analysez votre roster pour obtenir une recommandation personnalisée ; aucune composition de héros ne peut être classée pour le moment.`,
-        tr:
-          heroNames.length > 0
-            ? `Tespit edilen kahramanlar: ${heroNames.join(', ')} (rol: ${roleLabel}).`
-            : `Henüz kahraman taranmadı: kişiselleştirilmiş öneri için kahraman listenizi tarayın; şu anda kahraman sıralaması yapılamaz.`,
-        ru:
-          heroNames.length > 0
-            ? `Обнаруженные герои: ${heroNames.join(', ')} (роль: ${roleLabel}).`
-            : `Герои ещё не отсканированы: отсканируйте свой список для персональной рекомендации; ранжирование пока невозможно.`,
-        zh:
-          heroNames.length > 0
-            ? `已加入账号英雄：${heroNames.join('、')}（定位：${roleLabel}）。`
-            : `尚未扫描到英雄：请先扫描英雄列表以获取个性化建议，目前无法进行英雄排名。`,
-        de:
-          heroNames.length > 0
-            ? `Erkannte Helden: ${heroNames.join(', ')} (Rolle: ${roleLabel}).`
-            : `Noch keine Helden gescannt: Scanne deine Heldenliste für persönliche Empfehlungen; eine Rangliste ist noch nicht möglich.`,
-        en:
-          heroNames.length > 0
-            ? `Account heroes included: ${heroNames.join(', ')} (role: ${roleLabel}).`
-            : `No heroes scanned yet: scan your roster for personalized recommendations; no hero lineup can be ranked yet.`,
+        fr: `Aucune composition principale n’a été validée à partir des héros confirmés du roster. Vérifiez les captures du roster.`,
+        tr: `Kadrodaki doğrulanmış kahramanlardan geçerli bir ana dizilim oluşturulamadı. Kadro ekran görüntülerini kontrol edin.`,
+        ru: `Не удалось подтвердить основной состав по героям из списка. Проверьте снимки списка героев.`,
+        zh: `无法根据名单中已确认的英雄验证主阵容。请检查英雄名单截图。`,
+        de: `Aus den bestätigten Helden des Kaders konnte keine Hauptaufstellung validiert werden. Bitte prüfe die Kader-Screenshots.`,
+        en: `No main lineup could be validated from confirmed roster heroes. Check the roster screenshots.`,
       };
 
       const synthPrefix: Record<TargetLang, string> = {
