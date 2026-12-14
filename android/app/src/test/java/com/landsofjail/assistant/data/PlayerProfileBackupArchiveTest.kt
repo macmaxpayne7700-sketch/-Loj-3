@@ -2281,6 +2281,43 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun imageStreamCopyUsesBoundedBufferAndComputesSha256() {
+        val bytes = ByteArray(32 * 1024) { (it % 251).toByte() }
+        val destination = File.createTempFile("loj-image-stream-test-", ".tmp", context.cacheDir)
+        try {
+            val (length, hash) = copyImageStreamToFile(
+                ByteArrayInputStream(bytes),
+                destination,
+                maxBytes = bytes.size.toLong()
+            )
+            val expectedHash = MessageDigest.getInstance("SHA-256")
+                .digest(bytes)
+                .joinToString("") { byte -> "%02x".format(byte) }
+
+            assertEquals(bytes.size.toLong(), length)
+            assertEquals(expectedHash, hash)
+            assertArrayEquals(bytes, destination.readBytes())
+        } finally {
+            destination.delete()
+        }
+    }
+
+    @Test
+    fun imageStreamCopyDeletesPartialFileWhenImageLimitIsExceeded() {
+        val destination = File.createTempFile("loj-image-stream-limit-", ".tmp", context.cacheDir)
+        val result = runCatching {
+            copyImageStreamToFile(
+                ByteArrayInputStream(byteArrayOf(1, 2, 3, 4, 5)),
+                destination,
+                maxBytes = 4L
+            )
+        }
+
+        assertTrue(result.isFailure)
+        assertFalse(destination.exists())
+    }
+
+    @Test
     fun legacyFloatAndStringSetPreferencesRejectInvalidValues() {
         validateLegacyPreferenceValue("float", 1.25)
         validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put("two"))
