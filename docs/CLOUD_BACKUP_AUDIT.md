@@ -187,3 +187,10 @@ Les tests présents dans `PlayerProfileBackupArchiveTest.kt` vérifient notammen
 ### Lot 414 — rappel de périmètre
 
 Le ZIP complet ne doit pas être décrit comme une copie bit-à-bit du téléphone : il transfère les profils, leurs analyses/images référencées, le Coach, les routines et les préférences de progression autorisées. Les secrets, sessions d'authentification, files de captures en attente et fichiers temporaires non référencés ne sont pas des données transférées par ce mécanisme. Le téléphone source reste intact.
+
+### Lot 415 — validation stricte de la taille des archives cloud (14/12/2026)
+
+- **CORRIGÉ DANS LE CODE** — `fetchPlayerProfileArchives()` ne remplace plus une métadonnée `size` absente ou non numérique par `0L`.
+- **CORRIGÉ DANS LE CODE** — nouvelle fonction `parseCloudProfileArchiveSize()` : exige une valeur entière décimale, strictement positive et inférieure ou égale à 160 Mio ; les dépassements de capacité, valeurs négatives, nulles, fractionnaires et chaînes invalides sont rejetés.
+- **TESTS AJOUTÉS** — tailles minimale et maximale, métadonnée absente, vide, zéro, négative, fractionnaire, non numérique, supérieure à la limite et dépassement de Long.
+- **NON EXÉCUTÉ** — tests, compilation, build, workflow GitHub Actions et APK non lancés. Les tests sont écrits mais leur résultat reste à vérifier au lot K.
