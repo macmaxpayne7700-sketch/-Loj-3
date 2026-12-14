@@ -1316,7 +1316,7 @@ class SupabaseAuthRepository(context: Context) {
      * Reads only the signed-in user's game profiles. The legacy player_profiles row
      * is deliberately not touched by these methods.
      */
-    suspend fun fetchGameAccountProfiles(expectedUserId: String? = null): Result<List<GameAccountProfileCloud>> =
+    suspend fun fetchGameAccountProfiles(expectedUserId: String): Result<List<GameAccountProfileCloud>> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val active = refreshSession().getOrThrow()
@@ -1355,7 +1355,7 @@ class SupabaseAuthRepository(context: Context) {
         profileId: String,
         profileName: String,
         stateJson: String,
-        expectedUserId: String? = null
+        expectedUserId: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
