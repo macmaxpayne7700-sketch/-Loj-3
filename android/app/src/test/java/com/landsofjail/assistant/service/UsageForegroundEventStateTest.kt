@@ -93,4 +93,17 @@ class UsageForegroundEventStateTest {
 
         assertEquals("com.justgame.jails", state.currentPackage())
     }
+
+    @Test
+    fun resetClearsCachedPackageAndTimestampForNextMonitoringSession() {
+        val state = UsageForegroundEventState()
+
+        state.record("com.justgame.jails", 500L, true)
+        state.reset()
+
+        assertNull(state.currentPackage())
+        state.record("com.android.launcher", 100L, true)
+
+        assertEquals("com.android.launcher", state.currentPackage())
+    }
 }
