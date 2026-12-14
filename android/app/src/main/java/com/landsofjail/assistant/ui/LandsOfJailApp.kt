@@ -2724,7 +2724,9 @@ fun LandsOfJailAssistantApp(
                                             playerRole = playerRole,
                                             heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
                                             robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
-                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte
+                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte,
+                                            eventPosition = selectedEventPosition,
+                                            gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
                                         ).onSuccess { adviceResult = it }
                                             .onFailure { errorMessage = it.message }
                                         isFetchingAdvice = false
