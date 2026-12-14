@@ -1216,7 +1216,7 @@ private fun validateLegacyPreferences(raw: String) {
                         }
                         val imageFile = if (isImage) {
                             File.createTempFile("loj-import-image-", ".tmp", context.cacheDir)
-                                .also(temporaryImages::add)
+                                .also { temporaryImages.add(it) }
                         } else null
                         val digest = if (isImage) MessageDigest.getInstance("SHA-256") else null
                         val output: java.io.OutputStream = imageFile?.let(::FileOutputStream)
