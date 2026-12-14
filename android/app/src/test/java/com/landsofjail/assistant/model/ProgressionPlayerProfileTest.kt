@@ -31,6 +31,27 @@ class ProgressionPlayerProfileTest {
 
 
     @Test
+    fun blankResourceIdsCannotBeReadOrWrittenThroughPublicProfileMethods() {
+        val profile = ProgressionPlayerProfile(profileId = "main")
+
+        assertNull(profile.confirmedStock(""))
+        assertNull(profile.confirmedStock("   "))
+        assertTrue(runCatching {
+            profile.recordManualResourceValue("", 10L, 100L)
+        }.isFailure)
+        assertTrue(runCatching {
+            profile.recordManualResourceValue("   ", 10L, 100L)
+        }.isFailure)
+        assertTrue(runCatching {
+            profile.recordResourceCapture("", 10L, false, 100L)
+        }.isFailure)
+        assertTrue(runCatching {
+            profile.recordResourceCapture("   ", 10L, true, 100L)
+        }.isFailure)
+        assertEquals(emptyList<PlayerResourceStock>(), profile.calculatorResourceStocks())
+    }
+
+    @Test
     fun forticladInventoryUsesSharedConfirmedStocksAndPreservesOtherResources() {
         val existing = listOf(
             PlayerResourceStock("wood", 500L, true, 10L),
