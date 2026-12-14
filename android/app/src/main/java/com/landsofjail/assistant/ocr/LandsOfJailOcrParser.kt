@@ -273,11 +273,11 @@ object LandsOfJailOcrParser {
                         // appartenir à un autre panneau : elle reste volontairement ignorée.
                         val robotLevel = levelRegex.find(line)?.groupValues?.get(1)
                         val robotPower = Regex(
-                            """(?:robot\\s+)?(?:combat\\s+power|robot\\s+power|puissance|power)\\s*[:\\-]?\\s*([0-9][0-9\\s.,kmbKMB]*)""",
+                            """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
                             RegexOption.IGNORE_CASE
                         ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
                         val robotRarity = Regex(
-                            """(?:rarity|rarete|rareté|rar\\.?|stars?|étoiles?)\\s*[:\\-]?\\s*([0-9]{1,2}|common|rare|epic|legendary|commun|rare|épique|légendaire)""",
+                            """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|rare|épique|légendaire)""",
                             RegexOption.IGNORE_CASE
                         ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
                         robots.add(
