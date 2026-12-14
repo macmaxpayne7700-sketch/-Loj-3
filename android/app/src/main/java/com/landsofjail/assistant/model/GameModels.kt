@@ -375,6 +375,28 @@ fun applyManualRobotEdit(
     )
 }
 
+/**
+ * Normalize a robot accepted through the screenshot review dialog.
+ * Review acceptance is not equivalent to explicit field-by-field verification:
+ * preserve OCR uncertainty on the robot and on each skill until the user uses
+ * the dedicated manual confirmation flow.
+ */
+fun preserveRobotReviewUncertainty(robot: RobotRecord): RobotRecord {
+    val missingLevel = robot.niveau.isNullOrBlank()
+    val uncertainSkill = robot.competences.any { skill ->
+        skill.incertain || skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true)
+    }
+    val uncertain = robot.incertain || missingLevel || uncertainSkill
+    val reason = if (!uncertain) null else robot.raisonIncertitude
+        ?: robot.competences.firstOrNull { it.incertain }?.raisonIncertitude
+        ?: if (missingLevel) "Niveau du robot non confirmé" else "Compétence du robot à vérifier"
+    return robot.copy(
+        nom = robot.nom.trim(),
+        incertain = uncertain,
+        raisonIncertitude = reason
+    )
+}
+
 fun mergeRobotRecords(
     existing: List<RobotRecord>,
     incoming: List<RobotRecord>
