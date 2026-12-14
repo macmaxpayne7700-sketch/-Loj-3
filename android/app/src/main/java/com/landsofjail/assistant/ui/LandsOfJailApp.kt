@@ -1500,6 +1500,9 @@ fun LandsOfJailAssistantApp(
                 if (localExtraction.resources.isNotEmpty()) {
                     add("${localExtraction.resources.size} ressource(s)")
                 }
+                if (localExtraction.robots.isNotEmpty()) {
+                    add("${localExtraction.robots.size} robot(s) reconnu(s)")
+                }
             }
             val summaryLine = if (foundParts.isNotEmpty()) {
                 "${foundParts.joinToString(" · ")} — ${localExtraction.ocrSnippet}"
@@ -1517,6 +1520,7 @@ fun LandsOfJailAssistantApp(
                 puissance = localExtraction.power,
                 ressources = localExtraction.resources,
                 heros = localExtraction.heroes,
+                robots = localExtraction.robots,
                 champsIncertains = localExtraction.uncertainItems
             )
         }
