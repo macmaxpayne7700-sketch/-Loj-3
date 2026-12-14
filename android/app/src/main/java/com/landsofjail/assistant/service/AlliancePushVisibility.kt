@@ -1,8 +1,17 @@
 package com.landsofjail.assistant.service
 
-/** Prevents stale alliance pushes from being shown after the user has signed out. */
+/**
+ * Rejects stale alliance pushes after sign-out and pushes routed to a different
+ * account than the one currently active on this installation.
+ */
 internal fun shouldDisplayAlliancePush(
     hasNotificationPermission: Boolean,
-    hasActiveSession: Boolean,
+    activeUserId: String?,
+    recipientUserId: String?,
     hasMessageBody: Boolean
-): Boolean = hasNotificationPermission && hasActiveSession && hasMessageBody
+): Boolean =
+    hasNotificationPermission &&
+        !activeUserId.isNullOrBlank() &&
+        !recipientUserId.isNullOrBlank() &&
+        activeUserId == recipientUserId &&
+        hasMessageBody
