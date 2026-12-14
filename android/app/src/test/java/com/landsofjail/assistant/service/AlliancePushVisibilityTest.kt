@@ -27,7 +27,7 @@ class AlliancePushVisibilityTest {
     }
 
     @Test
-    fun missingMessageBodySuppressesPush() {
+    fun missingMessageIdSuppressesPush() {
         assertFalse(shouldDisplayAlliancePush(true, "user-a", "user-a", false))
     }
 
