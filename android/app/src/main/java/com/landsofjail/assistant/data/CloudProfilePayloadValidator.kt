@@ -41,6 +41,9 @@ internal object CloudProfilePayloadValidator {
         if (profile.forticladBuildingId.isBlank() || profile.forticladBuildingId.length > 100) {
             return "Bâtiment Forticlad invalide."
         }
+        if (profile.forticladCurrentLevel < 0 || profile.forticladTargetLevel < 0 ||
+            profile.forticladCompletedStages < 0
+        ) return "Niveau ou étape Forticlad négatif."
         if (profile.objectives.size > 500) return "Trop d’objectifs dans la progression cloud."
         if (profile.levels.size > 1_000) return "Trop de niveaux dans la progression cloud."
         if (profile.resourceStocks.size > 500) return "Trop de stocks dans la progression cloud."
