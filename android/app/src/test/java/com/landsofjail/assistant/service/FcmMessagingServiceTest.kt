@@ -52,7 +52,7 @@ class FcmMessagingServiceTest {
             "fr" to FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
             "tr" to FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları"),
             "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса"),
-            "zh" to FcmFallbackLabels("新的联盟公告", "联盟公告"),
+            "zh-CN" to FcmFallbackLabels("新的联盟公告", "联盟公告"),
             "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
             "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements")
         )
