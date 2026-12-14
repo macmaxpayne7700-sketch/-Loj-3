@@ -77,3 +77,14 @@ Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `C
 
 ### Rectification de suivi Lot 48/49
 Le point Lot 48 qui indiquait que la concordance taille annoncée/taille téléchargée restait à faire est historique et a été corrigé au Lot 49 (commits `2dda8fb` et `b08f4b1`). Il ne constitue plus une tâche ouverte.
+
+
+
+## Lot 51 — validation du payload cloud par profil (14/12/2026)
+
+- **AUDITÉ** `CloudPlayerProfileBackupCard` : avant envoi, snapshot pris sous `BackupStorageCoordinator`; chaque profil doit avoir un ID valide et unique, un nom de 1 à 32 caractères et un ownership explicitement rattaché au compte. Le validateur borne collections et progression, puis l'enveloppe JSON est plafonnée à 750 000 octets avant le premier envoi.
+- **AUDITÉ** Restauration : JSON distant plafonné à 750 000 octets avant décodage ; `profileId` et `profileName` contrôlés ; validateur profil/progression appelé ; ID interne comparé à l'ID de ligne cloud et `progressionProfile.profileId` doit correspondre au profil. Les URI d'images sont effacées et les routines partagées sont explicitement exclues de ce chemin ciblé.
+- **CONFIRMÉ** `CloudGameAccountProfilePayload` exige la version 1 et vérifie l'égalité des identifiants profil/progression. `decodeCloudGameAccountProfilePayload()` ne traite un objet portant un marqueur d'enveloppe (`version`, `playerProfile` ou `progressionProfile`) que comme enveloppe ; un marqueur mal formé ou une version future ne doit pas être interprété comme un ancien profil brut.
+- **FAIT** Ajout de deux tests de non-régression dans `CloudGameAccountProfilePayloadTest.kt` : version 2 rejetée ; marqueur d'enveloppe mal formé non rétrogradé en profil historique.
+- **NON EXÉCUTÉ** Tests non lancés, aucun build/APK/Actions. Aucun code de production, donnée joueur, compte, sauvegarde ou secret modifié/supprimé.
+- **Limite restante** : ces tests verrouillent un comportement déjà présent ; ils ne prouvent pas encore l'intégralité des champs de tous les modèles ni la restauration réelle. Les tests restent réservés au lot K.
