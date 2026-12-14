@@ -2,6 +2,8 @@ package com.landsofjail.assistant.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HeroProfileUpdateSafetyTest {
@@ -25,6 +27,49 @@ class HeroProfileUpdateSafetyTest {
         val attempted = original.copy(niveau = 13, niveauTexte = "Niv. 13")
 
         assertNull(updateHeroAtIndex(listOf(changed), 0, original, attempted))
+    }
+
+    @Test
+    fun partialManualEditPreservesHeroAndSkillUncertainty() {
+        val skill = HeroSkill(
+            nom = "War skill",
+            niveau = "Unknown",
+            incertain = true,
+            raisonIncertitude = "OCR level not readable"
+        )
+        val original = HeroRecord(
+            nom = "Ada",
+            niveauTexte = "Niv. 10",
+            incertain = true,
+            raisonIncertitude = "Power and role need review",
+            competences = listOf(skill)
+        )
+        val edited = original.copy(roleHero = "DPS")
+
+        val result = applyManualHeroEdit(original, edited, confirmAllData = false)
+
+        assertTrue(result.incertain)
+        assertEquals(original.raisonIncertitude, result.raisonIncertitude)
+        assertEquals(skill, result.competences.single())
+        assertEquals("DPS", result.roleHero)
+    }
+
+    @Test
+    fun explicitFullReviewClearsHeroAndSkillUncertainty() {
+        val original = HeroRecord(
+            nom = "Ada",
+            niveauTexte = "Niv. 10",
+            incertain = true,
+            raisonIncertitude = "Needs review",
+            competences = listOf(HeroSkill("War skill", "Unknown", incertain = true))
+        )
+
+        val result = applyManualHeroEdit(original, original.copy(roleHero = "DPS"), confirmAllData = true)
+
+        assertFalse(result.incertain)
+        assertNull(result.raisonIncertitude)
+        assertFalse(result.competences.single().incertain)
+        assertNull(result.competences.single().raisonIncertitude)
     }
 
     @Test
