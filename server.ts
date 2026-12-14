@@ -1028,6 +1028,9 @@ Consignes :
 - Explique pourquoi chaque héros est retenu et quels héros du compte sont moins prioritaires.
 - Robot : choisis uniquement parmi les robots/compagnons transmis dans le profil. Compare leurs niveaux, puissance et bonus/compétences. Ne propose jamais un robot absent de la liste. Si la liste est vide, indique clairement qu'une capture du robot est nécessaire. Si les données sont incertaines, précise-le et n'invente aucun bonus.
 - Ratio de troupes : propose des pourcentages uniquement si les règles de l'événement et les données disponibles les justifient. Sinon indique explicitement « ratio non déterminable avec les captures actuelles » et précise la capture requise. Ne donne pas de ratio générique présenté comme optimal.
+- Trial Cage uniquement : si position=leader, les seuls ratios structurés autorisés sont 0/10/90, ou 1/9/90 uniquement si Ada est possédée et ses compétences sont confirmées ; si position=joiner, les seuls ratios structurés autorisés sont 0/10/90 ou 0/0/100. Pour solo, aucun ratio structuré. Les pourcentages sont dans l'ordre Shield/Bomber/Shooter.
+- Turmoil Surge : ne retourne jamais de ratioTroupesStructure ; aucun ratio universel n'est confirmé. Sépare les choix de garnison, renfort et tourelles.
+- Si tu fournis ratioTroupesStructure, recopie exactement ces mêmes pourcentages dans ratioTroupes. N'invente aucun effectif ; le client les calculera à partir de la capacité déclarée.
 - Pour chaque événement, fournis un champ robotRecommande et un champ ratioTroupes, avec une explication exploitable ou la mention claire des données manquantes.
 - Ne fabrique jamais de pourcentages, statistiques, compétences ou effets non confirmés. Signale les incertitudes.
 - Réponds dans la langue demandée (${targetLang}).
@@ -1095,13 +1098,30 @@ Consignes :
       );
       const allowedCageRatios = selectedEventPosition === 'leader'
         ? [[0, 10, 90], ...(adaHasConfirmedSkill ? [[1, 9, 90]] : [])]
-        : [[0, 10, 90], [0, 0, 100]];
+        : selectedEventPosition === 'joiner' ? [[0, 10, 90], [0, 0, 100]] : [];
       const validatedTroopRatio = mode === 'trial_cage' && percentagesAreValid &&
         allowedCageRatios.some(([shield, bomber, shooter]) =>
           proposedRatio!.shieldPercent === shield && proposedRatio!.bomberPercent === bomber && proposedRatio!.shooterPercent === shooter
         )
         ? proposedRatio
         : null;
+
+      const ratioNotValidatedByLang: Record<TargetLang, string> = {
+        fr: 'Aucun ratio chiffré n’a été validé pour ce rôle avec les données actuelles ; aucun effectif ne sera calculé.',
+        en: 'No numeric ratio was validated for this role with the current data; no troop counts will be calculated.',
+        de: 'Für diese Rolle wurde mit den aktuellen Daten kein Zahlenverhältnis bestätigt; es werden keine Truppenzahlen berechnet.',
+        tr: 'Mevcut verilerle bu rol için sayısal bir oran doğrulanmadı; birlik sayısı hesaplanmayacak.',
+        ru: 'Для этой роли по имеющимся данным числовое соотношение не подтверждено; количество войск рассчитываться не будет.',
+        zh: '根据当前数据，尚未验证适用于此角色的数字比例；不会计算部队数量。',
+      };
+      const turmoilRatioNoticeByLang: Record<TargetLang, string> = {
+        fr: 'Aucun ratio universel fiable n’est confirmé pour le Tumulte ; adapte la défense à la mission et aux consignes de l’alliance.',
+        en: 'No reliable universal Turmoil ratio is confirmed; adapt defense to the assignment and alliance instructions.',
+        de: 'Für den Tumult ist kein zuverlässiges universelles Verhältnis bestätigt; passe die Verteidigung an Aufgabe und Allianzvorgaben an.',
+        tr: 'Kargaşa için doğrulanmış evrensel bir oran yok; savunmayı göreve ve ittifak talimatlarına göre ayarla.',
+        ru: 'Для Смута не подтверждено универсальное соотношение; подбирай защиту по задаче и указаниям альянса.',
+        zh: '目前没有经过确认的动乱通用比例；应根据任务和联盟指令调整防守。',
+      };
 
       const compTextByLang: Record<TargetLang, string> = {
         fr:
@@ -1148,7 +1168,11 @@ Consignes :
           synthese: personalized.synthese || `${synthPrefix[targetLang]}${leadSummary}`,
           compositionRecommandee: personalized.compositionRecommandee || compTextByLang[targetLang],
           robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
-          ratioTroupes: personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
+          ratioTroupes: mode === 'turmoil_surge'
+            ? turmoilRatioNoticeByLang[targetLang]
+            : mode === 'trial_cage' && !validatedTroopRatio
+              ? ratioNotValidatedByLang[targetLang]
+              : personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
           ratioTroupesStructure: validatedTroopRatio,
           recommandations: (personalized.recommandations ?? []).map((item, index) => ({
             ...item,
