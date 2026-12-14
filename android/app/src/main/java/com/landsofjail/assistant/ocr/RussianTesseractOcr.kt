@@ -16,6 +16,12 @@ import java.io.FileOutputStream
  *
  * Expected asset: app/src/main/assets/tessdata/rus.traineddata
  */
+internal fun rethrowFatalTesseractFailure(error: Throwable) {
+    if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
+        throw error
+    }
+}
+
 internal object RussianTesseractOcr {
     private const val DATA_DIR = "tesseract"
     private const val LANGUAGE = "rus"
@@ -65,7 +71,10 @@ internal object RussianTesseractOcr {
                         // native page/image buffers after every screenshot.
                         engine.clear()
                     }
-                }.getOrDefault(emptyList())
+                }.getOrElse { error ->
+                    rethrowFatalTesseractFailure(error)
+                    emptyList()
+                }
             }
         }
 
@@ -88,7 +97,10 @@ internal object RussianTesseractOcr {
                     }
                 }
                 model.isFile && model.length() > 0L
-            }.getOrDefault(false)
+            }.getOrElse { error ->
+                rethrowFatalTesseractFailure(error)
+                false
+            }
             if (!copied) {
                 unavailable = true
                 return null
@@ -101,7 +113,10 @@ internal object RussianTesseractOcr {
                     error("Unable to initialize Russian Tesseract model")
                 }
             }
-        }.getOrNull()
+        }.getOrElse { error ->
+            rethrowFatalTesseractFailure(error)
+            null
+        }
         api = candidate
         if (candidate == null) unavailable = true
         return candidate
