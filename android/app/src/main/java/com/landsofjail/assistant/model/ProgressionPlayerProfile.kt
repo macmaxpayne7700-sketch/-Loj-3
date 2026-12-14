@@ -380,8 +380,14 @@ fun upsertProgressionObjective(
     val shouldBePrimary = replaced?.isPrimary ?: objectives.none { it.isPrimary }
     val updated = objectives.filterNot { it.id == objective.id } +
         objective.copy(isPrimary = shouldBePrimary)
-    val primaryId = updated.firstOrNull { it.isPrimary }?.id
-        ?: updated.firstOrNull()?.id
+    // When normalizing a legacy profile with multiple primary flags, editing
+    // one of those primary goals must preserve that exact goal's identity.
+    // Otherwise an earlier stale primary flag could silently steal priority.
+    val primaryId = when {
+        replaced?.isPrimary == true -> objective.id
+        else -> updated.firstOrNull { it.isPrimary }?.id
+            ?: updated.firstOrNull()?.id
+    }
     return updated.map { it.copy(isPrimary = it.id == primaryId) }
 }
 
