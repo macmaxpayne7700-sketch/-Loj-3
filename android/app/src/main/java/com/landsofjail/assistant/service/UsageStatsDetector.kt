@@ -15,6 +15,13 @@ internal data class UsageEventsQueryWindow(
     val endTimeMs: Long
 )
 
+/** Treat permission revocation between the AppOps check and query as unavailable access. */
+internal fun <T> queryUsageEventsSafely(query: () -> T): T? = try {
+    query()
+} catch (_: SecurityException) {
+    null
+}
+
 /** Builds a strictly ordered, overflow-safe UsageStats query interval. */
 internal fun usageEventsQueryWindow(
     lastQueriedAtMs: Long,
@@ -109,7 +116,16 @@ object UsageStatsDetector {
             }
             val interval = usageEventsQueryWindow(lastQueriedAt, endTime, windowMs)
                 ?: return@synchronized null
-            val events = usm.queryEvents(interval.startTimeMs, interval.endTimeMs)
+            // Usage Access can be revoked in Settings after the permission check above.
+            // Android may then throw SecurityException from queryEvents; clear the cached
+            // cursor so a later re-grant starts with a fresh history window.
+            val events = queryUsageEventsSafely {
+                usm.queryEvents(interval.startTimeMs, interval.endTimeMs)
+            } ?: run {
+                lastQueriedAt = 0L
+                foregroundEventState.reset()
+                return@synchronized null
+            }
             val event = UsageEvents.Event()
 
             while (events.hasNextEvent()) {
