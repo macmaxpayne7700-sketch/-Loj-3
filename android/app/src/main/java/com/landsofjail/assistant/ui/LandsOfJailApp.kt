@@ -342,23 +342,19 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
     }
     return defaults.map { base ->
         val item = byId[base.id] ?: return@map base
-        val rawMinutes = item.opt("minutes")
-        require(rawMinutes is Number &&
-            rawMinutes.toDouble() == rawMinutes.toLong().toDouble() &&
-            rawMinutes.toLong() in 1L..10080L) {
+        val minutes = parseRoutineExactLong(item.opt("minutes"))
+        require(minutes != null && minutes in 1L..10080L) {
             "Durée de routine invalide pour ${base.id}."
         }
         val rawEnabled = item.opt("enabled")
         require(rawEnabled is Boolean) { "État d'activation invalide pour ${base.id}." }
         fun optionalLong(key: String): Long? {
             if (!item.has(key) || item.isNull(key)) return null
-            val value = item.opt(key)
-            require(value is Number &&
-                value.toDouble() == value.toLong().toDouble() &&
-                value.toLong() >= 0L) {
+            val timestamp = parseRoutineExactLong(item.opt(key))
+            require(timestamp != null && timestamp >= 0L) {
                 "Valeur temporelle invalide pour ${base.id}."
             }
-            return value.toLong()
+            return timestamp
         }
         val endsAtMs = optionalLong("endsAtMs")
         val pausedRemainingMs = optionalLong("pausedRemainingMs")
@@ -368,12 +364,12 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
         val durationInput = if (item.has("durationInput")) {
             item.opt("durationInput") as? String
                 ?: throw IllegalArgumentException("Durée affichée invalide pour ${base.id}.")
-        } else rawMinutes.toLong().toString()
+        } else minutes.toString()
         require(durationInput.length <= 5 && durationInput.all(Char::isDigit)) {
             "Saisie de durée invalide pour ${base.id}."
         }
         base.copy(
-            minutes = rawMinutes.toInt(),
+            minutes = minutes.toInt(),
             enabled = rawEnabled,
             endsAtMs = endsAtMs,
             pausedRemainingMs = pausedRemainingMs,
