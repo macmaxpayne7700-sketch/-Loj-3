@@ -1028,6 +1028,7 @@ Consignes :
 - Renseigne obligatoirement herosComposition comme tableau de noms EXACTEMENT repris du roster, pour la composition principale. N'utilise jamais compositionRecommandee pour choisir les héros : ce texte libre est ignoré côté serveur pour éviter les héros inventés.
 - Un héros marqué incertain dans le roster ne doit pas être présenté comme possédé avec certitude ni placé dans herosComposition.
 - Dans synthese, titre et detail des recommandations, ne cite AUCUN nom de héros. Les noms de héros doivent apparaître exclusivement dans herosComposition ou herosCibles, qui sont validés par le serveur. Décris les rôles, effets, critères et actions sans nom propre de héros.
+- Pour chaque recommandation, renseigne categorie parmi hero_priority, skill_upgrade, lineup_alternative, troop_assignment, event_mechanic, data_gap et motifCode parmi confirmed_offensive_skill, skill_level, troop_synergy, role_fit, duplicate_bonus, missing_confirmation, event_rules. Ces codes structurés déterminent l'affichage ; titre, detail et raisonIncertitude libres seront ignorés par le serveur.
 - Ne présente pas une compétence comme confirmée si elle est incertaine dans le roster.
 - Évalue niveau, rareté, étoiles, puissance individuelle, type de troupe et niveaux/descriptions de compétences. Une donnée inconnue ou incertaine ne doit pas être inventée.
 - Donne la meilleure composition possible avec les informations disponibles, puis une alternative si pertinente.
@@ -1068,11 +1069,13 @@ Consignes :
                   properties: {
                     titre: { type: Type.STRING },
                     detail: { type: Type.STRING },
+                    categorie: { type: Type.STRING, enum: ['hero_priority', 'skill_upgrade', 'lineup_alternative', 'troop_assignment', 'event_mechanic', 'data_gap'] },
+                    motifCode: { type: Type.STRING, enum: ['confirmed_offensive_skill', 'skill_level', 'troop_synergy', 'role_fit', 'duplicate_bonus', 'missing_confirmation', 'event_rules'] },
                     herosCibles: { type: Type.ARRAY, items: { type: Type.STRING } },
                     incertain: { type: Type.BOOLEAN },
                     raisonIncertitude: { type: Type.STRING },
                   },
-                  required: ['titre', 'detail', 'herosCibles', 'incertain'],
+                  required: ['titre', 'detail', 'categorie', 'motifCode', 'herosCibles', 'incertain'],
                 },
               },
               informationsIncertaines: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -1090,7 +1093,7 @@ Consignes :
         robotRecommande: string;
         ratioTroupes: string;
         ratioTroupesStructure?: { shieldPercent: number; bomberPercent: number; shooterPercent: number };
-        recommandations: Array<{ titre: string; detail: string; herosCibles: string[]; incertain: boolean; raisonIncertitude?: string }>;
+        recommandations: Array<{ titre: string; detail: string; categorie: string; motifCode: string; herosCibles: string[]; incertain: boolean; raisonIncertitude?: string }>;
         informationsIncertaines: string[];
       };
 
@@ -1184,18 +1187,91 @@ Consignes :
         const key = canonicalHeroSkillName(String(name));
         return !ownedHeroNames.has(key) || uncertainHeroNames.has(key);
       });
+      const recommendationTextByLang: Record<TargetLang, Record<string, { title: string; detail: string }>> = {
+        fr: {
+          hero_priority: { title: 'Priorité des héros', detail: 'Priorise les héros confirmés dont les compétences et effets correspondent à l’objectif de cet événement.' },
+          skill_upgrade: { title: 'Compétences à vérifier', detail: 'Compare les niveaux et descriptions des compétences confirmées avant d’investir ou de sélectionner cette équipe.' },
+          lineup_alternative: { title: 'Composition alternative', detail: 'Compare cette option à la composition principale et évite les effets redondants.' },
+          troop_assignment: { title: 'Affectation des troupes', detail: 'Adapte les troupes à la position et à la mission ; ne transpose pas un ratio d’un autre événement.' },
+          event_mechanic: { title: 'Mécanique de l’événement', detail: 'Applique la règle propre à cette position et vérifie les effets réellement actifs en jeu.' },
+          data_gap: { title: 'Données à compléter', detail: 'Les captures actuelles ne permettent pas de confirmer cette recommandation ; complète les informations avant de l’appliquer.' },
+        },
+        en: {
+          hero_priority: { title: 'Hero priority', detail: 'Prioritize confirmed heroes whose skills and effects match this event objective.' },
+          skill_upgrade: { title: 'Skills to verify', detail: 'Compare confirmed skill levels and descriptions before investing or selecting this lineup.' },
+          lineup_alternative: { title: 'Alternative lineup', detail: 'Compare this option with the main lineup and avoid redundant effects.' },
+          troop_assignment: { title: 'Troop assignment', detail: 'Adapt troops to the position and task; do not transfer a ratio from another event.' },
+          event_mechanic: { title: 'Event mechanic', detail: 'Apply the rule for this position and verify which effects are actually active in game.' },
+          data_gap: { title: 'Missing data', detail: 'Current captures cannot confirm this recommendation; complete the information before applying it.' },
+        },
+        de: {
+          hero_priority: { title: 'Heldenpriorität', detail: 'Bevorzuge bestätigte Helden, deren Fähigkeiten und Effekte zum Eventziel passen.' },
+          skill_upgrade: { title: 'Fähigkeiten prüfen', detail: 'Vergleiche bestätigte Fähigkeitsstufen und Beschreibungen vor Investition oder Aufstellung.' },
+          lineup_alternative: { title: 'Alternative Aufstellung', detail: 'Vergleiche diese Option mit der Hauptaufstellung und vermeide doppelte Effekte.' },
+          troop_assignment: { title: 'Truppenzuweisung', detail: 'Passe Truppen an Position und Aufgabe an; übertrage kein Verhältnis aus einem anderen Event.' },
+          event_mechanic: { title: 'Eventmechanik', detail: 'Beachte die Regel für diese Position und prüfe die tatsächlich aktiven Effekte im Spiel.' },
+          data_gap: { title: 'Fehlende Daten', detail: 'Die aktuellen Aufnahmen bestätigen diese Empfehlung nicht; ergänze die Angaben vor der Anwendung.' },
+        },
+        tr: {
+          hero_priority: { title: 'Kahraman önceliği', detail: 'Etkinlik hedefiyle uyumlu beceri ve etkilere sahip, doğrulanmış kahramanlara öncelik ver.' },
+          skill_upgrade: { title: 'Kontrol edilecek beceriler', detail: 'Yatırım veya dizilim öncesinde doğrulanmış beceri seviyelerini ve açıklamalarını karşılaştır.' },
+          lineup_alternative: { title: 'Alternatif dizilim', detail: 'Bu seçeneği ana dizilimle karşılaştır ve yinelenen etkilerden kaçın.' },
+          troop_assignment: { title: 'Birlik görevlendirmesi', detail: 'Birlikleri pozisyona ve göreve göre ayarla; başka etkinliğin oranını aktarma.' },
+          event_mechanic: { title: 'Etkinlik mekaniği', detail: 'Bu pozisyona ait kuralı uygula ve oyunda gerçekten etkin olan etkileri doğrula.' },
+          data_gap: { title: 'Eksik veri', detail: 'Mevcut görüntüler bu öneriyi doğrulamıyor; uygulamadan önce bilgileri tamamla.' },
+        },
+        ru: {
+          hero_priority: { title: 'Приоритет героев', detail: 'Отдавай приоритет подтверждённым героям, чьи навыки и эффекты соответствуют цели события.' },
+          skill_upgrade: { title: 'Проверка навыков', detail: 'Сравни подтверждённые уровни и описания навыков перед вложениями или выбором состава.' },
+          lineup_alternative: { title: 'Альтернативный состав', detail: 'Сравни этот вариант с основным составом и избегай дублирования эффектов.' },
+          troop_assignment: { title: 'Распределение войск', detail: 'Подбирай войска под позицию и задачу; не переноси соотношение из другого события.' },
+          event_mechanic: { title: 'Механика события', detail: 'Учитывай правило для этой позиции и проверяй эффекты, реально действующие в игре.' },
+          data_gap: { title: 'Недостаточно данных', detail: 'Текущие снимки не подтверждают эту рекомендацию; дополни данные перед применением.' },
+        },
+        zh: {
+          hero_priority: { title: '英雄优先级', detail: '优先选择技能与效果符合本活动目标、且已确认拥有的英雄。' },
+          skill_upgrade: { title: '技能核验', detail: '投资或选择阵容前，比较已确认技能的等级与描述。' },
+          lineup_alternative: { title: '替代阵容', detail: '将此方案与主阵容比较，并避免重复效果。' },
+          troop_assignment: { title: '部队分配', detail: '根据位置和任务调整部队，不要套用其他活动的比例。' },
+          event_mechanic: { title: '活动机制', detail: '遵循该位置对应的规则，并核实游戏中实际生效的效果。' },
+          data_gap: { title: '数据不足', detail: '当前截图无法确认此建议，请补充信息后再执行。' },
+        },
+      };
+      const recommendationReasonsByLang: Record<TargetLang, Record<string, string>> = {
+        fr: { confirmed_offensive_skill: 'Compétence offensive confirmée.', skill_level: 'Niveau de compétence à comparer.', troop_synergy: 'Synergie de troupes à vérifier.', role_fit: 'Adéquation au rôle sélectionné.', duplicate_bonus: 'Risque de bonus redondant.', missing_confirmation: 'Donnée non confirmée dans les captures.', event_rules: 'Règle propre à l’événement.' },
+        en: { confirmed_offensive_skill: 'Confirmed offensive skill.', skill_level: 'Skill level needs comparison.', troop_synergy: 'Troop synergy needs verification.', role_fit: 'Fit for the selected role.', duplicate_bonus: 'Potential duplicate bonus.', missing_confirmation: 'Data is not confirmed in the captures.', event_rules: 'Event-specific rule.' },
+        de: { confirmed_offensive_skill: 'Bestätigte offensive Fähigkeit.', skill_level: 'Fähigkeitsstufe muss verglichen werden.', troop_synergy: 'Truppensynergie muss geprüft werden.', role_fit: 'Passend zur gewählten Rolle.', duplicate_bonus: 'Möglicherweise doppelter Bonus.', missing_confirmation: 'Daten sind in den Aufnahmen nicht bestätigt.', event_rules: 'Eventspezifische Regel.' },
+        tr: { confirmed_offensive_skill: 'Doğrulanmış saldırı becerisi.', skill_level: 'Beceri seviyesi karşılaştırılmalı.', troop_synergy: 'Birlik uyumu doğrulanmalı.', role_fit: 'Seçilen role uygunluk.', duplicate_bonus: 'Tekrarlanan bonus riski.', missing_confirmation: 'Veri görüntülerde doğrulanmadı.', event_rules: 'Etkinliğe özgü kural.' },
+        ru: { confirmed_offensive_skill: 'Подтверждённый атакующий навык.', skill_level: 'Уровень навыка нужно сравнить.', troop_synergy: 'Синергию войск нужно проверить.', role_fit: 'Соответствие выбранной роли.', duplicate_bonus: 'Возможное дублирование бонуса.', missing_confirmation: 'Данные не подтверждены снимками.', event_rules: 'Правило конкретного события.' },
+        zh: { confirmed_offensive_skill: '已确认的攻击技能。', skill_level: '需要比较技能等级。', troop_synergy: '需要核实部队协同。', role_fit: '符合所选位置。', duplicate_bonus: '可能存在重复加成。', missing_confirmation: '截图中尚未确认该数据。', event_rules: '该活动的专属规则。' },
+      };
+      const validRecommendationCategories = new Set(Object.keys(recommendationTextByLang.fr));
+      const validRecommendationReasons = new Set(Object.keys(recommendationReasonsByLang.fr));
       const validatedRecommendations = (personalized.recommandations ?? []).map((item, index) => {
         const requestedTargets = Array.isArray(item.herosCibles) ? item.herosCibles : [];
         const matchedTargets = requestedTargets
           .map((name) => ownedHeroNames.get(canonicalHeroSkillName(String(name))))
           .filter((name): name is string => Boolean(name));
-        const hadUnknownTarget = matchedTargets.length !== requestedTargets.length;
+        const uniqueTargets = [...new Set(matchedTargets)];
+        const hadUnknownTarget = uniqueTargets.length !== requestedTargets.length;
+        const categoryIsValid = validRecommendationCategories.has(item.categorie);
+        const reasonIsValid = validRecommendationReasons.has(item.motifCode);
+        const category = categoryIsValid ? item.categorie : 'data_gap';
+        const text = recommendationTextByLang[targetLang][category] ?? recommendationTextByLang[targetLang].data_gap;
+        const detail = uniqueTargets.length > 0 ? `${text.detail} Héros concernés : ${uniqueTargets.join(', ')}.` : text.detail;
+        const uncertain = Boolean(item.incertain) || hadUnknownTarget || !categoryIsValid || !reasonIsValid ||
+          (requestedTargets.length > 0 && uniqueTargets.length === 0) || category === 'data_gap';
         return {
-          ...item,
-          herosCibles: [...new Set(matchedTargets)],
-          incertain: Boolean(item.incertain) || hadUnknownTarget || (requestedTargets.length > 0 && matchedTargets.length === 0),
-          ...(hadUnknownTarget ? {
-            raisonIncertitude: [item.raisonIncertitude, 'Un ou plusieurs héros proposés ne correspondent pas au roster fourni ; seuls les héros possédés sont conservés.'].filter(Boolean).join(' '),
+          titre: text.title,
+          detail,
+          herosCibles: uniqueTargets,
+          incertain: uncertain,
+          ...(uncertain ? {
+            raisonIncertitude: hadUnknownTarget
+              ? 'Un ou plusieurs héros proposés ne correspondent pas au roster confirmé ; ils ont été exclus.'
+              : !categoryIsValid || !reasonIsValid
+                ? 'Le code de recommandation reçu est inconnu ; le conseil est ramené à une vérification des données.'
+                : recommendationReasonsByLang[targetLang][item.motifCode] ?? recommendationReasonsByLang[targetLang].missing_confirmation,
           } : {}),
           imageUrl: liveGuides[index]?.imageUrl ?? null,
         };
