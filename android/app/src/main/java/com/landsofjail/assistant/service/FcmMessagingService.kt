@@ -52,7 +52,7 @@ internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: Str
     return when (language) {
         "tr" -> FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları")
         "ru" -> FcmFallbackLabels("Новое объявление альянса", "Объявления альянса")
-        "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告")
+        "zh-cn", "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告")
         "de" -> FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen")
         "en" -> FcmFallbackLabels("New alliance announcement", "Alliance announcements")
         else -> FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance")
