@@ -2098,6 +2098,7 @@ class PlayerProfileBackupArchiveTest {
                 it.isFile && it.name.startsWith("loj-import-image-") && it.name.endsWith(".tmp")
             }
         )
+    }
 
 
     @Test
