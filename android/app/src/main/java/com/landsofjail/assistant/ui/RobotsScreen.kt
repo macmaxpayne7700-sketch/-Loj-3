@@ -30,13 +30,14 @@ internal fun RobotsScreenExtracted(
     var power by remember { mutableStateOf("") }
     var rarity by remember { mutableStateOf("") }
     var skills by remember { mutableStateOf("") }
+    var confirmAllData by remember { mutableStateOf(false) }
     val labels = when (language) {
-        AppLanguage.FR -> listOf("Mes robots", "robot(s) enregistré(s)", "Ajouter", "Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", "Modifier", "Supprimer", "Données à vérifier", "Ajouter un robot", "Modifier le robot", "Nom", "Niveau", "Puissance", "Rareté", "Compétences (une par ligne : Nom: niveau)", "Enregistrer", "Annuler", "Inconnu")
-        AppLanguage.TR -> listOf("Robotlarım", "kayıtlı robot", "Ekle", "Kayıtlı robot yok. Elle ekle veya ekran görüntüsü içe aktar.", "Düzenle", "Sil", "Veriler kontrol edilmeli", "Robot ekle", "Robotu düzenle", "Ad", "Seviye", "Güç", "Nadirlik", "Beceriler (her satıra bir tane: Ad: seviye)", "Kaydet", "İptal", "Bilinmiyor")
-        AppLanguage.RU -> listOf("Мои роботы", "робот(ов) сохранено", "Добавить", "Нет сохранённых роботов. Добавьте вручную или импортируйте снимок.", "Изменить", "Удалить", "Проверьте данные", "Добавить робота", "Изменить робота", "Имя", "Уровень", "Сила", "Редкость", "Навыки (по одному в строке: имя: уровень)", "Сохранить", "Отмена", "Неизвестно")
-        AppLanguage.ZH -> listOf("我的机器人", "个已保存机器人", "添加", "尚无已保存的机器人。可手动添加或导入截图。", "编辑", "删除", "请检查数据", "添加机器人", "编辑机器人", "名称", "等级", "战力", "稀有度", "技能（每行一项：名称: 等级）", "保存", "取消", "未知")
-        AppLanguage.DE -> listOf("Meine Roboter", "gespeicherte(r) Roboter", "Hinzufügen", "Keine Roboter gespeichert. Füge einen manuell hinzu oder importiere einen Screenshot.", "Bearbeiten", "Löschen", "Daten prüfen", "Roboter hinzufügen", "Roboter bearbeiten", "Name", "Stufe", "Stärke", "Seltenheit", "Fähigkeiten (eine pro Zeile: Name: Stufe)", "Speichern", "Abbrechen", "Unbekannt")
-        AppLanguage.EN -> listOf("My robots", "robot(s) saved", "Add", "No robots saved. Add one manually or import a screenshot.", "Edit", "Delete", "Data needs checking", "Add robot", "Edit robot", "Name", "Level", "Power", "Rarity", "Skills (one per line: Name: level)", "Save", "Cancel", "Unknown")
+        AppLanguage.FR -> listOf("Mes robots", "robot(s) enregistré(s)", "Ajouter", "Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", "Modifier", "Supprimer", "Données à vérifier", "Ajouter un robot", "Modifier le robot", "Nom", "Niveau", "Puissance", "Rareté", "Compétences (une par ligne : Nom: niveau)", "Enregistrer", "Annuler", "Inconnu", "J’ai vérifié toutes les données (retirer les alertes)")
+        AppLanguage.TR -> listOf("Robotlarım", "kayıtlı robot", "Ekle", "Kayıtlı robot yok. Elle ekle veya ekran görüntüsü içe aktar.", "Düzenle", "Sil", "Veriler kontrol edilmeli", "Robot ekle", "Robotu düzenle", "Ad", "Seviye", "Güç", "Nadirlik", "Beceriler (her satıra bir tane: Ad: seviye)", "Kaydet", "İptal", "Bilinmiyor", "Tüm verileri kontrol ettim (uyarıları kaldır)")
+        AppLanguage.RU -> listOf("Мои роботы", "робот(ов) сохранено", "Добавить", "Нет сохранённых роботов. Добавьте вручную или импортируйте снимок.", "Изменить", "Удалить", "Проверьте данные", "Добавить робота", "Изменить робота", "Имя", "Уровень", "Сила", "Редкость", "Навыки (по одному в строке: имя: уровень)", "Сохранить", "Отмена", "Неизвестно", "Я проверил все данные (снять предупреждения)")
+        AppLanguage.ZH -> listOf("我的机器人", "个已保存机器人", "添加", "尚无已保存的机器人。可手动添加或导入截图。", "编辑", "删除", "请检查数据", "添加机器人", "编辑机器人", "名称", "等级", "战力", "稀有度", "技能（每行一项：名称: 等级）", "保存", "取消", "未知", "我已核对所有数据（清除警告）")
+        AppLanguage.DE -> listOf("Meine Roboter", "gespeicherte(r) Roboter", "Hinzufügen", "Keine Roboter gespeichert. Füge einen manuell hinzu oder importiere einen Screenshot.", "Bearbeiten", "Löschen", "Daten prüfen", "Roboter hinzufügen", "Roboter bearbeiten", "Name", "Stufe", "Stärke", "Seltenheit", "Fähigkeiten (eine pro Zeile: Name: Stufe)", "Speichern", "Abbrechen", "Unbekannt", "Ich habe alle Daten geprüft (Warnungen entfernen)")
+        AppLanguage.EN -> listOf("My robots", "robot(s) saved", "Add", "No robots saved. Add one manually or import a screenshot.", "Edit", "Delete", "Data needs checking", "Add robot", "Edit robot", "Name", "Level", "Power", "Rarity", "Skills (one per line: Name: level)", "Save", "Cancel", "Unknown", "I verified all data (clear warnings)")
     }
 
     fun openEditor(index: Int) {
@@ -47,6 +48,8 @@ internal fun RobotsScreenExtracted(
         power = item?.puissance.orEmpty()
         rarity = item?.rarete.orEmpty()
         skills = item?.competences?.joinToString("\n") { "${it.nom}: ${it.niveau}" }.orEmpty()
+        // Opening and saving an OCR record is not proof that every field was reviewed.
+        confirmAllData = item == null || (!item.incertain && item.competences.none { it.incertain })
         showEditor = true
     }
 
@@ -102,15 +105,42 @@ internal fun RobotsScreenExtracted(
                     OutlinedTextField(power, { power = it }, label = { Text(labels[11]) }, singleLine = true)
                     OutlinedTextField(rarity, { rarity = it }, label = { Text(labels[12]) }, singleLine = true)
                     OutlinedTextField(skills, { skills = it }, label = { Text(labels[13]) }, minLines = 2)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = confirmAllData, onCheckedChange = { confirmAllData = it })
+                        Text(labels[17], style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
+                    val previous = robots.getOrNull(editingIndex)
+                    val previousSkills = previous?.competences.orEmpty().associateBy { canonicalRobotIdentity(it.nom) }
                     val parsedSkills = skills.lines().mapNotNull { line ->
                         val parts = line.split(":", limit = 2)
-                        parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { RobotSkill(nom = it, niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] }) }
+                        parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { skillName ->
+                            val oldSkill = previousSkills[canonicalRobotIdentity(skillName)]
+                            val keepUncertain = !confirmAllData && oldSkill?.incertain == true
+                            RobotSkill(
+                                nom = skillName,
+                                niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] },
+                                description = oldSkill?.description,
+                                incertain = keepUncertain,
+                                raisonIncertitude = if (keepUncertain) oldSkill?.raisonIncertitude else null
+                            )
+                        }
                     }
-                    val item = RobotRecord(nom = name.trim(), niveau = level.trim().ifBlank { null }, puissance = power.trim().ifBlank { null }, rarete = rarity.trim().ifBlank { null }, competences = parsedSkills, incertain = false)
+                    val keepRobotUncertain = !confirmAllData && previous?.incertain == true
+                    val item = RobotRecord(
+                        nom = name.trim(),
+                        niveau = level.trim().ifBlank { null },
+                        puissance = power.trim().ifBlank { null },
+                        rarete = rarity.trim().ifBlank { null },
+                        competences = parsedSkills,
+                        incertain = keepRobotUncertain || parsedSkills.any { it.incertain },
+                        raisonIncertitude = if (keepRobotUncertain || parsedSkills.any { it.incertain }) {
+                            previous?.raisonIncertitude ?: parsedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+                        } else null
+                    )
                     onRobotsChange(if (editingIndex < 0) robots + item else robots.mapIndexed { i, old -> if (i == editingIndex) item else old })
                     showEditor = false
                 }) { Text(labels[14]) }
