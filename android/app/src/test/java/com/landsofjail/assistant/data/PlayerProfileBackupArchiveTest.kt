@@ -2163,6 +2163,40 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun localProgressRollbackRemovesImportedCoachKeysAndPreservesOriginalTypes() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        assertTrue(
+            prefs.edit()
+                .putInt("goal_power", 77)
+                .putBoolean("svs_prep_check_0", false)
+                .commit()
+        )
+        val previousSnapshot = prefs.all.toMap()
+
+        // Simulate preference values left behind by a failed archive commit.
+        assertTrue(
+            prefs.edit()
+                .putString("goal_power", "imported-value")
+                .putString("progression_profile_profile-main", "{\"schemaVersion\":1}")
+                .putBoolean("svs_prep_check_0", true)
+                .commit()
+        )
+
+        val rollback = prefs.edit()
+        PlayerProfileBackupArchive.restoreLocalProgressPreferenceSnapshot(
+            rollback,
+            previousSnapshot,
+            prefs.all.keys
+        )
+        assertTrue(rollback.commit())
+
+        assertEquals(77, prefs.all["goal_power"])
+        assertEquals(false, prefs.all["svs_prep_check_0"])
+        assertTrue("New Coach keys from the failed import must be removed",
+            !prefs.all.containsKey("progression_profile_profile-main"))
+    }
+
+    @Test
     fun rollbackRestoresMalformedProfileKeysWithTheirOriginalPreferenceTypes() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val originalSet = setOf("legacy-value")
