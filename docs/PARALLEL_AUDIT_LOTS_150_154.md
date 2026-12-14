@@ -23,7 +23,8 @@ Méthode : lecture statique ciblée des sources et tests existants. Aucun test, 
 - **FAIT / CONFIRMÉ** : le ZIP transporte les routines (`routine_items_v1` et l'ancien état `offline_routine`), les profils, la progression Coach, les objectifs SvS, les journaux et les images d'analyse référencées.
 - **FAIT / CONFIRMÉ** : l'enveloppe cloud `CloudGameAccountProfilePayload` ne contient que `SavedPlayerProfile` et `ProgressionPlayerProfile`. L'état des routines, stocké séparément dans SharedPreferences, n'y figure pas.
 - **CONSÉQUENCE** : une restauration cloud seule ne restitue pas les minuteries/routines du téléphone. Le ZIP reste le parcours complet pour transférer cet état.
-- **À FAIRE** : soit ajouter une sauvegarde cloud des routines versionnée, liée au propriétaire et au profil, avec validation/rollback et tests de changement de compte ; soit afficher clairement dans l'interface cloud que les routines nécessitent un ZIP. Ne pas fusionner silencieusement les routines de deux appareils.
+- **FAIT / UI CONFIRMÉE ET CLARIFIÉE** : l'écran cloud avertissait déjà que les routines n'étaient pas incluses et recommandait le ZIP. Le libellé a été précisé pour parler explicitement des « routines et minuteries enregistrées sur cet appareil », dans les six langues actives (commit `d0d8027`). 
+- **À FAIRE** : si une synchronisation cloud des routines est souhaitée, l'ajouter comme ressource versionnée, liée au propriétaire et au profil, avec validation/rollback et tests de changement de compte. Ne pas fusionner silencieusement les routines de deux appareils.
 
 ## Lot 153 — catalogue de progression : couverture et provenance
 
