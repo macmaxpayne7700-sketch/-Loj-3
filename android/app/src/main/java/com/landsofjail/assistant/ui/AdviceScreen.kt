@@ -399,6 +399,34 @@ internal fun AdviceScreenExtracted(
                         Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
                         Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容") + " : ${res.compositionRecommandee}")
+                        res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
+                            Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例")} : $ratio")
+                        }
+                    }
+                }
+            }
+
+            res.ratioTroupesStructure?.let { ratio ->
+                val capacity = marchCapacity.toLongOrNull()?.takeIf { it > 0L }
+                val allocation = capacity?.let { total ->
+                    runCatching {
+                        calculateRallyTroopAllocation(total, RallyTroopRatio(ratio.shieldPercent, ratio.bomberPercent, ratio.shooterPercent))
+                    }.getOrNull()
+                }
+                item {
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量"), fontWeight = FontWeight.SemiBold)
+                            Text("Shield ${ratio.shieldPercent}% · Bomber ${ratio.bomberPercent}% · Shooter ${ratio.shooterPercent}%")
+                            if (allocation != null) {
+                                Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵")} : ${allocation.shield}")
+                                Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵")} : ${allocation.bomber}")
+                                Text("${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手")} : ${allocation.shooter}")
+                                Text("${gt("Total", "Total", "Gesamt", "Toplam", "Всего", "总计")} : ${allocation.total()} / $capacity")
+                            } else {
+                                Text(gt("Saisis une capacité de marche valide pour calculer les effectifs.", "Enter a valid march capacity to calculate troop counts.", "Gib eine gültige Marschkapazität ein, um die Truppen zu berechnen.", "Birlik sayılarını hesaplamak için geçerli bir yürüyüş kapasitesi gir.", "Укажи допустимую вместимость марша для расчёта войск.", "输入有效行军容量以计算部队数量。"), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             }
