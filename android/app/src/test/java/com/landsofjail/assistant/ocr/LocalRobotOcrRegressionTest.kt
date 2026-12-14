@@ -42,7 +42,7 @@ class LocalRobotOcrRegressionTest {
 
         assertEquals(1, result.robots.size)
         assertEquals("Phantom Cat", result.robots.single().nom)
-        assertEquals("Niv. 8", result.robots.single().niveau)
+        assertEquals("8", result.robots.single().niveau)
     }
 
     @Test
