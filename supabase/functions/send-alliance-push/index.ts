@@ -171,6 +171,9 @@ Deno.serve(async (request: Request) => {
             message: {
               token: registration.fcm_token,
               data: {
+                // Bind each push to its intended account; the Android client rejects
+                // stale notifications after an account switch on the same device.
+                recipient_user_id: registration.user_id,
                 title: notification.title,
                 body: notification.body,
                 category: notification.category,
