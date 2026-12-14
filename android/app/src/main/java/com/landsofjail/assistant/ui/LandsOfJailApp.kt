@@ -1037,6 +1037,7 @@ fun LandsOfJailAssistantApp(
     }
     var selectedAdviceMode by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
     var selectedEventPosition by remember { mutableStateOf("joiner") }
+    var marchCapacityInput by remember { mutableStateOf("") }
     var selectedGorilla by remember { mutableStateOf("") }
     var adviceResult by remember { mutableStateOf<TacticalAdviceResult?>(null) }
     var isFetchingAdvice by remember { mutableStateOf(false) }
@@ -2455,6 +2456,8 @@ fun LandsOfJailAssistantApp(
                         playerRole = playerRole,
                         eventPosition = selectedEventPosition,
                         onEventPositionChange = { selectedEventPosition = it; adviceResult = null },
+                        marchCapacity = marchCapacityInput,
+                        onMarchCapacityChange = { marchCapacityInput = it; adviceResult = null },
                         selectedGorilla = selectedGorilla,
                         onGorillaChange = { selectedGorilla = it; adviceResult = null },
                         gorillaRuns = gorillaRuns,
@@ -2474,6 +2477,7 @@ fun LandsOfJailAssistantApp(
                                     robots = robots,
                                     powerText = currentPower?.puissanceTotaleTexte,
                                     eventPosition = selectedEventPosition,
+                                    marchCapacity = marchCapacityInput.toLongOrNull(),
                                     gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
                                 ).onSuccess { adviceResult = it }
                                     .onFailure { errorMessage = it.message }
@@ -2726,6 +2730,7 @@ fun LandsOfJailAssistantApp(
                                             robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
                                             powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte,
                                             eventPosition = selectedEventPosition,
+                                            marchCapacity = marchCapacityInput.toLongOrNull(),
                                             gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
                                         ).onSuccess { adviceResult = it }
                                             .onFailure { errorMessage = it.message }
