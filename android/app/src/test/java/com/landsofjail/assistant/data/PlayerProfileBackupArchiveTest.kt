@@ -1253,6 +1253,28 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun startupCleanupPreservesImagesWhenLocalFileUriHasNoPath() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val folder = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val possiblyReferenced = File(folder, "f".repeat(64) + ".bin").apply {
+            writeBytes(byteArrayOf(21, 22, 23))
+        }
+        val profile = SavedPlayerProfile(
+            id = "profile-main",
+            name = "Profil",
+            analyses = listOf(
+                ScreenshotAnalysis(id = "malformed-local-reference", imageUriString = "file://")
+            )
+        )
+        prefs.edit().putString("player_profiles_v1", json.encodeToString(listOf(profile))).commit()
+
+        val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
+
+        assertEquals(0, deleted)
+        assertTrue("Malformed local references must prevent destructive image cleanup", possiblyReferenced.exists())
+    }
+
+    @Test
     fun exportRejectsMissingActiveProfileBeforeTouchingDestination() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         prefs.edit()
