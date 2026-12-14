@@ -271,4 +271,28 @@ class ProgressionCoachTest {
         assertEquals(15L, requirements.getValue("gasoline").missing)
     }
 
+    @Test
+    fun unknownNonLatinResourceNamesRemainDistinctInProgressionTotals() {
+        val steps = listOf(
+            ProgressionStep(
+                "custom-a", ProgressionDomain.BUILDING, "Custom A", 1, 2,
+                listOf(ResourceCost("未確認資源甲", 100L, CostConfidence.COMMUNITY_REFERENCE))
+            ),
+            ProgressionStep(
+                "custom-b", ProgressionDomain.BUILDING, "Custom B", 1, 2,
+                listOf(ResourceCost("未確認資源乙", 200L, CostConfidence.COMMUNITY_REFERENCE))
+            )
+        )
+        val stocks = listOf(
+            PlayerResourceStock("未確認資源甲", 40L, true, 10L),
+            PlayerResourceStock("未確認資源乙", 75L, true, 10L)
+        )
+
+        val requirements = ProgressionCoach.calculate(steps, stocks).requirements.associateBy { it.resourceId }
+
+        assertEquals(2, requirements.size)
+        assertEquals(60L, requirements.getValue("未確認資源甲").missing)
+        assertEquals(125L, requirements.getValue("未確認資源乙").missing)
+    }
+
 }
