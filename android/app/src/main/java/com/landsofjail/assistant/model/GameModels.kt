@@ -474,6 +474,13 @@ data class AdviceRecommendation(
 )
 
 @Serializable
+data class TroopRatioPercentages(
+    val shieldPercent: Int,
+    val bomberPercent: Int,
+    val shooterPercent: Int
+)
+
+@Serializable
 data class TacticalAdviceResult(
     val mode: String = "",
     val language: String? = null,
@@ -483,6 +490,7 @@ data class TacticalAdviceResult(
     val compositionRecommandee: String = "",
     val robotRecommande: String? = null,
     val ratioTroupes: String? = null,
+    val ratioTroupesStructure: TroopRatioPercentages? = null,
     val recommandations: List<AdviceRecommendation> = emptyList(),
     val informationsIncertaines: List<String> = emptyList(),
     val sources: List<GroundedWebSource> = emptyList(),
