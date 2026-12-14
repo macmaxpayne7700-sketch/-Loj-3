@@ -9,7 +9,7 @@ class TrialCageCoachGuidanceTest {
     fun everySupportedLanguageExplainsLeaderAndJoinerAsDifferentRoles() {
         AppLanguage.entries.forEach { language ->
             val guidance = AdviceMode.TRIAL_CAGE.briefFor(language).lowercase()
-            assertTrue("Missing leader guidance for $language", guidance.contains("leader") || guidance.contains("lider") || guidance.contains("队长") || guidance.contains("лидер") || guidance.contains("anführer"))
+            assertTrue("Missing leader guidance for $language", guidance.contains("leader") || guidance.contains("chef") || guidance.contains("lider") || guidance.contains("队长") || guidance.contains("лидер") || guidance.contains("anführer"))
             assertTrue("Missing joiner guidance for $language", guidance.contains("participant") || guidance.contains("katılımcı") || guidance.contains("участник") || guidance.contains("参与者") || guidance.contains("teilnehmer"))
             assertTrue("Missing first-skill / Rally Bonus check for $language", guidance.contains("rally bonus") || guidance.contains("集结加成"))
         }
