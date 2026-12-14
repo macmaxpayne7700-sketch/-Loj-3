@@ -630,7 +630,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                         output.write(bytes)
                         output.fd.sync()
                     }
-                    require(sha256(temporary.readBytes()) == digest) {
+                    require(sha256(temporary) == digest) {
                         "Vérification de la capture restaurée impossible."
                     }
                     if (!temporary.renameTo(destinationFile)) {
@@ -642,7 +642,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                     require(destinationFile.isFile && destinationFile.length() <= MAX_ENTRY_BYTES) {
                         "Une capture locale existante dépasse la taille autorisée."
                     }
-                    require(sha256(destinationFile.readBytes()) == digest) {
+                    require(sha256(destinationFile) == digest) {
                         "Une capture locale existante est endommagée."
                     }
                 }
@@ -1176,6 +1176,10 @@ private fun validateLegacyPreferences(raw: String) {
         MessageDigest.getInstance("SHA-256")
             .digest(bytes)
             .joinToString("") { byte -> "%02x".format(byte) }
+
+    /** Hash an already persisted image without allocating a second full-size byte array. */
+    private fun sha256(file: File): String =
+        digestStream(FileInputStream(file)).second
 
     private fun putEntry(zip: ZipOutputStream, name: String, bytes: ByteArray) {
         zip.putNextEntry(ZipEntry(name))
