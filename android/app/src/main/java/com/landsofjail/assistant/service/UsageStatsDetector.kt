@@ -95,9 +95,12 @@ object UsageStatsDetector {
     fun getRecentForegroundPackage(context: Context, windowMs: Long = 86_400_000L): String? {
         if (!hasUsageStatsPermission(context)) return null
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
-        val endTime = System.currentTimeMillis()
 
         return synchronized(foregroundStateLock) {
+            // Read wall time only after acquiring the lock: otherwise a concurrent
+            // caller could capture an older timestamp, wait, then falsely look like
+            // a system-clock rollback after the preceding query has completed.
+            val endTime = System.currentTimeMillis()
             // Wall-clock corrections can move time backwards. Drop the old event
             // cursor/state so a query is never issued with startTime > endTime.
             if (lastQueriedAt > 0L && endTime <= lastQueriedAt) {
