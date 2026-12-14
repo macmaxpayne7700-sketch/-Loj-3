@@ -59,6 +59,27 @@ class CloudProfilePayloadValidatorTest {
     }
 
     @Test
+    fun rejectsNegativeForticladProgressionValuesInCloudPayload() {
+        val cases = listOf(
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladCurrentLevel = -1
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladTargetLevel = -1
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladCompletedStages = -1
+            )
+        )
+        cases.forEach { progression ->
+            assertEquals(
+                "Niveau ou étape Forticlad négatif.",
+                CloudProfilePayloadValidator.validateProgression(progression)
+            )
+        }
+    }
+
+    @Test
     fun rejectsExcessiveProgressionObservationHistory() {
         val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
             profileId = "profile_1234",
