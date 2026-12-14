@@ -257,7 +257,14 @@ internal fun CloudPlayerProfileBackupCard(
                         scope.launch {
                             busy = true
                             message = null
-                            auth.fetchGameAccountProfiles()
+                            val expectedUserId = auth.currentSession()?.user_id.orEmpty()
+                            val refreshResult = runCatching {
+                                require(expectedUserId.isNotBlank()) {
+                                    "Connecte-toi avant de consulter les sauvegardes cloud."
+                                }
+                                auth.fetchGameAccountProfiles(expectedUserId = expectedUserId).getOrThrow()
+                            }
+                            refreshResult
                                 .onSuccess {
                                     cloudProfiles = it
                                     message = say("${it.size} profil(s) trouvé(s) dans le cloud.", "${it.size} cloud profile(s) found.", "${it.size} Cloud-Profile gefunden.", "Bulutta ${it.size} profil bulundu.", "В облаке найдено профилей: ${it.size}.", "云端找到 ${it.size} 个档案。", "Trovati ${it.size} profili cloud.")
