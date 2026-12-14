@@ -364,6 +364,7 @@ internal fun AllianceScreenRestored(
                         if (myJoinRequests.isNotEmpty()) {
                             Text(tr("Mes demandes d’adhésion", "My membership requests", "Meine Beitrittsanfragen", "Katılma isteklerim", "Мои заявки на вступление", "我的加入申请", "Le mie richieste di adesione", "参加申請", "가입 신청"))
                             myJoinRequests.forEach { request ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
                                     "${request.playerName} · ${request.requestedRank} · " +
                                         when (request.status) {
@@ -373,6 +374,28 @@ internal fun AllianceScreenRestored(
                                         },
                                     style = MaterialTheme.typography.bodySmall
                                 )
+                                if (request.status == "pending") {
+                                    OutlinedButton(
+                                        enabled = !cloudBusy,
+                                        onClick = {
+                                            scope.launch {
+                                                cloudBusy = true
+                                                cloud.cancelMyAllianceJoinRequest(request.id).onSuccess { cancelled ->
+                                                    cloudStatus = if (cancelled) {
+                                                        tr("Demande annulée.", "Request cancelled.", "Anfrage storniert.", "İstek iptal edildi.", "Заявка отменена.", "申请已取消。", "Richiesta annullata.", "申請を取り消しました。", "요청이 취소되었습니다.")
+                                                    } else {
+                                                        tr("Cette demande n'est plus en attente.", "This request is no longer pending.", "Diese Anfrage ist nicht mehr offen.", "Bu istek artık beklemede değil.", "Эта заявка больше не ожидает рассмотрения.", "此申请已不再处于待处理状态。", "Questa richiesta non è più in attesa.", "この申請は保留中ではありません。", "이 요청은 더 이상 대기 중이 아닙니다.")
+                                                    }
+                                                    cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+                                                }.onFailure {
+                                                    cloudStatus = it.message ?: tr("Annulation impossible.", "Unable to cancel request.", "Anfrage kann nicht storniert werden.", "İstek iptal edilemedi.", "Не удалось отменить заявку.", "无法取消申请。", "Impossibile annullare la richiesta.", "申請を取り消せません。", "요청을 취소할 수 없습니다.")
+                                                }
+                                                cloudBusy = false
+                                            }
+                                        }
+                                    ) { Text(tr("Annuler ma demande", "Cancel my request", "Meine Anfrage stornieren", "İsteğimi iptal et", "Отменить заявку", "取消我的申请", "Annulla la mia richiesta", "申請を取り消す", "내 요청 취소")) }
+                                }
+                                }
                             }
                         }
                     } else {
