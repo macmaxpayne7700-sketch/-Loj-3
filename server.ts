@@ -1041,6 +1041,16 @@ Consignes :
               compositionRecommandee: { type: Type.STRING },
               robotRecommande: { type: Type.STRING },
               ratioTroupes: { type: Type.STRING },
+              ratioTroupesStructure: {
+                type: Type.OBJECT,
+                description: 'Ratio numérique optionnel Shield/Bomber/Shooter. Ne le retourne que si un ratio autorisé et justifié est applicable.',
+                properties: {
+                  shieldPercent: { type: Type.INTEGER },
+                  bomberPercent: { type: Type.INTEGER },
+                  shooterPercent: { type: Type.INTEGER },
+                },
+                required: ['shieldPercent', 'bomberPercent', 'shooterPercent'],
+              },
               recommandations: {
                 type: Type.ARRAY,
                 items: {
@@ -1068,9 +1078,30 @@ Consignes :
         compositionRecommandee: string;
         robotRecommande: string;
         ratioTroupes: string;
+        ratioTroupesStructure?: { shieldPercent: number; bomberPercent: number; shooterPercent: number };
         recommandations: Array<{ titre: string; detail: string; herosCibles: string[]; incertain: boolean; raisonIncertitude?: string }>;
         informationsIncertaines: string[];
       };
+
+      const proposedRatio = personalized.ratioTroupesStructure;
+      const percentagesAreValid = proposedRatio !== undefined &&
+        Number.isInteger(proposedRatio.shieldPercent) && Number.isInteger(proposedRatio.bomberPercent) &&
+        Number.isInteger(proposedRatio.shooterPercent) &&
+        [proposedRatio.shieldPercent, proposedRatio.bomberPercent, proposedRatio.shooterPercent].every((value) => value >= 0 && value <= 100) &&
+        proposedRatio.shieldPercent + proposedRatio.bomberPercent + proposedRatio.shooterPercent === 100;
+      const adaHasConfirmedSkill = roster.some((hero) =>
+        hero.nom.trim().toLowerCase() === 'ada' && !hero.incertain &&
+        hero.competences.some((skill) => !skill.incertain && skill.niveau.trim().length > 0 && !/^(inconnu|unknown|n\/?a|-)$/i.test(skill.niveau.trim()))
+      );
+      const allowedCageRatios = selectedEventPosition === 'leader'
+        ? [[0, 10, 90], ...(adaHasConfirmedSkill ? [[1, 9, 90]] : [])]
+        : [[0, 10, 90], [0, 0, 100]];
+      const validatedTroopRatio = mode === 'trial_cage' && percentagesAreValid &&
+        allowedCageRatios.some(([shield, bomber, shooter]) =>
+          proposedRatio!.shieldPercent === shield && proposedRatio!.bomberPercent === bomber && proposedRatio!.shooterPercent === shooter
+        )
+        ? proposedRatio
+        : null;
 
       const compTextByLang: Record<TargetLang, string> = {
         fr:
@@ -1118,6 +1149,7 @@ Consignes :
           compositionRecommandee: personalized.compositionRecommandee || compTextByLang[targetLang],
           robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
           ratioTroupes: personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
+          ratioTroupesStructure: validatedTroopRatio,
           recommandations: (personalized.recommandations ?? []).map((item, index) => ({
             ...item,
             imageUrl: liveGuides[index]?.imageUrl ?? null,
