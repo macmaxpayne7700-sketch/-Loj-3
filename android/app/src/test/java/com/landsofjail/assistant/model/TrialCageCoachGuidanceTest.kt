@@ -39,6 +39,7 @@ class TrialCageCoachGuidanceTest {
             assertTrue("Missing player-target wave schedule for $language", guidance.contains("7/14/17"))
             assertTrue("Missing turret-target wave schedule for $language", guidance.contains("10/20"))
             assertTrue("Missing hero candidate for $language", guidance.contains("Minyeon"))
+            assertTrue("Missing no-universal-ratio warning for $language", guidance.contains("universel") || guidance.contains("evrensel") || guidance.contains("универсальн") || guidance.contains("通用") || guidance.contains("universal"))
         }
     }
 
