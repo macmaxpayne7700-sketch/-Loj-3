@@ -1355,10 +1355,6 @@ class SupabaseAuthRepository(context: Context) {
         }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
-    private companion object {
-        const val MAX_CLOUD_PROFILE_ARCHIVE_BYTES = 160L * 1024L * 1024L
-    }
-
     /** Metadata for one immutable, account-owned ZIP archive in private Storage. */
     data class CloudProfileArchiveInfo(
         val path: String,
@@ -2084,6 +2080,7 @@ class SupabaseAuthRepository(context: Context) {
         private const val BASE_URL = "https://cegtwxvidiiqgyfqzdix.supabase.co"
         private const val PUBLISHABLE_KEY = "sb_publishable_bf7lfL-PK1g5Ct9eWfwrxQ_av8OC4hH"
         private const val KEY_ALIAS = "loj_supabase_auth_aes_key_v1"
+        private const val MAX_CLOUD_PROFILE_ARCHIVE_BYTES = 160L * 1024L * 1024L
         // Public website used as the post-confirmation destination for account emails.
     }
 }
