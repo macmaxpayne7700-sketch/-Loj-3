@@ -113,3 +113,30 @@ Les tests présents dans `PlayerProfileBackupArchiveTest.kt` vérifient notammen
 - **COUVERTURE DES PRÉFÉRENCES CONFIRMÉE** — Coach, objectifs, SvS, routines et données historiques supportées ont un chemin d'export/import explicite.
 - **À VALIDER ENCORE** — exécution des tests, essai réel téléphone→tablette, stockage faible, arrêt forcé et réseau interrompu.
 - **NON EXÉCUTÉ** — aucun test, build, workflow Actions, APK ou transfert réel lancé pendant ce lot.
+
+
+## Lot 410 — frontières transactionnelles de l'import ZIP (14/12/2026)
+
+### Séquence vérifiée
+
+1. **Sérialisation** — l'import prend le verrou exclusif `BackupStorageCoordinator` et invalide les autosauvegardes en attente avant lecture ; une seconde invalidation intervient avant de libérer le verrou.
+2. **Validation préalable** — le ZIP complet est copié dans un fichier temporaire privé sous limite physique ; son répertoire central est vérifié ; les entrées locales et centrales doivent correspondre ; noms, doublons, limites, manifeste, SHA-256, profils, routines et références d'images sont contrôlés avant remplacement des préférences.
+3. **Images** — les images sont d'abord extraites en staging privé ; chaque image restaurée est écrite dans un fichier temporaire, synchronisée avec `fsync`, re-hachée puis publiée par renommage. Une image préexistante n'est réutilisée qu'après contrôle de sa taille et de son SHA-256.
+4. **Commit des données** — un snapshot des préférences précédentes est pris ; les profils, profil actif, journal Gorilla, routines, Coach, objectifs/SvS et marqueurs d'identité cloud sont appliqués par un seul `SharedPreferences.Editor.commit()`.
+5. **Échec du commit** — le code tente de restaurer les anciennes valeurs. Si ce rollback réussit, les nouvelles images créées pendant cette tentative sont supprimées. Si le rollback échoue, les images sont conservées pour éviter de casser un profil dont l'état durable est incertain.
+6. **Fin / reprise après arrêt** — le staging ZIP et les images temporaires d'extraction sont nettoyés dans les blocs `finally`. Le nettoyage au démarrage ne supprime que les fichiers générés reconnus et les images SHA-256 non référencées ; il s'arrête sans suppression si les profils ou une URI locale sont illisibles.
+
+### Couverture des tests présents
+
+- **TESTS ÉCRITS** — ZIP tronqué, répertoire central incohérent, entrées dupliquées, traversal, archive altérée, profil/routine invalide et référence d'image absente : l'ancien état tablette doit rester intact.
+- **TESTS ÉCRITS** — erreur tardive après restauration d'image : suppression des nouvelles images et conservation des images vérifiées préexistantes.
+- **TESTS ÉCRITS** — nettoyage des ZIP temporaires rejetés, nettoyage des images orphelines et arrêt du nettoyage sur données de profil illisibles ou URI locale malformée.
+- **TESTS ÉCRITS** — restauration des types inattendus des marqueurs de rollback.
+- **NON COUVERT PAR UN ESSAI RÉEL** — panne électrique/arrêt du processus à chaque frontière, stockage réellement plein, erreur matérielle de `fsync`/rename et échec forcé de `commit()` puis du rollback.
+
+### Conclusion du lot 410
+
+- **CODE PRÉSENT** — ordre validation → staging image durable → commit des préférences → nettoyage/rollback.
+- **RISQUE RÉSIDUEL** — la sûreté après arrêt brutal repose aussi sur le nettoyage au prochain démarrage ; elle n'est pas prouvée par un essai sur tablette.
+- **À FAIRE** — ajouter/compléter les scénarios d'injection de panne si le harnais le permet, puis exécuter toute la suite au lot K et réaliser les essais appareil.
+- **NON EXÉCUTÉ** — aucun test, build, workflow Actions, APK ou transfert réel lancé pendant ce lot.
