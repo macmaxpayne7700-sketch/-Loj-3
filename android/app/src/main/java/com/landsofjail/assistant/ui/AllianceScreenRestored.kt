@@ -79,9 +79,12 @@ internal fun AllianceScreenRestored(
     val latestLinkedAllianceId by rememberUpdatedState(linkedAllianceId)
     val latestCloudUserId by rememberUpdatedState(cloudUserId)
     fun isCurrentAllianceRequest(allianceId: String, userId: String): Boolean =
-        latestLinkedAllianceId == allianceId &&
-            latestCloudUserId == userId &&
-            cloud.currentSession()?.user_id.orEmpty() == userId
+        isAllianceRequestIdentityCurrent(
+            expectedAllianceId = allianceId,
+            expectedUserId = userId,
+            currentAllianceId = latestLinkedAllianceId,
+            currentUserId = cloud.currentSession()?.user_id.orEmpty()
+        ) && latestCloudUserId == userId
     var server by remember(workspace.server) { mutableStateOf(workspace.server) }
     var alliance by remember(workspace.allianceName) { mutableStateOf(workspace.allianceName) }
     var player by remember(workspace.ownProfile.playerName) { mutableStateOf(workspace.ownProfile.playerName) }
