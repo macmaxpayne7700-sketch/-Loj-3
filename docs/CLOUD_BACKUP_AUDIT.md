@@ -163,3 +163,27 @@ Les tests présents dans `PlayerProfileBackupArchiveTest.kt` vérifient notammen
 - **TESTS ÉCRITS / NON EXÉCUTÉS** — validation automatique réservée au lot K.
 - **AMÉLIORATION NON BLOQUANTE** — ajouter plus tard un résumé lisible (appareil, profil actif, nombre de profils/images) au manifeste et à la liste, sans exposer de secrets.
 - **NON EXÉCUTÉ** — aucun appel réseau de test, test, build, workflow Actions ou APK lancé pendant ce lot.
+
+## Lots 412–413 — captures en attente et métadonnées des archives cloud (14/12/2026)
+
+### Lot 412 — frontière réelle de transfert des captures
+
+- **CONFIRMÉ DANS LE CODE** — l'export ZIP réécrit et embarque les images référencées par les analyses déjà présentes dans chaque `SavedPlayerProfile`.
+- **CONFIRMÉ DANS LE CODE** — le snapshot historique des préférences exclut explicitement `pending_background_analyses`; les captures en attente dans cette file ne sont donc pas incluses comme travaux à reprendre sur la tablette.
+- **CONFIRMÉ DANS LE CODE** — les fichiers temporaires/inbox de capture qui ne sont pas référencés par une analyse enregistrée ne sont pas parcourus comme une source autonome d'export.
+- **CONSÉQUENCE** — le ZIP transfère les captures déjà rattachées à une analyse sauvegardée, mais ne garantit pas la migration des captures non traitées, en quarantaine ou en attente d'OCR.
+- **DÉCISION DE SÉCURITÉ** — ne pas ajouter aveuglément toute l'inbox au ZIP : il faut d'abord définir un snapshot cohérent des files, préserver leur état et éviter de transférer des fichiers temporaires orphelins ou des captures en cours d'écriture.
+- **À FAIRE** — concevoir un export explicite des captures en attente avec identifiant, état, horodatage, empreinte et fichier validé ; prévoir une restauration sans relancer deux fois une analyse et sans mélanger les profils.
+- **NON EXÉCUTÉ** — aucun transfert réel ni test d'appareil n'a été lancé.
+
+### Lot 413 — métadonnées du listing cloud
+
+- **CONFIRMÉ DANS LE CODE** — le listing pagine sur le nombre brut de lignes renvoyées par Storage, avant filtrage des noms ZIP reconnus ; les pages pleines avancent de leur taille réelle et les chemins répétés interrompent le listing. Le correctif du lot 411 est bien présent dans `fetchPlayerProfileArchives()`.
+- **POINT DE DURCISSEMENT** — une ligne dont le champ `metadata.size` est absent, mal typé ou non numérique reçoit actuellement la valeur de repli `0L` dans le modèle de liste. Le téléchargement refuse ensuite une taille hors plage, mais l'entrée invalide peut encore apparaître dans la liste et échouer seulement au clic.
+- **RISQUE LIMITÉ** — ce comportement ne permet pas de restaurer un ZIP sans validation : le téléchargement exige une taille positive et plafonnée, un chemin lié au compte et une empreinte cohérente. Il dégrade surtout la qualité du listing et reporte l'erreur à l'action de téléchargement.
+- **À FAIRE** — remplacer le repli silencieux par un rejet explicite de la ligne ou une erreur de listing, puis ajouter des tests pour taille absente, négative, fractionnaire, non numérique et supérieure à 160 Mio.
+- **NON EXÉCUTÉ** — tests, build, Actions et APK non lancés.
+
+### Lot 414 — rappel de périmètre
+
+Le ZIP complet ne doit pas être décrit comme une copie bit-à-bit du téléphone : il transfère les profils, leurs analyses/images référencées, le Coach, les routines et les préférences de progression autorisées. Les secrets, sessions d'authentification, files de captures en attente et fichiers temporaires non référencés ne sont pas des données transférées par ce mécanisme. Le téléphone source reste intact.
