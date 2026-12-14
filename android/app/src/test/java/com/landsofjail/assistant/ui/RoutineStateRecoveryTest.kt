@@ -47,6 +47,18 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun unsupportedRoutineIdIsQuarantinedInsteadOfSilentlyDiscarded() {
+        val raw = """[{"id":"g1","minutes":30,"enabled":true},{"id":"future-routine","minutes":60,"enabled":true}]"""
+        preferences.edit().putString(ROUTINE_STATE_KEY, raw).commit()
+
+        val restored = loadAndroidRoutineItems(context)
+
+        assertEquals(defaultAndroidRoutineItems(), restored)
+        assertEquals(raw, preferences.getString("routine_items_corrupt_backup_v1", null))
+        assertEquals(raw, preferences.getString(ROUTINE_STATE_KEY, null))
+    }
+
+    @Test
     fun malformedLegacyRoutineSnapshotIsQuarantinedDuringMigration() {
         val raw = "{broken-legacy"
         preferences.edit().putString("legacy_routine_preferences_v1", raw).commit()
