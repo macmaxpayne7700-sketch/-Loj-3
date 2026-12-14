@@ -49,14 +49,15 @@ internal fun HeroesScreenExtracted(
     var editStars by remember { mutableStateOf("") }
     var editPower by remember { mutableStateOf("") }
     var editRole by remember { mutableStateOf("") }
+    var confirmAllHeroData by remember { mutableStateOf(false) }
 
     val labels = when (language) {
-        AppLanguage.FR -> listOf("Catalogue des héros", "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.", "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler")
-        AppLanguage.EN -> listOf("Hero catalog", "Online catalog unavailable: previously saved heroes remain accessible.", "No heroes available. Analyze a screenshot of your hero page to get started.", "To obtain", "HERO IN YOUR PROFILE", "HERO NOT YET UNLOCKED", "Level", "Not reported", "Stars", "Power", "Not reported", "Role", "Check", "some data is uncertain", "Your hero's skills", "Level, stars and power will be filled in after you analyze your in-game hero page.", "Max power at 5★", "Best for", "Hero skills", "Open wiki page", "Edit manually", "Close", "Name", "Stars", "Power", "Role", "Save", "Cancel")
-        AppLanguage.DE -> listOf("Heldenkatalog", "Online-Katalog nicht verfügbar: bereits gespeicherte Helden bleiben zugänglich.", "Keine Helden verfügbar. Analysiere einen Screenshot deiner Heldenseite, um zu beginnen.", "Zu erhalten", "HELD IN DEINEM PROFIL", "HELD NOCH NICHT FREIGESCHALTET", "Level", "Nicht angegeben", "Sterne", "Stärke", "Nicht angegeben", "Rolle", "Prüfen", "einige Daten sind unsicher", "Fähigkeiten deines Helden", "Level, Sterne und Stärke werden nach der Analyse deiner Heldenseite im Spiel eingetragen.", "Maximale Stärke bei 5★", "Ideal für", "Heldenfähigkeiten", "Wiki-Seite öffnen", "Manuell bearbeiten", "Schließen", "Name", "Sterne", "Stärke", "Rolle", "Speichern", "Abbrechen")
-        AppLanguage.RU -> listOf("Каталог героев", "Онлайн-каталог недоступен: сохранённые герои остаются доступны.", "Герои не найдены. Для начала проанализируйте снимок страницы героя в игре.", "Получить", "ГЕРОЙ В ВАШЕМ ПРОФИЛЕ", "ГЕРОЙ ЕЩЁ НЕ ОТКРЫТ", "Уровень", "Не указано", "Звёзды", "Мощь", "Не указано", "Роль", "Проверить", "некоторые данные неточны", "Навыки вашего героя", "Уровень, звёзды и мощь появятся после анализа страницы героя в игре.", "Макс. мощь при 5★", "Лучше всего для", "Навыки героя", "Открыть страницу вики", "Изменить вручную", "Закрыть", "Имя", "Звёзды", "Мощь", "Роль", "Сохранить", "Отмена")
-        AppLanguage.TR -> listOf("Kahraman kataloğu", "Çevrimiçi katalog kullanılamıyor: kayıtlı kahramanlara erişilebilir.", "Kullanılabilir kahraman yok. Başlamak için oyun içindeki kahraman sayfanın ekran görüntüsünü analiz et.", "Elde et", "PROFİLİNDEKİ KAHRAMAN", "HENÜZ AÇILMAMIŞ KAHRAMAN", "Seviye", "Belirtilmedi", "Yıldız", "Güç", "Belirtilmedi", "Rol", "Kontrol et", "bazı veriler kesin değil", "Kahramanının yetenekleri", "Seviye, yıldız ve güç oyun içi kahraman sayfanı analiz ettiğinde doldurulacak.", "5★ maksimum güç", "Şunlar için ideal", "Kahraman yetenekleri", "Wiki sayfasını aç", "Elle düzenle", "Kapat", "Ad", "Yıldız", "Güç", "Rol", "Kaydet", "İptal")
-        AppLanguage.ZH -> listOf("英雄目录", "在线目录不可用：已保存的英雄仍可访问。", "没有可用英雄。请先分析游戏内英雄页面截图。", "待获取", "已拥有英雄", "尚未解锁英雄", "等级", "未填写", "星级", "战力", "未填写", "定位", "请核实", "部分数据不确定", "英雄技能", "分析游戏内英雄页面后，将填写等级、星级和战力。", "5★最高战力", "适合用途", "英雄技能", "打开维基页面", "手动编辑", "关闭", "名称", "星级", "战力", "定位", "保存", "取消")
+        AppLanguage.FR -> listOf("Catalogue des héros", "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.", "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler", "J’ai vérifié toutes les données du héros et de ses compétences")
+        AppLanguage.EN -> listOf("Hero catalog", "Online catalog unavailable: previously saved heroes remain accessible.", "No heroes available. Analyze a screenshot of your hero page to get started.", "To obtain", "HERO IN YOUR PROFILE", "HERO NOT YET UNLOCKED", "Level", "Not reported", "Stars", "Power", "Not reported", "Role", "Check", "some data is uncertain", "Your hero's skills", "Level, stars and power will be filled in after you analyze your in-game hero page.", "Max power at 5★", "Best for", "Hero skills", "Open wiki page", "Edit manually", "Close", "Name", "Stars", "Power", "Role", "Save", "Cancel", "I verified all hero data and skills")
+        AppLanguage.DE -> listOf("Heldenkatalog", "Online-Katalog nicht verfügbar: bereits gespeicherte Helden bleiben zugänglich.", "Keine Helden verfügbar. Analysiere einen Screenshot deiner Heldenseite, um zu beginnen.", "Zu erhalten", "HELD IN DEINEM PROFIL", "HELD NOCH NICHT FREIGESCHALTET", "Level", "Nicht angegeben", "Sterne", "Stärke", "Nicht angegeben", "Rolle", "Prüfen", "einige Daten sind unsicher", "Fähigkeiten deines Helden", "Level, Sterne und Stärke werden nach der Analyse deiner Heldenseite im Spiel eingetragen.", "Maximale Stärke bei 5★", "Ideal für", "Heldenfähigkeiten", "Wiki-Seite öffnen", "Manuell bearbeiten", "Schließen", "Name", "Sterne", "Stärke", "Rolle", "Speichern", "Abbrechen", "Ich habe alle Heldendaten und Fähigkeiten geprüft")
+        AppLanguage.RU -> listOf("Каталог героев", "Онлайн-каталог недоступен: сохранённые герои остаются доступны.", "Герои не найдены. Для начала проанализируйте снимок страницы героя в игре.", "Получить", "ГЕРОЙ В ВАШЕМ ПРОФИЛЕ", "ГЕРОЙ ЕЩЁ НЕ ОТКРЫТ", "Уровень", "Не указано", "Звёзды", "Мощь", "Не указано", "Роль", "Проверить", "некоторые данные неточны", "Навыки вашего героя", "Уровень, звёзды и мощь появятся после анализа страницы героя в игре.", "Макс. мощь при 5★", "Лучше всего для", "Навыки героя", "Открыть страницу вики", "Изменить вручную", "Закрыть", "Имя", "Звёзды", "Мощь", "Роль", "Сохранить", "Отмена", "Я проверил все данные героя и навыки")
+        AppLanguage.TR -> listOf("Kahraman kataloğu", "Çevrimiçi katalog kullanılamıyor: kayıtlı kahramanlara erişilebilir.", "Kullanılabilir kahraman yok. Başlamak için oyun içindeki kahraman sayfanın ekran görüntüsünü analiz et.", "Elde et", "PROFİLİNDEKİ KAHRAMAN", "HENÜZ AÇILMAMIŞ KAHRAMAN", "Seviye", "Belirtilmedi", "Yıldız", "Güç", "Belirtilmedi", "Rol", "Kontrol et", "bazı veriler kesin değil", "Kahramanının yetenekleri", "Seviye, yıldız ve güç oyun içi kahraman sayfanı analiz ettiğinde doldurulacak.", "5★ maksimum güç", "Şunlar için ideal", "Kahraman yetenekleri", "Wiki sayfasını aç", "Elle düzenle", "Kapat", "Ad", "Yıldız", "Güç", "Rol", "Kaydet", "İptal", "Kahramanın tüm verilerini ve yeteneklerini kontrol ettim")
+        AppLanguage.ZH -> listOf("英雄目录", "在线目录不可用：已保存的英雄仍可访问。", "没有可用英雄。请先分析游戏内英雄页面截图。", "待获取", "已拥有英雄", "尚未解锁英雄", "等级", "未填写", "星级", "战力", "未填写", "定位", "请核实", "部分数据不确定", "英雄技能", "分析游戏内英雄页面后，将填写等级、星级和战力。", "5★最高战力", "适合用途", "英雄技能", "打开维基页面", "手动编辑", "关闭", "名称", "星级", "战力", "定位", "保存", "取消", "我已核对英雄的全部数据和技能")
     }
 
     LaunchedEffect(language, repository) {
@@ -335,6 +336,7 @@ internal fun HeroesScreenExtracted(
                             editStars = owned.etoiles.orEmpty()
                             editPower = owned.puissanceHero.orEmpty()
                             editRole = owned.roleHero.orEmpty()
+                            confirmAllHeroData = false
                             selectedHero = null
                         }) { Text(labels[20]) }
                     }
@@ -358,22 +360,28 @@ internal fun HeroesScreenExtracted(
                     OutlinedTextField(editStars, { editStars = it }, label = { Text(labels[23]) }, singleLine = true)
                     OutlinedTextField(editPower, { editPower = it }, label = { Text(labels[24]) }, singleLine = true)
                     OutlinedTextField(editRole, { editRole = it }, label = { Text(labels[25]) }, singleLine = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = confirmAllHeroData,
+                            onCheckedChange = { confirmAllHeroData = it }
+                        )
+                        Text(labels[28], style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val parsedLevel = editLevel.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
                     if (editLevel.isNotBlank() && (parsedLevel == null || parsedLevel !in 1..999)) return@TextButton
-                    val updated = original.copy(
+                    val edited = original.copy(
                         nom = editName.trim().ifBlank { original.nom },
                         niveau = parsedLevel ?: original.niveau,
                         niveauTexte = parsedLevel?.let { "Niv. $it" } ?: original.niveauTexte,
                         etoiles = editStars.trim().ifBlank { original.etoiles },
                         puissanceHero = editPower.trim().ifBlank { original.puissanceHero },
-                        roleHero = editRole.trim().ifBlank { original.roleHero },
-                        incertain = false,
-                        raisonIncertitude = null
+                        roleHero = editRole.trim().ifBlank { original.roleHero }
                     )
+                    val updated = applyManualHeroEdit(original, edited, confirmAllHeroData)
                     editingHeroIndex?.let { index -> onHeroUpdate(index, original, updated) }
                     editingHero = null
                     editingHeroIndex = null
