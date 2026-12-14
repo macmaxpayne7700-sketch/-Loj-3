@@ -336,7 +336,7 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
         val item = saved.optJSONObject(index)
             ?: throw IllegalArgumentException("Entrée de routine invalide à l'index $index.")
         val id = item.optString("id")
-        if (id !in supportedIds) continue
+        require(id in supportedIds) { "Identifiant de routine non pris en charge : $id." }
         require(!byId.containsKey(id)) { "Identifiant de routine dupliqué : $id." }
         byId[id] = item
     }
