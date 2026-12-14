@@ -1067,15 +1067,12 @@ Consignes :
                 items: {
                   type: Type.OBJECT,
                   properties: {
-                    titre: { type: Type.STRING },
-                    detail: { type: Type.STRING },
                     categorie: { type: Type.STRING, enum: ['hero_priority', 'skill_upgrade', 'lineup_alternative', 'troop_assignment', 'event_mechanic', 'data_gap'] },
                     motifCode: { type: Type.STRING, enum: ['confirmed_offensive_skill', 'skill_level', 'troop_synergy', 'role_fit', 'duplicate_bonus', 'missing_confirmation', 'event_rules'] },
                     herosCibles: { type: Type.ARRAY, items: { type: Type.STRING } },
                     incertain: { type: Type.BOOLEAN },
-                    raisonIncertitude: { type: Type.STRING },
                   },
-                  required: ['titre', 'detail', 'categorie', 'motifCode', 'herosCibles', 'incertain'],
+                  required: ['categorie', 'motifCode', 'herosCibles', 'incertain'],
                 },
               },
               informationsIncertaines: { type: Type.ARRAY, items: { type: Type.STRING } },
@@ -1093,7 +1090,7 @@ Consignes :
         robotRecommande: string;
         ratioTroupes: string;
         ratioTroupesStructure?: { shieldPercent: number; bomberPercent: number; shooterPercent: number };
-        recommandations: Array<{ titre: string; detail: string; categorie: string; motifCode: string; herosCibles: string[]; incertain: boolean; raisonIncertitude?: string }>;
+        recommandations: Array<{ categorie: string; motifCode: string; herosCibles: string[]; incertain: boolean }>;
         informationsIncertaines: string[];
       };
 
