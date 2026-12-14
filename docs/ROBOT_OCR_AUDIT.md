@@ -14,7 +14,7 @@ Statut général : **AUDITÉ — écart fonctionnel confirmé ; correctif non en
 
 ## Constat vérifié
 1. **Classification d’écran présente** : `ScreenRecognitionEngine` classe des identités connues (ex. Yokozuna) dans la catégorie `robots`. Les tests distinguent correctement un profil robot d’un simple écran Robot Center / Robot Upgrade.
-2. **Extraction locale partielle présente** : `LandsOfJailOcrParser.parseLocalOcrText()` reconnaît les noms d'un catalogue restreint et extrait le niveau uniquement s'il figure explicitement sur la même ligne. Il crée alors un `RobotRecord` marqué incertain. Il n'extrait toujours pas puissance, rareté, bonus/modules ni compétences. Les tests `LocalRobotOcrRegressionTest` couvrent le niveau sur la même ligne, le refus d'emprunter le niveau de la ligne suivante, les faux positifs génériques, les alias et l'absence de statistiques inventées.
+2. **Extraction locale partielle présente** : `LandsOfJailOcrParser.parseLocalOcrText()` reconnaît les noms d'un catalogue restreint et extrait le niveau uniquement s'il figure explicitement sur la même ligne. Il crée alors un `RobotRecord` marqué incertain. Depuis le lot 416, il extrait aussi la puissance et la rareté lorsqu'elles sont explicitement libellées sur la même ligne que l'identité. Il n'extrait toujours pas les bonus/modules ni les compétences. Les tests `LocalRobotOcrRegressionTest` couvrent le niveau sur la même ligne, le refus d'emprunter des valeurs aux lignes suivantes, les faux positifs génériques, les alias et l'absence de statistiques inventées.
 3. **Modèle déjà disponible** : `RobotRecord` contient nom, niveau, puissance, rareté, compétences, incertitude et motif. `RobotSkill` contient nom, niveau, description et incertitude.
 4. **Écran manuel présent** : `RobotsScreen` permet ajouter/modifier/supprimer une fiche et éditer compétences, mais cela ne remplace pas l’import OCR.
 5. **Fusion protectrice présente** : `mergeRobotRecords()` et ses tests préservent les valeurs manuelles fiables, complètent les champs manquants et acceptent une observation fiable pour corriger une ancienne valeur incertaine.
@@ -34,10 +34,25 @@ Statut général : **AUDITÉ — écart fonctionnel confirmé ; correctif non en
 - Modèle `RobotRecord` / `RobotSkill` : **CODE PRÉSENT**.
 - Édition manuelle : **CODE PRÉSENT**.
 - Fusion prudente : **CODE PRÉSENT** (tests écrits, non exécutés pendant ce lot).
-- Extraction OCR locale : **PARTIELLE — nom et niveau explicite sur la même ligne uniquement**. Puissance, rareté, bonus/modules et compétences : **À FAIRE**.
+- Extraction OCR locale : **PARTIELLE — nom, niveau, puissance et rareté uniquement si leurs libellés et valeurs sont explicites sur la même ligne**. Bonus/modules et compétences : **À FAIRE**.
 - Validation par corpus de captures réelles : **À FAIRE**.
 - Exécution des tests/build/Actions : **NON EXÉCUTÉE** (quota conservé).
 - Données joueurs, comptes, secrets et sauvegardes : **NON MODIFIÉS**.
 
 ## Prochaine étape
 Implémenter l’extracteur robot dans un lot séparé après vérification du flux d’import de capture et du modèle de persistance. Ne pas inventer un catalogue de robots, de raretés ou de compétences à partir de textes non vérifiés.
+
+
+## Lot 46 — rectification de l'état OCR local (14/12/2026)
+
+Le présent audit a été actualisé après comparaison avec le lot 416 et les tests actuels.
+
+- **CODE PRÉSENT** — nom et niveau explicitement libellés sur la même ligne.
+- **CODE PRÉSENT** — puissance avec libellé explicite sur la même ligne.
+- **CODE PRÉSENT** — rareté avec libellé explicite sur la même ligne.
+- **PROTECTION PRÉSENTE** — aucun nombre ou champ situé sur une ligne voisine n'est automatiquement attribué ; les fiches OCR restent incertaines jusqu'à confirmation.
+- **À FAIRE** — extraction fiable des compétences et bonus/modules, avec délimitation des blocs et association géométrique lorsque plusieurs robots apparaissent.
+- **À FAIRE** — corpus de captures réelles multilingues et validation des cas de plusieurs robots.
+- **NON EXÉCUTÉ** — tests, build, lint, Actions et APK restent réservés au lot K / lot final.
+
+Le portrait matcher ne fournit que l'identité éventuelle à partir d'un catalogue local vérifié ; il ne déduit aucune statistique.
