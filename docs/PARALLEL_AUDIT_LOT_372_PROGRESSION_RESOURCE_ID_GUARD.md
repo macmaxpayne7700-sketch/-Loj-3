@@ -10,15 +10,15 @@ Ce défaut créait des données invalides au lieu de refuser la saisie à la fro
 
 Dans `ProgressionPlayerProfile.kt` :
 - `confirmedStock("")` et `confirmedStock("   ")` renvoient maintenant `null` ;
-- l'entrée manuelle refuse un identifiant canonique vide ;
-- l'enregistrement OCR refuse également un identifiant canonique vide ;
+- l'entrée manuelle et l'enregistrement OCR refusent un identifiant canonique vide ;
+- la méthode générique `recordCalculatorObservation` bloque aussi les clés `progression:stock:` dont le suffixe ne désigne aucune ressource ;
 - aucune observation `progression:stock:` vide n'est créée par ces deux API.
 
 Les identifiants valides et les alias multilingues continuent de passer par `canonicalProgressionResourceId`.
 
 ## Régression ajoutée
 
-Dans `ProgressionPlayerProfileTest.kt`, un test vérifie les lectures vides, les écritures manuelles et OCR vides ou composées d'espaces, et l'absence de stock projeté après ces refus.
+Dans `ProgressionPlayerProfileTest.kt`, un test vérifie les lectures vides, les écritures manuelles et OCR vides ou composées d'espaces, les tentatives de contournement par l'API générique, et l'absence de stock projeté après ces refus.
 
 ## Statut de validation
 
