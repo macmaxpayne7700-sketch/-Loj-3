@@ -1355,6 +1355,10 @@ class SupabaseAuthRepository(context: Context) {
         }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
+    private companion object {
+        const val MAX_CLOUD_PROFILE_ARCHIVE_BYTES = 160L * 1024L * 1024L
+    }
+
     /** Metadata for one immutable, account-owned ZIP archive in private Storage. */
     data class CloudProfileArchiveInfo(
         val path: String,
@@ -1630,6 +1634,9 @@ class SupabaseAuthRepository(context: Context) {
             require(archive.sha256.matches(Regex("[0-9a-f]{64}"))) {
                 "Empreinte de sauvegarde invalide."
             }
+            require(archive.sizeBytes in 1L..MAX_CLOUD_PROFILE_ARCHIVE_BYTES) {
+                "Taille annoncée de sauvegarde invalide."
+            }
             val name = archive.path.removePrefix("${active.user_id}/")
             val nameMatch = Regex("^([0-9a-fA-F-]{36})-([0-9a-f]{64})\\.zip$").matchEntire(name)
                 ?: error("Chemin de sauvegarde invalide.")
@@ -1651,8 +1658,9 @@ class SupabaseAuthRepository(context: Context) {
                         error(extractApiError(response.body?.string().orEmpty(), response.code))
                     }
                     val body = response.body ?: error("Archive cloud vide.")
-                    require(body.contentLength() <= 160L * 1024L * 1024L) {
-                        "La sauvegarde cloud dépasse la limite de 160 Mio."
+                    val responseLength = body.contentLength()
+                    require(responseLength == -1L || responseLength == archive.sizeBytes) {
+                        "La taille HTTP ne correspond pas à la taille annoncée de la sauvegarde."
                     }
                     val digest = MessageDigest.getInstance("SHA-256")
                     var total = 0L
@@ -1663,14 +1671,19 @@ class SupabaseAuthRepository(context: Context) {
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 total += count
-                                require(total <= 160L * 1024L * 1024L) {
-                                    "La sauvegarde cloud dépasse la limite de 160 Mio."
+                                require(total <= MAX_CLOUD_PROFILE_ARCHIVE_BYTES &&
+                                    total <= archive.sizeBytes
+                                ) {
+                                    "La sauvegarde cloud dépasse la taille autorisée ou annoncée."
                                 }
                                 digest.update(buffer, 0, count)
                                 output.write(buffer, 0, count)
                             }
                             output.fd.sync()
                         }
+                    }
+                    require(total == archive.sizeBytes) {
+                        "La taille téléchargée ne correspond pas à la taille annoncée de la sauvegarde."
                     }
                     val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
                     require(actual == archive.sha256) {
