@@ -271,6 +271,26 @@ class RobotRecordMergeTest {
     }
 
     @Test
+    fun newlyAddedSkillRemainsUncertainUntilExplicitFullReview() {
+        val edited = applyManualRobotEdit(
+            previous = RobotRecord(nom = "Ranger", niveau = "60"),
+            name = "Ranger",
+            level = "60",
+            power = null,
+            rarity = null,
+            skills = listOf(RobotSkill("New skill", "1")),
+            confirmAllData = false
+        )
+
+        assertTrue(edited.incertain)
+        assertTrue(edited.competences.single().incertain)
+        assertEquals(
+            "Compétence ajoutée sans vérification complète",
+            edited.competences.single().raisonIncertitude
+        )
+    }
+
+    @Test
     fun manuallyCreatedRobotStartsAsUserConfirmed() {
         val created = applyManualRobotEdit(
             previous = null,
