@@ -1245,6 +1245,10 @@ Consignes :
         ru: { confirmed_offensive_skill: 'Подтверждённый атакующий навык.', skill_level: 'Уровень навыка нужно сравнить.', troop_synergy: 'Синергию войск нужно проверить.', role_fit: 'Соответствие выбранной роли.', duplicate_bonus: 'Возможное дублирование бонуса.', missing_confirmation: 'Данные не подтверждены снимками.', event_rules: 'Правило конкретного события.' },
         zh: { confirmed_offensive_skill: '已确认的攻击技能。', skill_level: '需要比较技能等级。', troop_synergy: '需要核实部队协同。', role_fit: '符合所选位置。', duplicate_bonus: '可能存在重复加成。', missing_confirmation: '截图中尚未确认该数据。', event_rules: '该活动的专属规则。' },
       };
+      const recommendationHeroLabelByLang: Record<TargetLang, string> = {
+        fr: 'Héros concernés', en: 'Heroes concerned', de: 'Betroffene Helden',
+        tr: 'İlgili kahramanlar', ru: 'Задействованные герои', zh: '相关英雄',
+      };
       const validRecommendationCategories = new Set(Object.keys(recommendationTextByLang.fr));
       const validRecommendationReasons = new Set(Object.keys(recommendationReasonsByLang.fr));
       const validatedRecommendations = (personalized.recommandations ?? []).map((item, index) => {
@@ -1258,7 +1262,9 @@ Consignes :
         const reasonIsValid = validRecommendationReasons.has(item.motifCode);
         const category = categoryIsValid ? item.categorie : 'data_gap';
         const text = recommendationTextByLang[targetLang][category] ?? recommendationTextByLang[targetLang].data_gap;
-        const detail = uniqueTargets.length > 0 ? `${text.detail} Héros concernés : ${uniqueTargets.join(', ')}.` : text.detail;
+        const detail = uniqueTargets.length > 0
+          ? `${text.detail} ${recommendationHeroLabelByLang[targetLang]} : ${uniqueTargets.join(', ')}.`
+          : text.detail;
         const uncertain = Boolean(item.incertain) || hadUnknownTarget || !categoryIsValid || !reasonIsValid ||
           (requestedTargets.length > 0 && uniqueTargets.length === 0) || category === 'data_gap';
         return {
