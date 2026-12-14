@@ -73,6 +73,45 @@ class HeroProfileUpdateSafetyTest {
     }
 
     @Test
+    fun newlyAddedHeroSkillRemainsUncertainUntilFullReview() {
+        val previous = HeroRecord(nom = "Ada", niveauTexte = "Niv. 10")
+        val edited = previous.copy(
+            competences = listOf(HeroSkill("New skill", "1"))
+        )
+
+        val result = applyManualHeroEdit(previous, edited, confirmAllData = false)
+
+        assertTrue(result.competences.single().incertain)
+        assertEquals(
+            "Compétence nouvelle ou modifiée sans revue complète",
+            result.competences.single().raisonIncertitude
+        )
+    }
+
+    @Test
+    fun changedHeroSkillBecomesUncertainButUnchangedConfirmedSkillStaysConfirmed() {
+        val previous = HeroRecord(
+            nom = "Ada",
+            niveauTexte = "Niv. 10",
+            competences = listOf(
+                HeroSkill("War skill", "10"),
+                HeroSkill("Support skill", "5")
+            )
+        )
+        val edited = previous.copy(
+            competences = listOf(
+                HeroSkill("War skill", "9"),
+                HeroSkill("Support skill", "5")
+            )
+        )
+
+        val result = applyManualHeroEdit(previous, edited, confirmAllData = false)
+
+        assertTrue(result.competences.first().incertain)
+        assertTrue(!result.competences.last().incertain)
+    }
+
+    @Test
     fun invalidHeroIndexIsRejectedWithoutChangingTheRoster() {
         val hero = HeroRecord(nom = "Ada", niveauTexte = "Niv. 10")
         assertNull(updateHeroAtIndex(listOf(hero), 1, hero, hero.copy(niveau = 11)))
