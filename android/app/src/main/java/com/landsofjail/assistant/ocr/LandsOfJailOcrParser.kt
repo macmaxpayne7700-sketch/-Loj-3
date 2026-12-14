@@ -341,8 +341,8 @@ object LandsOfJailOcrParser {
         }
 
         val reviewedRobots = robots.map { robot ->
-            // Every locally parsed robot still requires review, even when repeated
-            // identity lines supplied enough labelled fields to merge.
+            // Every locally parsed robot still requires review; no repeated identity
+            // is allowed to bypass field-level confirmation.
             robot.copy(
                 incertain = true,
                 raisonIncertitude = robot.raisonIncertitude
