@@ -50,7 +50,7 @@ internal fun RobotsScreenExtracted(
         rarity = item?.rarete.orEmpty()
         skills = item?.competences?.joinToString("\n") { "${it.nom}: ${it.niveau}" }.orEmpty()
         // Opening and saving an OCR record is not proof that every field was reviewed.
-        confirmAllData = item == null || (!item.incertain && item.competences.none { it.incertain })
+        confirmAllData = item != null && !item.incertain && item.competences.none { it.incertain }
         showEditor = true
     }
 
