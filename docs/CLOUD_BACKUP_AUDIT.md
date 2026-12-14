@@ -140,3 +140,26 @@ Les tests présents dans `PlayerProfileBackupArchiveTest.kt` vérifient notammen
 - **RISQUE RÉSIDUEL** — la sûreté après arrêt brutal repose aussi sur le nettoyage au prochain démarrage ; elle n'est pas prouvée par un essai sur tablette.
 - **À FAIRE** — ajouter/compléter les scénarios d'injection de panne si le harnais le permet, puis exécuter toute la suite au lot K et réaliser les essais appareil.
 - **NON EXÉCUTÉ** — aucun test, build, workflow Actions, APK ou transfert réel lancé pendant ce lot.
+
+
+## Lot 411 — pagination et choix d'une archive cloud (14/12/2026)
+
+### Défaut corrigé
+
+- **DÉFAUT** — la pagination Storage utilisait le nombre d'archives conservées après filtrage client comme taille de page et comme incrément d'offset. Si une page serveur contenait des entrées non reconnues, la lecture pouvait s'arrêter trop tôt ou reprendre au mauvais offset.
+- **CORRIGÉ — commits `73b6621` et `4bc4275`** — la taille brute du tableau reçu est désormais conservée séparément du nombre d'archives valides ; l'offset avance du nombre brut de lignes et la fin de pagination dépend de la taille brute de la page.
+- **TESTS ÉCRITS** — page complète malgré filtrage, page finale courte, incrément depuis un offset non nul et rejet d'une taille négative dans `CloudArchivePaginationTest.kt`.
+
+### Comportement de sélection vérifié
+
+- **CODE PRÉSENT** — les archives sont listées sous le préfixe du compte connecté et triées par `created_at` décroissant ; chaque archive est immuable et son nom inclut UUID + SHA-256.
+- **CODE PRÉSENT** — l'écran présente date, nom technique et taille ; l'utilisateur choisit explicitement l'archive et confirme avant le remplacement des données de la tablette.
+- **LIMITE D'ERGONOMIE** — la liste ne présente pas le nom de l'appareil source, le profil actif ni un résumé des profils contenus. Pour choisir entre plusieurs sauvegardes proches, il faut donc se baser principalement sur la date, la taille et l'identifiant de fichier.
+- **PROTECTION** — aucune suppression d'archive cloud n'est proposée par cet écran ; la restauration ne modifie pas le téléphone source.
+
+### Conclusion du lot 411
+
+- **CODE CORRIGÉ** — offset de pagination calculé sur les lignes brutes du serveur.
+- **TESTS ÉCRITS / NON EXÉCUTÉS** — validation automatique réservée au lot K.
+- **AMÉLIORATION NON BLOQUANTE** — ajouter plus tard un résumé lisible (appareil, profil actif, nombre de profils/images) au manifeste et à la liste, sans exposer de secrets.
+- **NON EXÉCUTÉ** — aucun appel réseau de test, test, build, workflow Actions ou APK lancé pendant ce lot.
