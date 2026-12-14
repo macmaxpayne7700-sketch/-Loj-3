@@ -780,12 +780,13 @@ Règles strictes :
 
   app.post('/api/advice', async (req, res) => {
     try {
-      const { mode, language, playerRole, playerRoleLabel, eventPosition, gorillaName, heroes, robots, extraQuestion } = req.body as {
+      const { mode, language, playerRole, playerRoleLabel, eventPosition, marchCapacity, gorillaName, heroes, robots, extraQuestion } = req.body as {
         mode?: AdviceEventMode;
         language?: TargetLang;
         playerRole?: string;
         playerRoleLabel?: string;
         eventPosition?: 'leader' | 'joiner' | 'solo' | 'garrison' | 'reinforcement' | 'turret';
+        marchCapacity?: number;
         gorillaName?: string;
         robots?: Array<{
           nom: string;
@@ -933,6 +934,9 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
             { title: 'GuideLOJ — centre de guides', url: 'https://guideloj.com/fr/tips', date: '2026-11-04' },
           ];
       const roleLabel = playerRoleLabel || playerRole || 'Polyvalent / F2P';
+      const validMarchCapacity = Number.isSafeInteger(marchCapacity) && (marchCapacity as number) > 0
+        ? marchCapacity as number
+        : null;
       const validEventPositions = mode === 'turmoil_surge'
         ? ['garrison', 'reinforcement', 'turret'] as const
         : ['leader', 'joiner', 'solo'] as const;
@@ -1004,7 +1008,7 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
         model: 'gemini-4-hydrogen',
         contents: `Tu es un coach tactique expert de Lands of Jail. Construis une recommandation personnalisée pour l'événement ${modeName}.
 Rôle général du compte : ${roleLabel}.
-Gorille choisi (si Gorilla Legion) : ${selectedGorilla || 'non confirmé'}. Position choisie pour cet événement : ${eventPositionLabel}. Adapte les héros, compétences, robots, ratio et conseils à cette position ; ne mélange pas les règles du leader, du participant et du solo.
+Gorille choisi (si Gorilla Legion) : ${selectedGorilla || 'non confirmé'}. Position choisie pour cet événement : ${eventPositionLabel}. Capacité de marche déclarée : ${validMarchCapacity ?? 'non renseignée ou invalide'}. Si un ratio fiable est justifié, indique les effectifs entiers calculés sur cette capacité ; sinon ne calcule aucun effectif. Adapte les héros, compétences, robots, ratio et conseils à cette position ; ne mélange pas les règles du leader, du participant et du solo.
 Données du compte — héros possédés :
 ${JSON.stringify(roster)}
 Robots/compagnons réellement possédés et détectés :
