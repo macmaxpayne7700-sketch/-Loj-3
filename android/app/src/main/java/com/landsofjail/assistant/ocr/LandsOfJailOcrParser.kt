@@ -339,6 +339,16 @@ object LandsOfJailOcrParser {
             )
         }
 
+        val mergedRobots = mergeRobotRecords(emptyList(), robots).map { robot ->
+            // Every locally parsed robot still requires review, even when repeated
+            // identity lines supplied enough labelled fields to merge.
+            robot.copy(
+                incertain = true,
+                raisonIncertitude = robot.raisonIncertitude
+                    ?: "Données OCR partielles ; champs et compétences à vérifier"
+            )
+        }
+
         val ocrSnippet = if (lines.isNotEmpty()) {
             lines.take(6).joinToString(" · ").take(240)
         } else {
@@ -352,7 +362,7 @@ object LandsOfJailOcrParser {
             power = power,
             resources = resources,
             heroes = heroes,
-            robots = mergeRobotRecords(emptyList(), robots),
+            robots = mergedRobots,
             uncertainItems = uncertain
         )
     }
