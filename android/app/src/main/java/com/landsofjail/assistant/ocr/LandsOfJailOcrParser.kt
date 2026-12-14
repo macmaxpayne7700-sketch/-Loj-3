@@ -267,17 +267,27 @@ object LandsOfJailOcrParser {
                 if (robotPattern.containsMatchIn(line)) {
                     val identity = canonicalRobotIdentity(robotName)
                     if (identity.isNotBlank() && seenRobotKeys.add(identity)) {
+                        // Les statistiques ne sont associées que si leur libellé et leur
+                        // valeur figurent sur la même ligne que l'identité du robot.
+                        // Un simple nombre ou une statistique sur une ligne voisine peut
+                        // appartenir à un autre panneau : elle reste volontairement ignorée.
                         val robotLevel = levelRegex.find(line)?.groupValues?.get(1)
+                        val robotPower = Regex(
+                            """(?:robot\\s+)?(?:combat\\s+power|robot\\s+power|puissance|power)\\s*[:\\-]?\\s*([0-9][0-9\\s.,kmbKMB]*)""",
+                            RegexOption.IGNORE_CASE
+                        ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+                        val robotRarity = Regex(
+                            """(?:rarity|rarete|rareté|rar\\.?|stars?|étoiles?)\\s*[:\\-]?\\s*([0-9]{1,2}|common|rare|epic|legendary|commun|rare|épique|légendaire)""",
+                            RegexOption.IGNORE_CASE
+                        ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
                         robots.add(
                             RobotRecord(
                                 nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
                                 niveau = robotLevel,
+                                puissance = robotPower,
+                                rarete = robotRarity,
                                 incertain = true,
-                                raisonIncertitude = if (robotLevel == null) {
-                                    "Nom reconnu par OCR local ; niveau, puissance, rareté et compétences à vérifier"
-                                } else {
-                                    "Seul le nom et le niveau explicite de cette ligne sont lus ; puissance, rareté et compétences à vérifier"
-                                }
+                                raisonIncertitude = "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
                             )
                         )
                     }
