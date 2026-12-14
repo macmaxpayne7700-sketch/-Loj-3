@@ -354,8 +354,16 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                     if (source.isEmpty()) {
                         analysis
                     } else {
-                        val image = imageBytes[source] ?: readImage(app, source).also { loaded ->
-                            if (!imageBytes.values.any { it.entryName == loaded.entryName }) {
+                        val image = imageBytes[source] ?: readImage(app, source).let { loaded ->
+                            // Different source URIs can resolve to identical image bytes.
+                            // Reuse the already retained payload for that digest instead of
+                            // keeping another full ByteArray outside the unique-image budget.
+                            val existing = imageBytes.values.firstOrNull {
+                                it.entryName == loaded.entryName
+                            }
+                            if (existing != null) {
+                                existing.also { imageBytes[source] = it }
+                            } else {
                                 totalImageBytes += loaded.bytes.size
                                 require(totalImageBytes <= MAX_ARCHIVE_BYTES) {
                                     "Les images dépassent la limite de 160 Mio."
@@ -363,9 +371,7 @@ private data class ImageBytes(val entryName: String, val bytes: ByteArray)
                                 require(imageBytes.values.map { it.entryName }.distinct().size < MAX_IMAGES) {
                                     "La sauvegarde contient plus de 1 000 images."
                                 }
-                                imageBytes[source] = loaded
-                            } else {
-                                imageBytes[source] = loaded
+                                loaded.also { imageBytes[source] = it }
                             }
                         }
                         analysis.copy(imageUriString = ARCHIVE_URI_PREFIX + image.entryName)
