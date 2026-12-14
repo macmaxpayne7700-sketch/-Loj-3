@@ -1259,9 +1259,16 @@ Consignes :
         const reasonIsValid = validRecommendationReasons.has(item.motifCode);
         const category = categoryIsValid ? item.categorie : 'data_gap';
         const text = recommendationTextByLang[targetLang][category] ?? recommendationTextByLang[targetLang].data_gap;
-        const detail = uniqueTargets.length > 0
-          ? `${text.detail} ${recommendationHeroLabelByLang[targetLang]} : ${uniqueTargets.join(', ')}.`
-          : text.detail;
+        const rationale = reasonIsValid
+          ? recommendationReasonsByLang[targetLang][item.motifCode]
+          : recommendationReasonsByLang[targetLang].missing_confirmation;
+        const detail = [
+          text.detail,
+          rationale,
+          ...(uniqueTargets.length > 0
+            ? [`${recommendationHeroLabelByLang[targetLang]} : ${uniqueTargets.join(', ')}.`]
+            : []),
+        ].join(' ');
         const uncertain = Boolean(item.incertain) || hadUnknownTarget || !categoryIsValid || !reasonIsValid ||
           (requestedTargets.length > 0 && uniqueTargets.length === 0) || category === 'data_gap';
         return {
