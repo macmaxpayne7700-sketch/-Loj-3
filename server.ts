@@ -1123,6 +1123,15 @@ Consignes :
         zh: '目前没有经过确认的动乱通用比例；应根据任务和联盟指令调整防守。',
       };
 
+      const validatedRatioTextByLang: Record<TargetLang, (ratio: { shieldPercent: number; bomberPercent: number; shooterPercent: number }) => string> = {
+        fr: (r) => `Ratio validé (Boucliers/Bombardiers/Tireurs) : ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
+        en: (r) => `Validated ratio (Shield/Bomber/Shooter): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
+        de: (r) => `Bestätigtes Verhältnis (Schildträger/Bomber/Schützen): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
+        tr: (r) => `Doğrulanan oran (Kalkanlı/Bombardıman/Nişancı): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
+        ru: (r) => `Подтверждённое соотношение (щитоносцы/бомбардировщики/стрелки): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
+        zh: (r) => `已验证比例（盾兵/轰炸兵/射手）：${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}。`,
+      };
+
       const compTextByLang: Record<TargetLang, string> = {
         fr:
           heroNames.length > 0
@@ -1170,8 +1179,10 @@ Consignes :
           robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
           ratioTroupes: mode === 'turmoil_surge'
             ? turmoilRatioNoticeByLang[targetLang]
-            : mode === 'trial_cage' && !validatedTroopRatio
-              ? ratioNotValidatedByLang[targetLang]
+            : mode === 'trial_cage'
+              ? validatedTroopRatio
+                ? validatedRatioTextByLang[targetLang](validatedTroopRatio)
+                : ratioNotValidatedByLang[targetLang]
               : personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
           ratioTroupesStructure: validatedTroopRatio,
           recommandations: (personalized.recommandations ?? []).map((item, index) => ({
