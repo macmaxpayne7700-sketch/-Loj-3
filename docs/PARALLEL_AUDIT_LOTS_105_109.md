@@ -37,3 +37,12 @@ Branche auditée : `android/rebuild-from-main`. Audit statique des sources et te
 - **À FAIRE** : correction de l'édition robot, API de batch à identité obligatoire, ZIP streaming, couverture IT/JA/KO, tests de concurrence Alliance.
 - **NON EXÉCUTÉS** : tests, build, Actions et APK.
 - Aucun profil, archive, capture, compte, membre, secret, token ou donnée Supabase n'a été modifié/supprimé.
+
+
+## Correctif du lot 107 — incertitude préservée pendant l'édition manuelle
+
+- **FAIT / CODE MODIFIÉ** : l'édition manuelle passe désormais par `applyManualRobotEdit`. Les incertitudes du robot et des compétences existantes sont conservées lorsqu'on modifie partiellement un enregistrement.
+- **FAIT / GARDE-FOU UI** : une case explicite « J’ai vérifié toutes les données » est nécessaire pour lever les alertes d'un enregistrement incertain. Pour un nouveau robot saisi manuellement, les données sont considérées comme saisies par l'utilisateur.
+- **FAIT / TESTS AJOUTÉS, NON EXÉCUTÉS** : trois tests couvrent l'édition partielle, la confirmation explicite et la création manuelle.
+- **NON VÉRIFIÉ PAR EXÉCUTION** : compilation Kotlin/Compose, exécution des tests et comportement sur appareil. Ils restent réservés au chantier de validation K.
+- Commits du correctif : `98a2228a`, `309ffc91`, `efa30adb`, `abc69837`, `8d6a8387`, `4b42abc5`.
