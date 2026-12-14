@@ -119,6 +119,7 @@ internal fun CloudPlayerProfileBackupCard(
                             busy = true
                             message = null
                             var uploadedCount = 0
+                            var totalProfileCount = 0
                             val result = runCatching {
                                 val batchIdentity = CloudProfileBatchIdentity(
                                     auth.currentSession()?.user_id.orEmpty()
@@ -195,6 +196,7 @@ internal fun CloudPlayerProfileBackupCard(
                                         validatedPayloads
                                     }
                                 }
+                                totalProfileCount = cloudPayloads.size
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
                                     auth.syncGameAccountProfile(
                                         profileId = profileId,
@@ -217,13 +219,13 @@ internal fun CloudPlayerProfileBackupCard(
                             }.onFailure {
                                 message = if (uploadedCount > 0) {
                                     say(
-                                        "Envoi interrompu : $uploadedCount profil(s) sur ${localProfiles.size} déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
-                                        "Upload interrupted: $uploadedCount of ${localProfiles.size} profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
-                                        "Upload unterbrochen: $uploadedCount von ${localProfiles.size} Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
-                                        "Yükleme kesildi: ${localProfiles.size} profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
-                                        "Отправка прервана: синхронизировано $uploadedCount из ${localProfiles.size}. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
-                                        "上传中断：${localProfiles.size} 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
-                                        "Invio interrotto: $uploadedCount profili su ${localProfiles.size} già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
+                                        "Envoi interrompu : $uploadedCount profil(s) sur $totalProfileCount déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
+                                        "Upload interrupted: $uploadedCount of $totalProfileCount profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
+                                        "Upload unterbrochen: $uploadedCount von $totalProfileCount Profilen synchronisiert. Cloud-Liste aktualisieren und erneut senden; dieselben IDs werden aktualisiert, nicht dupliziert.",
+                                        "Yükleme kesildi: $totalProfileCount profilden $uploadedCount tanesi eşitlendi. Bulut listesini yenileyip tekrar dene; aynı kimlikler güncellenir, çoğaltılmaz.",
+                                        "Отправка прервана: синхронизировано $uploadedCount из $totalProfileCount. Обнови облачный список и повтори отправку: те же идентификаторы будут обновлены без дубликатов.",
+                                        "上传中断：$totalProfileCount 个档案中已有 $uploadedCount 个同步。刷新云端列表后重试；相同 ID 会更新，不会重复创建。",
+                                        "Invio interrotto: $uploadedCount profili su $totalProfileCount già sincronizzati. Aggiorna l’elenco cloud e riprova; gli stessi ID verranno aggiornati senza duplicati."
                                     )
                                 } else {
                                     it.message ?: say("Échec de la sauvegarde cloud.", "Cloud backup failed.", "Cloud-Backup fehlgeschlagen.", "Bulut yedeklemesi başarısız.", "Ошибка облачного копирования.", "云备份失败。", "Backup cloud non riuscito.")
