@@ -29,7 +29,7 @@ internal fun rethrowFatalFcmFailure(error: Throwable) {
 }
 
 
-internal data class FcmFallbackLabels(val title: String, val channel: String)
+internal data class FcmFallbackLabels(val title: String, val channel: String, val body: String)
 
 private const val MAX_FCM_PROFILE_PREFERENCES_CHARS = 1_048_576
 
@@ -50,12 +50,12 @@ internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: Str
     } else null
 
     return when (language) {
-        "tr" -> FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları")
-        "ru" -> FcmFallbackLabels("Новое объявление альянса", "Объявления альянса")
-        "zh-cn", "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告")
-        "de" -> FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen")
-        "en" -> FcmFallbackLabels("New alliance announcement", "Alliance announcements")
-        else -> FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance")
+        "tr" -> FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları", "Duyuruyu görüntülemek için uygulamayı aç.")
+        "ru" -> FcmFallbackLabels("Новое объявление альянса", "Объявления альянса", "Откройте приложение, чтобы посмотреть объявление.")
+        "zh-cn", "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告", "打开应用查看公告。")
+        "de" -> FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen", "Öffne die App, um die Ankündigung zu sehen.")
+        "en" -> FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement.")
+        else -> FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance", "Ouvre l’application pour consulter l’annonce.")
     }
 }
 
@@ -135,22 +135,23 @@ class FcmMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
-        val body = message.notification?.body
-            ?: message.data["body"]
+        // Push payloads are intentionally content-free. A member can leave after the
+        // server membership check but before FCM delivery; only the RLS-protected inbox
+        // may reveal the announcement text.
+        val messageId = message.data["message_id"].orEmpty()
         val activeUserId = SupabaseAuthRepository(applicationContext).currentSession()?.user_id
         val recipientUserId = message.data["recipient_user_id"]
         if (!shouldDisplayAlliancePush(
                 hasNotificationPermission = FcmPushManager.hasNotificationPermission(this),
                 activeUserId = activeUserId,
                 recipientUserId = recipientUserId,
-                hasMessageBody = !body.isNullOrBlank()
+                hasMessageId = messageId.isNotBlank()
             )
         ) return
 
         val fallbackLabels = readFcmFallbackLabels(applicationContext)
-        val title = message.notification?.title
-            ?: message.data["title"]
-            ?: fallbackLabels.title
+        val title = fallbackLabels.title
+        val body = fallbackLabels.body
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -166,11 +167,11 @@ class FcmMessagingService : FirebaseMessagingService() {
         val openApp = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("open_alliance_notifications", true)
-            putExtra("alliance_message_id", message.data["message_id"].orEmpty())
+            putExtra("alliance_message_id", messageId)
         }
         val pendingIntent = PendingIntent.getActivity(
             this,
-            message.data["message_id"]?.hashCode() ?: title.hashCode(),
+            messageId.hashCode(),
             openApp,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
