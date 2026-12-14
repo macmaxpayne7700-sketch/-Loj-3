@@ -1027,6 +1027,8 @@ Consignes :
 - Choisis uniquement parmi les héros présents dans le roster fourni. Ne propose jamais de héros non possédés comme composition principale.
 - Renseigne obligatoirement herosComposition comme tableau de noms EXACTEMENT repris du roster, pour la composition principale. N'utilise jamais compositionRecommandee pour choisir les héros : ce texte libre est ignoré côté serveur pour éviter les héros inventés.
 - Un héros marqué incertain dans le roster ne doit pas être présenté comme possédé avec certitude ni placé dans herosComposition.
+- Dans synthese, titre et detail des recommandations, ne cite AUCUN nom de héros. Les noms de héros doivent apparaître exclusivement dans herosComposition ou herosCibles, qui sont validés par le serveur. Décris les rôles, effets, critères et actions sans nom propre de héros.
+- Ne présente pas une compétence comme confirmée si elle est incertaine dans le roster.
 - Évalue niveau, rareté, étoiles, puissance individuelle, type de troupe et niveaux/descriptions de compétences. Une donnée inconnue ou incertaine ne doit pas être inventée.
 - Donne la meilleure composition possible avec les informations disponibles, puis une alternative si pertinente.
 - Explique pourquoi chaque héros est retenu et quels héros du compte sont moins prioritaires.
@@ -1205,7 +1207,14 @@ Consignes :
           language: targetLang,
           playerRole: playerRole || 'polyvalent_f2p',
           generatedAt: new Date().toISOString(),
-          synthese: personalized.synthese || `${synthPrefix[targetLang]}${leadSummary}`,
+          synthese: ({
+            fr: `${modeName} · Rôle : ${roleLabel}. Les choix de héros sont limités aux entrées confirmées du roster ; consulte les recommandations structurées pour les détails tactiques.`,
+            en: `${modeName} · Role: ${roleLabel}. Hero selections are limited to confirmed roster entries; see the structured recommendations for tactical details.`,
+            de: `${modeName} · Rolle: ${roleLabel}. Die Heldenauswahl ist auf bestätigte Kader-Einträge begrenzt; taktische Einzelheiten stehen in den strukturierten Empfehlungen.`,
+            tr: `${modeName} · Rol: ${roleLabel}. Kahraman seçimleri doğrulanmış kadro kayıtlarıyla sınırlıdır; taktik ayrıntılar yapılandırılmış önerilerdedir.`,
+            ru: `${modeName} · Роль: ${roleLabel}. Выбор героев ограничен подтверждёнными записями списка; тактические подробности приведены в структурированных рекомендациях.`,
+            zh: `${modeName} · 定位：${roleLabel}。英雄选择仅限名单中已确认的条目；战术细节请查看结构化建议。`,
+          } as Record<TargetLang, string>)[targetLang],
           compositionRecommandee: validatedComposition.length > 0
             ? ({
                 fr: `Composition principale (héros confirmés du roster) : ${validatedComposition.join(', ')}.`,
