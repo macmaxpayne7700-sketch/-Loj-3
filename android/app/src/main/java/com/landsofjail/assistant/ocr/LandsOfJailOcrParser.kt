@@ -256,41 +256,48 @@ object LandsOfJailOcrParser {
             // les libellés d'interface et les erreurs OCR produisaient de faux héros.
             // Les héros non reconnus sont laissés à l'analyse visuelle serveur/catalogue.
 
-            // Robot : nom du catalogue local uniquement, avec niveau si et seulement
-            // s'il est explicitement écrit sur la même ligne que le nom.
-            // Aucun nombre voisin, niveau d'écran ou bonus n'est rattaché au robot.
-            for (robotName in KNOWN_ROBOTS.sortedByDescending { it.length }) {
-                val robotPattern = Regex(
+            // Robot : détecter toutes les identités de la ligne avant d'associer
+            // des statistiques. Si plusieurs robots apparaissent sur la même ligne OCR,
+            // l'absence de géométrie empêche de savoir à quelle carte appartiennent
+            // les libellés : on conserve les identités, mais on n'attribue aucune stat.
+            val robotMatches = KNOWN_ROBOTS.sortedByDescending { it.length }.mapNotNull { robotName ->
+                val pattern = Regex(
                     """(?<![\p{L}\p{N}])${Regex.escape(robotName)}(?![\p{L}\p{N}])""",
                     RegexOption.IGNORE_CASE
                 )
-                if (robotPattern.containsMatchIn(line)) {
-                    val identity = canonicalRobotIdentity(robotName)
-                    if (identity.isNotBlank() && seenRobotKeys.add(identity)) {
-                        // Les statistiques ne sont associées que si leur libellé et leur
-                        // valeur figurent sur la même ligne que l'identité du robot.
-                        // Un simple nombre ou une statistique sur une ligne voisine peut
-                        // appartenir à un autre panneau : elle reste volontairement ignorée.
-                        val robotLevel = levelRegex.find(line)?.groupValues?.get(1)
-                        val robotPower = Regex(
-                            """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력|мощь)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
-                            RegexOption.IGNORE_CASE
-                        ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-                        val robotRarity = Regex(
-                            """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
-                            RegexOption.IGNORE_CASE
-                        ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-                        robots.add(
-                            RobotRecord(
-                                nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
-                                niveau = robotLevel,
-                                puissance = robotPower,
-                                rarete = robotRarity,
-                                incertain = true,
-                                raisonIncertitude = "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
-                            )
+                if (pattern.containsMatchIn(line)) robotName to canonicalRobotIdentity(robotName) else null
+            }.filter { it.second.isNotBlank() }
+            val distinctRobotIdentitiesOnLine = robotMatches.map { it.second }.distinct()
+            for ((robotName, identity) in robotMatches) {
+                if (seenRobotKeys.add(identity)) {
+                    // Les stats sont fiables uniquement si une seule identité robot
+                    // distincte figure sur cette ligne et si chaque valeur est libellée.
+                    val canAttributeLineStats = distinctRobotIdentitiesOnLine.size == 1
+                    val robotLevel = if (canAttributeLineStats) {
+                        levelRegex.find(line)?.groupValues?.get(1)
+                    } else null
+                    val robotPower = if (canAttributeLineStats) Regex(
+                        """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력|мощь)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
+                        RegexOption.IGNORE_CASE
+                    ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
+                    val robotRarity = if (canAttributeLineStats) Regex(
+                        """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
+                        RegexOption.IGNORE_CASE
+                    ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
+                    robots.add(
+                        RobotRecord(
+                            nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
+                            niveau = robotLevel,
+                            puissance = robotPower,
+                            rarete = robotRarity,
+                            incertain = true,
+                            raisonIncertitude = if (canAttributeLineStats) {
+                                "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
+                            } else {
+                                "Plusieurs robots détectés sur la même ligne ; statistiques non attribuées sans géométrie"
+                            }
                         )
-                    }
+                    )
                 }
             }
         }
