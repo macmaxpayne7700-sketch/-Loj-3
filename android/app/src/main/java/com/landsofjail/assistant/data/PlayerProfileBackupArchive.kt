@@ -779,7 +779,6 @@ private data class StagedArchiveEntries(
             )
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"]
             val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
-            val previousRestoredCloudAllianceId = previousSnapshot["restored_cloud_alliance_id"] as? String
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
                 // A source archive without an alliance ID must not inherit the destination
@@ -833,8 +832,11 @@ private data class StagedArchiveEntries(
                 if (payload.localProgressPreferencesJson != null) {
                     applyLocalProgressPreferences(rollback, previousLocalProgress, previousSnapshot.keys)
                 }
-                if (previousRestoredCloudAllianceId == null) rollback.remove("restored_cloud_alliance_id")
-                else rollback.putString("restored_cloud_alliance_id", previousRestoredCloudAllianceId)
+                restorePreferenceValue(
+                    rollback,
+                    "restored_cloud_alliance_id",
+                    previousSnapshot["restored_cloud_alliance_id"]
+                )
                 val rollbackSucceeded = rollback.commit()
                 if (!rollbackSucceeded) {
                     // The durable profile state is uncertain: keep newly restored images.
