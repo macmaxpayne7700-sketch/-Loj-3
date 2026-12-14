@@ -457,10 +457,12 @@ Règles strictes :
               // Le wiki enrichit uniquement les compétences effectivement lues.
               // Ne jamais injecter toute la liste théorique dans les compétences du joueur.
               h.competences = existingSkills.map((sk) => {
-                const skName = String(sk.nom || '').trim().toLowerCase();
-                const matched = wikiInfo.competences.find(
-                  (ws) => ws.nom.trim().toLowerCase() === skName
-                );
+                const skName = canonicalHeroSkillName(String(sk.nom || ''));
+                const matched = skName
+                  ? wikiInfo.competences.find(
+                      (ws) => canonicalHeroSkillName(ws.nom) === skName
+                    )
+                  : undefined;
                 return {
                   ...sk,
                   description: (typeof sk.description === 'string' && sk.description) || matched?.description,
@@ -1250,6 +1252,19 @@ Consignes :
 
   const heroCatalogCache = new Map<string, { at: number; items: EnrichedHeroCatalogEntry[] }>();
   const heroDetailCache = new Map<string, { at: number; data: EnrichedHeroFullDetails }>();
+
+  // Compare skill labels across localized OCR/wiki text without allowing fuzzy matches.
+  // Accent and punctuation differences are harmless; distinct words remain distinct.
+  function canonicalHeroSkillName(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .replace(/\\s+/g, ' ');
+  }
 
   const decodeWikiEntities = (s: string) =>
     s
