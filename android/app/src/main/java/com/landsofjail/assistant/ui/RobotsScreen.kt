@@ -17,6 +17,7 @@ import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.canonicalRobotIdentity
+import com.landsofjail.assistant.model.applyManualRobotEdit
 
 @Composable
 internal fun RobotsScreenExtracted(
@@ -114,33 +115,23 @@ internal fun RobotsScreenExtracted(
             },
             confirmButton = {
                 TextButton(enabled = name.isNotBlank(), onClick = {
-                    val previous = robots.getOrNull(editingIndex)
-                    val previousSkills = previous?.competences.orEmpty().associateBy { canonicalRobotIdentity(it.nom) }
                     val parsedSkills = skills.lines().mapNotNull { line ->
                         val parts = line.split(":", limit = 2)
                         parts.firstOrNull()?.trim()?.takeIf { it.isNotBlank() }?.let { skillName ->
-                            val oldSkill = previousSkills[canonicalRobotIdentity(skillName)]
-                            val keepUncertain = !confirmAllData && oldSkill?.incertain == true
                             RobotSkill(
                                 nom = skillName,
-                                niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] },
-                                description = oldSkill?.description,
-                                incertain = keepUncertain,
-                                raisonIncertitude = if (keepUncertain) oldSkill?.raisonIncertitude else null
+                                niveau = parts.getOrNull(1)?.trim().orEmpty().ifBlank { labels[16] }
                             )
                         }
                     }
-                    val keepRobotUncertain = !confirmAllData && previous?.incertain == true
-                    val item = RobotRecord(
-                        nom = name.trim(),
-                        niveau = level.trim().ifBlank { null },
-                        puissance = power.trim().ifBlank { null },
-                        rarete = rarity.trim().ifBlank { null },
-                        competences = parsedSkills,
-                        incertain = keepRobotUncertain || parsedSkills.any { it.incertain },
-                        raisonIncertitude = if (keepRobotUncertain || parsedSkills.any { it.incertain }) {
-                            previous?.raisonIncertitude ?: parsedSkills.firstOrNull { it.incertain }?.raisonIncertitude
-                        } else null
+                    val item = applyManualRobotEdit(
+                        previous = robots.getOrNull(editingIndex),
+                        name = name,
+                        level = level,
+                        power = power,
+                        rarity = rarity,
+                        skills = parsedSkills,
+                        confirmAllData = confirmAllData
                     )
                     onRobotsChange(if (editingIndex < 0) robots + item else robots.mapIndexed { i, old -> if (i == editingIndex) item else old })
                     showEditor = false
