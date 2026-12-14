@@ -21,6 +21,7 @@ data class LocalOcrExtraction(
     val power: PowerMetric?,
     val resources: List<ResourceRecord>,
     val heroes: List<HeroRecord>,
+    val robots: List<RobotRecord>,
     val uncertainItems: List<UncertainItem>
 )
 
@@ -58,6 +59,15 @@ object LandsOfJailOcrParser {
         "Tyronn", "Phoenix", "Rin", "Rex", "Boogie", "Edwin", "Ada", "Otto",
         "Marcus", "Gerd", "Lee", "Jasser", "Patrick", "Mia", "Kate", "Darius",
         "Victor", "Molly", "Clara", "Hector", "Rico", "Vesper"
+    )
+
+    // Identités déjà présentes dans le classificateur local multi-écrans.
+    // Les alias sont normalisés vers un seul enregistrement ; aucune identité
+    // n'est créée à partir d'un nombre ou d'un libellé générique.
+    private val KNOWN_ROBOTS = listOf(
+        "Musashimaru", "Phantom Cat", "Ranger", "Infercore", "Hercules",
+        "Halo", "Light Cone", "Atlax", "Yokozuna", "Bastion", "Pluto",
+        "Dauntless", "Valiant", "Scorpio", "Chat Fantôme"
     )
 
     /**
@@ -157,7 +167,9 @@ object LandsOfJailOcrParser {
         val uncertain = mutableListOf<UncertainItem>()
         val resources = mutableListOf<ResourceRecord>()
         val heroes = mutableListOf<HeroRecord>()
+        val robots = mutableListOf<RobotRecord>()
         val seenHeroKeys = mutableSetOf<String>()
+        val seenRobotKeys = mutableSetOf<String>()
         val seenResKeys = mutableSetOf<String>()
         var power: PowerMetric? = null
         var wardenLevel: String? = null
@@ -244,6 +256,33 @@ object LandsOfJailOcrParser {
             // les libellés d'interface et les erreurs OCR produisaient de faux héros.
             // Les héros non reconnus sont laissés à l'analyse visuelle serveur/catalogue.
 
+            // Robot : nom du catalogue local uniquement, avec niveau si et seulement
+            // s'il est explicitement écrit sur la même ligne que le nom.
+            // Aucun nombre voisin, niveau d'écran ou bonus n'est rattaché au robot.
+            for (robotName in KNOWN_ROBOTS.sortedByDescending { it.length }) {
+                val robotPattern = Regex(
+                    """(?<![\p{L}\p{N}])${Regex.escape(robotName)}(?![\p{L}\p{N}])""",
+                    RegexOption.IGNORE_CASE
+                )
+                if (robotPattern.containsMatchIn(line)) {
+                    val identity = canonicalRobotIdentity(robotName)
+                    if (identity.isNotBlank() && seenRobotKeys.add(identity)) {
+                        val robotLevel = levelRegex.find(line)?.groupValues?.get(1)
+                        robots.add(
+                            RobotRecord(
+                                nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
+                                niveau = robotLevel?.let { "Niv. $it" },
+                                incertain = true,
+                                raisonIncertitude = if (robotLevel == null) {
+                                    "Nom reconnu par OCR local ; niveau, puissance, rareté et compétences à vérifier"
+                                } else {
+                                    "Seul le nom et le niveau explicite de cette ligne sont lus ; puissance, rareté et compétences à vérifier"
+                                }
+                            )
+                        )
+                    }
+                }
+            }
         }
 
         // Un nombre compact isolé ne doit pas devenir la puissance du joueur
@@ -304,6 +343,7 @@ object LandsOfJailOcrParser {
             power = power,
             resources = resources,
             heroes = heroes,
+            robots = robots,
             uncertainItems = uncertain
         )
     }
