@@ -300,6 +300,26 @@ private data class StagedArchiveEntries(
      * Creates a complete archive in the app-private cache for cloud transport.
      * The returned file belongs to the caller and must be deleted after upload.
      */
+    /**
+     * Removes only abandoned cloud-export ZIPs after the caller has confirmed that no
+     * resumable TUS upload is pending. A pending upload's source must never be swept.
+     */
+    internal fun cleanupAbandonedCloudBackupArchives(context: Context): Int =
+        BackupStorageCoordinator.withExclusive {
+            val directory = context.applicationContext.noBackupFilesDir.canonicalFile
+            var deleted = 0
+            directory.listFiles()?.forEach { file ->
+                if (!file.isFile || !file.name.startsWith("loj-profile-backup-cloud-") ||
+                    !file.name.endsWith(".zip")
+                ) return@forEach
+                val canonical = runCatching { file.canonicalFile }
+                    .onFailure(::rethrowFatalBackupFailure)
+                    .getOrNull() ?: return@forEach
+                if (canonical.parentFile == directory && canonical.delete()) deleted++
+            }
+            deleted
+        }
+
     fun exportToCacheFile(context: Context): Pair<File, Report> {
         val app = context.applicationContext
         // noBackupFilesDir survives process death and is excluded from Android device backup.
