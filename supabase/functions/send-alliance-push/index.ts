@@ -108,7 +108,7 @@ Deno.serve(async (request: Request) => {
 
     const { data: source, error: sourceError } = await admin
       .from("alliance_messages")
-      .select("id,alliance_id,author_user_id,title,body,category")
+      .select("id,alliance_id,author_user_id")
       .eq("id", messageId)
       .eq("author_user_id", userId)
       .maybeSingle();
