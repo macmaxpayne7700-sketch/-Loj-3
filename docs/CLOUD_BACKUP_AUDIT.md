@@ -23,10 +23,10 @@ Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `C
 - **CODE PRÉSENT** — le ZIP local est ensuite remis au restaurateur d'archive existant, qui conserve ses contrôles d'intégrité et son rollback.
 
 ### 3. Écarts et risques encore ouverts
-- **À FAIRE** — le téléchargement vérifie le SHA-256 mais ne compare pas explicitement le nombre d'octets téléchargés à `CloudProfileArchiveInfo.sizeBytes`. Le hash protège l'intégrité, mais la cohérence des métadonnées de taille n'est pas vérifiée.
+- **CORRIGÉ — commits `2dda8fb` et `b08f4b1`** — le téléchargement compare désormais le `Content-Length` connu à `CloudProfileArchiveInfo.sizeBytes`, compte les octets réellement lus, impose l'égalité exacte à la fin et supprime le fichier partiel en cas d'erreur. Ce point n'est plus ouvert ; tests automatisés toujours réservés au lot K.
 - **À FAIRE** — le parcours cloud de restauration complète doit être testé avec une archive réelle, un compte de test et des données préexistantes sur la tablette ; aucun test appareil n'est revendiqué.
 - **À FAIRE** — comparer explicitement les catégories ZIP (profils, profil actif, progression, routines, plannings, images, captures, métadonnées) avec le besoin de transfert et vérifier le comportement de restauration pour chacune.
-- **À FAIRE** — réduire le pic mémoire de l'export/import ZIP : les images et entrées décompressées sont encore conservées en `ByteArray` en mémoire ; un staging disque et un hash en flux sont nécessaires.
+- **CORRIGÉ — lots 50 et 404** — images exportées/importées par staging disque et SHA-256 en flux ; les octets d'image ne sont plus conservés intégralement en mémoire. Les tests de stockage limité et les essais appareil restent à faire.
 - **À FAIRE** — documenter et tester les conflits multi-appareils et la sélection de l'archive à restaurer ; le ZIP est une restauration complète avec remplacement confirmé, pas une fusion automatique.
 - **À FAIRE** — vérifier la conservation du ZIP local après upload réussi et la politique de nettoyage des fichiers temporaires dans tous les chemins d'erreur/reprise.
 - **NON EXÉCUTÉ** — aucun test, build, workflow GitHub Actions, transfert réel téléphone→tablette ou restauration réelle n'a été lancé pendant cet audit.
