@@ -286,6 +286,10 @@ internal fun CloudPlayerProfileBackupCard(
                                 val uploaded = auth.resumePendingPlayerProfileArchiveUpload().getOrThrow()
                                     ?: run {
                                         val prepared = withContext(Dispatchers.IO) {
+                                            // No TUS checkpoint was found above, so any older
+                                            // cloud ZIP in noBackupFilesDir is an abandoned
+                                            // pre-checkpoint artifact, not a resumable source.
+                                            PlayerProfileBackupArchive.cleanupAbandonedCloudBackupArchives(context)
                                             PlayerProfileBackupArchive.exportToCacheFile(context)
                                         }
                                         staged = prepared.first
