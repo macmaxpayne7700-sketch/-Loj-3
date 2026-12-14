@@ -46,4 +46,51 @@ class UsageForegroundEventStateTest {
 
         assertEquals("com.justgame.jails", state.currentPackage())
     }
+
+    @Test
+    fun conflictingTransitionsAtSameTimestampClearForegroundState() {
+        val state = UsageForegroundEventState()
+
+        state.record("com.justgame.jails", 100L, true)
+        state.record("com.justgame.jails", 100L, false)
+
+        assertNull(state.currentPackage())
+    }
+
+    @Test
+    fun conflictingSameTimestampTransitionsAreAmbiguousRegardlessOfOrder() {
+        val foregroundThenBackground = UsageForegroundEventState()
+        foregroundThenBackground.record("com.justgame.jails", 100L, true)
+        foregroundThenBackground.record("com.justgame.jails", 100L, false)
+
+        val backgroundThenForeground = UsageForegroundEventState()
+        backgroundThenForeground.record("com.justgame.jails", 100L, false)
+        backgroundThenForeground.record("com.justgame.jails", 100L, true)
+
+        assertNull(foregroundThenBackground.currentPackage())
+        assertNull(backgroundThenForeground.currentPackage())
+    }
+
+    @Test
+    fun repeatedIdenticalTransitionAtSameTimestampIsIdempotent() {
+        val state = UsageForegroundEventState()
+
+        state.record("com.justgame.jails", 100L, true)
+        state.record("com.justgame.jails", 100L, true)
+
+        assertEquals("com.justgame.jails", state.currentPackage())
+    }
+
+    @Test
+    fun strictlyNewerTransitionResolvesPreviousTimestampAmbiguity() {
+        val state = UsageForegroundEventState()
+
+        state.record("com.justgame.jails", 100L, true)
+        state.record("com.justgame.jails", 100L, false)
+        assertNull(state.currentPackage())
+
+        state.record("com.justgame.jails", 101L, true)
+
+        assertEquals("com.justgame.jails", state.currentPackage())
+    }
 }
