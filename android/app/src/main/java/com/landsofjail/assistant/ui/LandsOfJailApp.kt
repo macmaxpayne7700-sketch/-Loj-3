@@ -2661,13 +2661,7 @@ fun LandsOfJailAssistantApp(
                                         ?: "Compte principal"
                                     val previousProfile = snapshotProfile(profileIdToSave, profileName)
                                     val confirmed = review.copy(
-                                        robots = reviewRobots.map { robot ->
-                                            robot.copy(
-                                                nom = robot.nom.trim(),
-                                                incertain = robot.niveau.isNullOrBlank() ||
-                                                    robot.competences.any { it.niveau.isBlank() || it.niveau.equals("Inconnu", true) }
-                                            )
-                                        },
+                                        robots = reviewRobots.map(::preserveRobotReviewUncertainty),
                                         heros = reviewHeroes.map { hero ->
                                             hero.copy(
                                                 nom = hero.nom.trim(),
