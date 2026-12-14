@@ -351,12 +351,17 @@ fun applyManualRobotEdit(
         .associateBy { canonicalRobotIdentity(it.nom) }
     val reviewedSkills = skills.map { skill ->
         val oldSkill = previousSkills[canonicalRobotIdentity(skill.nom)]
-        val keepUncertain = !confirmAllData && oldSkill?.incertain == true
+        // A newly introduced skill has no trusted provenance. Until the user
+        // explicitly confirms the complete robot sheet, keep that skill uncertain.
+        // Existing user-confirmed skills remain confirmed when editing another field.
+        val keepUncertain = !confirmAllData && (oldSkill?.incertain ?: true)
         skill.copy(
             description = skill.description ?: oldSkill?.description,
             incertain = keepUncertain,
             raisonIncertitude = if (keepUncertain) {
-                skill.raisonIncertitude ?: oldSkill?.raisonIncertitude
+                skill.raisonIncertitude
+                    ?: oldSkill?.raisonIncertitude
+                    ?: "Compétence ajoutée sans vérification complète"
             } else null
         )
     }
