@@ -433,6 +433,20 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         }
 
         fun quarantineLegacyMigration() {
+            val legacyBackupKey = "legacy_routine_preferences_corrupt_backup_v1"
+            if (legacyStored != null && !appPrefs.contains(legacyBackupKey)) {
+                val legacyBackup = if (legacyStored is String) {
+                    legacyStored
+                } else {
+                    JSONObject()
+                        .put("original_type", legacyStored.javaClass.name)
+                        .put("original_value", legacyStored.toString())
+                        .toString()
+                }
+                check(appPrefs.edit().putString(legacyBackupKey, legacyBackup).commit()) {
+                    "Impossible de préserver l’ancienne sauvegarde des routines."
+                }
+            }
             val backupKey = "legacy_routine_migration_corrupt_backup_v1"
             if (appPrefs.contains(backupKey)) return
             val rawOffline = JSONObject()
