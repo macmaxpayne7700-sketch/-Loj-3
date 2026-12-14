@@ -185,7 +185,7 @@ internal fun AllianceScreenRestored(
                     OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text(tr("Nom de l’alliance", "Alliance name", "Allianzname", "İttifak adı", "Название альянса", "联盟名称", "Nome dell’alleanza", "同盟名", "연맹 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(player, { player = it.take(40) }, label = { Text(tr("Ton pseudo", "Your player name", "Dein Spielername", "Oyuncu adın", "Твоё имя игрока", "你的玩家昵称", "Il tuo nome giocatore", "プレイヤー名", "플레이어 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { expanded = true }) { Text(tr("Rang : ${rank.name} ▾", "Rank: ${rank.name} ▾", "Rang: ${rank.name} ▾", "Rütbe: ${rank.name} ▾", "Ранг: ${rank.name} ▾", "职位：${rank.name} ▾", "Grado: ${rank.name} ▾", "ランク：${rank.name} ▾", "직급: ${rank.name} ▾")) }
+                        TextButton(onClick = { expanded = true }) { Text(tr("Rang du profil local : ${rank.name} ▾", "Local profile rank: ${rank.name} ▾", "Lokaler Profilrang: ${rank.name} ▾", "Yerel profil rütbesi: ${rank.name} ▾", "Локальный ранг профиля: ${rank.name} ▾", "本地档案职位：${rank.name} ▾", "Grado del profilo locale: ${rank.name} ▾", "ローカルプロフィールのランク：${rank.name} ▾", "로컬 프로필 직급: ${rank.name} ▾")) }
                         DropdownMenu(expanded, { expanded = false }) {
                             AllianceRank.entries.forEach { value ->
                                 DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { rank = value; expanded = false })
