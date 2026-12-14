@@ -223,6 +223,13 @@ class GameForegroundMonitorService : Service() {
                     val profileId = intent.getStringExtra(EXTRA_CAPTURE_PROFILE_ID)
                         ?.takeIf { it.isNotBlank() } ?: "profile-main"
                     promoteAndCaptureSingleFrame(resultCode, resultData, profileId)
+                } else if (!_isRunning.value) {
+                    // startForegroundService() was used for this one-shot request.
+                    // A canceled or malformed consent result must not leave a newly
+                    // created service alive without calling startForeground(), or
+                    // Android can terminate the app with ForegroundServiceDidNotStartInTimeException.
+                    isCapturingNow = false
+                    stopSelf(startId)
                 }
                 return if (_isRunning.value) START_STICKY else START_NOT_STICKY
             }
