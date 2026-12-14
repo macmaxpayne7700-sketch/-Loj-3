@@ -639,6 +639,7 @@ private data class StagedArchiveEntries(
     ): Report {
         val app = context.applicationContext
         val entries = readArchive(app, openSource)
+        try {
         val manifestBytes = entries["manifest.json"]
             ?: error("Manifeste absent : sauvegarde invalide.")
         val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
@@ -652,13 +653,15 @@ private data class StagedArchiveEntries(
             "L'archive contient des fichiers inattendus ou non vérifiés."
         }
         checksums.keys().forEach { name ->
-            val bytes = entries[name] ?: error("Fichier absent : $name")
-            require(sha256(bytes).equals(checksums.getString(name), ignoreCase = true)) {
+            val actualHash = entries.metadata[name]?.let(::sha256)
+                ?: entries.images[name]?.sha256
+                ?: error("Fichier absent : $name")
+            require(actualHash.equals(checksums.getString(name), ignoreCase = true)) {
                 "Fichier endommagé : $name"
             }
         }
 
-        val imageEntries = entries.keys.filter { it.startsWith(IMAGE_PREFIX) }
+        val imageEntries = entries.images.keys.toList()
         require(manifest.optInt("image_count", -1) == imageEntries.size) {
             "Le nombre d'images ne correspond pas au manifeste."
         }
@@ -686,9 +689,12 @@ private data class StagedArchiveEntries(
                 require(expectedName.matches(Regex("[0-9a-f]{64}\\.bin"))) {
                     "Nom de capture non valide dans la sauvegarde."
                 }
-                val bytes = entries[entryName] ?: error("Capture absente : $entryName")
+                val stagedImage = entries.images[entryName]
+                    ?: error("Capture absente : $entryName")
                 val digest = expectedName.removeSuffix(".bin")
-                require(sha256(bytes) == digest) { "Empreinte de capture incorrecte." }
+                require(stagedImage.sha256 == digest && stagedImage.length <= MAX_ENTRY_BYTES) {
+                    "Empreinte ou taille de capture incorrecte."
+                }
 
                 val destinationFile = File(imageFolder, "$digest.bin")
                 if (!destinationFile.exists()) {
@@ -697,9 +703,11 @@ private data class StagedArchiveEntries(
                     // Flush image contents to durable storage before publishing the file
                     // reference in SharedPreferences. A process/device interruption must not
                     // leave a committed profile pointing at an unwritten cache page.
-                    FileOutputStream(temporary).use { output ->
-                        output.write(bytes)
-                        output.fd.sync()
+                    FileInputStream(stagedImage.file).use { input ->
+                        FileOutputStream(temporary).use { output ->
+                            input.copyTo(output, 8192)
+                            output.fd.sync()
+                        }
                     }
                     require(sha256(temporary) == digest) {
                         "Vérification de la capture restaurée impossible."
@@ -834,6 +842,9 @@ private data class StagedArchiveEntries(
                 }
             }
             throw failure
+        }
+        } finally {
+            entries.cleanup()
         }
     }
 
