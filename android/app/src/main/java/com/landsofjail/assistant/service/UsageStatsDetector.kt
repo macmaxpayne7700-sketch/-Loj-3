@@ -58,7 +58,7 @@ object UsageStatsDetector {
     // Vrai identifiant Google Play de Lands of Jail (Just Game Technology)
     const val DEFAULT_GAME_PACKAGE_KEYWORD = "com.justgame.jails"
 
-    fun hasUsageStatsPermission(context: Context): Boolean {
+    fun hasUsageStatsPermission(context: Context): Boolean = try {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             appOps.unsafeCheckOpNoThrow(
@@ -74,7 +74,9 @@ object UsageStatsDetector {
                 context.packageName
             )
         }
-        return mode == AppOpsManager.MODE_ALLOWED
+        mode == AppOpsManager.MODE_ALLOWED
+    } catch (_: SecurityException) {
+        false
     }
 
     fun openUsageAccessSettings(context: Context) {
@@ -100,7 +102,10 @@ object UsageStatsDetector {
      * suivants ne relisent qu'une petite fenêtre de chevauchement.
      */
     fun getRecentForegroundPackage(context: Context, windowMs: Long = 86_400_000L): String? {
-        if (!hasUsageStatsPermission(context)) return null
+        if (!hasUsageStatsPermission(context)) {
+            resetForegroundState()
+            return null
+        }
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
 
         return synchronized(foregroundStateLock) {
