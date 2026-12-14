@@ -35,9 +35,10 @@ Méthode : lecture statique ciblée des sources et tests existants. Aucun test, 
 ## Lot 154 — bornes Forticlad du profil Coach cloud
 
 - **FAIT / AUDITÉ** : `CloudProfilePayloadValidator.validateProgression` vérifie que les champs Forticlad sont non négatifs et que les collections/horodatages ont des limites.
-- **ÉCART À CORRIGER** : contrairement au validateur du profil joueur qui borne le Forticlad à 0–10, la progression Coach cloud ne borne pas `forticladCurrentLevel`, `forticladTargetLevel` ni `forticladCompletedStages` à leurs plages métier. Une valeur positive aberrante peut donc passer cette validation structurelle.
-- **À FAIRE** : définir une règle métier commune et explicite pour niveau 0–10, cible cohérente avec le niveau, et étapes 0–4 (ou règle documentée propre à ce modèle) ; rejeter les valeurs impossibles avant restauration sans les normaliser silencieusement. Ajouter tests de limites, valeurs extrêmes et profil legacy.
-- **NON MODIFIÉ** : aucune donnée de profil n'a été normalisée ou réécrite pendant cet audit.
+- **CORRECTIF FAIT / CODE MODIFIÉ** : `CloudProfilePayloadValidator.validateProgression` borne désormais le niveau courant et la cible à 0–10 et les étapes terminées à 0–4. Les valeurs négatives conservent leur rejet explicite ; les valeurs supérieures sont rejetées sans normalisation silencieuse.
+- **TESTS AJOUTÉS / NON EXÉCUTÉS** : trois dépassements (niveau courant 11, cible 11, étapes 5) sont rejetés ; les limites hautes 10/10/4 sont acceptées.
+- **À FAIRE** : confirmer que toutes les anciennes versions du profil Coach utilisent bien ces mêmes plages métier ; étendre ensuite les tests de restauration cloud et ZIP.
+- **NON MODIFIÉ** : aucune donnée de profil existante n'a été normalisée ou réécrite.
 
 ## Bilan opérationnel
 
