@@ -85,7 +85,16 @@ internal fun RobotsScreenExtracted(
                                 IconButton(onClick = { onRobotsChange(robots.filterIndexed { i, _ -> i != index }) }) { Icon(Icons.Outlined.Delete, contentDescription = labels[5]) }
                             }
                             robot.competences.forEach { skill ->
-                                Text("• ${skill.nom} — ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text("• ${skill.nom} — ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                                    if (skill.incertain) {
+                                        Text(
+                                            skill.raisonIncertitude ?: labels[6],
+                                            color = MaterialTheme.colorScheme.error,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
                             }
                             if (robot.incertain) Text(robot.raisonIncertitude ?: labels[6], color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                         }
