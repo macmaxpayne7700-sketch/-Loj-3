@@ -1134,9 +1134,21 @@ fun LandsOfJailAssistantApp(
     )
 
     fun switchGameProfile(target: SavedPlayerProfile) {
-        // Keep analysis results attached to the profile that started the analysis.
-        if (isQueueStaging || isAnalyzing || isQueueRunning || analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
-            scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de changer de profil.") }
+        // A profile switch during ZIP export could leave the just-edited profile only
+        // in Compose state while the exporter snapshots the previous durable preferences.
+        // Keep profile identity stable until export/import/adoption has fully completed.
+        if (isBackupExporting || isBackupImporting || pauseProfileAutosave ||
+            backupExportMutex.isLocked || isAdoptingProfile ||
+            isQueueStaging || isAnalyzing || isQueueRunning ||
+            analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Termine la sauvegarde, la restauration ou les captures en cours avant de changer de profil."
+                )
+            }
             return
         }
         // Invalidate queued autosaves before switching the active profile.
@@ -2314,8 +2326,18 @@ fun LandsOfJailAssistantApp(
                             TextButton(
                                 enabled = newProfileName.isNotBlank() && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
                                 onClick = {
-                                    if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()) {
-                                        scope.launch { snackbarHostState.showSnackbar("Termine ou ignore l’analyse en cours avant de créer un profil.") }
+                                    if (isBackupExporting || isBackupImporting || pauseProfileAutosave ||
+                                        backupExportMutex.isLocked || isAdoptingProfile ||
+                                        isQueueStaging || isAnalyzing || isQueueRunning ||
+                                        analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+                                        pendingReview != null || pendingReviewCompletion != null ||
+                                        capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+                                    ) {
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                "Termine la sauvegarde, la restauration ou les captures en cours avant de créer un profil."
+                                            )
+                                        }
                                         return@TextButton
                                     }
                                     val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
