@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -142,18 +143,24 @@ class MainActivity : ComponentActivity() {
                     }.onFailure(::rethrowFatalShareIntentFailure)
                 }
             }
-            val merged = (pendingSharedUris + incoming).distinct()
-            // Keep the in-memory batch usable even if SharedPreferences cannot commit;
-            // the next launch will retry whenever the durable inbox write succeeded.
+            // Persist the inbox before exposing the new batch to Compose. If commit fails,
+            // leave the previous durable/in-memory batch untouched and ask the sender to retry.
             BackupStorageCoordinator.withExclusive {
                 val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
                 val latest = loadPendingSharedUris()
                 val next = (pendingSharedUris + latest + incoming).distinct()
-                // Keep the in-memory batch usable if durable storage is temporarily unavailable.
-                prefs.edit()
+                val committed = prefs.edit()
                     .putString(SHARE_INBOX_KEY, org.json.JSONArray(next.map(Uri::toString)).toString())
                     .commit()
-                pendingSharedUris = next
+                if (committed) {
+                    pendingSharedUris = next
+                } else {
+                    Toast.makeText(
+                        this,
+                        "Impossible d'enregistrer durablement les captures. Partagez-les à nouveau.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
             }
         }
     }
