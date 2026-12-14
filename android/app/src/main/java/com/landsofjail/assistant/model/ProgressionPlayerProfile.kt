@@ -127,8 +127,10 @@ data class ProgressionPlayerProfile(
         )
     }
 
-    fun confirmedStock(resourceId: String): Long? =
-        resolveStock(resourceId).value?.toLongOrNull()?.takeIf { it >= 0L }
+    fun confirmedStock(resourceId: String): Long? {
+        if (canonicalProgressionResourceId(resourceId).isBlank()) return null
+        return resolveStock(resourceId).value?.toLongOrNull()?.takeIf { it >= 0L }
+    }
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile =
         copy(calculatorObservations = CalculatorObservationHistory.upsert(calculatorObservations, observation))
@@ -140,6 +142,7 @@ data class ProgressionPlayerProfile(
     ): ProgressionPlayerProfile {
         require(quantity >= 0L) { "La quantité de ressource ne peut pas être négative." }
         val canonicalId = canonicalProgressionResourceId(resourceId)
+        require(canonicalId.isNotBlank()) { "La ressource doit avoir un identifiant valide." }
         return recordCalculatorObservation(CalculatorFieldObservation(
             fieldKey = "progression:stock:$canonicalId",
             value = quantity.toString(),
@@ -158,6 +161,7 @@ data class ProgressionPlayerProfile(
     ): ProgressionPlayerProfile {
         require(quantity >= 0L) { "La quantité OCR ne peut pas être négative." }
         val canonicalId = canonicalProgressionResourceId(resourceId)
+        require(canonicalId.isNotBlank()) { "La ressource OCR doit avoir un identifiant valide." }
         return recordCalculatorObservation(CalculatorFieldObservation(
             fieldKey = "progression:stock:$canonicalId",
             value = quantity.toString(),
