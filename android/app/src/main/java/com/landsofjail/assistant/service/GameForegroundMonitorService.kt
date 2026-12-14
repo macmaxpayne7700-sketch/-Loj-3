@@ -51,6 +51,21 @@ import kotlin.math.abs
  * Copies one ImageReader frame and always releases the temporary padded bitmap,
  * including when the pixel buffer is incomplete or cropping fails.
  */
+/** Reject unreasonable display dimensions before ImageReader allocates native buffers. */
+internal fun isCaptureResolutionWithinLimit(
+    width: Int,
+    height: Int,
+    maxPixels: Long = 12_000_000L
+): Boolean {
+    if (width <= 0 || height <= 0 || maxPixels <= 0L) return false
+    val pixels = try {
+        Math.multiplyExact(width.toLong(), height.toLong())
+    } catch (_: ArithmeticException) {
+        return false
+    }
+    return pixels <= maxPixels
+}
+
 internal fun copyAndCropCaptureBitmap(
     fullBitmap: Bitmap,
     buffer: java.nio.Buffer,
@@ -305,6 +320,20 @@ class GameForegroundMonitorService : Service() {
         val width = metrics.widthPixels.coerceAtLeast(1)
         val height = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
+
+        if (!isCaptureResolutionWithinLimit(width, height)) {
+            handled = true
+            mainHandler.removeCallbacks(timeoutRunnable)
+            isCapturingNow = false
+            releaseProjection()
+            Toast.makeText(
+                this,
+                "La résolution de l’écran est trop élevée pour une capture sûre sur cet appareil.",
+                Toast.LENGTH_LONG
+            ).show()
+            finishCaptureFlow(wasMonitoring)
+            return
+        }
 
         mainHandler.postDelayed(timeoutRunnable, 3500L)
 
