@@ -74,6 +74,7 @@ data class ProgressionPlan(
     val unknownStepIds: List<String>,
     val missingPrerequisiteIds: List<String>,
     val cyclicStepIds: List<String>,
+    val blockedStepIds: List<String>,
     val totalKnownDurationSeconds: Long?
 )
 
@@ -89,22 +90,41 @@ object ProgressionCoach {
         val missingPrerequisites = steps.flatMap { it.prerequisites }
             .filterNot { it in byId }.distinct()
 
-        // Stable topological ordering: prerequisites are always planned before dependants.
+        // Stable topological ordering. A missing prerequisite is NOT satisfied:
+        // the dependent step remains unresolved and is explicitly marked blocked.
         val remaining = steps.associateBy { it.id }.toMutableMap()
         val ordered = mutableListOf<ProgressionStep>()
+        val orderedIds = mutableSetOf<String>()
         while (remaining.isNotEmpty()) {
             val ready = steps.filter { step ->
                 step.id in remaining && step.prerequisites.all { prerequisite ->
-                    prerequisite !in byId || ordered.any { it.id == prerequisite }
+                    prerequisite in byId && prerequisite in orderedIds
                 }
             }
             if (ready.isEmpty()) break
             ready.forEach { step ->
                 ordered += step
+                orderedIds += step.id
                 remaining.remove(step.id)
             }
         }
-        val cyclicIds = remaining.keys.toList()
+        val unresolvedIds = remaining.keys.toSet()
+
+        // Distinguish nodes that actually belong to a dependency cycle from
+        // downstream steps merely blocked by that cycle or by a missing link.
+        fun reachesTarget(currentId: String, targetId: String, visited: MutableSet<String>): Boolean {
+            if (currentId == targetId) return true
+            if (!visited.add(currentId)) return false
+            return byId[currentId]?.prerequisites.orEmpty()
+                .filter { it in unresolvedIds }
+                .any { reachesTarget(it, targetId, visited) }
+        }
+        val cyclicIds = unresolvedIds.filter { id ->
+            byId[id]?.prerequisites.orEmpty()
+                .filter { it in unresolvedIds }
+                .any { prerequisite -> reachesTarget(prerequisite, id, mutableSetOf()) }
+        }
+        val blockedIds = unresolvedIds - cyclicIds.toSet()
 
         // Match mergeProgressionStocks policy: uncertain OCR is only a hint and
         // must not erase a previously confirmed inventory value. Conflicting
@@ -147,17 +167,19 @@ object ProgressionCoach {
         val unknownIds = steps.filter { step ->
             !step.dataComplete ||
                 step.costs.any { it.confidence == CostConfidence.NEEDS_CONFIRMATION } ||
-                step.prerequisites.any { it !in byId }
+                step.prerequisites.any { it !in byId } ||
+                step.id in blockedIds || step.id in cyclicIds
         }.map { it.id }
 
         return ProgressionPlan(
-            steps = ordered + steps.filter { it.id in cyclicIds },
+            steps = ordered + steps.filter { it.id in unresolvedIds },
             requirements = requirements,
             unknownStepIds = unknownIds,
             missingPrerequisiteIds = missingPrerequisites,
             cyclicStepIds = cyclicIds,
+            blockedStepIds = blockedIds.sorted(),
             totalKnownDurationSeconds = if (steps.all { it.dataComplete && it.durationSeconds != null } &&
-                missingPrerequisites.isEmpty() && cyclicIds.isEmpty())
+                missingPrerequisites.isEmpty() && cyclicIds.isEmpty() && blockedIds.isEmpty())
                 steps.fold(0L) { total, step ->
                     val duration = step.durationSeconds!!
                     if (Long.MAX_VALUE - total < duration) Long.MAX_VALUE else total + duration
