@@ -20,3 +20,7 @@ Le service de capture créait un `ImageReader` à la résolution native de l'éc
 ## Limites de validation
 
 Tests ajoutés mais non exécutés. Aucun build, lint, GitHub Actions, APK ou changement Supabase lancé. La limite devra être confrontée aux résolutions réelles des téléphones et tablettes lors des essais physiques.
+
+## Complément — tampon de lignes ImageReader
+
+Le contrôle couvre également la largeur réelle du bitmap temporaire, qui peut dépasser la largeur visible à cause du padding de chaque ligne. Les valeurs `pixelStride` / `rowStride` incohérentes sont rejetées avant allocation. Les tests couvrent les lignes valides, le padding et le dépassement de la limite après padding.
