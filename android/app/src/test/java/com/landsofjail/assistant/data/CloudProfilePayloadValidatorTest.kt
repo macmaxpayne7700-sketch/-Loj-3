@@ -109,4 +109,70 @@ class CloudProfilePayloadValidatorTest {
         )
     }
 
+
+    @Test
+    fun rejectsOversizedProgressionIdentifiers() {
+        val oversized = "x".repeat(161)
+        val cases = listOf(
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234",
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        oversized, com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        "warden_office", 10
+                    )
+                )
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234",
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "goal-1", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        oversized, 10
+                    )
+                )
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234",
+                levels = listOf(
+                    com.landsofjail.assistant.model.ProgressionLevelRecord(oversized, 1, true, 1L)
+                )
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234",
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock(oversized, 1L, true, 1L)
+                )
+            )
+        )
+
+        cases.forEach { progression ->
+            assertEquals(
+                "Un identifiant de progression dépasse les limites autorisées.",
+                CloudProfilePayloadValidator.validateProgression(progression)
+            )
+        }
+    }
+
+    @Test
+    fun acceptsProgressionIdentifiersAtMaximumLength() {
+        val maximum = "x".repeat(160)
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            objectives = listOf(
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    maximum, com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    maximum, 10
+                )
+            ),
+            levels = listOf(
+                com.landsofjail.assistant.model.ProgressionLevelRecord(maximum, 1, true, 1L)
+            ),
+            resourceStocks = listOf(
+                com.landsofjail.assistant.model.PlayerResourceStock(maximum, 1L, true, 1L)
+            )
+        )
+        assertNull(CloudProfilePayloadValidator.validateProgression(progression))
+    }
+
 }
