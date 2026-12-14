@@ -6,6 +6,22 @@ import org.junit.Test
 
 class UsageForegroundEventStateTest {
     @Test
+    fun revokedUsageAccessReturnsUnavailableInsteadOfCrashingCaller() {
+        val result = queryUsageEventsSafely<String> {
+            throw SecurityException("Usage access revoked")
+        }
+
+        assertNull(result)
+    }
+
+    @Test
+    fun successfulUsageEventsQueryPreservesItsResult() {
+        val result = queryUsageEventsSafely { "events" }
+
+        assertEquals("events", result)
+    }
+
+    @Test
     fun usageEventsWindowIsAlwaysOrderedAndHandlesClockRollback() {
         assertEquals(
             UsageEventsQueryWindow(7_000L, 10_000L),
