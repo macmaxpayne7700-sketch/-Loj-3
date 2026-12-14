@@ -297,6 +297,7 @@ internal fun defaultAndroidRoutineItems() = listOf(
     AndroidRoutineItem("tr", "Entraînement Casernes", "Collecter et relancer selon le stock", 180, true, null),
     AndroidRoutineItem("aj", "Aide Alliance, Dons & Auto-Join Ralliement", "Renouveler avant expiration", 480, true, null),
     AndroidRoutineItem("vip", "VIP, Courrier, Arrestation & Distributrice", "Collecte quotidienne", 1440, true, null),
+    AndroidRoutineItem("radar", "Missions Radar", "Vider les tâches avant la limite de stockage", 360, false, null),
     AndroidRoutineItem("sh", "Alerte Bouclier (8h)", "Rappel avant fin de protection", 480, true, null)
 )
 
