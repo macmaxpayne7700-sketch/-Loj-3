@@ -494,10 +494,12 @@ internal fun AllianceScreenRestored(
                                     val allianceId = linkedAllianceId
                                 val requestUserId = cloudUserId
                                     val sendPush = announcementSendToAll
-                                    cloud.postAllianceAnnouncement(
+                                    val postResult = cloud.postAllianceAnnouncement(
                                         allianceId, announcementTitle, announcementBody,
                                         announcementCategory, announcementPinned && permissions.canManageMessages, sendPush
-                                    ).onSuccess { messageId ->
+                                    )
+                                    if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                    postResult.onSuccess { messageId ->
                                         announcementTitle = ""; announcementBody = ""; announcementPinned = false; announcementSendToAll = false; announcementCategory = "general"
                                         actionStatus = if (sendPush) tr("Annonce publiée. Envoi des notifications push…", "Announcement published. Sending push notifications…", "Ankündigung veröffentlicht. Push-Benachrichtigungen werden gesendet…", "Duyuru yayımlandı. Anlık bildirimler gönderiliyor…", "Объявление опубликовано. Отправка push-уведомлений…", "公告已发布。正在发送推送通知…", "Annuncio pubblicato. Invio delle notifiche push…", "お知らせを公開しました。プッシュ通知を送信中…", "공지사항이 게시되었습니다. 푸시 알림을 보내는 중…") else tr("Annonce publiée.", "Announcement published.", "Ankündigung veröffentlicht.", "Duyuru yayımlandı.", "Объявление опубликовано.", "公告已发布。", "Annuncio pubblicato.", "お知らせを公開しました。", "공지사항이 게시되었습니다.")
                                         if (sendPush) {
@@ -610,6 +612,7 @@ internal fun AllianceScreenRestored(
                             scope.launch {
                                 cloudBusy = true
                                 val allianceId = linkedAllianceId
+                                val requestUserId = cloudUserId
                                 if (allianceId.isBlank()) {
                                     cloudStatus = tr("Aucune alliance cloud liée. Le roster local reste disponible.", "No cloud alliance is linked. The local roster remains available.", "Keine Cloud-Allianz verknüpft. Die lokale Mitgliederliste bleibt verfügbar.", "Bağlı bir bulut ittifakı yok. Yerel üye listesi kullanılabilir durumda.", "Облачный альянс не привязан. Локальный список участников доступен.", "未关联云端联盟。本地成员列表仍可使用。", "Nessuna alleanza cloud collegata. L’elenco locale dei membri resta disponibile.", "クラウド同盟がリンクされていません。ローカルメンバー一覧は引き続き利用できます。", "연결된 클라우드 연맹이 없습니다. 로컬 명단은 계속 사용할 수 있습니다.")
                                 } else {
@@ -638,7 +641,9 @@ internal fun AllianceScreenRestored(
                                         cloudStatus = tr("${fetched.size} membre(s) récupéré(s) depuis le cloud. Les données locales ne sont pas écrasées.", "${fetched.size} member(s) retrieved from the cloud. Local data was not overwritten.", "${fetched.size} Mitglied(er) aus der Cloud abgerufen. Lokale Daten wurden nicht überschrieben.", "Buluttan ${fetched.size} üye alındı. Yerel verilerin üzerine yazılmadı.", "Из облака получено участников: ${fetched.size}. Локальные данные не перезаписаны.", "已从云端获取 ${fetched.size} 名成员。本地数据未被覆盖。", "Recuperati ${fetched.size} membri dal cloud. I dati locali non sono stati sovrascritti.", "クラウドからメンバーを${fetched.size}人取得しました。ローカルデータは上書きされていません。", "클라우드에서 회원 ${fetched.size}명을 가져왔습니다. 로컬 데이터는 덮어쓰지 않았습니다.")
                                     }.onFailure { cloudStatus = it.message ?: tr("Lecture du roster cloud impossible.", "Unable to load the cloud roster.", "Cloud-Mitgliederliste konnte nicht geladen werden.", "Bulut üye listesi yüklenemedi.", "Не удалось загрузить облачный список участников.", "无法读取云端成员列表。", "Impossibile leggere l’elenco membri cloud.", "クラウドのメンバー一覧を読み込めませんでした。", "클라우드 회원 명단을 불러오지 못했습니다.") }
                                     if (permissions.canManageAlliance) {
-                                        cloud.fetchAllianceMessages(allianceId).onSuccess { messages = it }
+                                        val messagesResult = cloud.fetchAllianceMessages(allianceId)
+                                        if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                        messagesResult.onSuccess { messages = it }
                                             .onFailure { cloudStatus = it.message ?: tr("Lecture des annonces impossible.", "Unable to load announcements.", "Ankündigungen konnten nicht geladen werden.", "Duyurular yüklenemedi.", "Не удалось загрузить объявления.", "无法读取公告。", "Impossibile leggere gli annunci.", "お知らせを読み込めませんでした。", "공지사항을 불러오지 못했습니다.") }
                                         val requestsResult = cloud.fetchPendingAllianceJoinRequests(allianceId)
                                         if (!isCurrentAllianceRequest(allianceId, requestUserId)) { cloudBusy = false; return@launch }
