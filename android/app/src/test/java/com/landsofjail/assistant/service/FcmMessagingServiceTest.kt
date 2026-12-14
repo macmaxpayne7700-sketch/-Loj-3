@@ -37,11 +37,11 @@ class FcmMessagingServiceTest {
     fun fallbackLabelsFollowActiveProfileLanguage() {
         val profiles = """[{"id":"profile-main","languageCode":"fr"},{"id":"profile-2","languageCode":"de"}]"""
         assertEquals(
-            FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
+            FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance", "Ouvre l’application pour consulter l’annonce."),
             resolveFcmFallbackLabels(profiles, "profile-main")
         )
         assertEquals(
-            FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
+            FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen", "Öffne die App, um die Ankündigung zu sehen."),
             resolveFcmFallbackLabels(profiles, "profile-2")
         )
     }
@@ -50,11 +50,11 @@ class FcmMessagingServiceTest {
     fun fallbackLabelsSupportAllSixLanguages() {
         val expected = mapOf(
             "fr" to FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance"),
-            "tr" to FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları"),
-            "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса"),
-            "zh-CN" to FcmFallbackLabels("新的联盟公告", "联盟公告"),
+            "tr" to FcmFallbackLabels("Yeni ittifak duyurusu", "İttifak duyuruları", "Duyuruyu görüntülemek için uygulamayı aç."),
+            "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса", "Откройте приложение, чтобы посмотреть объявление."),
+            "zh-CN" to FcmFallbackLabels("新的联盟公告", "联盟公告", "打开应用查看公告。"),
             "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen"),
-            "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements")
+            "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement.")
         )
         expected.forEach { (language, labels) ->
             val profiles = """[{"id":"active","languageCode":"$language"}]"""
