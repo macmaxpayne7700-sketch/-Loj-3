@@ -406,9 +406,16 @@ internal fun AllianceScreenRestored(
                                 onClick = {
                                     scope.launch {
                                         cloudBusy = true
-                                        cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name).onSuccess {
+                                        val requestAllianceId = linkedAllianceId
+                                        val requestUserId = cloudUserId
+                                        val submitResult = cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name)
+                                        if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                        submitResult.onSuccess {
                                             cloudStatus = tr("Demande envoyée. Elle attend la validation d’un R4/R5.", "Request sent. It is awaiting approval from an R4/R5.", "Anfrage gesendet. Sie wartet auf die Genehmigung durch R4/R5.", "İstek gönderildi. R4/R5 onayı bekleniyor.", "Заявка отправлена. Ожидается одобрение R4/R5.", "申请已发送，等待 R4/R5 审批。", "Richiesta inviata. In attesa dell’approvazione di un R4/R5.", "申請を送信しました。R4/R5の承認待ちです。", "요청을 보냈습니다. R4/R5의 승인을 기다리는 중입니다.")
-                                            cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+                                            val requestsResult = cloud.fetchMyAllianceJoinRequests()
+                                            if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                requestsResult.onSuccess { myJoinRequests = it }
+                                            }
                                         }.onFailure { cloudStatus = it.message ?: tr("Demande impossible.", "Request failed.", "Anfrage fehlgeschlagen.", "İstek başarısız.", "Не удалось отправить заявку.", "申请失败。", "Richiesta non riuscita.", "申請できませんでした。", "요청에 실패했습니다.") }
                                         cloudBusy = false
                                     }
@@ -557,9 +564,16 @@ internal fun AllianceScreenRestored(
                                         TextButton(enabled = !cloudBusy, onClick = {
                                             scope.launch {
                                                 cloudBusy = true
-                                                cloud.setAllianceMessagePinned(message.id, !message.isPinned).onSuccess {
+                                                val requestAllianceId = linkedAllianceId
+                                                 val requestUserId = cloudUserId
+                                                 val pinResult = cloud.setAllianceMessagePinned(message.id, !message.isPinned)
+                                                 if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                                 pinResult.onSuccess {
                                                     actionStatus = if (message.isPinned) tr("Annonce désépinglée.", "Announcement unpinned.", "Ankündigung nicht mehr angeheftet.", "Duyurunun sabitlemesi kaldırıldı.", "Закрепление объявления снято.", "公告已取消置顶。", "Annuncio rimosso dai fissati.", "お知らせの固定を解除しました。", "공지사항 고정이 해제되었습니다.") else tr("Annonce épinglée.", "Announcement pinned.", "Ankündigung angeheftet.", "Duyuru sabitlendi.", "Объявление закреплено.", "公告已置顶。", "Annuncio fissato.", "お知らせを固定しました。", "공지사항이 고정되었습니다.")
-                                                    cloud.fetchAllianceMessages(linkedAllianceId).onSuccess { messages = it }
+                                                    val messagesResult = cloud.fetchAllianceMessages(requestAllianceId)
+                                                     if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                         messagesResult.onSuccess { messages = it }
+                                                     }
                                                 }.onFailure { actionStatus = it.message ?: tr("Modification de l’épinglage impossible.", "Unable to change pin status.", "Anheftstatus konnte nicht geändert werden.", "Sabitleme durumu değiştirilemedi.", "Не удалось изменить закрепление.", "无法更改置顶状态。", "Impossibile modificare il fissaggio.", "固定状態を変更できません。", "고정 상태를 변경할 수 없습니다.") }
                                                 cloudBusy = false
                                             }
@@ -591,7 +605,11 @@ internal fun AllianceScreenRestored(
                                     scope.launch {
                                         cloudBusy = true
                                         val approvedRank = if (request.requestedRank == "R5") "R4" else request.requestedRank
-                                        cloud.reviewAllianceJoinRequest(request.id, true, approvedRank).onSuccess {
+                                        val requestAllianceId = linkedAllianceId
+                                         val requestUserId = cloudUserId
+                                         val approveResult = cloud.reviewAllianceJoinRequest(request.id, true, approvedRank)
+                                         if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                         approveResult.onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
                                             actionStatus = tr("Demande acceptée avec le rang $approvedRank.", "Request approved with the rank $approvedRank.", "Anfrage mit dem Rang $approvedRank angenommen.", "$approvedRank rütbesiyle istek kabul edildi.", "Заявка одобрена с рангом $approvedRank.", "已批准申请，职位为 $approvedRank。", "Richiesta approvata con il grado $approvedRank.", "ランク${approvedRank}で申請を承認しました。", "$approvedRank 직급으로 요청을 승인했습니다.")
                                             cloud.fetchAllianceRoster(linkedAllianceId).onSuccess { cloudMembers = it }
@@ -603,7 +621,11 @@ internal fun AllianceScreenRestored(
                                 TextButton(enabled = !cloudBusy, onClick = {
                                     scope.launch {
                                         cloudBusy = true
-                                        cloud.reviewAllianceJoinRequest(request.id, false).onSuccess {
+                                        val requestAllianceId = linkedAllianceId
+                                         val requestUserId = cloudUserId
+                                         val rejectResult = cloud.reviewAllianceJoinRequest(request.id, false)
+                                         if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                         rejectResult.onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
                                             actionStatus = tr("Demande refusée.", "Request declined.", "Anfrage abgelehnt.", "İstek reddedildi.", "Заявка отклонена.", "申请已拒绝。", "Richiesta rifiutata.", "申請を拒否しました。", "요청이 거부되었습니다.")
                                         }.onFailure { actionStatus = it.message ?: tr("Refus impossible.", "Unable to decline request.", "Anfrage konnte nicht abgelehnt werden.", "İstek reddedilemedi.", "Не удалось отклонить заявку.", "无法拒绝申请。", "Impossibile rifiutare la richiesta.", "申請を拒否できません。", "요청을 거부할 수 없습니다.") }
