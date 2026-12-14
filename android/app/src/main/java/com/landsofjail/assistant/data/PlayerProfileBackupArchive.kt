@@ -275,6 +275,27 @@ internal fun rethrowFatalBackupFailure(error: Throwable) {
 
 private data class ImageFile(val entryName: String, val file: File, val length: Long)
 
+private data class StagedArchiveImage(
+    val file: File,
+    val length: Long,
+    val sha256: String
+)
+
+private data class StagedArchiveEntries(
+    val metadata: Map<String, ByteArray>,
+    val images: Map<String, StagedArchiveImage>
+) {
+    val keys: Set<String> get() = metadata.keys + images.keys
+
+    operator fun get(name: String): ByteArray? = metadata[name]
+
+    fun cleanup() {
+        images.values.map { it.file }.distinct().forEach { file ->
+            if (file.exists()) file.delete()
+        }
+    }
+}
+
     /**
      * Creates a complete archive in the app-private cache for cloud transport.
      * The returned file belongs to the caller and must be deleted after upload.
@@ -1067,7 +1088,9 @@ private fun validateLegacyPreferences(raw: String) {
                     file.name.startsWith("loj-import-check-"))
             val isStagedExportImage = file.isFile &&
                 file.name.startsWith("loj-export-image-") && file.name.endsWith(".tmp")
-            if ((isStagedArchive || isStagedExportImage) && file.delete()) {
+            val isStagedImportImage = file.isFile &&
+                file.name.startsWith("loj-import-image-") && file.name.endsWith(".tmp")
+            if ((isStagedArchive || isStagedExportImage || isStagedImportImage) && file.delete()) {
                 deleted += 1
             }
         }
