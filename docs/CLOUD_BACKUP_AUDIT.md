@@ -43,3 +43,10 @@ Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `C
 - **CODE PRÉSENT** — le bouton ZIP reprend d'abord un transfert TUS en attente ; sinon il exporte un ZIP dans le stockage privé durable. Après upload réussi, l'interface supprime le ZIP local temporaire ; en cas d'échec, il le conserve pour permettre la reprise.
 - **CODE PRÉSENT** — si l'upload est terminé mais que la lecture de l'historique cloud échoue, l'interface conserve le succès et affiche l'archive renvoyée par l'upload.
 - **À TESTER** — confirmer ces chemins de succès, échec partiel, interruption réseau et reprise après fermeture forcée du processus sur appareils réels.
+
+### 5. Correctif de cohérence de taille du téléchargement cloud
+- **CORRIGÉ — commit `2dda8fb`, puis ajustement `b08f4b1`** — avant téléchargement, la taille annoncée par les métadonnées doit être comprise entre 1 octet et 160 Mio.
+- **CORRIGÉ** — si HTTP fournit un Content-Length connu, il doit correspondre à la taille annoncée ; si HTTP ne le fournit pas (`-1`), le téléchargement reste autorisé mais le comptage réel est obligatoire.
+- **CORRIGÉ** — pendant le streaming, le nombre d'octets ne peut dépasser ni 160 Mio ni la taille annoncée ; à la fin, le nombre réel doit être exactement égal à la taille annoncée, puis le SHA-256 est vérifié.
+- **SÉCURITÉ** — toute erreur de taille ou de hash supprime le fichier destination partiel ; le restaurateur n'est pas appelé avec ce fichier.
+- **NON EXÉCUTÉ** — aucun test automatisé ni build n'a été lancé ; le correctif doit être validé par les tests du lot K.
