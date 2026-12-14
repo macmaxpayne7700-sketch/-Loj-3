@@ -344,7 +344,11 @@ internal fun AllianceScreenRestored(
                             Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
                                 scope.launch {
                                     cloudBusy = true
-                                    cloud.createAlliance(server, alliance).onSuccess { newId ->
+                                    val requestAllianceId = linkedAllianceId
+                                    val requestUserId = cloudUserId
+                                    val createResult = cloud.createAlliance(server, alliance)
+                                    if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                    createResult.onSuccess { newId ->
                                         onLinkedAllianceIdChange(newId)
                                         cloudStatus = tr("Alliance créée. Ton compte est R5.", "Alliance created. Your account is R5.", "Allianz erstellt. Dein Konto ist R5.", "İttifak oluşturuldu. Hesabın R5.", "Альянс создан. Твой аккаунт имеет ранг R5.", "联盟已创建。你的账号职位为 R5。", "Alleanza creata. Il tuo account è R5.", "同盟を作成しました。あなたのアカウントはR5です。", "연맹이 생성되었습니다. 계정 직급은 R5입니다.")
                                     }.onFailure { cloudStatus = it.message ?: tr("Création impossible.", "Creation failed.", "Erstellung fehlgeschlagen.", "Oluşturulamadı.", "Не удалось создать.", "创建失败。", "Creazione non riuscita.", "作成できませんでした。", "생성하지 못했습니다.") }
@@ -356,7 +360,11 @@ internal fun AllianceScreenRestored(
                             OutlinedButton(enabled = !cloudBusy && inviteInput.isNotBlank(), onClick = {
                                 scope.launch {
                                     cloudBusy = true
-                                    cloud.acceptAllianceInvite(inviteInput).onSuccess { newId ->
+                                    val requestAllianceId = linkedAllianceId
+                                    val requestUserId = cloudUserId
+                                    val acceptResult = cloud.acceptAllianceInvite(inviteInput)
+                                    if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                    acceptResult.onSuccess { newId ->
                                         onLinkedAllianceIdChange(newId)
                                         inviteInput = ""
                                         cloudStatus = tr("Invitation acceptée. Alliance liée.", "Invitation accepted. Alliance linked.", "Einladung angenommen. Allianz verknüpft.", "Davet kabul edildi. İttifak bağlandı.", "Приглашение принято. Альянс привязан.", "邀请已接受。联盟已关联。", "Invito accettato. Alleanza collegata.", "招待を承認し、同盟をリンクしました。", "초대를 수락하고 연맹을 연결했습니다.")
@@ -428,13 +436,20 @@ internal fun AllianceScreenRestored(
                                         onClick = {
                                             scope.launch {
                                                 cloudBusy = true
-                                                cloud.cancelMyAllianceJoinRequest(request.id).onSuccess { cancelled ->
+                                                val requestAllianceId = linkedAllianceId
+                                                val requestUserId = cloudUserId
+                                                val cancelResult = cloud.cancelMyAllianceJoinRequest(request.id)
+                                                if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                                cancelResult.onSuccess { cancelled ->
                                                     cloudStatus = if (cancelled) {
                                                         tr("Demande annulée.", "Request cancelled.", "Anfrage storniert.", "İstek iptal edildi.", "Заявка отменена.", "申请已取消。", "Richiesta annullata.", "申請を取り消しました。", "요청이 취소되었습니다.")
                                                     } else {
                                                         tr("Cette demande n'est plus en attente.", "This request is no longer pending.", "Diese Anfrage ist nicht mehr offen.", "Bu istek artık beklemede değil.", "Эта заявка больше не ожидает рассмотрения.", "此申请已不再处于待处理状态。", "Questa richiesta non è più in attesa.", "この申請は保留中ではありません。", "이 요청은 더 이상 대기 중이 아닙니다.")
                                                     }
-                                                    cloud.fetchMyAllianceJoinRequests().onSuccess { myJoinRequests = it }
+                                                    val requestsResult = cloud.fetchMyAllianceJoinRequests()
+                                                    if (isCurrentAllianceRequest(requestAllianceId, requestUserId)) {
+                                                        requestsResult.onSuccess { myJoinRequests = it }
+                                                    }
                                                 }.onFailure {
                                                     cloudStatus = it.message ?: tr("Annulation impossible.", "Unable to cancel request.", "Anfrage kann nicht storniert werden.", "İstek iptal edilemedi.", "Не удалось отменить заявку.", "无法取消申请。", "Impossibile annullare la richiesta.", "申請を取り消せません。", "요청을 취소할 수 없습니다.")
                                                 }
@@ -452,7 +467,11 @@ internal fun AllianceScreenRestored(
                             Button(enabled = !cloudBusy, onClick = {
                                 scope.launch {
                                     cloudBusy = true
-                                    cloud.createAllianceInvite(linkedAllianceId, 105).onSuccess {
+                                    val requestAllianceId = linkedAllianceId
+                                    val requestUserId = cloudUserId
+                                    val inviteResult = cloud.createAllianceInvite(requestAllianceId, 105)
+                                    if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                    inviteResult.onSuccess {
                                         inviteCode = it
                                         cloudStatus = tr("Code d’invitation créé.", "Invitation code created.", "Einladungscode erstellt.", "Davet kodu oluşturuldu.", "Код приглашения создан.", "邀请代码已创建。", "Codice invito creato.", "招待コードを作成しました。", "초대 코드가 생성되었습니다.")
                                     }.onFailure { cloudStatus = it.message ?: tr("Création du code impossible.", "Unable to create the code.", "Code konnte nicht erstellt werden.", "Kod oluşturulamadı.", "Не удалось создать код.", "无法创建代码。", "Impossibile creare il codice.", "コードを作成できません。", "코드를 생성할 수 없습니다.") }
@@ -795,7 +814,11 @@ internal fun AllianceScreenRestored(
                                     TextButton(enabled = !cloudBusy, onClick = {
                                         scope.launch {
                                             cloudBusy = true
-                                            cloud.markAllianceNotificationRead(notification.id).onSuccess {
+                                            val requestAllianceId = linkedAllianceId
+                                            val requestUserId = cloudUserId
+                                            val readResult = cloud.markAllianceNotificationRead(notification.id)
+                                            if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                                            readResult.onSuccess {
                                                 memberNotifications = memberNotifications.map {
                                                     if (it.id == notification.id) it.copy(readAt = java.time.Instant.now().toString()) else it
                                                 }
@@ -821,7 +844,11 @@ internal fun AllianceScreenRestored(
                 Button(enabled = !cloudBusy, onClick = {
                     scope.launch {
                         cloudBusy = true
-                        cloud.deleteAllianceMessage(target.id).onSuccess {
+                        val requestAllianceId = linkedAllianceId
+                        val requestUserId = cloudUserId
+                        val deleteResult = cloud.deleteAllianceMessage(target.id)
+                        if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
+                        deleteResult.onSuccess {
                             messages = messages.filterNot { it.id == target.id }
                             actionStatus = tr("Annonce supprimée.", "Announcement deleted.", "Ankündigung gelöscht.", "Duyuru silindi.", "Объявление удалено.", "公告已删除。", "Annuncio eliminato.", "お知らせを削除しました。", "공지사항이 삭제되었습니다.")
                         }.onFailure { actionStatus = it.message ?: tr("Suppression impossible.", "Unable to delete.", "Löschen nicht möglich.", "Silinemedi.", "Не удалось удалить.", "无法删除。", "Impossibile eliminare.", "削除できませんでした。", "삭제할 수 없습니다.") }
