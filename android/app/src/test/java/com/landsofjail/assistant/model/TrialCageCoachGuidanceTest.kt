@@ -32,4 +32,14 @@ class TrialCageCoachGuidanceTest {
             assertFalse("Outdated generic formation advice for $language", guidance.contains("frontline") || guidance.contains("backline"))
         }
     }
+    @Test
+    fun turmoilGuidanceSeparatesWaveTargetsAndMarksTroopRatioUnconfirmed() {
+        AppLanguage.entries.forEach { language ->
+            val guidance = AdviceMode.TURMOIL_SURGE.briefFor(language)
+            assertTrue("Missing player-target wave schedule for $language", guidance.contains("7/14/17"))
+            assertTrue("Missing turret-target wave schedule for $language", guidance.contains("10/20"))
+            assertTrue("Missing hero candidate for $language", guidance.contains("Minyeon"))
+        }
+    }
+
 }
