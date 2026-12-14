@@ -99,13 +99,13 @@ internal fun CloudPlayerProfileBackupCard(
             )
             Text(
                 say(
-                    "Important : les images des captures et les routines partagées ne sont pas envoyées par cette sauvegarde cloud. Utilise Exporter la sauvegarde ZIP pour transférer aussi ces données.",
-                    "Important: screenshot images and shared routines are not uploaded by this cloud backup. Use ZIP export to transfer those too.",
-                    "Wichtig: Screenshot-Bilder und gemeinsame Routinen werden nicht hochgeladen. Für diese Daten den ZIP-Export verwenden.",
-                    "Önemli: ekran görüntüleri ve ortak rutinler buluta yüklenmez. Bunlar için ZIP yedeğini kullan.",
-                    "Важно: изображения снимков и общие процедуры не загружаются. Для их переноса используй ZIP-экспорт.",
-                    "注意：截图图片和共享例程不会上传。要传输这些数据，请使用 ZIP 备份。",
-                    "Importante: le immagini degli screenshot e le routine condivise non vengono caricate. Usa l'esportazione ZIP."
+                    "Important : les images des captures et les routines et minuteries enregistrées sur cet appareil ne sont pas envoyées par cette sauvegarde cloud. Utilise Exporter la sauvegarde ZIP pour transférer aussi ces données.",
+                    "Important: screenshot images and routine and timer states saved on this device are not uploaded by this cloud backup. Use ZIP export to transfer those too.",
+                    "Wichtig: Screenshot-Bilder und auf diesem Gerät gespeicherte Routinen und Timer werden nicht hochgeladen. Für diese Daten den ZIP-Export verwenden.",
+                    "Önemli: ekran görüntüleri ve bu cihazda kayıtlı rutinler ve zamanlayıcılar buluta yüklenmez. Bunlar için ZIP yedeğini kullan.",
+                    "Важно: изображения снимков и общие состояния процедур и таймеров, сохранённые на этом устройстве, не загружаются. Для их переноса используй ZIP-экспорт.",
+                    "注意：截图图片和此设备保存的例程和计时器状态不会上传。要传输这些数据，请使用 ZIP 备份。",
+                    "Importante: le immagini degli screenshot e gli stati delle routine e dei timer salvati su questo dispositivo non vengono caricati. Usa l'esportazione ZIP."
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFFBBF24)
