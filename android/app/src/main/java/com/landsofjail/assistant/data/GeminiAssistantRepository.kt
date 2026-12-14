@@ -352,12 +352,23 @@ class GeminiAssistantRepository(
         val modeLabel = mode.titleFor(language)
         val nowIso = Instant.now().toString()
 
+        // Direct guide retrieval is not a hero-ranking engine. Never attach the
+        // first three roster entries to unrelated articles as if they were selected.
+        val fallbackHeroRankingWarning = when (language) {
+            AppLanguage.FR -> "Mode guides hors ligne : les compétences et niveaux du roster n'ont pas été comparés. Aucun meilleur héros ni ratio optimal personnalisé n'est calculé."
+            AppLanguage.EN -> "Guide fallback: roster skills and levels were not compared. No personalized best-hero ranking or optimal troop ratio was calculated."
+            AppLanguage.DE -> "Guide-Fallback: Heldenfähigkeiten und -stufen wurden nicht verglichen. Es wurde keine personalisierte Heldenrangliste oder optimale Truppenquote berechnet."
+            AppLanguage.TR -> "Kılavuz yedeği: kahraman becerileri ve seviyeleri karşılaştırılmadı. Kişiselleştirilmiş en iyi kahraman sıralaması veya en iyi birlik oranı hesaplanmadı."
+            AppLanguage.RU -> "Режим справочников: навыки и уровни героев не сравнивались. Персональный рейтинг лучших героев и оптимальное соотношение войск не рассчитаны."
+            AppLanguage.ZH -> "攻略备用模式：尚未比较英雄技能和等级，因此未计算个性化最佳英雄排名或最佳兵种比例。"
+        }
         val recommendations = collected.take(4).map { post ->
             AdviceRecommendation(
                 titre = post.title.ifBlank { modeLabel },
                 detail = post.excerpt.ifBlank { mode.briefFor(language) },
-                herosCibles = heroNames.take(3),
-                incertain = false,
+                herosCibles = emptyList(),
+                incertain = true,
+                raisonIncertitude = fallbackHeroRankingWarning,
                 imageUrl = post.imageUrl
             )
         }
@@ -427,7 +438,10 @@ class GeminiAssistantRepository(
             synthese = synthText,
             compositionRecommandee = compText,
             recommandations = recommendations,
-            informationsIncertaines = if (heroNames.isEmpty()) listOf(noHeroesWarning(language)) else emptyList(),
+            informationsIncertaines = buildList {
+                add(fallbackHeroRankingWarning)
+                if (heroNames.isEmpty()) add(noHeroesWarning(language))
+            },
             sources = sources,
             geminiWarning = null
         )
