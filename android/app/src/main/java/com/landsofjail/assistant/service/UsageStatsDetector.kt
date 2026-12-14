@@ -16,6 +16,14 @@ object UsageStatsDetector {
     private var lastQueriedAt = 0L
     private val foregroundEventState = UsageForegroundEventState()
 
+    /** Clear cached UsageStats events when monitoring stops or access is revoked. */
+    fun resetForegroundState() {
+        synchronized(foregroundStateLock) {
+            lastQueriedAt = 0L
+            foregroundEventState.reset()
+        }
+    }
+
     // Vrai identifiant Google Play de Lands of Jail (Just Game Technology)
     const val DEFAULT_GAME_PACKAGE_KEYWORD = "com.justgame.jails"
 
