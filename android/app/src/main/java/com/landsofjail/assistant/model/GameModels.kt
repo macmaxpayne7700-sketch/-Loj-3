@@ -305,6 +305,48 @@ fun canonicalRobotIdentity(name: String): String {
  * values. Since this model has no per-field provenance, non-empty values from
  * a non-uncertain saved record are treated as user-confirmed and take priority.
  */
+/**
+ * Applies an explicit manual robot edit without silently trusting OCR fields.
+ * Existing uncertainty survives unless the user deliberately confirms all data.
+ */
+fun applyManualRobotEdit(
+    previous: RobotRecord?,
+    name: String,
+    level: String?,
+    power: String?,
+    rarity: String?,
+    skills: List<RobotSkill>,
+    confirmAllData: Boolean
+): RobotRecord {
+    require(name.isNotBlank()) { "Le nom du robot est obligatoire." }
+    val previousSkills = previous?.competences.orEmpty()
+        .associateBy { canonicalRobotIdentity(it.nom) }
+    val reviewedSkills = skills.map { skill ->
+        val oldSkill = previousSkills[canonicalRobotIdentity(skill.nom)]
+        val keepUncertain = !confirmAllData && oldSkill?.incertain == true
+        skill.copy(
+            description = skill.description ?: oldSkill?.description,
+            incertain = keepUncertain,
+            raisonIncertitude = if (keepUncertain) {
+                skill.raisonIncertitude ?: oldSkill?.raisonIncertitude
+            } else null
+        )
+    }
+    val keepRobotUncertain = !confirmAllData && previous?.incertain == true
+    val uncertain = keepRobotUncertain || reviewedSkills.any { it.incertain }
+    return RobotRecord(
+        nom = name.trim(),
+        niveau = level?.trim()?.ifBlank { null },
+        puissance = power?.trim()?.ifBlank { null },
+        rarete = rarity?.trim()?.ifBlank { null },
+        competences = reviewedSkills,
+        incertain = uncertain,
+        raisonIncertitude = if (uncertain) {
+            previous?.raisonIncertitude ?: reviewedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+        } else null
+    )
+}
+
 fun mergeRobotRecords(
     existing: List<RobotRecord>,
     incoming: List<RobotRecord>
