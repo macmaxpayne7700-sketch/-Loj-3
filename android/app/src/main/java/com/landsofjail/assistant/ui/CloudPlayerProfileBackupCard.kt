@@ -120,6 +120,7 @@ internal fun CloudPlayerProfileBackupCard(
                             message = null
                             var uploadedCount = 0
                             var totalProfileCount = 0
+                            var allProfilesUploaded = false
                             val result = runCatching {
                                 val batchIdentity = CloudProfileBatchIdentity(
                                     auth.currentSession()?.user_id.orEmpty()
@@ -206,6 +207,7 @@ internal fun CloudPlayerProfileBackupCard(
                                     ).getOrThrow()
                                     uploadedCount += 1
                                 }
+                                allProfilesUploaded = true
                                 auth.fetchGameAccountProfiles(expectedUserId = batchIdentity.userId).getOrThrow()
                             }.onFailure { failure ->
                                 // runCatching also captures coroutine cancellation; never turn a
@@ -217,7 +219,17 @@ internal fun CloudPlayerProfileBackupCard(
                                 message = say("Sauvegarde cloud terminée : $uploadedCount profil(s).", "Cloud backup complete: $uploadedCount profile(s).", "Cloud-Backup abgeschlossen: $uploadedCount Profil(e).", "Bulut yedeği tamamlandı: $uploadedCount profil.", "Облачная копия готова: профилей — $uploadedCount.", "云备份完成：$uploadedCount 个档案。", "Backup cloud completato: $uploadedCount profili.")
                                 isError = false
                             }.onFailure {
-                                message = if (uploadedCount > 0) {
+                                message = if (allProfilesUploaded) {
+                                    say(
+                                        "Tous les profils ont été envoyés ($uploadedCount). La liste cloud n’a pas pu être actualisée ; actualise-la pour vérifier les sauvegardes.",
+                                        "All profiles were uploaded ($uploadedCount), but the cloud list could not be refreshed. Refresh it to verify the backups.",
+                                        "Alle Profile wurden hochgeladen ($uploadedCount), aber die Cloud-Liste konnte nicht aktualisiert werden. Aktualisiere sie, um die Sicherungen zu prüfen.",
+                                        "Tüm profiller yüklendi ($uploadedCount), ancak bulut listesi yenilenemedi. Yedekleri doğrulamak için listeyi yenile.",
+                                        "Все профили загружены ($uploadedCount), но облачный список не удалось обновить. Обнови его, чтобы проверить копии.",
+                                        "所有档案均已上传（$uploadedCount），但无法刷新云端列表。请刷新列表以确认备份。",
+                                        "Tutti i profili sono stati caricati ($uploadedCount), ma non è stato possibile aggiornare l’elenco cloud. Aggiornalo per verificare i backup."
+                                    )
+                                } else if (uploadedCount > 0) {
                                     say(
                                         "Envoi interrompu : $uploadedCount profil(s) sur $totalProfileCount déjà synchronisé(s). Actualise la liste cloud puis relance l’envoi ; les mêmes identifiants seront mis à jour sans créer de doublons.",
                                         "Upload interrupted: $uploadedCount of $totalProfileCount profile(s) already synced. Refresh the cloud list, then retry; the same IDs will be updated without creating duplicates.",
