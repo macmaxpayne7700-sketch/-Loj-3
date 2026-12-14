@@ -515,7 +515,7 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                     it as? String ?: throw IllegalArgumentException("Saisie historique invalide : ${base.id}.")
                 } ?: minutes.toString()
                 require(duration.length <= 5 && duration.all(Char::isDigit) &&
-                    (duration.isBlank() || duration.toIntOrNull() in 1..10080)) {
+                    (duration.isBlank() || duration.toIntOrNull()?.let { it in 1..10080 } == true)) {
                     "Saisie de durée historique invalide : ${base.id}."
                 }
                 base.copy(
