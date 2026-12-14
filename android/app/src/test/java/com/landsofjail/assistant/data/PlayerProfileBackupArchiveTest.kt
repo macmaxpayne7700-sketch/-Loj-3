@@ -2163,6 +2163,33 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun rollbackRestoresMalformedProfileKeysWithTheirOriginalPreferenceTypes() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val originalSet = setOf("legacy-value")
+        assertTrue(
+            prefs.edit()
+                .putInt("player_profiles_v1", 42)
+                .putLong("active_profile_id", 99L)
+                .putStringSet("routine_items_v1", originalSet)
+                .commit()
+        )
+        val snapshot = prefs.all.toMap()
+
+        val rollback = prefs.edit()
+            .putString("player_profiles_v1", "replacement")
+            .putString("active_profile_id", "replacement")
+            .putString("routine_items_v1", "replacement")
+        listOf("player_profiles_v1", "active_profile_id", "routine_items_v1").forEach { key ->
+            PlayerProfileBackupArchive.restorePreferenceValue(rollback, key, snapshot[key])
+        }
+
+        assertTrue(rollback.commit())
+        assertEquals(42, prefs.all["player_profiles_v1"])
+        assertEquals(99L, prefs.all["active_profile_id"])
+        assertEquals(originalSet, prefs.all["routine_items_v1"])
+    }
+
+    @Test
     fun rollbackPreferenceRestorationPreservesUnexpectedOriginalMarkerType() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         prefs.edit()
