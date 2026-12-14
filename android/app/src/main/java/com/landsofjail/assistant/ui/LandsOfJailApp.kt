@@ -1660,7 +1660,10 @@ fun LandsOfJailAssistantApp(
                             })
                         }
                     }
-                    result.onSuccess { analysis ->
+                    result.onSuccess { analyzed ->
+                        // Reprocessing the same durable queue item after a failed queue-state
+                        // commit must replace its prior history entry, not create a duplicate.
+                        val analysis = analyzed.copy(id = "capture-${nextItem.id}")
                         // A process death during review resets this item to waiting on next launch.
                         val reviewCompletion = CompletableDeferred<Boolean>()
                         pendingReviewCompletion = reviewCompletion
