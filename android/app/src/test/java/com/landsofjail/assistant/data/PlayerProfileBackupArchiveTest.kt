@@ -82,6 +82,27 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zipRoutineValidationRejectsPausedTimeBeyondConfiguredDuration() {
+        PlayerProfileBackupArchive.validateRoutineItems(
+            """[{"id":"g1","minutes":30,"enabled":false,"pausedRemainingMs":1800000}]"""
+        )
+
+        val excessive = runCatching {
+            PlayerProfileBackupArchive.validateRoutineItems(
+                """[{"id":"g1","minutes":30,"enabled":false,"pausedRemainingMs":1800001}]"""
+            )
+        }
+        val overflowRisk = runCatching {
+            PlayerProfileBackupArchive.validateRoutineItems(
+                """[{"id":"g1","minutes":30,"enabled":false,"pausedRemainingMs":9223372036854775807}]"""
+            )
+        }
+
+        assertTrue(excessive.isFailure)
+        assertTrue(overflowRisk.isFailure)
+    }
+
+    @Test
     fun presentBackupPreferenceWithUnexpectedTypeIsRejectedInsteadOfOmitted() {
         val malformed = mapOf<String, Any>("gorilla_damage_log_v1" to 17)
 
