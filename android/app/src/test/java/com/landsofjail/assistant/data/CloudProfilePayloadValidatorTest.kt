@@ -80,6 +80,38 @@ class CloudProfilePayloadValidatorTest {
     }
 
     @Test
+    fun rejectsForticladProgressionValuesAboveBusinessLimitsInCloudPayload() {
+        val cases = listOf(
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladCurrentLevel = 11
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladTargetLevel = 11
+            ),
+            com.landsofjail.assistant.model.ProgressionPlayerProfile(
+                profileId = "profile_1234", forticladCompletedStages = 5
+            )
+        )
+        cases.forEach { progression ->
+            assertEquals(
+                "Niveau ou étape Forticlad hors limites.",
+                CloudProfilePayloadValidator.validateProgression(progression)
+            )
+        }
+    }
+
+    @Test
+    fun acceptsForticladProgressionValuesAtUpperBusinessLimits() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            forticladCurrentLevel = 10,
+            forticladTargetLevel = 10,
+            forticladCompletedStages = 4
+        )
+        assertNull(CloudProfilePayloadValidator.validateProgression(progression))
+    }
+
+    @Test
     fun rejectsExcessiveProgressionObservationHistory() {
         val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
             profileId = "profile_1234",
