@@ -1162,9 +1162,12 @@ private fun validateLegacyPreferences(raw: String) {
     private fun readArchive(
         context: Context,
         openSource: () -> InputStream
-    ): Map<String, ByteArray> {
-        val result = linkedMapOf<String, ByteArray>()
+    ): StagedArchiveEntries {
+        val metadata = linkedMapOf<String, ByteArray>()
+        val stagedImages = linkedMapOf<String, StagedArchiveImage>()
+        val temporaryImages = mutableListOf<File>()
         var total = 0L
+        var completed = false
         // Stage the complete source through a bounded stream before ZIP parsing.
         // ZipInputStream can stop at the central directory without consuming trailing padding.
         val stagedInput = File.createTempFile("loj-import-check-", ".zip", context.cacheDir)
@@ -1194,34 +1197,59 @@ private fun validateLegacyPreferences(raw: String) {
                             !name.contains("..") && !name.contains('\\')) {
                             "Chemin ZIP non autorisé."
                         }
-                        require(name == "manifest.json" || name == "profiles.json" ||
-                            (name.startsWith(IMAGE_PREFIX) && name.removePrefix(IMAGE_PREFIX).matches(Regex("[0-9a-f]{64}\\.bin")))) {
+                        val isImage = name.startsWith(IMAGE_PREFIX) &&
+                            name.removePrefix(IMAGE_PREFIX).matches(Regex("[0-9a-f]{64}\\.bin"))
+                        require(name == "manifest.json" || name == "profiles.json" || isImage) {
                             "Fichier inattendu dans la sauvegarde."
                         }
-                        require(!result.containsKey(name)) { "Entrée ZIP en double." }
-                        require(result.size < MAX_ENTRIES) { "Trop de fichiers dans la sauvegarde." }
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        var entrySize = 0L
+                        require(!metadata.containsKey(name) && !stagedImages.containsKey(name)) {
+                            "Entrée ZIP en double."
+                        }
+                        require(metadata.size + stagedImages.size < MAX_ENTRIES) {
+                            "Trop de fichiers dans la sauvegarde."
+                        }
+
                         val entryLimit = when (name) {
                             "manifest.json" -> MAX_MANIFEST_BYTES
                             "profiles.json" -> MAX_PROFILE_DATA_BYTES
                             else -> MAX_ENTRY_BYTES
                         }
-                        while (true) {
-                            val count = zip.read(buffer)
-                            if (count < 0) break
-                            entrySize += count
-                            total += count
-                            require(entrySize <= entryLimit) {
-                                "Fichier trop volumineux dans la sauvegarde."
+                        val imageFile = if (isImage) {
+                            File.createTempFile("loj-import-image-", ".tmp", context.cacheDir)
+                                .also(temporaryImages::add)
+                        } else null
+                        val digest = if (isImage) MessageDigest.getInstance("SHA-256") else null
+                        val output: java.io.OutputStream = imageFile?.let(::FileOutputStream)
+                            ?: ByteArrayOutputStream()
+                        var entrySize = 0L
+                        try {
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count < 0) break
+                                entrySize += count
+                                total += count
+                                require(entrySize <= entryLimit) {
+                                    "Fichier trop volumineux dans la sauvegarde."
+                                }
+                                require(total <= MAX_ARCHIVE_BYTES) {
+                                    "La sauvegarde dépasse la limite de 160 Mio."
+                                }
+                                digest?.update(buffer, 0, count)
+                                output.write(buffer, 0, count)
                             }
-                            require(total <= MAX_ARCHIVE_BYTES) {
-                                "La sauvegarde dépasse la limite de 160 Mio."
-                            }
-                            output.write(buffer, 0, count)
+                            if (output is FileOutputStream) output.fd.sync()
+                        } finally {
+                            output.close()
                         }
-                        result[name] = output.toByteArray()
+
+                        if (imageFile != null) {
+                            val hash = requireNotNull(digest).digest()
+                                .joinToString("") { byte -> "%02x".format(byte) }
+                            stagedImages[name] = StagedArchiveImage(imageFile, entrySize, hash)
+                        } else {
+                            metadata[name] = (output as ByteArrayOutputStream).toByteArray()
+                        }
                         zip.closeEntry()
                     }
                 }
@@ -1229,13 +1257,17 @@ private fun validateLegacyPreferences(raw: String) {
             // Validate that local file headers and the central directory describe
             // exactly the same entries. Checking only the central entry count leaves
             // room for a ZIP whose local stream contains different hidden entries.
-            require(result.keys == centralDirectoryNames) {
+            require(metadata.keys + stagedImages.keys == centralDirectoryNames) {
                 "Les entrées locales et le répertoire central ZIP ne correspondent pas."
             }
+            completed = true
+            return StagedArchiveEntries(metadata, stagedImages)
         } finally {
             stagedInput.delete()
+            if (!completed) {
+                temporaryImages.forEach { file -> if (file.exists()) file.delete() }
+            }
         }
-        return result
     }
 
     private fun digestStream(input: InputStream): Pair<Long, String> {
