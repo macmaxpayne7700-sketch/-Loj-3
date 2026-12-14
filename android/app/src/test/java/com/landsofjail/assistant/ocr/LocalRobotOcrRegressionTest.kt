@@ -11,7 +11,7 @@ class LocalRobotOcrRegressionTest {
 
         assertEquals(1, result.robots.size)
         assertEquals("Yokozuna", result.robots.single().nom)
-        assertEquals("Niv. 10", result.robots.single().niveau)
+        assertEquals("10", result.robots.single().niveau)
         assertTrue(result.robots.single().incertain)
         assertTrue(result.robots.single().raisonIncertitude.orEmpty().contains("puissance"))
     }
