@@ -220,12 +220,29 @@ fun applyManualHeroEdit(
             }
         )
     }
+    val previousSkills = previous.competences.associateBy { it.nom.trim().lowercase() }
+    val reviewedSkills = updated.competences.map { skill ->
+        val oldSkill = previousSkills[skill.nom.trim().lowercase()]
+        val changed = oldSkill == null ||
+            oldSkill.niveau != skill.niveau ||
+            oldSkill.description != skill.description ||
+            oldSkill.iconUrl != skill.iconUrl
+        val keepUncertain = oldSkill?.incertain == true || changed
+        skill.copy(
+            incertain = keepUncertain,
+            raisonIncertitude = if (keepUncertain) {
+                skill.raisonIncertitude
+                    ?: oldSkill?.raisonIncertitude
+                    ?: "Compétence nouvelle ou modifiée sans revue complète"
+            } else null
+        )
+    }
     return updated.copy(
         incertain = previous.incertain || updated.incertain,
         raisonIncertitude = if (previous.incertain) {
             previous.raisonIncertitude ?: updated.raisonIncertitude
         } else updated.raisonIncertitude,
-        competences = updated.competences
+        competences = reviewedSkills
     )
 }
 
