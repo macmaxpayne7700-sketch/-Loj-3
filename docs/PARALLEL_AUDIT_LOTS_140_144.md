@@ -20,12 +20,12 @@ Branche contrôlée : `android/rebuild-from-main`. Audit en lecture seule des so
 **À FAIRE :** joindre la provenance et la date de vérification aux tables, vérifier les 70 paliers dans le jeu ou avec un relevé fiable, et ne jamais transformer une estimation en coût garanti.
 
 ## Lot 142 — Édition manuelle des héros
-**ÉTAT : DÉFAUT CONFIRMÉ — CORRECTION À FAIRE.**
+**ÉTAT : CORRIGÉ DANS LE CODE — TESTS AJOUTÉS, NON EXÉCUTÉS.**
 - La sauvegarde de l'éditeur recopie les champs modifiés, puis force systématiquement `incertain = false` et `raisonIncertitude = null`.
 - Il n'existe pas dans ce dialogue de case de confirmation explicite comparable à celle de l'éditeur Robot.
 - Conséquence : modifier seulement le rôle ou le niveau peut effacer l'avertissement d'incertitude d'autres champs OCR qui n'ont pas été vérifiés.
 - Les tests actuels couvrent l'index, la collision de noms et les instantanés périmés, mais pas la conservation de l'incertitude.
-**CORRECTION PRIORITAIRE :** conserver l'incertitude par défaut lors d'une édition partielle ; ne la lever qu'après confirmation explicite que toutes les données ont été vérifiées. Ajouter des tests de non-régression avant exécution finale.
+**CORRECTION APPORTÉE :** l'éditeur affiche maintenant une confirmation explicite, décochée par défaut, traduite dans les six langues actives. Sans confirmation, l'incertitude existante et ses motifs sont conservés ; avec confirmation, les alertes du héros et de ses compétences sont levées. Deux tests de non-régression couvrent les deux chemins. Les tests restent à exécuter au lot K.
 
 ## Lot 143 — Incertitudes des compétences Robot
 **ÉTAT : AUDITÉ — AFFICHAGE INCOMPLET, CONFIRMATION DU LOT 136.**
