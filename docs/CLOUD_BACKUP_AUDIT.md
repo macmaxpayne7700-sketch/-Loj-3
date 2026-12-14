@@ -36,3 +36,10 @@ Périmètre : `SupabaseAuthRepository.kt`, `CloudPlayerProfileBackupCard.kt`, `C
 - **GARDER** le ZIP cloud comme voie de transfert complet, sous réserve de tests réels et de la réduction du pic mémoire.
 - **NE PAS** présenter les deux voies comme équivalentes : l'une est une restauration ciblée de profil, l'autre remplace les données couvertes par l'archive après confirmation.
 - **PROTÉGER** le téléphone source : aucune désinstallation, purge, suppression de sauvegarde ou suppression de données n'est autorisée par cet audit.
+
+### 4. Contrôle du parcours d'interface et des reprises
+- **CODE PRÉSENT** — la sauvegarde légère prend un snapshot durable sous `BackupStorageCoordinator`, contrôle l'identité/ownership de chaque profil et vérifie profil + progression avant le premier envoi.
+- **CODE PRÉSENT** — l'envoi léger multi-profils est séquentiel et non transactionnel ; en cas d'échec après plusieurs profils, l'interface indique le nombre déjà synchronisé et propose une reprise idempotente par les mêmes identifiants. Il ne faut donc pas le présenter comme un commit atomique.
+- **CODE PRÉSENT** — le bouton ZIP reprend d'abord un transfert TUS en attente ; sinon il exporte un ZIP dans le stockage privé durable. Après upload réussi, l'interface supprime le ZIP local temporaire ; en cas d'échec, il le conserve pour permettre la reprise.
+- **CODE PRÉSENT** — si l'upload est terminé mais que la lecture de l'historique cloud échoue, l'interface conserve le succès et affiche l'archive renvoyée par l'upload.
+- **À TESTER** — confirmer ces chemins de succès, échec partiel, interruption réseau et reprise après fermeture forcée du processus sur appareils réels.
