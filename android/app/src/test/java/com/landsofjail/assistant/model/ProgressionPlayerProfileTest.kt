@@ -48,6 +48,26 @@ class ProgressionPlayerProfileTest {
         assertTrue(runCatching {
             profile.recordResourceCapture("   ", 10L, true, 100L)
         }.isFailure)
+        assertTrue(runCatching {
+            profile.recordCalculatorObservation(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:stock:",
+                    value = "10",
+                    source = CalculatorValueSource.MANUAL_ENTRY,
+                    updatedAtEpochMillis = 100L
+                )
+            )
+        }.isFailure)
+        assertTrue(runCatching {
+            profile.recordCalculatorObservation(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:stock:   ",
+                    value = "10",
+                    source = CalculatorValueSource.MANUAL_ENTRY,
+                    updatedAtEpochMillis = 100L
+                )
+            )
+        }.isFailure)
         assertEquals(emptyList<PlayerResourceStock>(), profile.calculatorResourceStocks())
     }
 
