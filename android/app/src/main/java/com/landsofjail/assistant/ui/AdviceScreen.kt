@@ -254,22 +254,34 @@ internal fun AdviceScreenExtracted(
             }
             if (selectedMode == AdviceMode.TURMOIL_SURGE) {
                 Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(
-                        selected = eventPosition == "garrison",
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item {
+                        FilterChip(
+                            selected = eventPosition == "garrison",
                         onClick = { onEventPositionChange("garrison") },
                         label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军")) }
-                    )
-                    FilterChip(
+                        )
+                    }
+                    item {
+                        FilterChip(
                         selected = eventPosition == "reinforcement",
                         onClick = { onEventPositionChange("reinforcement") },
                         label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友")) }
                     )
-                    FilterChip(
-                        selected = eventPosition == "turret",
-                        onClick = { onEventPositionChange("turret") },
-                        label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守")) }
-                    )
+                    item {
+                        FilterChip(
+                            selected = eventPosition == "reinforcement",
+                            onClick = { onEventPositionChange("reinforcement") },
+                            label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友")) }
+                        )
+                    }
+                    item {
+                        FilterChip(
+                            selected = eventPosition == "turret",
+                            onClick = { onEventPositionChange("turret") },
+                            label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守")) }
+                        )
+                    }
                 }
                 Text(
                     gt(
