@@ -2367,7 +2367,7 @@ class PlayerProfileBackupArchiveTest {
         val received = ByteArray(8)
 
         assertEquals(2, bounded.read(received))
-        assertThrows(IOException::class.java) { bounded.read() }
+        org.junit.Assert.assertThrows(IOException::class.java) { bounded.read() }
     }
 
     @Test
@@ -2375,7 +2375,7 @@ class PlayerProfileBackupArchiveTest {
         val bounded = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 2L)
 
         assertEquals(2L, bounded.skip(8L))
-        assertThrows(IOException::class.java) { bounded.skip(1L) }
+        org.junit.Assert.assertThrows(IOException::class.java) { bounded.skip(1L) }
     }
 
     @Test
@@ -2384,7 +2384,7 @@ class PlayerProfileBackupArchiveTest {
 
         assertFalse(bounded.markSupported())
         bounded.mark(3)
-        assertThrows(IOException::class.java) { bounded.reset() }
+        org.junit.Assert.assertThrows(IOException::class.java) { bounded.reset() }
         assertEquals(1, bounded.read())
     }
 
