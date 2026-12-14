@@ -37,6 +37,15 @@ class CaptureServiceFailureTest {
     }
 
     @Test
+    fun paddedCaptureBufferMustFitMemoryLimitAndValidRowLayout() {
+        kotlin.test.assertEquals(100, boundedCaptureBufferWidth(100, 100, 4, 400))
+        kotlin.test.assertEquals(102, boundedCaptureBufferWidth(100, 100, 4, 408))
+        kotlin.test.assertNull(boundedCaptureBufferWidth(100, 100, 4, 399))
+        kotlin.test.assertNull(boundedCaptureBufferWidth(100, 100, 0, 400))
+        kotlin.test.assertNull(boundedCaptureBufferWidth(4000, 3000, 4, 16_400))
+    }
+
+    @Test
     fun ordinaryFailureIsNotPromotedToFatal() {
         rethrowFatalCaptureServiceFailure(IllegalStateException("ordinary failure"))
     }
