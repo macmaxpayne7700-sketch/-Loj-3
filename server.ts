@@ -1043,7 +1043,8 @@ Consignes :
             type: Type.OBJECT,
             properties: {
               synthese: { type: Type.STRING },
-              compositionRecommandee: { type: Type.STRING },
+              compositionRecommandee: { type: Type.STRING, description: 'Texte explicatif seulement. La composition effective doit être fournie dans herosComposition.' },
+              herosComposition: { type: Type.ARRAY, items: { type: Type.STRING }, description: 'Noms exacts des héros proposés pour la composition principale, uniquement parmi le roster.' },
               robotRecommande: { type: Type.STRING },
               ratioTroupes: { type: Type.STRING },
               ratioTroupesStructure: {
@@ -1072,7 +1073,7 @@ Consignes :
               },
               informationsIncertaines: { type: Type.ARRAY, items: { type: Type.STRING } },
             },
-            required: ['synthese', 'compositionRecommandee', 'robotRecommande', 'ratioTroupes', 'recommandations', 'informationsIncertaines'],
+            required: ['synthese', 'compositionRecommandee', 'herosComposition', 'robotRecommande', 'ratioTroupes', 'recommandations', 'informationsIncertaines'],
           },
         },
       });
@@ -1081,6 +1082,7 @@ Consignes :
       const personalized = JSON.parse(tacticalText) as {
         synthese: string;
         compositionRecommandee: string;
+        herosComposition: string[];
         robotRecommande: string;
         ratioTroupes: string;
         ratioTroupesStructure?: { shieldPercent: number; bomberPercent: number; shooterPercent: number };
@@ -1177,10 +1179,25 @@ Consignes :
 
       // Keep structured recommendation targets inside the player's actual roster.
       // Model output is not trusted as a data boundary, even with an explicit prompt rule.
+      // Only heroes confirmed by the scan can be presented as owned with certainty.
       const ownedHeroNames = new Map(
-        roster.map((hero) => [canonicalHeroSkillName(hero.nom), hero.nom] as const)
+        roster.filter((hero) => !hero.incertain)
+          .map((hero) => [canonicalHeroSkillName(hero.nom), hero.nom] as const)
           .filter(([key]) => key.length > 0)
       );
+      const uncertainHeroNames = new Set(
+        roster.filter((hero) => hero.incertain)
+          .map((hero) => canonicalHeroSkillName(hero.nom))
+          .filter((key) => key.length > 0)
+      );
+      const requestedComposition = Array.isArray(personalized.herosComposition) ? personalized.herosComposition : [];
+      const validatedComposition = [...new Set(requestedComposition
+        .map((name) => ownedHeroNames.get(canonicalHeroSkillName(String(name))))
+        .filter((name): name is string => Boolean(name)))];
+      const rejectedCompositionNames = requestedComposition.filter((name) => {
+        const key = canonicalHeroSkillName(String(name));
+        return !ownedHeroNames.has(key) || uncertainHeroNames.has(key);
+      });
       const validatedRecommendations = (personalized.recommandations ?? []).map((item, index) => {
         const requestedTargets = Array.isArray(item.herosCibles) ? item.herosCibles : [];
         const matchedTargets = requestedTargets
@@ -1205,7 +1222,16 @@ Consignes :
           playerRole: playerRole || 'polyvalent_f2p',
           generatedAt: new Date().toISOString(),
           synthese: personalized.synthese || `${synthPrefix[targetLang]}${leadSummary}`,
-          compositionRecommandee: personalized.compositionRecommandee || compTextByLang[targetLang],
+          compositionRecommandee: validatedComposition.length > 0
+            ? ({
+                fr: `Composition principale (héros confirmés du roster) : ${validatedComposition.join(', ')}.`,
+                en: `Main lineup (confirmed roster heroes): ${validatedComposition.join(', ')}.`,
+                de: `Hauptaufstellung (bestätigte Helden im Kader): ${validatedComposition.join(', ')}.`,
+                tr: `Ana dizilim (kadrodaki doğrulanmış kahramanlar): ${validatedComposition.join(', ')}.`,
+                ru: `Основной состав (подтверждённые герои из списка): ${validatedComposition.join(', ')}.`,
+                zh: `主阵容（名单中已确认的英雄）：${validatedComposition.join('、')}。`,
+              } as Record<TargetLang, string>)[targetLang]
+            : compTextByLang[targetLang],
           robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
           ratioTroupes: mode === 'turmoil_surge'
             ? turmoilRatioNoticeByLang[targetLang]
@@ -1216,7 +1242,12 @@ Consignes :
               : personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
           ratioTroupesStructure: validatedTroopRatio,
           recommandations: validatedRecommendations,
-          informationsIncertaines: personalized.informationsIncertaines ?? [],
+          informationsIncertaines: [
+            ...(Array.isArray(personalized.informationsIncertaines) ? personalized.informationsIncertaines : []),
+            ...(rejectedCompositionNames.length > 0
+              ? ['La composition proposée contenait des héros absents ou incertains du roster ; ils ont été exclus de la composition affichée.']
+              : []),
+          ],
           sources: [...liveGuides.map((g) => ({ title: g.title, url: g.url, detectedDate: g.date, imageUrl: g.imageUrl })), ...communityResearchSources.map((s) => ({ title: s.title, url: s.url, detectedDate: s.date, imageUrl: null }))].filter((source, index, all) => all.findIndex((item) => item.url === source.url) === index),
           requetesRecherche: [modeName, targetLang],
         },
