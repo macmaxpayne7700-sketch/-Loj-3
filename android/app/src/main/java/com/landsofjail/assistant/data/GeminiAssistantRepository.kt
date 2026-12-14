@@ -175,6 +175,7 @@ class GeminiAssistantRepository(
         robots: List<RobotRecord>,
         powerText: String?,
         eventPosition: String = "joiner",
+        marchCapacity: Long? = null,
         gorillaName: String? = null
     ): Result<TacticalAdviceResult> = withContext(Dispatchers.IO) {
         runCatching {
@@ -192,6 +193,7 @@ class GeminiAssistantRepository(
                     robots = robots,
                     powerText = powerText,
                     eventPosition = eventPosition,
+                    marchCapacity = marchCapacity,
                     gorillaName = gorillaName
                 )
                 val request = Request.Builder()
@@ -550,6 +552,7 @@ class GeminiAssistantRepository(
         val robots: List<RobotRecord> = emptyList(),
         val powerText: String? = null,
         val eventPosition: String = "joiner",
+        val marchCapacity: Long? = null,
         val gorillaName: String? = null
     )
 }
