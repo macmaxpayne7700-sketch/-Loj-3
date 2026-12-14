@@ -1099,6 +1099,30 @@ private fun validateLegacyPreferences(raw: String) {
 
 
     /**
+     * Returns null when a local file reference is malformed or cannot be canonicalized.
+     * Non-file URIs are external/content references and are not owned by the restore folder.
+     */
+    internal fun collectRestoredImageReferencePaths(
+        profiles: List<SavedPlayerProfile>
+    ): Set<String>? {
+        val referenced = linkedSetOf<String>()
+        for (profile in profiles) {
+            for (analysis in profile.analyses) {
+                val uri = runCatching { Uri.parse(analysis.imageUriString) }
+                    .onFailure(::rethrowFatalBackupFailure)
+                    .getOrNull() ?: return null
+                if (uri.scheme != "file") continue
+                val path = uri.path?.takeIf { it.isNotBlank() } ?: return null
+                val canonical = runCatching { File(path).canonicalPath }
+                    .onFailure(::rethrowFatalBackupFailure)
+                    .getOrNull() ?: return null
+                referenced += canonical
+            }
+        }
+        return referenced
+    }
+
+    /**
      * Removes only backup-restored images that are no longer referenced by any saved profile.
      * This is safe to run on startup after a process death during ZIP import: a profile
      * preference commit either exposes the new references or leaves the previous profile set.
@@ -1139,17 +1163,9 @@ private fun validateLegacyPreferences(raw: String) {
         }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return deleted
 
         val canonicalFolder = runCatching { folder.canonicalFile }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return deleted
-        val referencedPaths = profiles
-            .flatMap { it.analyses }
-            .mapNotNull { analysis ->
-                val uri = runCatching { Uri.parse(analysis.imageUriString) }
-                    .onFailure(::rethrowFatalBackupFailure).getOrNull()
-                    ?: return@mapNotNull null
-                if (uri.scheme != "file") return@mapNotNull null
-                runCatching { File(uri.path ?: return@runCatching null).canonicalPath }
-                    .onFailure(::rethrowFatalBackupFailure).getOrNull()
-            }
-            .toSet()
+        // A malformed local file URI may still refer to a restored image. Fail closed:
+        // if even one local reference cannot be canonicalized, preserve every backup image.
+        val referencedPaths = collectRestoredImageReferencePaths(profiles) ?: return deleted
 
         folder.listFiles()?.forEach { file ->
             val canonical = runCatching { file.canonicalFile }.onFailure(::rethrowFatalBackupFailure).getOrNull() ?: return@forEach
