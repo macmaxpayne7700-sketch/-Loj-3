@@ -130,7 +130,10 @@ class CalculatorDataPolicyTest {
             "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 100L
         )
         val same = first.copy()
-        val validated = first.copy(source = CalculatorValueSource.AUTOMATIC_VALIDATED)
+        val validated = first.copy(
+            source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+            manualOverride = false
+        )
         val once = CalculatorObservationHistory.upsert(emptyList(), first)
         val twice = CalculatorObservationHistory.upsert(once, same)
         val withValidated = CalculatorObservationHistory.upsert(twice, validated)
