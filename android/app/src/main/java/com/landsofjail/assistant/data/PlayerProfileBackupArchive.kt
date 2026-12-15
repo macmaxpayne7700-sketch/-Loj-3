@@ -353,8 +353,12 @@ private data class StagedArchiveEntries(
             "Fichier de sauvegarde absent, vide ou supérieur à 160 Mio."
         }
         val app = context.applicationContext
-        require(source.canonicalPath.startsWith(app.cacheDir.canonicalPath + File.separator)) {
-            "L'import cloud doit utiliser un fichier temporaire du cache privé de l'application."
+        val canonicalSource = source.canonicalPath
+        val privateRoots = listOf(app.cacheDir, app.noBackupFilesDir)
+        require(privateRoots.any { root ->
+            canonicalSource.startsWith(root.canonicalPath + File.separator)
+        }) {
+            "L'import cloud doit utiliser un fichier privé du cache ou du répertoire sans sauvegarde de l'application."
         }
         return BackupStorageCoordinator.withExclusive {
             BackupStorageCoordinator.invalidatePendingAutosaves()
