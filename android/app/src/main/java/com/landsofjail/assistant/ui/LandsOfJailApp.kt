@@ -42,6 +42,9 @@ import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.data.GiftCodeRepository
 import com.landsofjail.assistant.data.GiftCodeSnapshot
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.CloudGameAccountProfilePayload
+import com.landsofjail.assistant.data.CloudProfilePayloadValidator
+import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
@@ -1612,11 +1615,66 @@ fun LandsOfJailAssistantApp(
                     }
                 }
             }
-            if (committed != null) check(committed) { "Échec de l’enregistrement durable du profil." }
+            if (committed != null) {
+                check(committed) { "Échec de l’enregistrement durable du profil." }
+                // Cloud autosync follows the durable local commit. It is deliberately
+                // limited to profiles already bound to this authenticated account:
+                // a legacy/guest profile must never be silently claimed by a new login.
+                val expectedUserId = authRepository.currentSession()?.user_id
+                if (!expectedUserId.isNullOrBlank() &&
+                    ProfileOwnershipStore(profilePreferences).canSync(profileIdToSave, expectedUserId)
+                ) {
+                    kotlinx.coroutines.delay(900)
+                    if (authRepository.currentSession()?.user_id == expectedUserId &&
+                        !pauseProfileAutosave && !isBackupImporting && !isBackupExporting
+                    ) {
+                        val cloudSafe = snapshot.copy(
+                            analyses = snapshot.analyses.map { it.copy(imageUriString = "") }
+                        )
+                        require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                            CloudProfilePayloadValidator.validate(cloudSafe)
+                                ?: "Profil invalide pour la sauvegarde cloud."
+                        }
+                        val progression = withContext(Dispatchers.IO) {
+                            ProgressionProfileMigration.loadForBackup(context, profileIdToSave)
+                        }
+                        require(progression.profileId == cloudSafe.id) {
+                            "Les données Coach ne correspondent pas au profil actif."
+                        }
+                        require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
+                            CloudProfilePayloadValidator.validateProgression(progression)
+                                ?: "Données Coach invalides pour la sauvegarde cloud."
+                        }
+                        val cloudJson = gorillaJson.encodeToString(
+                            CloudGameAccountProfilePayload(
+                                playerProfile = cloudSafe,
+                                progressionProfile = progression
+                            )
+                        )
+                        require(cloudJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                            "Le profil dépasse la limite cloud de 750 Ko."
+                        }
+                        authRepository.syncGameAccountProfile(
+                            profileId = cloudSafe.id,
+                            profileName = cloudSafe.name.trim(),
+                            stateJson = cloudJson,
+                            expectedUserId = expectedUserId
+                        ).getOrThrow()
+                    }
+                }
+            }
         }.onFailure { failure ->
             rethrowCancellationOrFatalAppStorageFailure(failure)
-            profileStorageLoadFailed = true
-            errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
+            // A Cloud failure must not invalidate the already committed local copy.
+            // Keep the local autosave healthy and report the Cloud issue separately.
+            if (failure.message?.contains("cloud", ignoreCase = true) == true ||
+                failure.message?.contains("profil", ignoreCase = true) == true
+            ) {
+                errorMessage = "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
+            } else {
+                profileStorageLoadFailed = true
+                errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
+            }
         }
     }
 
