@@ -47,7 +47,9 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
-    onRestoreCloudArchive: (File) -> Boolean
+    onRestoreCloudArchive: (File) -> Boolean,
+    onExportLocalZip: () -> Unit,
+    onImportLocalZip: () -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
@@ -95,6 +97,22 @@ internal fun SettingsScreenExtracted(
             }
         }
         item { SupabaseAccountCard(language = currentLang) }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(t("Sauvegarde et restauration", "Backup and restore", "Sicherung und Wiederherstellung", "Yedekleme ve geri yükleme", "Резервное копирование и восстановление", "备份与恢复"), style = MaterialTheme.typography.titleLarge)
+                    Text(t("Toutes les opérations sont regroupées ici : Cloud Supabase et archives ZIP locales.", "All backup operations are grouped here: Supabase cloud and local ZIP archives.", "Alle Sicherungsaktionen an einem Ort: Supabase-Cloud und lokale ZIP-Archive.", "Tüm yedekleme işlemleri burada: Supabase bulutu ve yerel ZIP arşivleri.", "Все операции резервного копирования здесь: облако Supabase и локальные ZIP-архивы.", "所有备份操作集中在这里：Supabase 云端和本地 ZIP 存档。"), style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = onExportLocalZip, modifier = Modifier.weight(1f)) {
+                            Text(t("Exporter ZIP", "Export ZIP", "ZIP exportieren", "ZIP dışa aktar", "Экспорт ZIP", "导出 ZIP"))
+                        }
+                        Button(onClick = onImportLocalZip, modifier = Modifier.weight(1f)) {
+                            Text(t("Importer ZIP", "Import ZIP", "ZIP importieren", "ZIP içe aktar", "Импорт ZIP", "导入 ZIP"))
+                        }
+                    }
+                }
+            }
+        }
         item {
             CloudPlayerProfileBackupCard(
                 language = currentLang,
