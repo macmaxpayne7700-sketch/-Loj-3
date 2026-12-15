@@ -309,6 +309,7 @@ internal fun CloudPlayerProfileBackupCard(
                             busy = true
                             message = null
                             var staged: File? = null
+                            var archiveHistoryVerified = true
                             val result = runCatching {
                                 val uploaded = auth.resumePendingPlayerProfileArchiveUpload().getOrThrow()
                                     ?: run {
@@ -326,6 +327,7 @@ internal fun CloudPlayerProfileBackupCard(
                                 // archive history has a temporary network outage.
                                 auth.fetchPlayerProfileArchives().getOrElse { failure ->
                                     if (failure is CancellationException) throw failure
+                                    archiveHistoryVerified = false
                                     listOf(uploaded)
                                 }
                             }.onFailure { failure ->
@@ -335,15 +337,27 @@ internal fun CloudPlayerProfileBackupCard(
                             result.onSuccess { archives ->
                                 staged?.delete()
                                 cloudArchives = archives
-                                message = say(
-                                    "Sauvegarde ZIP complète envoyée et vérifiée. Le téléphone conserve toutes ses données.",
-                                    "Full ZIP backup uploaded and verified. The phone keeps all its data.",
-                                    "Vollständiges ZIP-Backup hochgeladen und geprüft. Alle Daten bleiben auf dem Telefon.",
-                                    "Tam ZIP yedeği yüklendi ve doğrulandı. Telefondaki veriler korunur.",
-                                    "Полная ZIP-копия загружена и проверена. Данные на телефоне сохранены.",
-                                    "完整 ZIP 备份已上传并验证。手机上的数据保持不变。",
-                                    "Backup ZIP completo caricato e verificato. I dati sul telefono restano intatti."
-                                )
+                                message = if (archiveHistoryVerified) {
+                                    say(
+                                        "Sauvegarde ZIP envoyée et retrouvée dans l'historique cloud. Le téléphone conserve toutes ses données.",
+                                        "ZIP backup uploaded and found in cloud history. The phone keeps all its data.",
+                                        "ZIP-Backup hochgeladen und im Cloud-Verlauf gefunden. Alle Daten bleiben auf dem Telefon.",
+                                        "ZIP yedeği yüklendi ve bulut geçmişinde bulundu. Telefondaki veriler korunur.",
+                                        "ZIP-копия загружена и найдена в истории облака. Данные на телефоне сохранены.",
+                                        "ZIP 备份已上传并在云端历史记录中找到。手机上的数据保持不变。",
+                                        "Backup ZIP caricato e trovato nella cronologia cloud. I dati sul telefono restano intatti."
+                                    )
+                                } else {
+                                    say(
+                                        "Envoi ZIP terminé, mais l'historique cloud n'a pas pu être actualisé. La présence de l'archive n'a pas été revérifiée ; réessaie l'actualisation avant le transfert tablette. Le téléphone reste intact.",
+                                        "ZIP upload completed, but cloud history could not be refreshed. Archive presence was not rechecked; refresh again before transferring to the tablet. The phone remains intact.",
+                                        "ZIP-Upload abgeschlossen, aber der Cloud-Verlauf konnte nicht aktualisiert werden. Das Archiv wurde nicht erneut geprüft; vor dem Tablet-Transfer erneut aktualisieren. Das Telefon bleibt unverändert.",
+                                        "ZIP yüklemesi tamamlandı ancak bulut geçmişi yenilenemedi. Arşiv yeniden doğrulanmadı; tablete aktarmadan önce tekrar yenile. Telefon korunur.",
+                                        "Загрузка ZIP завершена, но историю облака обновить не удалось. Наличие архива повторно не проверено; перед переносом на планшет обнови список. Телефон не затронут.",
+                                        "ZIP 上传已完成，但无法刷新云端历史记录。尚未重新核实存档是否存在；转移到平板前请再次刷新。手机数据保持不变。",
+                                        "Caricamento ZIP completato, ma non è stato possibile aggiornare la cronologia cloud. La presenza dell'archivio non è stata ricontrollata; aggiorna prima del trasferimento al tablet. Il telefono resta intatto."
+                                    )
+                                }
                                 isError = false
                             }.onFailure { failure ->
                                 // Keep the durable source ZIP when TUS has recorded a pending
