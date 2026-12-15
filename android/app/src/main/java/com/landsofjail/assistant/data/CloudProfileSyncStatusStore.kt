@@ -37,6 +37,8 @@ internal class CloudProfileSyncStatusStore(
         val raw = preferences.getString(key(profileId), null) ?: return null
         val parsed = runCatching {
             val json = JSONObject(raw)
+            val storedProfileId = json.getString("profileId")
+            require(storedProfileId == profileId) { "Le statut cloud ne correspond pas au profil demandé." }
             val accountId = json.getString("accountId")
             val state = State.valueOf(json.getString("state"))
             val updatedAt = json.getLong("updatedAtMs")
