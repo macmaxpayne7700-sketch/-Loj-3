@@ -35,6 +35,16 @@ class CloudArchivePaginationTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
+    fun oversizedServerPageIsRejectedInsteadOfSkippingRows() {
+        nextCloudArchivePageOffset(currentOffset = 0, rawPageSize = 101, pageLimit = 100)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun negativeCurrentOffsetIsRejected() {
+        nextCloudArchivePageOffset(currentOffset = -1, rawPageSize = 0, pageLimit = 100)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
     fun negativeServerPageSizeIsRejected() {
         nextCloudArchivePageOffset(currentOffset = 0, rawPageSize = -1)
     }
