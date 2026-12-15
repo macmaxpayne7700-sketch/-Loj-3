@@ -255,10 +255,10 @@ internal fun SupabaseAccountCard(
                                 }
                                 val result = if (createAccount) auth.signUp(email, password) else auth.signIn(email, password)
                                 result.onSuccess { outcome ->
-                                    session = outcome.session ?: auth.currentSession()
+                                    val activeSession = outcome.session ?: if (createAccount) null else auth.currentSession()
+                                    session = activeSession
                                     message = outcome.message
                                     isError = false
-                                    val activeSession = session
                                     if (activeSession != null) FcmPushManager.syncToken(context)
                                     // Only an immediate, authenticated signup can offer guest-profile linking.
                                     // Email-confirmation-pending signups have no session and are deliberately deferred.
