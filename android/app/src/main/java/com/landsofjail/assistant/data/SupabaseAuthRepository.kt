@@ -1647,6 +1647,12 @@ class SupabaseAuthRepository(context: Context) {
                 val archives = linkedMapOf<String, CloudProfileArchiveInfo>()
                 var offset = 0
                 while (true) {
+                    // A sign-in/sign-out can complete while a paginated Storage request is
+                    // in flight. Never continue listing (or return a partial list) under a
+                    // different local account identity than the one that supplied the token.
+                    check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                        "Le compte connecté a changé pendant la lecture des sauvegardes cloud."
+                    }
                     val payload = buildJsonObject {
                         put("prefix", "${active.user_id}/")
                         put("limit", 100)
@@ -1666,6 +1672,9 @@ class SupabaseAuthRepository(context: Context) {
                     val (rawPageSize, page) = client.newCall(request).execute().use { response ->
                         val body = response.body?.string().orEmpty()
                         if (!response.isSuccessful) error(extractApiError(body, response.code))
+                        check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                            "Le compte connecté a changé pendant la lecture des sauvegardes cloud."
+                        }
                         val rows = json.parseToJsonElement(body).jsonArray
                         val parsedArchives = rows.mapNotNull { item ->
                             val row = item.jsonObject
@@ -1697,6 +1706,9 @@ class SupabaseAuthRepository(context: Context) {
                     require(offset <= 100_000) {
                         "Trop de sauvegardes cloud pour une lecture sûre."
                     }
+                }
+                check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                    "Le compte connecté a changé avant la restitution des sauvegardes cloud."
                 }
                 archives.values.toList()
             }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
