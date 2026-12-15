@@ -197,4 +197,31 @@ class ProgressionCatalogTest {
         assertTrue(rows.none { it.step.toLevel > 10 })
     }
 
+    @Test
+    fun wardensOfficeCatalogHasContinuousLevelsAndExplicitCommunityProvenance() {
+        val rows = ProgressionCatalog.wardensOffice
+
+        assertEquals((2..30).toList(), rows.map { it.step.toLevel })
+        assertTrue(rows.all { it.step.fromLevel == it.step.toLevel - 1 })
+        assertTrue(rows.all { it.step.itemName == "Warden's Office" })
+        assertTrue(rows.all { it.sourceUrl == ProgressionCatalog.WARDENS_OFFICE_SOURCE })
+        assertTrue(rows.all { it.checkedOn == ProgressionCatalog.SOURCE_CHECKED_ON })
+        assertTrue(rows.all { it.sourceLabel.isNotBlank() && it.prerequisiteNotes.isNotEmpty() })
+        assertTrue(rows.all { row ->
+            row.step.costs.isNotEmpty() && row.step.costs.all {
+                it.confidence == CostConfidence.COMMUNITY_REFERENCE &&
+                    it.sourceUrl == ProgressionCatalog.WARDENS_OFFICE_SOURCE
+            }
+        })
+        assertFalse(rows.any { row ->
+            row.step.costs.any { it.confidence == CostConfidence.VERIFIED_IN_GAME }
+        })
+    }
+
+    @Test
+    fun wardensOfficeForticladLevelsAreNotSilentlyIncludedInStandardCatalog() {
+        assertEquals(29, ProgressionCatalog.wardensOffice.size)
+        assertTrue(ProgressionCatalog.wardensOffice.none { it.step.toLevel > 30 })
+    }
+
 }
