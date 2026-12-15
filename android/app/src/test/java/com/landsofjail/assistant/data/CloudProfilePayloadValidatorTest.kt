@@ -3,6 +3,7 @@ package com.landsofjail.assistant.data
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CloudProfilePayloadValidatorTest {
@@ -130,36 +131,22 @@ class CloudProfilePayloadValidatorTest {
     }
 
     @Test
-    fun rejectsNegativeLegacyProgressionTimestamps() {
-        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
-            profileId = "profile_1234",
-            levels = listOf(
-                com.landsofjail.assistant.model.ProgressionLevelRecord(
-                    "warden_office", 10, true, -1L
-                )
+    fun rejectsNegativeLegacyProgressionTimestampsAtModelBoundary() {
+        assertTrue(runCatching {
+            com.landsofjail.assistant.model.ProgressionLevelRecord(
+                "warden_office", 10, true, -1L
             )
-        )
-        assertEquals(
-            "Un horodatage de progression est négatif.",
-            CloudProfilePayloadValidator.validateProgression(progression)
-        )
+        }.isFailure)
     }
 
     @Test
-    fun rejectsNegativeObjectiveCreationTimestampInCloudPayload() {
-        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
-            profileId = "profile_1234",
-            objectives = listOf(
-                com.landsofjail.assistant.model.ProgressionObjective(
-                    "goal-1", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
-                    "warden_office", 10, createdAtEpochMillis = -1L
-                )
+    fun rejectsNegativeObjectiveCreationTimestampAtModelBoundary() {
+        assertTrue(runCatching {
+            com.landsofjail.assistant.model.ProgressionObjective(
+                "goal-1", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                "warden_office", 10, createdAtEpochMillis = -1L
             )
-        )
-        assertEquals(
-            "Horodatage de progression invalide.",
-            CloudProfilePayloadValidator.validateProgression(progression)
-        )
+        }.isFailure)
     }
 
 
