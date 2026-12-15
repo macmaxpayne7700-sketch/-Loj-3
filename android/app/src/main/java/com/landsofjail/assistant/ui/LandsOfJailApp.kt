@@ -51,6 +51,7 @@ import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
+import com.landsofjail.assistant.data.supplementScreenshotAnalysis
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
 import kotlinx.coroutines.CancellationException
@@ -1552,61 +1553,62 @@ fun LandsOfJailAssistantApp(
         // Queue entries are copied into app-private storage before they are persisted.
         // Reuse that durable file rather than creating a second copy for every retry.
         val stableImageUri = uri
-        val remote = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
+        val remoteResult = repository.analyzeSharedScreenshot(context, stableImageUri, playerRole, null)
             .map { it.copy(imageUriString = stableImageUri.toString()) }
         onProgress(55)
-        return remote.getOrElse { remoteFailure ->
-            // A cancelled or fatal remote failure must not trigger a second, local OCR pass.
+
+        // A successful backend response can still be partial. Run offline OCR only
+        // when at least one useful category is absent, then supplement (never blindly
+        // replace) the server result before presenting the existing manual review.
+        val remote = remoteResult.getOrElse { remoteFailure ->
             rethrowCancellationOrFatalAppStorageFailure(remoteFailure)
-            val bitmap = runCatching {
-                decodeScreenshotBitmap(context, stableImageUri)
-            }.onFailure(::rethrowFatalAppStorageFailure).getOrNull()
-            onProgress(65)
-            val ocrRaw = if (bitmap != null) {
-                try {
-                    LandsOfJailOcrParser.recognizeBitmap(context, bitmap, currentLang.code)
-                } finally {
-                    // This bitmap was decoded locally for this analysis and is not shared
-                    // with the capture service; release it as soon as ML Kit has finished.
-                    if (!bitmap.isRecycled) bitmap.recycle()
-                }
-            } else {
-                ""
-            }
-            onProgress(85)
-            val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
-            val foundParts = buildList {
-                localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
-                if (localExtraction.heroes.isNotEmpty()) {
-                    add("${localExtraction.heroes.size} héros")
-                }
-                if (localExtraction.resources.isNotEmpty()) {
-                    add("${localExtraction.resources.size} ressource(s)")
-                }
-                if (localExtraction.robots.isNotEmpty()) {
-                    add("${localExtraction.robots.size} robot(s) reconnu(s)")
-                }
-            }
-            val summaryLine = if (foundParts.isNotEmpty()) {
-                "${foundParts.joinToString(" · ")} — ${localExtraction.ocrSnippet}"
-            } else if (ocrRaw.isNotBlank()) {
-                "OCR local : ${localExtraction.ocrSnippet}"
-            } else {
-                "Image importée (aucun texte OCR lisible)"
-            }
-            ScreenshotAnalysis(
-                id = UUID.randomUUID().toString(),
-                analyzedAtIso = Instant.now().toString(),
-                imageUriString = stableImageUri.toString(),
-                typeCapture = localExtraction.detectedCategory,
-                resumeCapture = summaryLine,
-                puissance = localExtraction.power,
-                ressources = localExtraction.resources,
-                heros = localExtraction.heroes,
-                robots = localExtraction.robots,
-                champsIncertains = localExtraction.uncertainItems
-            )
+            null
         }
+        val needsLocalSupplement = remote == null ||
+            remote.puissance == null || remote.ressources.isEmpty() ||
+            remote.heros.isEmpty() || remote.robots.isEmpty()
+        if (!needsLocalSupplement && remote != null) return remote
+
+        val bitmap = runCatching {
+            decodeScreenshotBitmap(context, stableImageUri)
+        }.onFailure(::rethrowFatalAppStorageFailure).getOrNull()
+        onProgress(65)
+        val ocrRaw = if (bitmap != null) {
+            try {
+                LandsOfJailOcrParser.recognizeBitmap(context, bitmap, currentLang.code)
+            } finally {
+                // This bitmap is local to this analysis; release it after OCR.
+                if (!bitmap.isRecycled) bitmap.recycle()
+            }
+        } else {
+            ""
+        }
+        onProgress(85)
+        val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
+        val foundParts = buildList {
+            localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
+            if (localExtraction.heroes.isNotEmpty()) add("${localExtraction.heroes.size} héros")
+            if (localExtraction.resources.isNotEmpty()) add("${localExtraction.resources.size} ressource(s)")
+            if (localExtraction.robots.isNotEmpty()) add("${localExtraction.robots.size} robot(s)")
+        }
+        val localSummary = when {
+            foundParts.isNotEmpty() -> "${foundParts.joinToString(" · ")} — ${localExtraction.ocrSnippet}"
+            ocrRaw.isNotBlank() -> "OCR local : ${localExtraction.ocrSnippet}"
+            else -> "Image importée (aucun texte OCR lisible)"
+        }
+        val localAnalysis = ScreenshotAnalysis(
+            id = remote?.id ?: UUID.randomUUID().toString(),
+            analyzedAtIso = remote?.analyzedAtIso?.takeIf { it.isNotBlank() } ?: Instant.now().toString(),
+            imageUriString = stableImageUri.toString(),
+            typeCapture = localExtraction.detectedCategory,
+            resumeCapture = localSummary,
+            puissance = localExtraction.power,
+            ressources = localExtraction.resources,
+            heros = localExtraction.heroes,
+            robots = localExtraction.robots,
+            champsIncertains = localExtraction.uncertainItems
+        )
+        return remote?.let { supplementScreenshotAnalysis(it, localAnalysis) } ?: localAnalysis
     }
 
     fun enqueueUrisSequentially(uris: List<Uri>, processImmediately: Boolean = true): kotlinx.coroutines.Job {
