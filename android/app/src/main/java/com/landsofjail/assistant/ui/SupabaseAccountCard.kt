@@ -36,6 +36,7 @@ private fun localizedUiText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
+    AppLanguage.IT -> it
 }
 
 @Composable
