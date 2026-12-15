@@ -512,7 +512,7 @@ private fun DashboardShortcutCard(
             .heightIn(min = 144.dp)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {
-                contentDescription = "$title. $description"
+                contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
