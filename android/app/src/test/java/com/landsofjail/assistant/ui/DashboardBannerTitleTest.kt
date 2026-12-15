@@ -71,4 +71,26 @@ class DashboardBannerTitleTest {
         assertEquals("停止检测", dashboardMonitoringActionLabel(AppLanguage.ZH, true))
         assertEquals("Interrompi rilevamento", dashboardMonitoringActionLabel(AppLanguage.IT, true))
     }
+
+    @Test
+    fun usageAccessRequiredStatusIsLocalizedForAllSevenLanguages() {
+        assertEquals("1. Statistiques d’utilisation : À autoriser", dashboardUsageAccessStatusLabel(AppLanguage.FR, false))
+        assertEquals("1. Usage access: Required", dashboardUsageAccessStatusLabel(AppLanguage.EN, false))
+        assertEquals("1. Nutzungszugriff: Erforderlich", dashboardUsageAccessStatusLabel(AppLanguage.DE, false))
+        assertEquals("1. Kullanım erişimi: Gerekli", dashboardUsageAccessStatusLabel(AppLanguage.TR, false))
+        assertEquals("1. Доступ к статистике: требуется", dashboardUsageAccessStatusLabel(AppLanguage.RU, false))
+        assertEquals("1. 使用情况访问权限：需要授权", dashboardUsageAccessStatusLabel(AppLanguage.ZH, false))
+        assertEquals("1. Accesso ai dati di utilizzo: necessario", dashboardUsageAccessStatusLabel(AppLanguage.IT, false))
+    }
+
+    @Test
+    fun usageAccessGrantedStatusIsLocalizedForAllSevenLanguages() {
+        assertEquals("1. Statistiques d’utilisation : Autorisées", dashboardUsageAccessStatusLabel(AppLanguage.FR, true))
+        assertEquals("1. Usage access: Allowed", dashboardUsageAccessStatusLabel(AppLanguage.EN, true))
+        assertEquals("1. Nutzungszugriff: Erlaubt", dashboardUsageAccessStatusLabel(AppLanguage.DE, true))
+        assertEquals("1. Kullanım erişimine izin verildi", dashboardUsageAccessStatusLabel(AppLanguage.TR, true))
+        assertEquals("1. Доступ к статистике: разрешён", dashboardUsageAccessStatusLabel(AppLanguage.RU, true))
+        assertEquals("1. 使用情况访问权限：已允许", dashboardUsageAccessStatusLabel(AppLanguage.ZH, true))
+        assertEquals("1. Accesso ai dati di utilizzo: consentito", dashboardUsageAccessStatusLabel(AppLanguage.IT, true))
+    }
 }
