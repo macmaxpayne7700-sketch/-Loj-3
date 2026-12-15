@@ -293,7 +293,6 @@ class GameForegroundMonitorService : Service() {
     ) {
         val wasMonitoring = _isRunning.value
         isCapturingNow = true
-        // Masquer la barre flottante pendant la capture pour obtenir un écran propre
 
         // Obligatoire sur Android 14+ (API 34+) avant getMediaProjection()
         val projectionFgType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -645,7 +644,6 @@ class GameForegroundMonitorService : Service() {
         _isRunning.value = true
         monitorJob?.cancel()
         monitorJob = serviceScope.launch {
-            var wasGameInForeground = false
             while (isActive) {
                 // Android lets the user revoke Usage Access while this service is
                 // already running. Do not leave a foreground detector polling forever
@@ -678,13 +676,9 @@ class GameForegroundMonitorService : Service() {
                 // Ne jamais réutiliser un ancien package si UsageStats ne confirme
                 // plus le premier plan : cela pourrait laisser le jeu détecté en arrière-plan.
                 val effectivePkg = fgPkg
-                val isSelfForeground = effectivePkg == applicationContext.packageName
                 val isGameNow = UsageStatsDetector.isLandsOfJailPackage(effectivePkg, targetFilter)
                 _detectedGameForeground.value = isGameNow
 
-                // Détection silencieuse : aucun prompt ni affichage flottant.
-
-                wasGameInForeground = isGameNow
                 delay(1800L)
             }
         }
@@ -737,8 +731,6 @@ class GameForegroundMonitorService : Service() {
 
         _isRunning.value = false
         _detectedGameForeground.value = false
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -751,9 +743,6 @@ class GameForegroundMonitorService : Service() {
         releaseProjection()
 
         _isRunning.value = false
-        // The prompt notification is independent of the foreground-service
-        // notification and must not survive a normal service teardown.
-
         serviceScope.cancel()
         super.onDestroy()
     }
