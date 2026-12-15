@@ -2313,16 +2313,15 @@ fun LandsOfJailAssistantApp(
         }
         pendingGuestClaim?.let { pending ->
             AlertDialog(
-                onDismissRequest = { pendingGuestClaim = null },
-                title = { Text("Associer le profil invité au nouveau compte ?") },
+                onDismissRequest = { if (!isBackupImporting) pendingGuestClaim = null },
+                title = { Text(if (isBackupImporting) "Vérification du compte cloud…" else "Associer le profil invité au nouveau compte ?") },
                 text = {
                     Text(
                         "Le profil local actuel sera rattaché au compte ${pending.first.take(8)}… uniquement si le cloud de ce compte est vide. Une vérification sera faite avant l’enregistrement. Les profils historiques nécessitent l’adoption ZIP."
                     )
                 },
                 confirmButton = {
-                    TextButton(onClick = {
-                        pendingGuestClaim = null
+                    TextButton(enabled = !isBackupImporting, onClick = {
                         val profileIdAtApproval = pending.second
                         val approvedFingerprint = pending.third
                         val profileName = savedProfiles.firstOrNull { it.id == profileIdAtApproval }?.name ?: "Compte principal"
@@ -2384,12 +2383,16 @@ fun LandsOfJailAssistantApp(
                             } finally {
                                 pauseProfileAutosave = false
                                 isBackupImporting = false
+                                pendingGuestClaim = null
                             }
                         }
-                    }) { Text("Vérifier et associer") }
+                    }) {
+                        if (isBackupImporting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                        else Text("Vérifier et associer")
+                    }
                 },
                 dismissButton = {
-                    TextButton(onClick = { pendingGuestClaim = null }) { Text("Annuler") }
+                    TextButton(enabled = !isBackupImporting, onClick = { pendingGuestClaim = null }) { Text("Annuler") }
                 }
             )
         }
