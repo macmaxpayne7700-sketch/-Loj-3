@@ -135,39 +135,44 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
+        // Vue d'ensemble : deux colonnes sur téléphone, quatre sur tablette.
         item {
-            Text(dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), style = MaterialTheme.typography.labelSmall)
-                        }
-                    }
-                    Card(Modifier.weight(1f)) {
-                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图"), style = MaterialTheme.typography.labelSmall)
+            Text(
+                dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览"),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = dashboardStatColumnCount(maxWidth.value.toInt())
+                val stats = listOf(
+                    DashboardStat(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), heroesCount.toString(), Icons.Outlined.Groups),
+                    DashboardStat(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), robotsCount.toString(), Icons.Outlined.SmartToy),
+                    DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), resourcesCount.toString(), Icons.Outlined.Inventory2),
+                    DashboardStat(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图"), analysesCount.toString(), Icons.Outlined.History)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    stats.chunked(columns).forEach { line ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            line.forEach { stat ->
+                                Card(
+                                    modifier = Modifier.weight(1f),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth().padding(12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(stat.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Text(stat.value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                        Text(stat.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                }
+                            }
+                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -430,6 +435,14 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 }
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
+
+internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 4 else 2
+
+private data class DashboardStat(
+    val title: String,
+    val value: String,
+    val icon: ImageVector
+)
 
 private data class DashboardShortcut(
     val title: String,
