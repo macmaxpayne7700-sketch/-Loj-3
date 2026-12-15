@@ -78,31 +78,31 @@ private val progressionDomains = listOf(
 private fun progressionLabel(domain: ProgressionDomain, lang: AppLanguage): String = when (domain) {
     ProgressionDomain.BUILDING -> when (lang) {
         AppLanguage.FR -> "Bâtiment"; AppLanguage.EN -> "Building"; AppLanguage.DE -> "Gebäude"
-        AppLanguage.TR -> "Bina"; AppLanguage.RU -> "Здание"; AppLanguage.ZH -> "建筑"
+        AppLanguage.TR -> "Bina"; AppLanguage.RU -> "Здание"; AppLanguage.ZH -> "建筑"; AppLanguage.IT -> "Edificio"
     }
     ProgressionDomain.HERO -> when (lang) {
         AppLanguage.FR -> "Héros"; AppLanguage.EN -> "Hero"; AppLanguage.DE -> "Held"
-        AppLanguage.TR -> "Kahraman"; AppLanguage.RU -> "Герой"; AppLanguage.ZH -> "英雄"
+        AppLanguage.TR -> "Kahraman"; AppLanguage.RU -> "Герой"; AppLanguage.ZH -> "英雄"; AppLanguage.IT -> "Eroe"
     }
     ProgressionDomain.RESEARCH -> when (lang) {
         AppLanguage.FR -> "Recherche"; AppLanguage.EN -> "Research"; AppLanguage.DE -> "Forschung"
-        AppLanguage.TR -> "Araştırma"; AppLanguage.RU -> "Исследование"; AppLanguage.ZH -> "研究"
+        AppLanguage.TR -> "Araştırma"; AppLanguage.RU -> "Исследование"; AppLanguage.ZH -> "研究"; AppLanguage.IT -> "Ricerca"
     }
     ProgressionDomain.ROBOT -> when (lang) {
         AppLanguage.FR -> "Robot"; AppLanguage.EN -> "Robot"; AppLanguage.DE -> "Roboter"
-        AppLanguage.TR -> "Robot"; AppLanguage.RU -> "Робот"; AppLanguage.ZH -> "机器人"
+        AppLanguage.TR -> "Robot"; AppLanguage.RU -> "Робот"; AppLanguage.ZH -> "机器人"; AppLanguage.IT -> "Robot"
     }
     ProgressionDomain.EQUIPMENT -> when (lang) {
         AppLanguage.FR -> "Équipement"; AppLanguage.EN -> "Equipment"; AppLanguage.DE -> "Ausrüstung"
-        AppLanguage.TR -> "Ekipman"; AppLanguage.RU -> "Снаряжение"; AppLanguage.ZH -> "装备"
+        AppLanguage.TR -> "Ekipman"; AppLanguage.RU -> "Снаряжение"; AppLanguage.ZH -> "装备"; AppLanguage.IT -> "Equipaggiamento"
     }
     ProgressionDomain.TROOPS -> when (lang) {
         AppLanguage.FR -> "Troupes"; AppLanguage.EN -> "Troops"; AppLanguage.DE -> "Truppen"
-        AppLanguage.TR -> "Birlikler"; AppLanguage.RU -> "Войска"; AppLanguage.ZH -> "部队"
+        AppLanguage.TR -> "Birlikler"; AppLanguage.RU -> "Войска"; AppLanguage.ZH -> "部队"; AppLanguage.IT -> "Truppe"
     }
     ProgressionDomain.ROBOT_CORE -> when (lang) {
         AppLanguage.FR -> "Noyaux robots"; AppLanguage.EN -> "Robot cores"; AppLanguage.DE -> "Roboterkerne"
-        AppLanguage.TR -> "Robot çekirdekleri"; AppLanguage.RU -> "Ядра роботов"; AppLanguage.ZH -> "机器人核心"
+        AppLanguage.TR -> "Robot çekirdekleri"; AppLanguage.RU -> "Ядра роботов"; AppLanguage.ZH -> "机器人核心"; AppLanguage.IT -> "Nuclei robot"
     }
 }
 
@@ -138,6 +138,7 @@ fun ProgressionCoachScreen(
                 AppLanguage.TR -> "Kaydetme başarısız. Önceki veriler korunuyor."
                 AppLanguage.RU -> "Не удалось сохранить. Прежние данные сохранены."
                 AppLanguage.ZH -> "保存失败，原有数据保持不变。"
+                AppLanguage.IT -> "Salvataggio non riuscito. I dati precedenti sono stati mantenuti."
             }
         }
     }
@@ -192,7 +193,7 @@ fun ProgressionCoachScreen(
     fun text(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String) =
         when (language) {
             AppLanguage.FR -> fr; AppLanguage.EN -> en; AppLanguage.DE -> de
-            AppLanguage.TR -> tr; AppLanguage.RU -> ru; AppLanguage.ZH -> zh
+            AppLanguage.TR -> tr; AppLanguage.RU -> ru; AppLanguage.ZH -> zh; AppLanguage.IT -> en
         }
 
     val buildingDisplayName = when (buildingTargetKey) {
