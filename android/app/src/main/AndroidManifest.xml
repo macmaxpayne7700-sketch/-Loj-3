@@ -25,8 +25,8 @@
     -->
     <application
         android:allowBackup="false"
-        android:icon="@drawable/ic_launcher"
-        android:roundIcon="@drawable/ic_launcher"
+        android:icon="@mipmap/ic_launcher_winter"
+        android:roundIcon="@mipmap/ic_launcher_winter"
         android:label="Lands of Jail Assistant"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
@@ -47,16 +47,16 @@
         </activity>
 
         <!-- Seasonal launcher icons: exactly one alias is enabled at a time. -->
-        <activity-alias android:name=".MainActivityWinter" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@drawable/ic_launcher_winter" android:roundIcon="@drawable/ic_launcher_winter">
+        <activity-alias android:name=".MainActivityWinter" android:targetActivity=".MainActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher_winter" android:roundIcon="@mipmap/ic_launcher_winter">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MainActivitySpring" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/ic_launcher_spring" android:roundIcon="@drawable/ic_launcher_spring">
+        <activity-alias android:name=".MainActivitySpring" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_spring" android:roundIcon="@mipmap/ic_launcher_spring">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MainActivitySummer" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/ic_launcher_summer" android:roundIcon="@drawable/ic_launcher_summer">
+        <activity-alias android:name=".MainActivitySummer" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_summer" android:roundIcon="@mipmap/ic_launcher_summer">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".MainActivityAutumn" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@drawable/ic_launcher_autumn" android:roundIcon="@drawable/ic_launcher_autumn">
+        <activity-alias android:name=".MainActivityAutumn" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_autumn" android:roundIcon="@mipmap/ic_launcher_autumn">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
 
