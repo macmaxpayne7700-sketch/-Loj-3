@@ -12,3 +12,7 @@ internal fun dashboardBannerTitle(language: AppLanguage): String = when (languag
     AppLanguage.ZH -> "LAND OF JAIL 助手"
     AppLanguage.IT -> "ASSISTENTE LAND OF JAIL"
 }
+
+/** Responsive prison-banner height in dp, based on the available content width. */
+internal fun dashboardBannerHeightDp(maxWidthDp: Int): Int =
+    if (maxWidthDp >= 720) 144 else 112
