@@ -73,6 +73,7 @@ internal fun nextCloudArchivePageOffset(
     pageLimit: Int = 100
 ): Int? {
     require(currentOffset >= 0 && rawPageSize >= 0 && pageLimit > 0)
+    require(rawPageSize <= pageLimit) { "La page reçue dépasse la limite demandée." }
     return if (rawPageSize < pageLimit) null else Math.addExact(currentOffset, rawPageSize)
 }
 
