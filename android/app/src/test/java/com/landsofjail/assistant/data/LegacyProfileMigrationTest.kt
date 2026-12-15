@@ -201,7 +201,8 @@ class LegacyProfileMigrationTest {
             )
         }
 
-        assertTrue(migration.isFailure)
+        assertTrue("Unexpected legacy preference types must not abort migration", migration.isSuccess)
+        assertEquals(listOf(existing), migration.getOrThrow())
         assertEquals(73, legacyPrefs.getInt("heroes", -1))
         val quarantine = legacyPrefs.getString("legacy_corrupt_heroes_backup_v1", null).orEmpty()
         assertTrue(quarantine.contains("java.lang.Integer"))
