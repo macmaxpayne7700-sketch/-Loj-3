@@ -10,7 +10,6 @@ package com.landsofjail.assistant.ui
  */
 import android.content.Intent
 import android.net.Uri
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -978,8 +977,7 @@ fun LandsOfJailAssistantApp(
     var playerRole by remember {
         mutableStateOf(PlayerRole.entries.firstOrNull { it.name == initialProfile?.playerRoleName } ?: PlayerRole.POLYVALENT_F2P)
     }
-    var packageFilter by remember { mutableStateOf(UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD) }
-    var alwaysKeepOverlay by remember { mutableStateOf(true) }
+    val packageFilter = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
     var showProfilesMenu by remember { mutableStateOf(false) }
     var showBackupMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
@@ -1000,7 +998,6 @@ fun LandsOfJailAssistantApp(
     var newProfileName by remember { mutableStateOf("") }
 
     var hasUsagePermission by remember { mutableStateOf(UsageStatsDetector.hasUsageStatsPermission(context)) }
-    var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     val isMonitoringRunning by GameForegroundMonitorService.isRunning.collectAsState()
     val isGameForeground by GameForegroundMonitorService.detectedGameForeground.collectAsState()
 
@@ -1504,7 +1501,6 @@ fun LandsOfJailAssistantApp(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasUsagePermission = UsageStatsDetector.hasUsageStatsPermission(context)
-                hasOverlayPermission = Settings.canDrawOverlays(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -2481,21 +2477,13 @@ fun LandsOfJailAssistantApp(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
-                        hasOverlayPermission = hasOverlayPermission,
-                        alwaysKeepOverlay = alwaysKeepOverlay,
-                        onToggleAlwaysKeepOverlay = { alwaysKeepOverlay = it },
                         isMonitoringRunning = isMonitoringRunning,
                         isGameForeground = isGameForeground,
-                        packageFilter = packageFilter,
-                        onPackageFilterChange = { packageFilter = it },
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
-                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
                         onStartMonitoring = {
                             GameForegroundMonitorService.start(
                                 context = context,
-                                packageFilter = packageFilter,
-                                alwaysShowFloating = alwaysKeepOverlay
-                            )
+                                    )
                         },
                         onStopMonitoring = {
                             GameForegroundMonitorService.stop(context)
@@ -2592,13 +2580,8 @@ fun LandsOfJailAssistantApp(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
-                        hasOverlayPermission = hasOverlayPermission,
-                        alwaysKeepOverlay = alwaysKeepOverlay,
-                        onToggleAlwaysKeepOverlay = { alwaysKeepOverlay = it },
                         packageFilter = packageFilter,
-                        onPackageFilterChange = { packageFilter = it },
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
-                        onOpenOverlaySettings = { UsageStatsDetector.openOverlaySettings(context) },
                         cloudProfiles = (
                             savedProfiles.filterNot { it.id == activeProfileId } +
                                 snapshotProfile(
