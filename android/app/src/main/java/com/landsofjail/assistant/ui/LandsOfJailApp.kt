@@ -3196,7 +3196,7 @@ private fun GiftCodesScreenExtracted(
                 }, style = MaterialTheme.typography.bodySmall)
                 Text((when (language) {
                     AppLanguage.FR -> "Dernière actualisation : "
-                    "AppLanguage.IT -> "Ultimo aggiornamento: "
+                    AppLanguage.IT -> "Ultimo aggiornamento: "
             AppLanguage.EN -> "Last updated: "
                     AppLanguage.DE -> "Zuletzt aktualisiert: "
                     AppLanguage.TR -> "Son güncelleme: "
@@ -3226,12 +3226,12 @@ private fun GiftCodesScreenExtracted(
             AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
                         else -> entry.status
                     }
-                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; "AppLanguage.IT -> "Stato: "
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.IT -> "Stato: "
             AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
-                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; "AppLanguage.IT -> " · Scade: "
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.IT -> " · Scade: "
             AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
                     Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
-                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; "AppLanguage.IT -> "Fonte: "
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.IT -> "Fonte: "
             AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
                         Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
