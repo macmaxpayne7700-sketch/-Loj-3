@@ -1,6 +1,7 @@
 package com.landsofjail.assistant
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class SeasonalLauncherIconTest {
@@ -25,4 +26,17 @@ class SeasonalLauncherIconTest {
             assertEquals("Unexpected seasonal launcher for month $month", alias, SeasonalLauncherIcon.aliasForMonth(month))
         }
     }
+    @Test
+    fun rejectsMonthsOutsideCalendarRange() {
+        assertThrows(IllegalArgumentException::class.java) {
+            SeasonalLauncherIcon.aliasForMonth(0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SeasonalLauncherIcon.aliasForMonth(13)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SeasonalLauncherIcon.aliasForMonth(-1)
+        }
+    }
+
 }
