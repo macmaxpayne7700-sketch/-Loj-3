@@ -88,7 +88,7 @@ class DashboardBannerTitleTest {
         assertEquals("1. Statistiques d’utilisation : Autorisées", dashboardUsageAccessStatusLabel(AppLanguage.FR, true))
         assertEquals("1. Usage access: Allowed", dashboardUsageAccessStatusLabel(AppLanguage.EN, true))
         assertEquals("1. Nutzungszugriff: Erlaubt", dashboardUsageAccessStatusLabel(AppLanguage.DE, true))
-        assertEquals("1. Kullanım erişimine izin verildi", dashboardUsageAccessStatusLabel(AppLanguage.TR, true))
+        assertEquals("1. Kullanım erişimi: İzin verildi", dashboardUsageAccessStatusLabel(AppLanguage.TR, true))
         assertEquals("1. Доступ к статистике: разрешён", dashboardUsageAccessStatusLabel(AppLanguage.RU, true))
         assertEquals("1. 使用情况访问权限：已允许", dashboardUsageAccessStatusLabel(AppLanguage.ZH, true))
         assertEquals("1. Accesso ai dati di utilizzo: consentito", dashboardUsageAccessStatusLabel(AppLanguage.IT, true))
