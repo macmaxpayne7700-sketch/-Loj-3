@@ -1509,16 +1509,14 @@ class SupabaseAuthRepository(context: Context) {
                 // before local state was cleared. Detect that completed upload first.
                 val alreadyStored = findVerifiedCloudArchive(active, pending)
                 if (alreadyStored != null) {
-                    savePendingArchiveUpload(null)
-                    file.delete()
+                    finalizePendingArchiveUpload(active.user_id, file)
                     return@runCatching alreadyStored
                 }
 
                 val completed = uploadArchiveTus(active, file, pending)
                 val verified = findVerifiedCloudArchive(active, completed)
                     ?: error("Le transfert TUS est terminé, mais l'archive exacte n'apparaît pas encore dans l'historique cloud. Le ZIP local et la reprise sont conservés.")
-                savePendingArchiveUpload(null)
-                file.delete()
+                finalizePendingArchiveUpload(active.user_id, file)
                 verified
             }.onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException ||
@@ -1553,6 +1551,24 @@ class SupabaseAuthRepository(context: Context) {
         )
         return listed.firstOrNull { candidate ->
             isCloudArchiveHistoryVerified(expected, listOf(candidate))
+        }
+    }
+
+    /**
+     * Clear the durable resume checkpoint only while sign-in/sign-out is excluded.
+     * Otherwise an account switch between history verification and cleanup could
+     * erase the previous account's pending transfer state.
+     */
+    private suspend fun finalizePendingArchiveUpload(
+        expectedUserId: String,
+        completedFile: File? = null
+    ) {
+        sessionRefreshMutex.withLock {
+            check(isCloudArchiveSessionCurrent(expectedUserId, readSession()?.user_id)) {
+                "Le compte connecté a changé avant la clôture du transfert ZIP. La reprise est conservée."
+            }
+            savePendingArchiveUpload(null)
+            completedFile?.delete()
         }
     }
 
