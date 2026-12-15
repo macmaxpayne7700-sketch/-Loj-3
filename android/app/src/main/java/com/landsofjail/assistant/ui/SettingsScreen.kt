@@ -53,7 +53,7 @@ internal fun SettingsScreenExtracted(
     onExportLocalZip: () -> Unit,
     onImportLocalZip: () -> Unit,
     onPrepareProfileAdoption: () -> Unit,
-    onNewAccountSession: (String) -> Unit
+    onAuthenticatedSession: (String) -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
