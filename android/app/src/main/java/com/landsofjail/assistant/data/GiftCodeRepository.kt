@@ -178,16 +178,7 @@ object GiftCodeRepository {
         }
         // Apply only explicit published expiry dates even to the offline
         // starter catalog; a stale cached status must not outlive its date.
-        return GiftCodeSnapshot(entries = applyPublishedExpiryDates(entries, LocalDate.now()).sortedWith(
-            compareBy<GiftCodeEntry> {
-                when (it.status) {
-                    "COMMUNITY_LISTED" -> 0
-                    "UNVERIFIED", "NEEDS_REVIEW" -> 1
-                    "EXPIRED" -> 2
-                    else -> 3
-                }
-            }.thenBy { it.code.lowercase(Locale.ROOT) }
-        ))
+        return GiftCodeSnapshot(entries = applyPublishedExpiryDates(entries, LocalDate.now()).let(::sortByPublicationDate))
     }
 
     suspend fun refresh(previous: GiftCodeSnapshot): GiftCodeSnapshot {
@@ -237,16 +228,7 @@ object GiftCodeRepository {
         }
 
         val today = LocalDate.now()
-        val merged = applyPublishedExpiryDates(found.values.toList(), today).sortedWith(
-            compareBy<GiftCodeEntry> {
-                when (it.status) {
-                    "COMMUNITY_LISTED" -> 0
-                    "UNVERIFIED", "NEEDS_REVIEW" -> 1
-                    "EXPIRED" -> 2
-                    else -> 3
-                }
-            }.thenBy { it.code.lowercase(Locale.ROOT) }
-        )
+        val merged = applyPublishedExpiryDates(found.values.toList(), today).let(::sortByPublicationDate)
         return if (errors.size == sources.size) {
             previous.copy(sourceErrors = errors, entries = applyPublishedExpiryDates(previous.entries, today))
         } else {
@@ -363,6 +345,26 @@ object GiftCodeRepository {
         val parsed = parseSourceDate(raw) ?: return ""
         return parsed.format(DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT))
     }
+
+    /**
+     * Newest published code first. Publication date takes precedence over validity,
+     * so a recently announced code is visible at the top even while it awaits testing.
+     * Entries without a publication date stay below dated entries.
+     */
+    internal fun sortByPublicationDate(entries: List<GiftCodeEntry>): List<GiftCodeEntry> =
+        entries.sortedWith(
+            compareByDescending<GiftCodeEntry> {
+                parseSourceDate(it.firstSeen)?.toEpochDay() ?: Long.MIN_VALUE
+            }.thenBy {
+                when (it.status) {
+                    "COMMUNITY_LISTED" -> 0
+                    "UNVERIFIED" -> 1
+                    "NEEDS_REVIEW" -> 2
+                    "EXPIRED" -> 3
+                    else -> 4
+                }
+            }.thenBy { it.code.lowercase(Locale.ROOT) }
+        )
 
     private fun newerDate(existing: String, candidate: String): String {
         val oldValue = parseSourceDate(existing)
