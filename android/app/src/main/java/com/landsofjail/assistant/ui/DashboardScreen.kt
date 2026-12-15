@@ -327,16 +327,7 @@ internal fun DashboardScreenExtracted(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                dashboardText(
-                                    currentLang,
-                                    "$pendingImportsCount image(s) importée(s), en attente",
-                                    "$pendingImportsCount imported image(s), waiting",
-                                    "$pendingImportsCount importierte(s) Bild(er), wartend",
-                                    "$pendingImportsCount içe aktarılan görsel bekliyor",
-                                    "$pendingImportsCount импортированных изображений ожидают",
-                                    "$pendingImportsCount 张已导入图片等待处理",
-                                    "$pendingImportsCount immagine/i importata/e in attesa"
-                                ),
+                                dashboardPendingImportsLabel(currentLang, pendingImportsCount),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Button(onClick = onAnalyzeImportedImages) {
