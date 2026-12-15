@@ -1856,10 +1856,22 @@ fun LandsOfJailAssistantApp(
             }
         }
         if (uris.isNotEmpty()) {
-            enqueueUrisSequentially(uris, processImmediately = false)
+            val selectedSources = uris.map { it.toString() }.distinct()
+            val stagingJob = enqueueUrisSequentially(uris, processImmediately = false)
             scope.launch {
+                stagingJob.join()
+                val persistedSources = loadPersistedAnalysisQueue(
+                    context,
+                    analysisQueuePreferences,
+                    activeProfileId
+                ).mapNotNull { it.sourceUriString }.toSet()
+                val allImported = selectedSources.all { it in persistedSources }
                 snackbarHostState.showSnackbar(
-                    "Image(s) importée(s) et conservée(s). Lance l’analyse quand tu le souhaites."
+                    if (allImported) {
+                        "${selectedSources.size} image(s) importée(s) et conservée(s). Lance l’analyse quand tu le souhaites."
+                    } else {
+                        "Import incomplet : certaines images n’ont pas pu être conservées. Réessaie avant de les analyser."
+                    }
                 )
             }
         }
