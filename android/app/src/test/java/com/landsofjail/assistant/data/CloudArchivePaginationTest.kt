@@ -39,6 +39,20 @@ class CloudArchivePaginationTest {
         nextCloudArchivePageOffset(currentOffset = 0, rawPageSize = -1)
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun zeroPageLimitIsRejected() {
+        nextCloudArchivePageOffset(currentOffset = 0, rawPageSize = 0, pageLimit = 0)
+    }
+
+    @Test(expected = ArithmeticException::class)
+    fun offsetOverflowIsRejectedRatherThanWrapping() {
+        nextCloudArchivePageOffset(
+            currentOffset = Int.MAX_VALUE - 10,
+            rawPageSize = 100,
+            pageLimit = 100
+        )
+    }
+
     @Test
     fun validCloudArchiveSizesAreParsedWithinTheLimit() {
         assertEquals(1L, parseCloudProfileArchiveSize("1"))
