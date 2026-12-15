@@ -12,13 +12,17 @@ class OcrLanguageRoutingTest {
     }
 
     @Test(expected = CancellationException::class)
-    fun primaryOcrCancellationIsNotConvertedIntoAnEmptyResult() = runBlocking {
-        runPrimaryOcrPassSafely { throw CancellationException("OCR cancelled") }
+    fun primaryOcrCancellationIsNotConvertedIntoAnEmptyResult() {
+        runBlocking {
+            runPrimaryOcrPassSafely { throw CancellationException("OCR cancelled") }
+        }
     }
 
     @Test(expected = OutOfMemoryError::class)
-    fun fatalMemoryErrorsAreNotHiddenByPrimaryOcrFallback() = runBlocking {
-        runPrimaryOcrPassSafely { throw OutOfMemoryError("memory exhausted") }
+    fun fatalMemoryErrorsAreNotHiddenByPrimaryOcrFallback() {
+        runBlocking {
+            runPrimaryOcrPassSafely { throw OutOfMemoryError("memory exhausted") }
+        }
     }
 
     @Test
