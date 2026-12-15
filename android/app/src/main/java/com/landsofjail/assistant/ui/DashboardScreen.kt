@@ -84,6 +84,57 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
+        if (currentPower != null) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                dashboardText(currentLang, "Puissance du compte", "Account power", "Kontostärke", "Hesap gücü", "Мощь аккаунта", "账号战力"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                currentPower.puissanceTotaleTexte,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            currentPower.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let { level ->
+                                Text(
+                                    dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level"),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                        if (currentPower.incertain) {
+                            AssistChip(
+                                onClick = onOpenHistory,
+                                label = {
+                                    Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实"))
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.WarningAmber, contentDescription = null)
+                                }
+                            )
+                        } else {
+                            Icon(
+                                Icons.Outlined.MilitaryTech,
+                                contentDescription = dashboardText(currentLang, "Puissance du profil", "Profile power", "Profilstärke", "Profil gücü", "Мощь профиля", "个人战力"),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         // Vue d'ensemble du compte : indicateurs visibles dès l'ouverture.
         item {
             Text(dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
