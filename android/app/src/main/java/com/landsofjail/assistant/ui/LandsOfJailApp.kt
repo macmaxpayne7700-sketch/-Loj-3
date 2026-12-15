@@ -2840,7 +2840,7 @@ fun LandsOfJailAssistantApp(
                                 showImportConfirm = true
                             }
                         },
-                        onNewAccountSession = { userId ->
+                        onAuthenticatedSession = { userId ->
                             val currentProfileId = activeProfileId
                             val owner = ProfileOwnershipStore(profilePreferences).read()
                                 .ownerOf(currentProfileId)
