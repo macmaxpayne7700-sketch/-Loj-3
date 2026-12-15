@@ -134,7 +134,7 @@ class GameForegroundMonitorService : Service() {
 
         fun start(
             context: Context,
-            packageFilter: String,
+            packageFilter: String
         ) {
             val intent = Intent(context, GameForegroundMonitorService::class.java).apply {
                 action = ACTION_START
