@@ -178,7 +178,7 @@ object GiftCodeRepository {
         }
         // Apply only explicit published expiry dates even to the offline
         // starter catalog; a stale cached status must not outlive its date.
-        return GiftCodeSnapshot(entries = applyPublishedExpiryDates(entries, LocalDate.now()).let(::sortByPublicationDate))
+        return GiftCodeSnapshot(entries = applyPublishedExpiryDates(entries, LocalDate.now()).let(::sortByFirstSeenDate))
     }
 
     suspend fun refresh(previous: GiftCodeSnapshot): GiftCodeSnapshot {
@@ -228,7 +228,7 @@ object GiftCodeRepository {
         }
 
         val today = LocalDate.now()
-        val merged = applyPublishedExpiryDates(found.values.toList(), today).let(::sortByPublicationDate)
+        val merged = applyPublishedExpiryDates(found.values.toList(), today).let(::sortByFirstSeenDate)
         return if (errors.size == sources.size) {
             previous.copy(sourceErrors = errors, entries = applyPublishedExpiryDates(previous.entries, today))
         } else {
@@ -347,11 +347,11 @@ object GiftCodeRepository {
     }
 
     /**
-     * Newest published code first. Publication date takes precedence over validity,
+     * Newest recorded first-seen date first. This is source chronology, not a guaranteed official release date;
      * so a recently announced code is visible at the top even while it awaits testing.
-     * Entries without a publication date stay below dated entries.
+     * Entries without a recorded first-seen date stay below dated entries.
      */
-    internal fun sortByPublicationDate(entries: List<GiftCodeEntry>): List<GiftCodeEntry> =
+    internal fun sortByFirstSeenDate(entries: List<GiftCodeEntry>): List<GiftCodeEntry> =
         entries.sortedWith(
             compareByDescending<GiftCodeEntry> {
                 parseSourceDate(it.firstSeen)?.toEpochDay() ?: Long.MIN_VALUE
