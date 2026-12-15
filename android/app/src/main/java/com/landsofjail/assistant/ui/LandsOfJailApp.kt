@@ -1493,6 +1493,7 @@ fun LandsOfJailAssistantApp(
         val activeIdAtStart = activeProfileId
         val activeNameAtStart = savedProfiles.firstOrNull { it.id == activeIdAtStart }?.name ?: "Compte principal"
         val activeSnapshotAtStart = snapshotProfile(activeIdAtStart, activeNameAtStart)
+        isBackupImporting = true
         pauseProfileAutosave = true
         scope.launch {
             try {
@@ -1584,6 +1585,7 @@ fun LandsOfJailAssistantApp(
             } finally {
                 BackupStorageCoordinator.invalidatePendingAutosaves()
                 pauseProfileAutosave = false
+                isBackupImporting = false
             }
         }
     }
