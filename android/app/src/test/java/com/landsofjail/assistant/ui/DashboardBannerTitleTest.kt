@@ -13,5 +13,6 @@ class DashboardBannerTitleTest {
         assertEquals("LAND OF JAIL ASİSTANI", dashboardBannerTitle(AppLanguage.TR))
         assertEquals("ПОМОЩНИК LAND OF JAIL", dashboardBannerTitle(AppLanguage.RU))
         assertEquals("LAND OF JAIL 助手", dashboardBannerTitle(AppLanguage.ZH))
+        assertEquals("ASSISTENTE LAND OF JAIL", dashboardBannerTitle(AppLanguage.IT))
     }
 }
