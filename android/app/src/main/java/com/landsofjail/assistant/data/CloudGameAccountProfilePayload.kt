@@ -69,6 +69,12 @@ internal fun planCloudProfileRestore(
             }
             val payload = decodeCloudGameAccountProfilePayload(row.stateJson, json)
             require(payload.playerProfile.id == row.profileId) { "Identifiant du profil incohérent." }
+            require(payload.playerProfile.name.trim() == row.profileName.trim()) {
+                "Nom du profil cloud incohérent."
+            }
+            require(row.profileName.trim().length in 1..32) {
+                "Nom du profil cloud invalide."
+            }
             require(CloudProfilePayloadValidator.validate(payload.playerProfile) == null) {
                 "Contenu du profil cloud invalide."
             }
