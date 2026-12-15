@@ -15,3 +15,17 @@ internal fun dashboardShortcutAccessibilityLabel(title: String, description: Str
         else -> "$cleanTitle. $cleanDescription"
     }
 }
+
+/** Builds a compact label for a dashboard statistic card. */
+internal fun dashboardStatAccessibilityLabel(title: String, value: String): String {
+    fun normalize(part: String): String =
+        part.trim().split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ")
+
+    val cleanTitle = normalize(title)
+    val cleanValue = normalize(value)
+    return when {
+        cleanTitle.isEmpty() -> cleanValue
+        cleanValue.isEmpty() -> cleanTitle
+        else -> "$cleanTitle: $cleanValue"
+    }
+}
