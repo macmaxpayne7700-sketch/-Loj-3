@@ -45,6 +45,8 @@ internal fun DashboardScreenExtracted(
     analysesCount: Int,
     latestAnalysis: ScreenshotAnalysis?,
     onOpenHistory: () -> Unit,
+    pendingImportsCount: Int,
+    onAnalyzeImportedImages: () -> Unit,
     onPickImage: () -> Unit,
     onOpenHeroes: () -> Unit,
     onOpenRobots: () -> Unit,
@@ -263,6 +265,30 @@ internal fun DashboardScreenExtracted(
                             color = Color(0xFF34D399),
                             style = MaterialTheme.typography.bodySmall
                         )
+                    }
+
+                    if (pendingImportsCount > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                dashboardText(
+                                    currentLang,
+                                    "$pendingImportsCount image(s) importée(s), en attente",
+                                    "$pendingImportsCount imported image(s), waiting",
+                                    "$pendingImportsCount importierte(s) Bild(er), wartend",
+                                    "$pendingImportsCount içe aktarılan görsel bekliyor",
+                                    "$pendingImportsCount импортированных изображений ожидают",
+                                    "$pendingImportsCount 张已导入图片等待处理"
+                                ),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(onClick = onAnalyzeImportedImages) {
+                                Text(dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析"))
+                            }
+                        }
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
