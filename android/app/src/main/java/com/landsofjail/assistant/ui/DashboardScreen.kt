@@ -257,12 +257,14 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.EN -> "Required Setup (once)"
                                 }
                             },
+                            modifier = Modifier.semantics { heading() },
                             fontWeight = FontWeight.SemiBold
                         )
                         if (allPermissionsGranted) {
                             IconButton(
                                 onClick = { showCaptureSettings = !showCaptureSettings },
-                                modifier = Modifier.size(32.dp)
+                                // Keep the settings control comfortably tappable on phones.
+                                modifier = Modifier.size(48.dp)
                             ) {
                                 Icon(
                                     Icons.Outlined.Settings,
