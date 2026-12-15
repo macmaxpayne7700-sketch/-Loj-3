@@ -46,6 +46,17 @@ class CaptureServiceFailureTest {
     }
 
     @Test
+    fun captureRequiresAnExplicitNonBlankOriginatingProfile() {
+        kotlin.test.assertEquals("profile-main", resolveCaptureProfileId("profile-main"))
+        kotlin.test.assertEquals("profile-2", resolveCaptureProfileId("profile-2"))
+        kotlin.test.assertNull(resolveCaptureProfileId(null))
+        kotlin.test.assertNull(resolveCaptureProfileId(""))
+        kotlin.test.assertNull(resolveCaptureProfileId("   "))
+        kotlin.test.assertNull(resolveCaptureProfileId(" profile-2"))
+        kotlin.test.assertNull(resolveCaptureProfileId("profile-2 "))
+    }
+
+    @Test
     fun ordinaryFailureIsNotPromotedToFatal() {
         rethrowFatalCaptureServiceFailure(IllegalStateException("ordinary failure"))
     }
