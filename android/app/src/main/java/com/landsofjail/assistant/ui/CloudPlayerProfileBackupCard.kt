@@ -30,6 +30,7 @@ import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.CloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.data.decodeCloudGameAccountProfilePayload
+import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.isCloudArchiveHistoryVerified
@@ -49,6 +50,7 @@ internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
     onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreMissingProfiles: (List<SupabaseAuthRepository.GameAccountProfileCloud>) -> Unit,
     onRestoreArchive: (File) -> Boolean
 ) {
     val context = LocalContext.current
@@ -62,6 +64,7 @@ internal fun CloudPlayerProfileBackupCard(
     var cloudArchives by remember { mutableStateOf<List<SupabaseAuthRepository.CloudProfileArchiveInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<SupabaseAuthRepository.GameAccountProfileCloud?>(null) }
     var selectedArchive by remember { mutableStateOf<SupabaseAuthRepository.CloudProfileArchiveInfo?>(null) }
+    var confirmMissingProfiles by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
@@ -470,6 +473,48 @@ internal fun CloudPlayerProfileBackupCard(
             }
             if (busy) Text(say("Synchronisation en cours…", "Sync in progress…", "Synchronisierung läuft…", "Senkronizasyon sürüyor…", "Идёт синхронизация…", "正在同步…", "Sincronizzazione in corso…"), color = Color(0xFF93C5FD))
             message?.let { Text(it, color = if (isError) Color(0xFFFCA5A5) else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall) }
+            if (cloudProfiles.isNotEmpty()) {
+                val restorePlan = runCatching {
+                    planCloudProfileRestore(
+                        cloudRows = cloudProfiles,
+                        localProfiles = localProfiles,
+                        expectedUserId = auth.currentSession()?.user_id.orEmpty(),
+                        json = codec
+                    )
+                }.getOrNull()
+                OutlinedButton(
+                    enabled = !busy && (restorePlan?.profilesToAdd?.isNotEmpty() == true),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { confirmMissingProfiles = true }
+                ) {
+                    Text(
+                        say(
+                            "Récupérer les profils manquants (${restorePlan?.profilesToAdd?.size ?: 0})",
+                            "Restore missing profiles (${restorePlan?.profilesToAdd?.size ?: 0})",
+                            "Fehlende Profile wiederherstellen (${restorePlan?.profilesToAdd?.size ?: 0})",
+                            "Eksik profilleri geri yükle (${restorePlan?.profilesToAdd?.size ?: 0})",
+                            "Восстановить отсутствующие профили (${restorePlan?.profilesToAdd?.size ?: 0})",
+                            "恢复缺失档案（${restorePlan?.profilesToAdd?.size ?: 0}）",
+                            "Ripristina profili mancanti (${restorePlan?.profilesToAdd?.size ?: 0})"
+                        )
+                    )
+                }
+                if (restorePlan != null && restorePlan.skippedCount > 0) {
+                    Text(
+                        say(
+                            "${restorePlan.skippedCount} profil(s) ignoré(s) : déjà présent(s) ou invalide(s).",
+                            "${restorePlan.skippedCount} profile(s) skipped: already present or invalid.",
+                            "${restorePlan.skippedCount} Profil(e) übersprungen: bereits vorhanden oder ungültig.",
+                            "${restorePlan.skippedCount} profil atlandı: zaten mevcut veya geçersiz.",
+                            "Пропущено профилей: ${restorePlan.skippedCount} (уже есть или данные недействительны).",
+                            "已跳过 ${restorePlan.skippedCount} 个档案：已存在或无效。",
+                            "${restorePlan.skippedCount} profili ignorati: già presenti o non validi."
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFFB8C3D1)
+                    )
+                }
+            }
             cloudProfiles.forEach { cloud ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF202B3A)),
@@ -565,6 +610,44 @@ internal fun CloudPlayerProfileBackupCard(
             },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = { selectedArchive = null }) {
+                    Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla"))
+                }
+            }
+        )
+    }
+
+    if (confirmMissingProfiles) {
+        val expectedUserId = auth.currentSession()?.user_id.orEmpty()
+        val preview = runCatching {
+            planCloudProfileRestore(cloudProfiles, localProfiles, expectedUserId, codec)
+        }.getOrNull()
+        AlertDialog(
+            onDismissRequest = { if (!busy) confirmMissingProfiles = false },
+            title = { Text(say("Récupérer les profils manquants ?", "Restore missing profiles?", "Fehlende Profile wiederherstellen?", "Eksik profiller geri yüklensin mi?", "Восстановить отсутствующие профили?", "恢复缺失档案？", "Ripristinare i profili mancanti?")) },
+            text = {
+                Text(
+                    say(
+                        "Cette opération ajoutera ${preview?.profilesToAdd?.size ?: 0} profil(s) cloud au stockage local, avec leur progression Coach. Les profils déjà présents ne seront ni remplacés ni fusionnés. Les captures cloud ne rétablissent pas les images locales.",
+                        "This adds ${preview?.profilesToAdd?.size ?: 0} cloud profile(s) locally, including Coach progression. Existing profiles are not replaced or merged. Cloud restore does not recreate local screenshot images.",
+                        "Dies fügt ${preview?.profilesToAdd?.size ?: 0} Cloud-Profil(e) einschließlich Coach-Fortschritt hinzu. Vorhandene Profile werden weder ersetzt noch zusammengeführt. Lokale Screenshot-Bilder werden nicht wiederhergestellt.",
+                        "Bu işlem Koç ilerlemesiyle birlikte ${preview?.profilesToAdd?.size ?: 0} bulut profilini yerel depolamaya ekler. Mevcut profiller değiştirilmez veya birleştirilmez. Ekran görüntüsü dosyaları geri gelmez.",
+                        "Будет добавлено профилей: ${preview?.profilesToAdd?.size ?: 0}, включая прогресс Coach. Существующие профили не заменяются и не объединяются. Локальные изображения снимков не восстанавливаются.",
+                        "此操作将在本地添加 ${preview?.profilesToAdd?.size ?: 0} 个云端档案及 Coach 进度。现有档案不会被替换或合并。截图本地图片不会恢复。",
+                        "Questa operazione aggiunge ${preview?.profilesToAdd?.size ?: 0} profili cloud, inclusi i progressi Coach. I profili esistenti non vengono sostituiti né uniti. Le immagini locali degli screenshot non vengono ripristinate."
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    enabled = !busy && preview?.profilesToAdd?.isNotEmpty() == true,
+                    onClick = {
+                        confirmMissingProfiles = false
+                        onRestoreMissingProfiles(cloudProfiles)
+                    }
+                ) { Text(say("Confirmer l'ajout", "Confirm add", "Hinzufügen bestätigen", "Eklemeyi onayla", "Подтвердить добавление", "确认添加", "Conferma aggiunta")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmMissingProfiles = false }) {
                     Text(say("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla"))
                 }
             }
