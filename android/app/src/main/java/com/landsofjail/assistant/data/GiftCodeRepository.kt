@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeFormatterBuilder
 import java.time.format.ResolverStyle
 import java.util.Locale
+import java.util.concurrent.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -38,6 +39,26 @@ data class GiftCodeSnapshot(
 )
 
 object GiftCodeRepository {
+    /**
+     * Isolates ordinary source failures while preserving coroutine cancellation and fatal JVM errors.
+     * runCatching is deliberately avoided here because it catches Throwable, including VM failures.
+     */
+    internal fun <T> fetchSourceResult(sourceName: String, fetch: () -> T): Pair<String, Result<T>> {
+        return try {
+            sourceName to Result.success(fetch())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (fatal: VirtualMachineError) {
+            throw fatal
+        } catch (fatal: ThreadDeath) {
+            throw fatal
+        } catch (fatal: LinkageError) {
+            throw fatal
+        } catch (error: Exception) {
+            sourceName to Result.failure(error)
+        }
+    }
+
     internal const val MAX_SOURCE_BYTES = 4 * 1024 * 1024
 
     /** Reads one community HTML source without allowing an unbounded response body. */
@@ -191,7 +212,7 @@ object GiftCodeRepository {
         )
         val downloaded = coroutineScope {
             sources.map { (sourceName, url) ->
-                async(Dispatchers.IO) { sourceName to runCatching { fetch(url) } }
+                async(Dispatchers.IO) { fetchSourceResult(sourceName) { fetch(url) } }
             }.awaitAll()
         }
         for ((sourceName, result) in downloaded) {
