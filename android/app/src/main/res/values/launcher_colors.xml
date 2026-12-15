@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_bg_winter">#101827</color>
+    <color name="launcher_bg_spring">#14251D</color>
+    <color name="launcher_bg_summer">#2B2412</color>
+    <color name="launcher_bg_autumn">#2B1B14</color>
+</resources>
