@@ -120,7 +120,7 @@ class ProfileOwnershipStoreTest {
 
         assertTrue(editor.commit())
         val reopened = ProfileOwnershipStore(preferences)
-        assertTrue(preferences.getString("player_profiles_v1", "").contains(profileId))
+        assertTrue(preferences.getString("player_profiles_v1", "").orEmpty().contains(profileId))
         assertTrue(reopened.canSync(profileId, accountId))
     }
 
