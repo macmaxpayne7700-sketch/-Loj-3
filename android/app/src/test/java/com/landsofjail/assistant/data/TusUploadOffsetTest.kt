@@ -61,6 +61,31 @@ class TusUploadOffsetTest {
     }
 
     @Test
+    fun acceptsEveryOffsetInsideSmallChunksAndRejectsBothOutsideBoundaries() {
+        for (total in 1L..64L) {
+            for (start in 0L until total) {
+                for (length in 1L..(total - start)) {
+                    val end = start + length
+                    for (serverOffset in start..end) {
+                        assertTrue(
+                            "expected offset $serverOffset in [$start,$end] for total $total",
+                            isTusOffsetReconciliable(start, length, total, serverOffset)
+                        )
+                    }
+                    assertFalse(
+                        "accepted offset before chunk: start=$start length=$length total=$total",
+                        isTusOffsetReconciliable(start, length, total, start - 1L)
+                    )
+                    assertFalse(
+                        "accepted offset after chunk: end=$end total=$total",
+                        isTusOffsetReconciliable(start, length, total, end + 1L)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
     fun rejectsEmptyArchiveAndZeroLengthFinalChunk() {
         assertFalse(isTusOffsetReconciliable(0L, 1L, 0L, 0L))
         assertFalse(isTusOffsetReconciliable(0L, 0L, 0L, 0L))
