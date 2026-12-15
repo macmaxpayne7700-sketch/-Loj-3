@@ -10,4 +10,5 @@ internal fun dashboardBannerTitle(language: AppLanguage): String = when (languag
     AppLanguage.TR -> "LAND OF JAIL ASİSTANI"
     AppLanguage.RU -> "ПОМОЩНИК LAND OF JAIL"
     AppLanguage.ZH -> "LAND OF JAIL 助手"
+    AppLanguage.IT -> "ASSISTENTE LAND OF JAIL"
 }
