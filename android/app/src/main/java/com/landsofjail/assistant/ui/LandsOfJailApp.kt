@@ -1041,7 +1041,12 @@ fun LandsOfJailAssistantApp(
     val isQueueStaging = pendingQueueStaging > 0
     var errorMessage by remember { mutableStateOf<String?>(null) }
     fun replaceAnalysisQueue(next: List<AndroidQueuedUri>): Boolean {
-        if (!persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)) {
+        // Queue commits share the storage lock with orphan cleanup and backup I/O,
+        // so cleanup cannot delete a file based on a queue snapshot that is changing.
+        val persisted = BackupStorageCoordinator.withExclusive {
+            persistAnalysisQueue(analysisQueuePreferences, activeProfileId, next)
+        }
+        if (!persisted) {
             errorMessage = "Impossible d’enregistrer la file de captures. Vérifie l’espace disponible."
             return false
         }
