@@ -21,8 +21,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,13 +44,7 @@ internal fun SettingsScreenExtracted(
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
     hasUsagePermission: Boolean,
-    hasOverlayPermission: Boolean,
-    alwaysKeepOverlay: Boolean,
-    onToggleAlwaysKeepOverlay: (Boolean) -> Unit,
-    packageFilter: String,
-    onPackageFilterChange: (String) -> Unit,
     onOpenUsageSettings: () -> Unit,
-    onOpenOverlaySettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
     onRestoreCloudArchive: (File) -> Boolean
