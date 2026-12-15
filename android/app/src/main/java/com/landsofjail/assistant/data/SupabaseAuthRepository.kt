@@ -1766,6 +1766,7 @@ class SupabaseAuthRepository(context: Context) {
             offset = try {
                 queryTusOffset(uploadUrl, active)
             } catch (expired: TusUploadExpiredException) {
+                requireOriginalAccountSession()
                 // Only a server-confirmed missing/expired TUS URL permits a fresh
                 // immutable object. Network failures, auth errors and server outages
                 // must retain the original URL and confirmed offset for a later retry.
