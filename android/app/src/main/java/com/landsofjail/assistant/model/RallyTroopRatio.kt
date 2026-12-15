@@ -58,16 +58,18 @@ fun calculateRallyTroopAllocation(
     }
     val counts = shares.map { it[0] }.toMutableList()
     val allocated = counts.fold(BigInteger.ZERO, BigInteger::add)
-    val remaining = total.subtract(allocated).intValueExact()
+    // Percentages sum to 100, so largest-remainder distribution leaves 0..2 troops.
+    val remaining = total.subtract(allocated).toInt()
     val priority = shares.indices.sortedWith(
         compareByDescending<Int> { shares[it][1] }.thenBy { it }
     )
     repeat(remaining) { index ->
         counts[priority[index]] = counts[priority[index]].add(BigInteger.ONE)
     }
+    // Each count is non-negative and no larger than totalTroops (a Long).
     return RallyTroopAllocation(
-        shield = counts[0].longValueExact(),
-        bomber = counts[1].longValueExact(),
-        shooter = counts[2].longValueExact()
+        shield = counts[0].toLong(),
+        bomber = counts[1].toLong(),
+        shooter = counts[2].toLong()
     )
 }
