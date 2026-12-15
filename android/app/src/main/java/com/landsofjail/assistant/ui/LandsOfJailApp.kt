@@ -2726,6 +2726,7 @@ fun LandsOfJailAssistantApp(
                 when (currentTab) {
                     AssistantTab.TABLEAU -> DashboardScreenExtracted(
                         profileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
+                        allianceName = allianceWorkspace.allianceName,
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
