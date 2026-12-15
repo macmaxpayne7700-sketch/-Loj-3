@@ -1,5 +1,6 @@
 package com.landsofjail.assistant.ui
 
+import com.landsofjail.assistant.SeasonalLauncherIcon
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -25,6 +26,25 @@ class SeasonalThemeTest {
 
         expected.forEach { (month, color) ->
             assertEquals("Unexpected accent for month $month", color, seasonalAccentArgbForMonth(month))
+        }
+    }
+
+    @Test
+    fun dashboardAccentAndLauncherIconAlwaysRepresentTheSameSeason() {
+        val expectedAccentByAlias = mapOf(
+            "MainActivityWinter" to 0xFF60A5FA,
+            "MainActivitySpring" to 0xFF4ADE80,
+            "MainActivitySummer" to 0xFFFBBF24,
+            "MainActivityAutumn" to 0xFFF97316
+        )
+
+        (1..12).forEach { month ->
+            val alias = SeasonalLauncherIcon.aliasForMonth(month)
+            assertEquals(
+                "Dashboard accent and launcher icon disagree for month $month",
+                expectedAccentByAlias.getValue(alias),
+                seasonalAccentArgbForMonth(month)
+            )
         }
     }
 
