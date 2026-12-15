@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,7 +87,7 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(dashboardCoachTitle(allianceName), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardCoachTitle(allianceName), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
@@ -149,6 +151,7 @@ internal fun DashboardScreenExtracted(
         item {
             Text(
                 dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览"),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -192,7 +195,7 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口"), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val shortcuts = listOf(
                 DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑"), Icons.Outlined.Groups, onOpenHeroes),
                 DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑"), Icons.Outlined.SmartToy, onOpenRobots),
