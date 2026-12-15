@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -70,9 +72,18 @@ internal fun DashboardScreenExtracted(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dashboardText(currentLang, "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                    Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(dashboardText(currentLang, "Ensemble, plus forts ! Ton coach Land of Jail.", "Stronger together! Your Land of Jail coach.", "Gemeinsam stärker! Dein Land-of-Jail-Coach.", "Birlikte daha güçlüyüz! Land of Jail koçun.", "Вместе сильнее! Твой помощник Land of Jail.", "并肩更强！你的 Land of Jail 助手。"), style = MaterialTheme.typography.bodyMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Image(
+                            painter = painterResource(id = com.landsofjail.assistant.R.drawable.ic_launcher),
+                            contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物"),
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("YRo Coach", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！"), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
         }
@@ -320,6 +331,23 @@ internal fun DashboardScreenExtracted(
         }
 
 
+        item {
+            Box(modifier = Modifier.fillMaxWidth().height(96.dp)) {
+                Image(
+                    painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
+                    contentDescription = dashboardText(currentLang, "Illustration d'une prison", "Prison illustration", "Gefängnisillustration", "Hapishane çizimi", "Иллюстрация тюрьмы", "监狱插图"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Text(
+                    "LAND OF JAIL ASSISTANT",
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        }
     }
     }
 }
