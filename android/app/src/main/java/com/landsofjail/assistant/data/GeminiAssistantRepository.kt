@@ -377,6 +377,7 @@ class GeminiAssistantRepository(
         val fallbackHeroRankingWarning = when (language) {
             AppLanguage.FR -> "Mode guides hors ligne : les compétences et niveaux du roster n'ont pas été comparés. Aucun meilleur héros ni ratio optimal personnalisé n'est calculé."
             AppLanguage.IT -> "Modalità guide di riserva: abilità e livelli degli eroi non sono stati confrontati. Non è stata calcolata una classifica personalizzata né un rapporto truppe ottimale."
+            AppLanguage.EN -> "Guide fallback: roster skills and levels were not compared. No personalized best-hero ranking or optimal troop ratio was calculated."
             AppLanguage.DE -> "Guide-Fallback: Heldenfähigkeiten und -stufen wurden nicht verglichen. Es wurde keine personalisierte Heldenrangliste oder optimale Truppenquote berechnet."
             AppLanguage.TR -> "Kılavuz yedeği: kahraman becerileri ve seviyeleri karşılaştırılmadı. Kişiselleştirilmiş en iyi kahraman sıralaması veya en iyi birlik oranı hesaplanmadı."
             AppLanguage.RU -> "Режим справочников: навыки и уровни героев не сравнивались. Персональный рейтинг лучших героев и оптимальное соотношение войск не рассчитаны."
@@ -410,6 +411,7 @@ class GeminiAssistantRepository(
                     append(when (language) {
                         AppLanguage.FR -> "Gorille sélectionné : $gorillaName. Vérifiez le bonus affiché en jeu ; les calendriers communautaires divergent."
                         AppLanguage.IT -> "Gorilla selezionato: $gorillaName. Verifica il bonus nel gioco: i calendari della community non concordano."
+            AppLanguage.EN -> "Selected Gorilla: $gorillaName. Verify the in-game bonus; community schedules conflict."
                         AppLanguage.DE -> "Ausgewählter Gorilla: $gorillaName. Prüfe den Bonus im Spiel; Community-Zeitpläne widersprechen sich."
                         AppLanguage.TR -> "Seçilen Goril: $gorillaName. Topluluk takvimleri farklı olduğundan oyun içi bonusu doğrulayın."
                         AppLanguage.RU -> "Выбранная горилла: $gorillaName. Проверьте бонус в игре: расписания сообщества расходятся."
@@ -420,6 +422,7 @@ class GeminiAssistantRepository(
                     append(when (language) {
                         AppLanguage.FR -> "Gorille non confirmé : ne déduisez pas le boss ou son bonus du seul jour de la semaine."
                         AppLanguage.IT -> "Gorilla non confermato: non dedurre il boss o il bonus dal solo giorno della settimana."
+            AppLanguage.EN -> "Gorilla not confirmed: do not infer the boss or bonus from the weekday alone."
                         AppLanguage.DE -> "Gorilla nicht bestätigt: Leite Boss oder Bonus nicht allein aus dem Wochentag ab."
                         AppLanguage.TR -> "Goril doğrulanmadı: Boss veya bonusu yalnızca haftanın gününe göre tahmin etmeyin."
                         AppLanguage.RU -> "Горилла не подтверждена: не определяйте босса или бонус только по дню недели."
@@ -435,6 +438,7 @@ class GeminiAssistantRepository(
             AppLanguage.ZH -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
             AppLanguage.DE -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
             AppLanguage.IT -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
+            AppLanguage.EN -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
         }
 
         val compText = if (heroNames.isNotEmpty()) {
@@ -445,6 +449,7 @@ class GeminiAssistantRepository(
                 AppLanguage.ZH -> "档案中的英雄（未排名）：${heroNames.joinToString(", ")}。"
                 AppLanguage.DE -> "Helden im Profil (nicht bewertet): ${heroNames.joinToString(", ")}."
                 AppLanguage.IT -> "Eroi nel profilo (non classificati): ${heroNames.joinToString(", ")}."
+            AppLanguage.EN -> "Heroes in profile (not ranked): ${heroNames.joinToString(", ")}."
             }
         } else {
             noHeroesWarning(language)
@@ -530,6 +535,7 @@ class GeminiAssistantRepository(
         AppLanguage.ZH -> "暂未扫描英雄：请在英雄界面点击「扫描屏幕」。"
         AppLanguage.DE -> "Noch keine Helden gescannt: Tippe auf der Heldenseite auf « Scannen »."
         AppLanguage.IT -> "Nessun eroe ancora acquisito: tocca « Analizza schermata » nella sezione Eroi."
+            AppLanguage.EN -> "No heroes scanned yet: tap « Scan screen » on your Heroes screen."
     }
 
     private fun cleanHtml(input: String): String =
