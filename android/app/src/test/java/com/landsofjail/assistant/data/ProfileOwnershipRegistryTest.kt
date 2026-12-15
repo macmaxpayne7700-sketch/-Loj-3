@@ -72,6 +72,54 @@ class ProfileOwnershipRegistryTest {
         assertEquals(AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT, (result as AdoptionResult.Blocked).reason)
     }
 
+    @Test fun firstSignupCanClaimOnlyExplicitGuestWhenCloudIsEmptyAndSnapshotMatches() {
+        val guest = ProfileOwnershipRegistry().registerNewGuest(profileId)
+        val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
+        val result = guest.claimGuestForNewAccount(
+            profileId, accountA, accountA,
+            cloudAccountIsEmpty = true,
+            explicitlyConfirmed = true,
+            currentSnapshotFingerprint = fingerprint,
+            approvedSnapshotFingerprint = fingerprint
+        ) as AdoptionResult.Accepted
+        assertFalse(result.alreadyOwned)
+        assertTrue(result.registry.canSync(profileId, accountA))
+        assertFalse(result.registry.canSync(profileId, accountB))
+    }
+
+    @Test fun firstSignupClaimFailsClosedForLegacyOrNonEmptyCloudOrChangedSnapshot() {
+        val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
+        val legacy = ProfileOwnershipRegistry().claimGuestForNewAccount(
+            profileId, accountA, accountA, true, true, fingerprint, fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.LEGACY_ADOPTION_REQUIRED, legacy.reason)
+
+        val guest = ProfileOwnershipRegistry().registerNewGuest(profileId)
+        val existingCloud = guest.claimGuestForNewAccount(
+            profileId, accountA, accountA, false, true, fingerprint, fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.CLOUD_ACCOUNT_NOT_EMPTY, existingCloud.reason)
+
+        val changed = guest.claimGuestForNewAccount(
+            profileId, accountA, accountA, true, true, "changed", fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.SNAPSHOT_CHANGED, changed.reason)
+    }
+
+    @Test fun firstSignupClaimRequiresExplicitConfirmationAndMatchingSession() {
+        val guest = ProfileOwnershipRegistry().registerNewGuest(profileId)
+        val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
+        val noConfirmation = guest.claimGuestForNewAccount(
+            profileId, accountA, accountA, true, false, fingerprint, fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.EXPLICIT_SIGNUP_REQUIRED, noConfirmation.reason)
+
+        val wrongSession = guest.claimGuestForNewAccount(
+            profileId, accountA, accountB, true, true, fingerprint, fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.SESSION_MISMATCH, wrongSession.reason)
+    }
+
     @Test fun restoredCloudProfileRequiresMatchingAuthenticatedAccount() {
         val registry = ProfileOwnershipRegistry()
         val mismatch = registry.assignRestoredCloudProfile(profileId, accountA, accountB)
