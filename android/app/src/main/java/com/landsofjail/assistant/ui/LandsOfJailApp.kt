@@ -1628,53 +1628,51 @@ fun LandsOfJailAssistantApp(
                     if (authRepository.currentSession()?.user_id == expectedUserId &&
                         !pauseProfileAutosave && !isBackupImporting && !isBackupExporting
                     ) {
-                        val cloudSafe = snapshot.copy(
-                            analyses = snapshot.analyses.map { it.copy(imageUriString = "") }
-                        )
-                        require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
-                            CloudProfilePayloadValidator.validate(cloudSafe)
-                                ?: "Profil invalide pour la sauvegarde cloud."
-                        }
-                        val progression = withContext(Dispatchers.IO) {
-                            ProgressionProfileMigration.loadForBackup(context, profileIdToSave)
-                        }
-                        require(progression.profileId == cloudSafe.id) {
-                            "Les données Coach ne correspondent pas au profil actif."
-                        }
-                        require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
-                            CloudProfilePayloadValidator.validateProgression(progression)
-                                ?: "Données Coach invalides pour la sauvegarde cloud."
-                        }
-                        val cloudJson = gorillaJson.encodeToString(
-                            CloudGameAccountProfilePayload(
-                                playerProfile = cloudSafe,
-                                progressionProfile = progression
+                        val cloudSyncResult = runCatching {
+                            val cloudSafe = snapshot.copy(
+                                analyses = snapshot.analyses.map { it.copy(imageUriString = "") }
                             )
-                        )
-                        require(cloudJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
-                            "Le profil dépasse la limite cloud de 750 Ko."
+                            require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                                CloudProfilePayloadValidator.validate(cloudSafe)
+                                    ?: "Profil invalide pour la sauvegarde cloud."
+                            }
+                            val progression = withContext(Dispatchers.IO) {
+                                ProgressionProfileMigration.loadForBackup(context, profileIdToSave)
+                            }
+                            require(progression.profileId == cloudSafe.id) {
+                                "Les données Coach ne correspondent pas au profil actif."
+                            }
+                            require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
+                                CloudProfilePayloadValidator.validateProgression(progression)
+                                    ?: "Données Coach invalides pour la sauvegarde cloud."
+                            }
+                            val cloudJson = gorillaJson.encodeToString(
+                                CloudGameAccountProfilePayload(
+                                    playerProfile = cloudSafe,
+                                    progressionProfile = progression
+                                )
+                            )
+                            require(cloudJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                                "Le profil dépasse la limite cloud de 750 Ko."
+                            }
+                            authRepository.syncGameAccountProfile(
+                                profileId = cloudSafe.id,
+                                profileName = cloudSafe.name.trim(),
+                                stateJson = cloudJson,
+                                expectedUserId = expectedUserId
+                            ).getOrThrow()
                         }
-                        authRepository.syncGameAccountProfile(
-                            profileId = cloudSafe.id,
-                            profileName = cloudSafe.name.trim(),
-                            stateJson = cloudJson,
-                            expectedUserId = expectedUserId
-                        ).getOrThrow()
+                        cloudSyncResult.onFailure { failure ->
+                            rethrowCancellationOrFatalAppStorageFailure(failure)
+                            errorMessage = "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
+                        }
                     }
                 }
             }
         }.onFailure { failure ->
             rethrowCancellationOrFatalAppStorageFailure(failure)
-            // A Cloud failure must not invalidate the already committed local copy.
-            // Keep the local autosave healthy and report the Cloud issue separately.
-            if (failure.message?.contains("cloud", ignoreCase = true) == true ||
-                failure.message?.contains("profil", ignoreCase = true) == true
-            ) {
-                errorMessage = "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
-            } else {
-                profileStorageLoadFailed = true
-                errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
-            }
+            profileStorageLoadFailed = true
+            errorMessage = "Sauvegarde locale impossible. Les écritures automatiques sont suspendues pour protéger les données."
         }
     }
 
