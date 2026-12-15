@@ -307,10 +307,11 @@ private data class StagedArchiveEntries(
     internal fun cleanupAbandonedCloudBackupArchives(context: Context): Int =
         BackupStorageCoordinator.withExclusive {
             val directory = context.applicationContext.noBackupFilesDir.canonicalFile
+            val staleBefore = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
             var deleted = 0
             directory.listFiles()?.forEach { file ->
                 if (!file.isFile || !file.name.startsWith("loj-profile-backup-cloud-") ||
-                    !file.name.endsWith(".zip")
+                    !file.name.endsWith(".zip") || file.lastModified() >= staleBefore
                 ) return@forEach
                 val canonical = runCatching { file.canonicalFile }
                     .onFailure(::rethrowFatalBackupFailure)
