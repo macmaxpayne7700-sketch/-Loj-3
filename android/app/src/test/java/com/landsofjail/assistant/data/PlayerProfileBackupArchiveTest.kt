@@ -2480,7 +2480,10 @@ class PlayerProfileBackupArchiveTest {
         val abandoned = File(
             context.noBackupFilesDir,
             "loj-profile-backup-cloud-12345678.zip"
-        ).apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        ).apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+            setLastModified(System.currentTimeMillis() - 48L * 60L * 60L * 1000L)
+        }
         val unrelatedZip = File(
             context.noBackupFilesDir,
             "user-export.zip"
@@ -2498,6 +2501,21 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(similarlyNamedTemp.exists())
     }
 
+
+
+    @Test
+    fun cleanupPreservesFreshCloudArchiveCreatedBeforeUploadCheckpoint() {
+        val fresh = File(
+            context.noBackupFilesDir,
+            "loj-profile-backup-cloud-fresh.zip"
+        ).apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        val deleted = PlayerProfileBackupArchive.cleanupAbandonedCloudBackupArchives(context)
+
+        assertEquals(0, deleted)
+        assertTrue(fresh.exists())
+        fresh.delete()
+    }
 
     @Test
     fun importGuardFailureLeavesExistingProfilesAndPreferencesUntouched() {
