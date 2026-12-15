@@ -57,7 +57,7 @@ class GiftCodeRepositoryTest {
     }
 
     @Test
-    fun publicationDateSortPutsNewestCodeFirstWithoutHidingValidityStatus() {
+    fun firstSeenDateSortPutsNewestCodeFirstWithoutHidingValidityStatus() {
         val entries = listOf(
             GiftCodeEntry("OLD_ACTIVE", "COMMUNITY_LISTED", "source", firstSeen = "01/10/2026"),
             GiftCodeEntry("NEW_EXPIRED", "EXPIRED", "source", firstSeen = "14/12/2026"),
@@ -65,7 +65,7 @@ class GiftCodeRepositoryTest {
             GiftCodeEntry("NO_DATE", "UNVERIFIED", "source")
         )
 
-        val sorted = GiftCodeRepository.sortByPublicationDate(entries)
+        val sorted = GiftCodeRepository.sortByFirstSeenDate(entries)
 
         assertEquals(listOf("NEW_REVIEW", "NEW_EXPIRED", "OLD_ACTIVE", "NO_DATE"), sorted.map { it.code })
         assertEquals("EXPIRED", sorted[1].status)
