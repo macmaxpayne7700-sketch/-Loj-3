@@ -425,7 +425,7 @@ internal fun DashboardScreenExtracted(
                             )
                     )
                     Text(
-                        "LAND OF JAIL ASSISTANT",
+                        dashboardBannerTitle(currentLang),
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(horizontal = 16.dp),
