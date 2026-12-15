@@ -453,4 +453,36 @@ class GiftCodeRepositoryTest {
         }
     }
 
+    @Test
+    fun sourceFetchCapturesOrdinaryExceptionsForOtherSourcesToContinue() {
+        val result = GiftCodeRepository.fetchSourceResult("catalog") {
+            throw java.io.IOException("offline")
+        }
+        assertEquals("catalog", result.first)
+        assertTrue(result.second.isFailure)
+        assertTrue(result.second.exceptionOrNull() is java.io.IOException)
+    }
+
+    @Test
+    fun sourceFetchRethrowsCoroutineCancellation() {
+        val cancellation = java.util.concurrent.CancellationException("cancelled")
+        try {
+            GiftCodeRepository.fetchSourceResult("catalog") { throw cancellation }
+            throw AssertionError("Cancellation must propagate.")
+        } catch (actual: java.util.concurrent.CancellationException) {
+            assertTrue(actual === cancellation)
+        }
+    }
+
+    @Test
+    fun sourceFetchRethrowsFatalJvmErrors() {
+        val fatal = LinkageError("broken runtime linkage")
+        try {
+            GiftCodeRepository.fetchSourceResult("catalog") { throw fatal }
+            throw AssertionError("Fatal JVM errors must propagate.")
+        } catch (actual: LinkageError) {
+            assertTrue(actual === fatal)
+        }
+    }
+
 }
