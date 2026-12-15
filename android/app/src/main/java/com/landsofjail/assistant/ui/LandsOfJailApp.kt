@@ -1499,6 +1499,7 @@ fun LandsOfJailAssistantApp(
                     authRepository.withSessionLock {
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
+                                BackupStorageCoordinator.invalidatePendingAutosaves()
                                 val currentUserId = authRepository.currentSession()?.user_id.orEmpty()
                                 require(currentUserId == expectedUserId) {
                                     "Le compte connecté a changé. Relance la récupération depuis le bon compte."
