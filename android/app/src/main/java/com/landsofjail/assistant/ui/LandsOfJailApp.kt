@@ -49,6 +49,7 @@ import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
+import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
 import com.landsofjail.assistant.data.supplementScreenshotAnalysis
@@ -1467,6 +1468,124 @@ fun LandsOfJailAssistantApp(
         }
     }
 
+
+    fun restoreMissingCloudProfiles(
+        cloudRows: List<SupabaseAuthRepository.GameAccountProfileCloud>
+    ) {
+        if (profileStorageLoadFailed || isBackupExporting || isBackupImporting ||
+            isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning ||
+            pendingReview != null || pendingReviewCompletion != null ||
+            capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
+        ) {
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Récupération groupée refusée : termine d'abord les opérations en cours."
+                )
+            }
+            return
+        }
+        val expectedUserId = authRepository.currentSession()?.user_id.orEmpty()
+        if (expectedUserId.isBlank()) {
+            scope.launch { snackbarHostState.showSnackbar("Connecte-toi au compte propriétaire des sauvegardes cloud.") }
+            return
+        }
+        val activeIdAtStart = activeProfileId
+        val activeNameAtStart = savedProfiles.firstOrNull { it.id == activeIdAtStart }?.name ?: "Compte principal"
+        val activeSnapshotAtStart = snapshotProfile(activeIdAtStart, activeNameAtStart)
+        pauseProfileAutosave = true
+        scope.launch {
+            try {
+                val result = runCatching {
+                    authRepository.withSessionLock {
+                        withContext(Dispatchers.IO) {
+                            BackupStorageCoordinator.withExclusive {
+                                val currentUserId = authRepository.currentSession()?.user_id.orEmpty()
+                                require(currentUserId == expectedUserId) {
+                                    "Le compte connecté a changé. Relance la récupération depuis le bon compte."
+                                }
+                                val storedProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                )
+                                val baseProfiles = storedProfiles.filterNot { it.id == activeIdAtStart } +
+                                    activeSnapshotAtStart
+                                val plan = planCloudProfileRestore(
+                                    cloudRows = cloudRows,
+                                    localProfiles = baseProfiles,
+                                    expectedUserId = expectedUserId,
+                                    json = gorillaJson
+                                )
+                                require(plan.profilesToAdd.isNotEmpty()) {
+                                    "Aucun profil cloud manquant et valide à ajouter."
+                                }
+                                require(baseProfiles.size + plan.profilesToAdd.size <= 100) {
+                                    "La limite de 100 profils locaux serait dépassée."
+                                }
+                                var updatedRegistry = ProfileOwnershipStore(profilePreferences).read()
+                                plan.profilesToAdd.forEach { payload ->
+                                    val profileId = payload.playerProfile.id
+                                    val ownership = updatedRegistry.assignRestoredCloudProfile(
+                                        profileId = profileId,
+                                        cloudOwnerUserId = expectedUserId,
+                                        authenticatedUserId = currentUserId
+                                    ) as? AdoptionResult.Accepted
+                                        ?: error("Propriété du profil cloud refusée : $profileId")
+                                    updatedRegistry = ownership.registry
+                                }
+                                val addedProfiles = plan.profilesToAdd.map { payload ->
+                                    payload.playerProfile.copy(
+                                        analyses = payload.playerProfile.analyses.map { it.copy(imageUriString = "") }
+                                    )
+                                }
+                                val nextProfiles = baseProfiles + addedProfiles
+                                val ownershipStore = ProfileOwnershipStore(profilePreferences)
+                                val editor = profilePreferences.edit()
+                                    .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                    .putString("active_profile_id", activeIdAtStart)
+                                plan.profilesToAdd.forEach { payload ->
+                                    payload.progressionProfile?.let { progression ->
+                                        require(progression.profileId == payload.playerProfile.id) {
+                                            "La progression Coach ne correspond pas au profil cloud."
+                                        }
+                                        editor.putString(
+                                            "progression_profile_${payload.playerProfile.id}",
+                                            ProgressionProfileCodec.encode(progression)
+                                        ).putBoolean(
+                                            "progression_profile_migrated_${payload.playerProfile.id}",
+                                            true
+                                        )
+                                    }
+                                }
+                                ownershipStore.writeTo(editor, updatedRegistry)
+                                check(editor.commit()) {
+                                    "Impossible d'enregistrer atomiquement les profils cloud récupérés."
+                                }
+                                plan.profilesToAdd.size to plan.skippedCount
+                            }
+                        }
+                    }
+                }
+                result.onSuccess { (added, skipped) ->
+                    val refreshed = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                        profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                    )
+                    savedProfiles = refreshed
+                    activeProfileId = activeIdAtStart
+                    snackbarHostState.showSnackbar(
+                        "$added profil(s) récupéré(s), progression Coach incluse. $skipped profil(s) ignoré(s). Aucun profil local existant n'a été remplacé."
+                    )
+                }.onFailure { failure ->
+                    rethrowCancellationOrFatalAppStorageFailure(failure)
+                    snackbarHostState.showSnackbar(
+                        failure.message ?: "Récupération groupée des profils cloud impossible."
+                    )
+                }
+            } finally {
+                BackupStorageCoordinator.invalidatePendingAutosaves()
+                pauseProfileAutosave = false
+            }
+        }
+    }
+
     LaunchedEffect(currentLang, playerRole, analyses, heroes, robots, resources, currentPower, forticladLevel, forticladBuildings, forticladLabProgress, gorillaRuns, eventRecords, allianceWorkspace, cloudAllianceId, svsPreparationChecks, objectivePower, objectiveTroops, objectiveResources, savedProfiles, activeProfileId, pauseProfileAutosave, profileStorageLoadFailed) {
         if (pauseProfileAutosave || profileStorageLoadFailed) return@LaunchedEffect
         // Capture the profile identity before dispatching to IO.
@@ -2556,6 +2675,7 @@ fun LandsOfJailAssistantApp(
                                 )
                         ),
                         onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) },
+                        onRestoreMissingCloudProfiles = ::restoreMissingCloudProfiles,
                         onRestoreCloudArchive = ::restoreCloudArchive,
                         onExportLocalZip = {
                             if (isBackupPickerOpen || isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
