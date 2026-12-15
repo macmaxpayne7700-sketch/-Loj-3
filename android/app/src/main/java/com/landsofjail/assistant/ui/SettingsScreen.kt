@@ -49,7 +49,8 @@ internal fun SettingsScreenExtracted(
     onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
     onRestoreCloudArchive: (File) -> Boolean,
     onExportLocalZip: () -> Unit,
-    onImportLocalZip: () -> Unit
+    onImportLocalZip: () -> Unit,
+    onPrepareProfileAdoption: () -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
@@ -109,6 +110,9 @@ internal fun SettingsScreenExtracted(
                         Button(onClick = onImportLocalZip, modifier = Modifier.weight(1f)) {
                             Text(t("Importer ZIP", "Import ZIP", "ZIP importieren", "ZIP içe aktar", "Импорт ZIP", "导入 ZIP"))
                         }
+                    }
+                    TextButton(onClick = onPrepareProfileAdoption, modifier = Modifier.fillMaxWidth()) {
+                        Text(t("Préparer l’adoption du profil actif", "Prepare active profile adoption", "Übernahme des aktiven Profils vorbereiten", "Etkin profilin aktarımını hazırla", "Подготовить привязку активного профиля", "准备关联当前档案"))
                     }
                 }
             }
