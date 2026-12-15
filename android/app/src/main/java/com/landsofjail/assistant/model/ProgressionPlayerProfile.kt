@@ -477,7 +477,9 @@ object ProgressionProfileCodec {
             } else {
                 // A present but malformed version must not be silently treated as
                 // legacy schema 1: that could reinterpret an unknown payload.
-                (versionElement as? JsonPrimitive)?.intOrNull ?: return@runCatching null
+                (versionElement as? JsonPrimitive)
+                    ?.takeUnless { it.isString }
+                    ?.intOrNull ?: return@runCatching null
             }
             // Schema 1 had no mode/provenance metadata. Preserve all records
             // and adopt MIXED, the least disruptive policy for existing users.
