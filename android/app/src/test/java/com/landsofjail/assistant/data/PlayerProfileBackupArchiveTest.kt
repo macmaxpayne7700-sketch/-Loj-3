@@ -348,8 +348,20 @@ class PlayerProfileBackupArchiveTest {
         PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
 
         val restoredCoach = prefs.getString(targetKey, null)
-        assertEquals(legacyCoach, restoredCoach?.let {
+        val restoredDecoded = restoredCoach?.let {
             ProgressionProfileCodec.decodeOrNull(it, profileId)
+        }
+        assertNotNull(restoredDecoded)
+        assertEquals(legacyCoach.profileId, restoredDecoded!!.profileId)
+        assertEquals(legacyCoach.levels, restoredDecoded.levels)
+        assertEquals(
+            legacyCoach.confirmedLevel("wardens_office"),
+            restoredDecoded.confirmedLevel("wardens_office")
+        )
+        assertTrue(restoredDecoded.calculatorObservations.any { observation ->
+            observation.fieldKey == "progression:level:warden_office" &&
+                observation.value == 7L &&
+                observation.manualOverride
         })
         assertTrue(prefs.getBoolean(migrationKey, false))
     }
