@@ -76,6 +76,34 @@ internal fun CloudPlayerProfileBackupCard(
             AppLanguage.ZH -> zh
         }
 
+    LaunchedEffect(auth.currentSession()?.user_id) {
+        val expectedUserId = auth.currentSession()?.user_id
+        // Never keep a previous account's cloud listing visible after sign-out or account switch.
+        cloudProfiles = emptyList()
+        cloudArchives = emptyList()
+        message = null
+        if (!expectedUserId.isNullOrBlank()) {
+            val profilesResult = auth.fetchGameAccountProfiles(expectedUserId = expectedUserId)
+            if (auth.currentSession()?.user_id == expectedUserId) {
+                profilesResult.onSuccess { cloudProfiles = it }
+                    .onFailure {
+                        message = it.message ?: say("Lecture des profils cloud impossible.", "Could not load cloud profiles.", "Cloud-Profile konnten nicht geladen werden.", "Bulut profilleri yüklenemedi.", "Не удалось загрузить облачные профили.", "无法加载云端档案。", "Impossibile caricare i profili cloud.")
+                        isError = true
+                    }
+            }
+            val archivesResult = auth.fetchPlayerProfileArchives()
+            if (auth.currentSession()?.user_id == expectedUserId) {
+                archivesResult.onSuccess { cloudArchives = it }
+                    .onFailure {
+                        if (message == null) {
+                            message = it.message ?: say("Lecture des archives ZIP impossible.", "Could not load ZIP archives.", "ZIP-Archive konnten nicht geladen werden.", "ZIP arşivleri yüklenemedi.", "Не удалось загрузить ZIP-архивы.", "无法加载 ZIP 存档。", "Impossibile caricare gli archivi ZIP.")
+                            isError = true
+                        }
+                    }
+            }
+        }
+    }
+
     Card(
         colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
         modifier = Modifier.fillMaxWidth()
