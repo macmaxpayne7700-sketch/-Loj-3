@@ -1,6 +1,5 @@
 package com.landsofjail.assistant.service
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -11,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -22,13 +20,6 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.provider.Settings
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
-import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -45,7 +36,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import kotlin.math.abs
 
 /**
  * Copies one ImageReader frame and always releases the temporary padded bitmap,
@@ -129,15 +119,12 @@ class GameForegroundMonitorService : Service() {
         const val ACTION_CAPTURE_WITH_PROJECTION = "com.landsofjail.assistant.action.CAPTURE_WITH_PROJECTION"
 
         const val EXTRA_PACKAGE_FILTER = "extra_package_filter"
-        const val EXTRA_ALWAYS_SHOW_FLOATING = "extra_always_show_floating"
         const val EXTRA_RESULT_CODE = "extra_result_code"
         const val EXTRA_RESULT_DATA = "extra_result_data"
         const val EXTRA_CAPTURE_PROFILE_ID = "extra_capture_profile_id"
 
         private const val CHANNEL_MONITOR_ID = "loj_monitor_channel"
-        private const val CHANNEL_PROMPT_ID = "loj_prompt_channel"
         private const val NOTIF_MONITOR_ID = 1001
-        private const val NOTIF_ANALYZE_PROMPT_ID = 1002
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning = _isRunning.asStateFlow()
@@ -148,12 +135,10 @@ class GameForegroundMonitorService : Service() {
         fun start(
             context: Context,
             packageFilter: String,
-            alwaysShowFloating: Boolean = false
         ) {
             val intent = Intent(context, GameForegroundMonitorService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_PACKAGE_FILTER, packageFilter)
-                putExtra(EXTRA_ALWAYS_SHOW_FLOATING, alwaysShowFloating)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -192,12 +177,9 @@ class GameForegroundMonitorService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var monitorJob: Job? = null
     private var targetFilter: String = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
-    private var alwaysShowFloating: Boolean = true
     private var isCapturingNow: Boolean = false
     private var isStopping: Boolean = false
 
-    private var floatingContainer: LinearLayout? = null
-    private var windowManager: WindowManager? = null
 
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -208,7 +190,6 @@ class GameForegroundMonitorService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
-        windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -269,9 +250,7 @@ class GameForegroundMonitorService : Service() {
                     monitorJob = null
                     _isRunning.value = false
                     _detectedGameForeground.value = false
-                    removeFloatingAnalyzeBar()
-                    (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-                        .cancel(NOTIF_ANALYZE_PROMPT_ID)
+
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     Toast.makeText(
                         this,
@@ -284,7 +263,6 @@ class GameForegroundMonitorService : Service() {
 
                 targetFilter = intent?.getStringExtra(EXTRA_PACKAGE_FILTER)
                     ?: UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
-                alwaysShowFloating = false
 
                 startAsMonitoringForeground()
                 startPollingUsageStats()
@@ -316,7 +294,6 @@ class GameForegroundMonitorService : Service() {
         val wasMonitoring = _isRunning.value
         isCapturingNow = true
         // Masquer la barre flottante pendant la capture pour obtenir un écran propre
-        removeFloatingAnalyzeBar()
 
         // Obligatoire sur Android 14+ (API 34+) avant getMediaProjection()
         val projectionFgType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -706,157 +683,10 @@ class GameForegroundMonitorService : Service() {
                 _detectedGameForeground.value = isGameNow
 
                 // Détection silencieuse : aucun prompt ni affichage flottant.
-                removeFloatingAnalyzeBar()
 
                 wasGameInForeground = isGameNow
                 delay(1800L)
             }
-        }
-    }
-
-    private fun showAnalyzePromptNotification() {
-        val analyzeIntent = Intent(this, ScreenCaptureConsentActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        }
-        val analyzePendingIntent = PendingIntent.getActivity(
-            this,
-            201,
-            analyzeIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(this, CHANNEL_PROMPT_ID)
-            .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .setContentTitle("Lands of Jail détecté au premier plan")
-            .setContentText("Appuyez sur « Analyser l’écran » pour lancer une capture ponctuelle autorisée.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .addAction(0, "Analyser l’écran", analyzePendingIntent)
-            .addAction(0, "Arrêter la détection", buildStopPendingIntent())
-            .build()
-
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.notify(NOTIF_ANALYZE_PROMPT_ID, notification)
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun showFloatingAnalyzeBarIfAllowed() {
-        if (!Settings.canDrawOverlays(this) || floatingContainer != null) return
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = 24
-            y = 180
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(0xEE121826.toInt())
-            setPadding(12, 10, 12, 10)
-        }
-
-        val analyzeBtn = Button(this).apply {
-            text = "Analyser l’écran"
-            textSize = 12f
-            isAllCaps = false
-            setBackgroundColor(0xFFF59E0B.toInt())
-            setTextColor(0xFF0B0F17.toInt())
-            setPadding(24, 10, 24, 10)
-        }
-
-        val stopBtn = Button(this).apply {
-            text = "✕"
-            textSize = 12f
-            setBackgroundColor(0xFF1E293B.toInt())
-            setTextColor(0xFFF8FAFC.toInt())
-            setPadding(18, 10, 18, 10)
-            setOnClickListener {
-                stopMonitoringAndSelf()
-            }
-        }
-
-        val dragListener = object : View.OnTouchListener {
-            private var startX = 0
-            private var startY = 0
-            private var touchStartX = 0f
-            private var touchStartY = 0f
-            private var moved = false
-
-            override fun onTouch(v: View, event: MotionEvent): Boolean {
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        startX = params.x
-                        startY = params.y
-                        touchStartX = event.rawX
-                        touchStartY = event.rawY
-                        moved = false
-                        return true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        val dx = (event.rawX - touchStartX).toInt()
-                        val dy = (event.rawY - touchStartY).toInt()
-                        if (abs(dx) > 10 || abs(dy) > 10) {
-                            moved = true
-                            params.x = startX + dx
-                            params.y = startY + dy
-                            try {
-                                windowManager?.updateViewLayout(container, params)
-                            } catch (error: Throwable) {
-                                rethrowFatalCaptureServiceFailure(error)
-                            }
-                        }
-                        return true
-                    }
-                    MotionEvent.ACTION_UP -> {
-                        if (!moved && v === analyzeBtn) {
-                            val captureIntent = Intent(
-                                this@GameForegroundMonitorService,
-                                ScreenCaptureConsentActivity::class.java
-                            ).apply {
-                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            }
-                            startActivity(captureIntent)
-                        }
-                        return true
-                    }
-                }
-                return false
-            }
-        }
-
-        analyzeBtn.setOnTouchListener(dragListener)
-        container.setOnTouchListener(dragListener)
-
-        container.addView(analyzeBtn)
-        container.addView(stopBtn)
-
-        try {
-            windowManager?.addView(container, params)
-            floatingContainer = container
-        } catch (error: Throwable) {
-            rethrowFatalCaptureServiceFailure(error)
-            floatingContainer = null
-        }
-    }
-
-    private fun removeFloatingAnalyzeBar() {
-        floatingContainer?.let { view ->
-            try {
-                windowManager?.removeView(view)
-            } catch (error: Throwable) {
-                rethrowFatalCaptureServiceFailure(error)
-            }
-            floatingContainer = null
         }
     }
 
@@ -904,11 +734,11 @@ class GameForegroundMonitorService : Service() {
         isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
-        removeFloatingAnalyzeBar()
+
         _isRunning.value = false
         _detectedGameForeground.value = false
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        nm.cancel(NOTIF_ANALYZE_PROMPT_ID)
+
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -919,12 +749,11 @@ class GameForegroundMonitorService : Service() {
         isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
-        removeFloatingAnalyzeBar()
+
         _isRunning.value = false
         // The prompt notification is independent of the foreground-service
         // notification and must not survive a normal service teardown.
-        (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .cancel(NOTIF_ANALYZE_PROMPT_ID)
+
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -937,13 +766,6 @@ class GameForegroundMonitorService : Service() {
                     CHANNEL_MONITOR_ID,
                     "Détection du jeu",
                     NotificationManager.IMPORTANCE_LOW
-                )
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_PROMPT_ID,
-                    "Bouton Analyser l’écran",
-                    NotificationManager.IMPORTANCE_HIGH
                 )
             )
         }
