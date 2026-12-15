@@ -2498,4 +2498,39 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(similarlyNamedTemp.exists())
     }
 
+
+    @Test
+    fun importGuardFailureLeavesExistingProfilesAndActiveProfileUntouched() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val originalProfile = SavedPlayerProfile(id = "tablet001", name = "Tablette à conserver")
+        val sourceProfile = SavedPlayerProfile(id = "source001", name = "Profil source")
+        val originalJson = json.encodeToString(listOf(originalProfile))
+        assertTrue(
+            prefs.edit()
+                .putString("player_profiles_v1", originalJson)
+                .putString("active_profile_id", originalProfile.id)
+                .commit()
+        )
+
+        val archive = File(context.cacheDir, "guarded-import-source.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            // The import guard models a pending capture/inbox that must block restore.
+            val result = runCatching {
+                PlayerProfileBackupArchive.importFromFile(context, archive) {
+                    throw IllegalStateException("Capture en attente : import bloqué.")
+                }
+            }
+
+            assertTrue(result.isFailure)
+            assertEquals(originalJson, prefs.getString("player_profiles_v1", null))
+            assertEquals(originalProfile.id, prefs.getString("active_profile_id", null))
+            assertTrue(prefs.getBoolean(
+                "progression_profile_migrated_${originalProfile.id}", false
+            ).not())
+        } finally {
+            archive.delete()
+        }
+    }
+
 }
