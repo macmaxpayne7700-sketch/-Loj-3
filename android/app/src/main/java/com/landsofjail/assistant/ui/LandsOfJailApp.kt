@@ -2006,9 +2006,17 @@ fun LandsOfJailAssistantApp(
         }
     }
 
+    val seasonalAccent = when (java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1) {
+        12, 1, 2 -> Color(0xFF60A5FA) // Hiver : bleu glacier
+        3, 4, 5 -> Color(0xFF4ADE80) // Printemps : vert frais
+        6, 7, 8 -> Color(0xFFFBBF24) // Été : doré solaire
+        else -> Color(0xFFF97316) // Automne : orange cuivré
+    }
     MaterialTheme(
         colorScheme = darkColorScheme(
-            primary = Color(0xFFF59E0B),
+            primary = seasonalAccent,
+            secondary = seasonalAccent,
+            tertiary = seasonalAccent,
             background = Color(0xFF0B0F17),
             surface = Color(0xFF121826),
             onBackground = Color(0xFFF1F5F9),
