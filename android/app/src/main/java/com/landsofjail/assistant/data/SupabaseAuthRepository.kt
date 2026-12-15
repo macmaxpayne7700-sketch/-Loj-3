@@ -1751,10 +1751,18 @@ class SupabaseAuthRepository(context: Context) {
         file: File,
         initial: PendingArchiveUpload
     ): PendingArchiveUpload {
+        fun requireOriginalAccountSession() {
+            check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                "Le compte connecté a changé pendant le transfert ZIP. La reprise reste conservée pour le compte d'origine."
+            }
+        }
+
         var pending = initial
         var uploadUrl = pending.uploadUrl
         var offset = pending.offset
+        requireOriginalAccountSession()
         if (uploadUrl.isNotBlank()) {
+            requireOriginalAccountSession()
             offset = try {
                 queryTusOffset(uploadUrl, active)
             } catch (expired: TusUploadExpiredException) {
@@ -1772,8 +1780,10 @@ class SupabaseAuthRepository(context: Context) {
         }
         require(offset in 0L..pending.sizeBytes) { "Position de reprise TUS invalide." }
         pending = pending.copy(offset = offset)
+        requireOriginalAccountSession()
         if (uploadUrl.isBlank() || pending.uploadUrl.isBlank()) {
             uploadUrl = createTusUploadUrl(active, pending)
+            requireOriginalAccountSession()
             pending = pending.copy(uploadUrl = uploadUrl, offset = offset)
             savePendingArchiveUpload(pending)
         } else {
@@ -1788,6 +1798,7 @@ class SupabaseAuthRepository(context: Context) {
             var chunkComplete = false
             while (!chunkComplete && attempts < 3) {
                 attempts += 1
+                requireOriginalAccountSession()
                 try {
                     val patch = Request.Builder()
                         .url(uploadUrl)
@@ -1799,6 +1810,9 @@ class SupabaseAuthRepository(context: Context) {
                         .patch(FileSegmentRequestBody(file, offset, length))
                         .build()
                     tusClient.newCall(patch).execute().use { response ->
+                        // A sign-out/account switch may happen while the PATCH is in flight.
+                        // Do not advance the durable checkpoint under a different session.
+                        requireOriginalAccountSession()
                         if (response.isSuccessful) {
                             val next = response.header("Upload-Offset")?.toLongOrNull()
                                 ?: error("Le serveur n'a pas confirmé la position du transfert.")
@@ -1826,6 +1840,7 @@ class SupabaseAuthRepository(context: Context) {
                         }
                     }
                 } catch (failure: IOException) {
+                    requireOriginalAccountSession()
                     val serverOffset = queryTusOffset(uploadUrl, active)
                     require(isTusOffsetReconciliable(offset, length, total, serverOffset)) {
                         "Le serveur a renvoyé une position TUS invalide."
@@ -1842,6 +1857,7 @@ class SupabaseAuthRepository(context: Context) {
             }
             check(chunkComplete) { "Transfert TUS interrompu avant la fin du fichier." }
         }
+        requireOriginalAccountSession()
         return pending
     }
 
