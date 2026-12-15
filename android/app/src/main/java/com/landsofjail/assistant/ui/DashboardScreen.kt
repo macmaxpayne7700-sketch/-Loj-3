@@ -171,7 +171,7 @@ internal fun DashboardScreenExtracted(
                                     ) {
                                         Icon(stat.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Text(stat.value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                        Text(stat.title, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text(stat.title, style = MaterialTheme.typography.labelSmall, maxLines = 2)
                                     }
                                 }
                             }
@@ -486,14 +486,14 @@ private fun DashboardShortcutCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.heightIn(min = 132.dp).clickable(onClick = onClick),
+        modifier = modifier.heightIn(min = 144.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.Start
         ) {
@@ -512,13 +512,13 @@ private fun DashboardShortcutCard(
                 title,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 1
+                maxLines = 2
             )
             Text(
                 description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2
+                maxLines = 3
             )
         }
     }
