@@ -1,7 +1,9 @@
 package com.landsofjail.assistant.ui
 
 import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.AdviceMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashboardBannerTitleTest {
@@ -10,6 +12,11 @@ class DashboardBannerTitleTest {
         assertEquals(7, AppLanguage.entries.size)
         assertEquals("it", AppLanguage.IT.code)
         assertEquals("IT", AppLanguage.IT.label)
+    }
+
+    @Test
+    fun italianCoachGuidanceUsesItalianText() {
+        assertTrue(AdviceMode.TURMOIL_SURGE.briefFor(AppLanguage.IT).startsWith("Difesa dell'alleanza"))
     }
 
     @Test
