@@ -55,7 +55,7 @@ internal fun SettingsScreenExtracted(
     onPrepareProfileAdoption: () -> Unit,
     onAuthenticatedSession: (String) -> Unit
 ) {
-    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
+    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String = en): String =
         when (currentLang) {
             AppLanguage.FR -> fr
             AppLanguage.EN -> en
@@ -63,6 +63,7 @@ internal fun SettingsScreenExtracted(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
+            AppLanguage.IT -> it
         }
 
     var languageMenuExpanded by remember { mutableStateOf(false) }
@@ -73,7 +74,7 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Language, contentDescription = null)
-                        Text(t("Langue", "Language", "Sprache", "Dil", "Язык", "语言"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Langue", "Language", "Sprache", "Dil", "Язык", "语言", "Lingua"), style = MaterialTheme.typography.titleMedium)
                     }
                     androidx.compose.foundation.layout.Box {
                         androidx.compose.material3.OutlinedButton(
@@ -104,7 +105,7 @@ internal fun SettingsScreenExtracted(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(t("Sauvegarde et restauration", "Backup and restore", "Sicherung und Wiederherstellung", "Yedekleme ve geri yükleme", "Резервное копирование и восстановление", "备份与恢复"), style = MaterialTheme.typography.titleLarge)
+                    Text(t("Sauvegarde et restauration", "Backup and restore", "Sicherung und Wiederherstellung", "Yedekleme ve geri yükleme", "Резервное копирование и восстановление", "备份与恢复", "Backup e ripristino"), style = MaterialTheme.typography.titleLarge)
                     Text(t("Toutes les opérations sont regroupées ici : Cloud Supabase et archives ZIP locales.", "All backup operations are grouped here: Supabase cloud and local ZIP archives.", "Alle Sicherungsaktionen an einem Ort: Supabase-Cloud und lokale ZIP-Archive.", "Tüm yedekleme işlemleri burada: Supabase bulutu ve yerel ZIP arşivleri.", "Все операции резервного копирования здесь: облако Supabase и локальные ZIP-архивы.", "所有备份操作集中在这里：Supabase 云端和本地 ZIP 存档。"), style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(onClick = onExportLocalZip, modifier = Modifier.weight(1f)) {
@@ -134,7 +135,7 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.ShoppingCart, contentDescription = null)
-                        Text(t("Boutique de recharge", "Recharge store", "Auflade-Shop", "Yükleme mağazası", "Магазин пополнения", "充值商店"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Boutique de recharge", "Recharge store", "Auflade-Shop", "Yükleme mağazası", "Магазин пополнения", "充值商店", "Negozio di ricarica"), style = MaterialTheme.typography.titleMedium)
                     }
                     Text(t("Acheter des Gold Cuffs sur le site GamerMall. Le paiement et la livraison sont gérés par le site externe.", "Buy Gold Cuffs on the GamerMall website. Payment and delivery are handled by the external site.", "Gold Cuffs auf der GamerMall-Website kaufen. Zahlung und Lieferung erfolgen über die externe Website.", "GamerMall web sitesinden Gold Cuffs satın alın. Ödeme ve teslimat harici site tarafından yönetilir.", "Покупайте Gold Cuffs на сайте GamerMall. Оплата и доставка выполняются на внешнем сайте.", "在 GamerMall 网站购买 Gold Cuffs。付款和发货由外部网站处理。"))
                     Button(onClick = {
@@ -150,7 +151,7 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Security, contentDescription = null)
-                        Text(t("Autorisations Android", "Android permissions", "Android-Berechtigungen", "Android izinleri", "Разрешения Android", "Android 权限"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Autorisations Android", "Android permissions", "Android-Berechtigungen", "Android izinleri", "Разрешения Android", "Android 权限", "Autorizzazioni Android"), style = MaterialTheme.typography.titleMedium)
                     }
                     Text(t("Accès aux données d’utilisation", "Usage access", "Nutzungszugriff", "Kullanım erişimi", "Доступ к статистике использования", "使用情况访问") + " : " + if (hasUsagePermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
                     Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text(t("Ouvrir les paramètres d’utilisation", "Open usage settings", "Nutzungseinstellungen öffnen", "Kullanım ayarlarını aç", "Открыть настройки доступа", "打开使用情况设置")) }
@@ -164,7 +165,7 @@ internal fun SettingsScreenExtracted(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Tune, contentDescription = null)
-                        Text(t("Détection du jeu", "Game detection", "Spielerkennung", "Oyun algılama", "Обнаружение игры", "游戏检测"), style = MaterialTheme.typography.titleMedium)
+                        Text(t("Détection du jeu", "Game detection", "Spielerkennung", "Oyun algılama", "Обнаружение игры", "游戏检测", "Rilevamento del gioco"), style = MaterialTheme.typography.titleMedium)
                     }
                     var showDetectionInfo by remember { mutableStateOf(false) }
                     Row(
