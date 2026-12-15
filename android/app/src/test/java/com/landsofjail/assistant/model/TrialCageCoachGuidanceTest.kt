@@ -19,9 +19,10 @@ class TrialCageCoachGuidanceTest {
     fun cageRatiosArePresentedAsCandidatesNotGuaranteedOptimum() {
         AppLanguage.entries.forEach { language ->
             val guidance = AdviceMode.TRIAL_CAGE.briefFor(language)
-            assertTrue("Missing mixed candidate ratio for $language", guidance.contains("0/10/90"))
-            assertTrue("Missing Ada candidate ratio for $language", guidance.contains("1/9/90"))
-            assertTrue("Missing all-shooter candidate ratio for $language", guidance.contains("0/0/100"))
+            val normalizedGuidance = guidance.lowercase()
+            assertTrue("Missing mixed candidate ratio for $language", normalizedGuidance.contains("0/10/90"))
+            assertTrue("Missing Ada candidate ratio for $language", normalizedGuidance.contains("1/9/90"))
+            assertTrue("Missing all-shooter candidate ratio for $language", normalizedGuidance.contains("0/0/100"))
         }
     }
 
