@@ -19,7 +19,7 @@ class AllianceProfileSyncWiringTest {
         )
         assertTrue(screen.contains("cloud.syncPlayerProfile(own, heroes)"))
         assertTrue(screen.contains("Synchroniser mon profil avec le roster cloud"))
-        assertTrue(screen.contains("cloud.fetchAllianceRoster(linkedAllianceId)"))
+        assertTrue(screen.contains("cloud.fetchAllianceRoster(requestAllianceId)"))
         assertTrue(screen.contains("Enregistrer mon profil Alliance (local)"))
     }
 
