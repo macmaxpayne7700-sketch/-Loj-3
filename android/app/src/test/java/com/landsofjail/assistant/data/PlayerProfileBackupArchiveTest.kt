@@ -2324,7 +2324,7 @@ class PlayerProfileBackupArchiveTest {
                 mapOf("cloud_alliance_id" to " 12345678-1234-1234-1234-123456789abc ")
             )
         )
-        assertEquals(null, PlayerProfileBackupArchive.parseLegacyCloudAllianceId(emptyMap()))
+        assertEquals(null, PlayerProfileBackupArchive.parseLegacyCloudAllianceId(emptyMap<String, Any>()))
         assertEquals(null, PlayerProfileBackupArchive.parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "  ")))
     }
 
