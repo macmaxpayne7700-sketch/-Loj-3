@@ -360,7 +360,7 @@ class PlayerProfileBackupArchiveTest {
         )
         assertTrue(restoredDecoded.calculatorObservations.any { observation ->
             observation.fieldKey == "progression:level:warden_office" &&
-                observation.value == 7L &&
+                observation.value == "7" &&
                 observation.manualOverride
         })
         assertTrue(prefs.getBoolean(migrationKey, false))
