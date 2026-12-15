@@ -409,7 +409,8 @@ internal fun DashboardScreenExtracted(
                 ) {
                     Image(
                         painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
-                        contentDescription = dashboardText(currentLang, "Illustration d'une prison avec grilles et miradors", "Prison illustration with bars and watchtowers", "Gefängnisillustration mit Gittern und Wachtürmen", "Parmaklıklar ve gözetleme kuleleri olan hapishane çizimi", "Иллюстрация тюрьмы с решётками и вышками", "带铁栏和瞭望塔的监狱插图"),
+                        // The banner title already identifies this decorative prison artwork.
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -507,7 +508,12 @@ private fun DashboardShortcutCard(
     modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = modifier.heightIn(min = 144.dp).clickable(onClick = onClick, role = Role.Button),
+        modifier = modifier
+            .heightIn(min = 144.dp)
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$title. $description"
+            },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
