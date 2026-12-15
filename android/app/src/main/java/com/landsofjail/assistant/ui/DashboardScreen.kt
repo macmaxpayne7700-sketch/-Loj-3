@@ -249,7 +249,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.RU -> "Захват и поиск готовы"
                                     AppLanguage.ZH -> "截图与检测已就绪"
                                     AppLanguage.DE -> "Erfassung & Erkennung bereit"
-                                    AppLanguage.EN -> "Capture & Detection Ready"
+                                    AppLanguage.IT -> "Cattura e rilevamento pronti"
                                 }
                             } else {
                                 when (currentLang) {
@@ -258,7 +258,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.RU -> "Требуется настройка"
                                     AppLanguage.ZH -> "需要初始授权"
                                     AppLanguage.DE -> "Einmalige Einrichtung"
-                                    AppLanguage.EN -> "Required Setup (once)"
+                                    AppLanguage.IT -> "Configurazione iniziale richiesta"
                                 }
                             },
                             modifier = Modifier.semantics { heading() },
@@ -272,9 +272,9 @@ internal fun DashboardScreenExtracted(
                                     .size(48.dp)
                                     .semantics {
                                         stateDescription = if (showCaptureSettings) {
-                                            dashboardText(currentLang, "Réglages affichés", "Settings expanded", "Einstellungen geöffnet", "Ayarlar açık", "Настройки открыты", "设置已展开")
+                                            dashboardText(currentLang, "Réglages affichés", "Settings expanded", "Einstellungen geöffnet", "Ayarlar açık", "Настройки открыты", "设置已展开", "Impostazioni aperte")
                                         } else {
-                                            dashboardText(currentLang, "Réglages masqués", "Settings collapsed", "Einstellungen geschlossen", "Ayarlar kapalı", "Настройки скрыты", "设置已收起")
+                                            dashboardText(currentLang, "Réglages masqués", "Settings collapsed", "Einstellungen geschlossen", "Ayarlar kapalı", "Настройки скрыты", "设置已收起", "Impostazioni chiuse")
                                         }
                                     }
                             ) {
@@ -324,7 +324,7 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.RU -> "Запуск в игре"
                                         AppLanguage.ZH -> "游戏内启动"
                                         AppLanguage.DE -> "Im Spiel starten"
-                                        AppLanguage.EN -> "Start on Game"
+                                        AppLanguage.IT -> "Avvia nel gioco"
                                     }
                                 )
                             }
@@ -337,7 +337,7 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.RU -> "Остановить"
                                         AppLanguage.ZH -> "停止检测"
                                         AppLanguage.DE -> "Stoppen"
-                                        AppLanguage.EN -> "Stop detection"
+                                        AppLanguage.IT -> "Interrompi rilevamento"
                                     }
                                 )
                             }
@@ -385,7 +385,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.RU -> "Сканировать"
                                     AppLanguage.ZH -> "扫描屏幕"
                                     AppLanguage.DE -> "Bildschirm scannen"
-                                    AppLanguage.EN -> "Scan screen"
+                                    AppLanguage.IT -> "Analizza schermata"
                                 }
                             )
                         }
@@ -397,7 +397,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.RU -> "Загрузить фото"
                                     AppLanguage.ZH -> "导入图片"
                                     AppLanguage.DE -> "Bild wählen"
-                                    AppLanguage.EN -> "Import image"
+                                    AppLanguage.IT -> "Importa immagine"
                                 }
                             )
                         }
@@ -464,7 +464,8 @@ private fun dashboardText(
     de: String,
     tr: String,
     ru: String,
-    zh: String
+    zh: String,
+    it: String = en
 ): String = when (language) {
     AppLanguage.FR -> fr
     AppLanguage.EN -> en
@@ -472,6 +473,7 @@ private fun dashboardText(
     AppLanguage.TR -> tr
     AppLanguage.RU -> ru
     AppLanguage.ZH -> zh
+    AppLanguage.IT -> it
 }
 
 
