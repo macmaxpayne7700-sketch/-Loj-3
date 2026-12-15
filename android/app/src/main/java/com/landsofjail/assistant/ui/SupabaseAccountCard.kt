@@ -41,7 +41,7 @@ private fun localizedUiText(
 @Composable
 internal fun SupabaseAccountCard(
     language: AppLanguage,
-    onNewAccountSession: (String) -> Unit = {}
+    onAuthenticatedSession: (String) -> Unit = {}
 ) {
     val currentLang = language
     val context = LocalContext.current
