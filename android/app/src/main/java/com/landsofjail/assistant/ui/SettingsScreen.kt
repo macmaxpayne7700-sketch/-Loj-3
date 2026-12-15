@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
@@ -47,6 +48,7 @@ internal fun SettingsScreenExtracted(
     onOpenUsageSettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
     onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreMissingCloudProfiles: (List<SupabaseAuthRepository.GameAccountProfileCloud>) -> Unit,
     onRestoreCloudArchive: (File) -> Boolean,
     onExportLocalZip: () -> Unit,
     onImportLocalZip: () -> Unit,
@@ -122,6 +124,7 @@ internal fun SettingsScreenExtracted(
                 language = currentLang,
                 localProfiles = cloudProfiles,
                 onRestoreProfile = onRestoreCloudProfile,
+                onRestoreMissingProfiles = onRestoreMissingCloudProfiles,
                 onRestoreArchive = onRestoreCloudArchive
             )
         }
