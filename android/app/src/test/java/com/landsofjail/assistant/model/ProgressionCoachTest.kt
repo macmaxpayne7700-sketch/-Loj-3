@@ -295,4 +295,39 @@ class ProgressionCoachTest {
         assertEquals(125L, requirements.getValue("未確認資源乙").missing)
     }
 
+    @Test
+    fun selfReferencingStepIsReportedAsCycle() {
+        val selfCycle = ProgressionStep(
+            "self-cycle", ProgressionDomain.BUILDING, "Self", 1, 2,
+            emptyList(), prerequisites = listOf("self-cycle")
+        )
+
+        val plan = ProgressionCoach.calculate(listOf(selfCycle), emptyList())
+
+        assertEquals(listOf("self-cycle"), plan.cyclicStepIds)
+        assertTrue(plan.blockedStepIds.isEmpty())
+        assertEquals(listOf("self-cycle"), plan.unknownStepIds)
+        assertNull(plan.totalKnownDurationSeconds)
+    }
+
+    @Test
+    fun missingPrerequisiteBlocksItsDownstreamDependents() {
+        val root = ProgressionStep(
+            "missing-root", ProgressionDomain.BUILDING, "Root", 1, 2,
+            emptyList(), prerequisites = listOf("not-in-catalog")
+        )
+        val downstream = ProgressionStep(
+            "downstream", ProgressionDomain.RESEARCH, "Research", 1, 2,
+            emptyList(), prerequisites = listOf("missing-root")
+        )
+
+        val plan = ProgressionCoach.calculate(listOf(downstream, root), emptyList())
+
+        assertEquals(listOf("not-in-catalog"), plan.missingPrerequisiteIds)
+        assertTrue(plan.cyclicStepIds.isEmpty())
+        assertEquals(setOf("missing-root", "downstream"), plan.blockedStepIds.toSet())
+        assertEquals(setOf("missing-root", "downstream"), plan.unknownStepIds.toSet())
+        assertNull(plan.totalKnownDurationSeconds)
+    }
+
 }
