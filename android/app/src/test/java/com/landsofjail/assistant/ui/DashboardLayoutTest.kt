@@ -43,4 +43,14 @@ class DashboardLayoutTest {
         assertEquals(4, dashboardStatColumnCount(720))
     }
 
+    @Test
+    fun pendingImportActionStacksOnlyOnNarrowScreens() {
+        assertEquals(true, dashboardPendingImportsUseStackedLayout(320))
+        assertEquals(true, dashboardPendingImportsUseStackedLayout(360))
+        assertEquals(true, dashboardPendingImportsUseStackedLayout(419))
+        assertEquals(false, dashboardPendingImportsUseStackedLayout(420))
+        assertEquals(false, dashboardPendingImportsUseStackedLayout(600))
+        assertEquals(false, dashboardPendingImportsUseStackedLayout(900))
+    }
+
 }
