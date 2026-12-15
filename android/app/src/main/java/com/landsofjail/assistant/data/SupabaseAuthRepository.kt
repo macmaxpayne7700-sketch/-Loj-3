@@ -1806,7 +1806,7 @@ class SupabaseAuthRepository(context: Context) {
                         } else {
                             val errorBody = response.body?.string().orEmpty()
                             val serverOffset = queryTusOffset(uploadUrl, active)
-                            require(serverOffset in offset..total) {
+                            require(isTusOffsetReconciliable(offset, length, total, serverOffset)) {
                                 "Le serveur a renvoyé une position TUS invalide."
                             }
                             if (serverOffset > offset) {
@@ -1821,7 +1821,7 @@ class SupabaseAuthRepository(context: Context) {
                     }
                 } catch (failure: IOException) {
                     val serverOffset = queryTusOffset(uploadUrl, active)
-                    require(serverOffset in offset..total) {
+                    require(isTusOffsetReconciliable(offset, length, total, serverOffset)) {
                         "Le serveur a renvoyé une position TUS invalide."
                     }
                     if (serverOffset > offset) {
