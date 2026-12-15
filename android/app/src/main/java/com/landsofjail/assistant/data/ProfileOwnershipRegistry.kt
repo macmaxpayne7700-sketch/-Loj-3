@@ -77,6 +77,52 @@ data class ProfileOwnershipRegistry(
         return AdoptionResult.Accepted(updated, alreadyOwned = false)
     }
 
+    /**
+     * Narrow first-signup claim for a profile explicitly created as a guest on this device.
+     * It is intentionally unavailable for legacy profiles and accounts that already have
+     * cloud profiles. The caller must pass the same authenticated identity and the exact
+     * snapshot fingerprint reviewed immediately before signup completion.
+     */
+    fun claimGuestForNewAccount(
+        profileId: String,
+        targetUserId: String,
+        authenticatedUserId: String,
+        cloudAccountIsEmpty: Boolean,
+        explicitlyConfirmed: Boolean,
+        currentSnapshotFingerprint: String,
+        approvedSnapshotFingerprint: String
+    ): AdoptionResult {
+        if (corrupt || !isValidProfileId(profileId)) {
+            return AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
+        }
+        val target = canonicalUuid(targetUserId)
+            ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
+        val session = canonicalUuid(authenticatedUserId)
+            ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
+        if (target != session) return AdoptionResult.Blocked(AdoptionBlock.SESSION_MISMATCH)
+        if (!explicitlyConfirmed) return AdoptionResult.Blocked(AdoptionBlock.EXPLICIT_SIGNUP_REQUIRED)
+        if (!cloudAccountIsEmpty) return AdoptionResult.Blocked(AdoptionBlock.CLOUD_ACCOUNT_NOT_EMPTY)
+        if (currentSnapshotFingerprint.isBlank() ||
+            currentSnapshotFingerprint != approvedSnapshotFingerprint
+        ) return AdoptionResult.Blocked(AdoptionBlock.SNAPSHOT_CHANGED)
+
+        return when (val owner = ownerOf(profileId)) {
+            PlayerProfileOwnership.Guest -> AdoptionResult.Accepted(
+                copy(markers = markers + (profileId to ACCOUNT_PREFIX + target)),
+                alreadyOwned = false
+            )
+            PlayerProfileOwnership.UnclaimedLegacy ->
+                AdoptionResult.Blocked(AdoptionBlock.LEGACY_ADOPTION_REQUIRED)
+            is PlayerProfileOwnership.Account -> if (owner.userId == target) {
+                AdoptionResult.Accepted(this, alreadyOwned = true)
+            } else {
+                AdoptionResult.Blocked(AdoptionBlock.OWNED_BY_ANOTHER_ACCOUNT)
+            }
+            PlayerProfileOwnership.Invalid ->
+                AdoptionResult.Blocked(AdoptionBlock.INVALID_OWNER)
+        }
+    }
+
     /** A fetched cloud row may be attributed only to the same authenticated account. */
     fun assignRestoredCloudProfile(
         profileId: String,
@@ -150,5 +196,8 @@ enum class AdoptionBlock {
     SESSION_MISMATCH,
     SESSION_UNAVAILABLE,
     PROFILE_NOT_FOUND,
-    STORAGE_WRITE_FAILED
+    STORAGE_WRITE_FAILED,
+    CLOUD_ACCOUNT_NOT_EMPTY,
+    EXPLICIT_SIGNUP_REQUIRED,
+    LEGACY_ADOPTION_REQUIRED
 }
