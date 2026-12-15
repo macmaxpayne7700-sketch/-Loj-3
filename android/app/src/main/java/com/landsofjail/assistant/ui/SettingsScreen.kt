@@ -106,17 +106,17 @@ internal fun SettingsScreenExtracted(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(t("Sauvegarde et restauration", "Backup and restore", "Sicherung und Wiederherstellung", "Yedekleme ve geri yükleme", "Резервное копирование и восстановление", "备份与恢复", "Backup e ripristino"), style = MaterialTheme.typography.titleLarge)
-                    Text(t("Toutes les opérations sont regroupées ici : Cloud Supabase et archives ZIP locales.", "All backup operations are grouped here: Supabase cloud and local ZIP archives.", "Alle Sicherungsaktionen an einem Ort: Supabase-Cloud und lokale ZIP-Archive.", "Tüm yedekleme işlemleri burada: Supabase bulutu ve yerel ZIP arşivleri.", "Все операции резервного копирования здесь: облако Supabase и локальные ZIP-архивы.", "所有备份操作集中在这里：Supabase 云端和本地 ZIP 存档。"), style = MaterialTheme.typography.bodySmall)
+                    Text(t("Toutes les opérations sont regroupées ici : Cloud Supabase et archives ZIP locales.", "All backup operations are grouped here: Supabase cloud and local ZIP archives.", "Alle Sicherungsaktionen an einem Ort: Supabase-Cloud und lokale ZIP-Archive.", "Tüm yedekleme işlemleri burada: Supabase bulutu ve yerel ZIP arşivleri.", "Все операции резервного копирования здесь: облако Supabase и локальные ZIP-архивы.", "所有备份操作集中在这里：Supabase 云端和本地 ZIP 存档。", "Tutte le operazioni di backup sono qui: cloud Supabase e archivi ZIP locali."), style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         OutlinedButton(onClick = onExportLocalZip, modifier = Modifier.weight(1f)) {
-                            Text(t("Exporter ZIP", "Export ZIP", "ZIP exportieren", "ZIP dışa aktar", "Экспорт ZIP", "导出 ZIP"))
+                            Text(t("Exporter ZIP", "Export ZIP", "ZIP exportieren", "ZIP dışa aktar", "Экспорт ZIP", "导出 ZIP", "Esporta ZIP"))
                         }
                         Button(onClick = onImportLocalZip, modifier = Modifier.weight(1f)) {
-                            Text(t("Importer ZIP", "Import ZIP", "ZIP importieren", "ZIP içe aktar", "Импорт ZIP", "导入 ZIP"))
+                            Text(t("Importer ZIP", "Import ZIP", "ZIP importieren", "ZIP içe aktar", "Импорт ZIP", "导入 ZIP", "Importa ZIP"))
                         }
                     }
                     TextButton(onClick = onPrepareProfileAdoption, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("Préparer l’adoption du profil actif", "Prepare active profile adoption", "Übernahme des aktiven Profils vorbereiten", "Etkin profilin aktarımını hazırla", "Подготовить привязку активного профиля", "准备关联当前档案"))
+                        Text(t("Préparer l’adoption du profil actif", "Prepare active profile adoption", "Übernahme des aktiven Profils vorbereiten", "Etkin profilin aktarımını hazırla", "Подготовить привязку активного профиля", "准备关联当前档案", "Prepara l’adozione del profilo attivo"))
                     }
                 }
             }
@@ -137,11 +137,11 @@ internal fun SettingsScreenExtracted(
                         androidx.compose.material3.Icon(Icons.Outlined.ShoppingCart, contentDescription = null)
                         Text(t("Boutique de recharge", "Recharge store", "Auflade-Shop", "Yükleme mağazası", "Магазин пополнения", "充值商店", "Negozio di ricarica"), style = MaterialTheme.typography.titleMedium)
                     }
-                    Text(t("Acheter des Gold Cuffs sur le site GamerMall. Le paiement et la livraison sont gérés par le site externe.", "Buy Gold Cuffs on the GamerMall website. Payment and delivery are handled by the external site.", "Gold Cuffs auf der GamerMall-Website kaufen. Zahlung und Lieferung erfolgen über die externe Website.", "GamerMall web sitesinden Gold Cuffs satın alın. Ödeme ve teslimat harici site tarafından yönetilir.", "Покупайте Gold Cuffs на сайте GamerMall. Оплата и доставка выполняются на внешнем сайте.", "在 GamerMall 网站购买 Gold Cuffs。付款和发货由外部网站处理。"))
+                    Text(t("Acheter des Gold Cuffs sur le site GamerMall. Le paiement et la livraison sont gérés par le site externe.", "Buy Gold Cuffs on the GamerMall website. Payment and delivery are handled by the external site.", "Gold Cuffs auf der GamerMall-Website kaufen. Zahlung und Lieferung erfolgen über die externe Website.", "GamerMall web sitesinden Gold Cuffs satın alın. Ödeme ve teslimat harici site tarafından yönetilir.", "Покупайте Gold Cuffs на сайте GamerMall. Оплата и доставка выполняются на внешнем сайте.", "在 GamerMall 网站购买 Gold Cuffs。付款和发货由外部网站处理。", "Acquista Gold Cuffs sul sito GamerMall. Pagamento e consegna sono gestiti dal sito esterno."))
                     Button(onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gamermall.net/global/loj/recharge")))
                     }, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("Ouvrir la boutique de recharge", "Open recharge store", "Auflade-Shop öffnen", "Yükleme mağazasını aç", "Открыть магазин пополнения", "打开充值商店"))
+                        Text(t("Ouvrir la boutique de recharge", "Open recharge store", "Auflade-Shop öffnen", "Yükleme mağazasını aç", "Открыть магазин пополнения", "打开充值商店", "Apri il negozio di ricarica"))
                     }
                 }
             }
@@ -153,9 +153,9 @@ internal fun SettingsScreenExtracted(
                         androidx.compose.material3.Icon(Icons.Outlined.Security, contentDescription = null)
                         Text(t("Autorisations Android", "Android permissions", "Android-Berechtigungen", "Android izinleri", "Разрешения Android", "Android 权限", "Autorizzazioni Android"), style = MaterialTheme.typography.titleMedium)
                     }
-                    Text(t("Accès aux données d’utilisation", "Usage access", "Nutzungszugriff", "Kullanım erişimi", "Доступ к статистике использования", "使用情况访问") + " : " + if (hasUsagePermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
-                    Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text(t("Ouvrir les paramètres d’utilisation", "Open usage settings", "Nutzungseinstellungen öffnen", "Kullanım ayarlarını aç", "Открыть настройки доступа", "打开使用情况设置")) }
-                    Text(t("La détection fonctionne en arrière-plan avec l’accès aux données d’utilisation. Aucune fenêtre flottante ni autorisation de superposition n’est nécessaire.", "Background detection uses Usage Access. No floating window or overlay permission is required.", "Die Hintergrund-Erkennung verwendet den Nutzungszugriff. Kein schwebendes Fenster und keine Overlay-Berechtigung erforderlich.", "Arka plan algılama, kullanım erişimini kullanır. Yüzen pencere veya üst katman izni gerekmez.", "Фоновое обнаружение использует доступ к статистике. Плавающее окно и разрешение наложения не нужны.", "后台检测使用使用情况访问权限，不需要悬浮窗口或悬浮层权限。"))
+                    Text(t("Accès aux données d’utilisation", "Usage access", "Nutzungszugriff", "Kullanım erişimi", "Доступ к статистике использования", "使用情况访问", "Accesso ai dati di utilizzo") + " : " + if (hasUsagePermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用", "Attivato") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权", "Autorizzazione necessaria"))
+                    Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text(t("Ouvrir les paramètres d’utilisation", "Open usage settings", "Nutzungseinstellungen öffnen", "Kullanım ayarlarını aç", "Открыть настройки доступа", "打开使用情况设置", "Apri impostazioni di utilizzo")) }
+                    Text(t("La détection fonctionne en arrière-plan avec l’accès aux données d’utilisation. Aucune fenêtre flottante ni autorisation de superposition n’est nécessaire.", "Background detection uses Usage Access. No floating window or overlay permission is required.", "Die Hintergrund-Erkennung verwendet den Nutzungszugriff. Kein schwebendes Fenster und keine Overlay-Berechtigung erforderlich.", "Arka plan algılama, kullanım erişimini kullanır. Yüzen pencere veya üst katman izni gerekmez.", "Фоновое обнаружение использует доступ к статистике. Плавающее окно и разрешение наложения не нужны.", "后台检测使用使用情况访问权限，不需要悬浮窗口或悬浮层权限。", "Il rilevamento in background usa l’accesso ai dati di utilizzo. Non servono finestre mobili né autorizzazioni overlay."))
 
                 }
             }
@@ -174,20 +174,20 @@ internal fun SettingsScreenExtracted(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            t("Identification automatique du jeu", "Automatic game detection", "Automatische Spielerkennung", "Otomatik oyun algılama", "Автоматическое обнаружение игры", "自动识别游戏"),
+                            t("Identification automatique du jeu", "Automatic game detection", "Automatische Spielerkennung", "Otomatik oyun algılama", "Автоматическое обнаружение игры", "自动识别游戏", "Rilevamento automatico del gioco"),
                             modifier = Modifier.weight(1f)
                         )
                         androidx.compose.material3.IconButton(onClick = { showDetectionInfo = true }) {
                             androidx.compose.material3.Icon(
                                 androidx.compose.material.icons.Icons.Outlined.Info,
-                                contentDescription = t("Informations sur la détection", "Detection information", "Informationen zur Erkennung", "Algılama bilgisi", "Информация об обнаружении", "检测说明")
+                                contentDescription = t("Informations sur la détection", "Detection information", "Informationen zur Erkennung", "Algılama bilgisi", "Информация об обнаружении", "检测说明", "Informazioni sul rilevamento")
                             )
                         }
                     }
                     if (showDetectionInfo) {
                         AlertDialog(
                             onDismissRequest = { showDetectionInfo = false },
-                            title = { Text(t("Détection en arrière-plan", "Background detection", "Hintergrund-Erkennung", "Arka plan algılama", "Фоновое обнаружение", "后台检测")) },
+                            title = { Text(t("Détection en arrière-plan", "Background detection", "Hintergrund-Erkennung", "Arka plan algılama", "Фоновое обнаружение", "后台检测", "Rilevamento in background")) },
                             text = {
                                 Text(
                                     t(
@@ -202,7 +202,7 @@ internal fun SettingsScreenExtracted(
                             },
                             confirmButton = {
                                 TextButton(onClick = { showDetectionInfo = false }) {
-                                    Text(t("Compris", "Got it", "Verstanden", "Anladım", "Понятно", "知道了"))
+                                    Text(t("Compris", "Got it", "Verstanden", "Anladım", "Понятно", "知道了", "Ho capito"))
                                 }
                             }
                         )
