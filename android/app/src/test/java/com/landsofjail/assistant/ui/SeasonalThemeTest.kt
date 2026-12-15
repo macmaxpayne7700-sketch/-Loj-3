@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SeasonalThemeTest {
@@ -34,5 +35,40 @@ class SeasonalThemeTest {
                 seasonalAccentArgbForMonth(month)
             }
         }
+    }
+
+    @Test
+    fun everySeasonalAccentMeetsTextContrastOnTheDashboardSurface() {
+        // LandsOfJailApp uses #121826 as the dark Material surface.
+        val dashboardSurface = 0xFF121826
+        val minimumTextContrast = 4.5
+
+        (1..12).forEach { month ->
+            val accent = seasonalAccentArgbForMonth(month)
+            val ratio = contrastRatio(accent, dashboardSurface)
+            assertTrue(
+                "Month $month accent contrast was $ratio:1; expected at least $minimumTextContrast:1",
+                ratio >= minimumTextContrast
+            )
+        }
+    }
+
+    private fun contrastRatio(firstArgb: Long, secondArgb: Long): Double {
+        val first = relativeLuminance(firstArgb)
+        val second = relativeLuminance(secondArgb)
+        return (maxOf(first, second) + 0.05) / (minOf(first, second) + 0.05)
+    }
+
+    private fun relativeLuminance(argb: Long): Double {
+        fun linear(channel: Int): Double {
+            val normalized = channel / 255.0
+            return if (normalized <= 0.04045) normalized / 12.92
+            else Math.pow((normalized + 0.055) / 1.055, 2.4)
+        }
+
+        val red = linear(((argb shr 16) and 0xFF).toInt())
+        val green = linear(((argb shr 8) and 0xFF).toInt())
+        val blue = linear((argb and 0xFF).toInt())
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
 }
