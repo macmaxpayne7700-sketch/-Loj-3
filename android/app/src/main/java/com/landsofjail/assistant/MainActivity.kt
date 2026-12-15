@@ -31,6 +31,15 @@ internal fun rethrowFatalShareIntentFailure(error: Throwable) {
 internal fun isAllianceNotificationIntent(openAllianceNotifications: Boolean, messageId: String?): Boolean =
     openAllianceNotifications && !messageId.isNullOrBlank()
 
+/** Keep inbox entries that were not part of the batch confirmed durable by the analysis queue. */
+internal fun remainingSharedScreenshotUris(
+    currentInbox: List<String>,
+    consumedUris: List<String>
+): List<String> {
+    val consumed = consumedUris.toSet()
+    return currentInbox.filterNot { it in consumed }
+}
+
 class MainActivity : ComponentActivity() {
 
     private var pendingSharedUris by mutableStateOf<List<Uri>>(emptyList())
@@ -69,14 +78,27 @@ class MainActivity : ComponentActivity() {
             LandsOfJailAssistantApp(
                 repository = repository,
                 sharedScreenshotUris = pendingSharedUris,
-                onConsumeSharedUris = {
-                    // Clear the inbox only after LandsOfJailApp confirms every URI is
-                    // present in the persisted analysis queue.
+                onConsumeSharedUris = { consumedUris ->
+                    // Remove only the batch confirmed durable by LandsOfJailApp.
+                    // A newer share may have arrived while that batch was staging.
                     BackupStorageCoordinator.withExclusive {
-                        if (getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
-                                .edit().remove(SHARE_INBOX_KEY).commit()
-                        ) {
-                            pendingSharedUris = emptyList()
+                        val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
+                        val latest = loadPendingSharedUris().map(Uri::toString)
+                        val remaining = remainingSharedScreenshotUris(
+                            latest,
+                            consumedUris.map(Uri::toString)
+                        )
+                        val editor = prefs.edit()
+                        if (remaining.isEmpty()) editor.remove(SHARE_INBOX_KEY)
+                        else editor.putString(SHARE_INBOX_KEY, org.json.JSONArray(remaining).toString())
+                        if (editor.commit()) {
+                            pendingSharedUris = remaining.map(Uri::parse)
+                        } else {
+                            Toast.makeText(
+                                this,
+                                "Impossible de mettre à jour la boîte de réception des captures. Les éléments restent à récupérer.",
+                                Toast.LENGTH_LONG
+                            ).show()
                         }
                     }
                 },
