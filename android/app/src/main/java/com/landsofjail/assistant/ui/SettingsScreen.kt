@@ -52,7 +52,8 @@ internal fun SettingsScreenExtracted(
     onRestoreCloudArchive: (File) -> Boolean,
     onExportLocalZip: () -> Unit,
     onImportLocalZip: () -> Unit,
-    onPrepareProfileAdoption: () -> Unit
+    onPrepareProfileAdoption: () -> Unit,
+    onNewAccountSession: (String) -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
         when (currentLang) {
@@ -99,7 +100,7 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
-        item { SupabaseAccountCard(language = currentLang) }
+        item { SupabaseAccountCard(language = currentLang, onNewAccountSession = onNewAccountSession) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
