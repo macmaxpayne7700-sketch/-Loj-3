@@ -250,6 +250,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "截图与检测已就绪"
                                     AppLanguage.DE -> "Erfassung & Erkennung bereit"
                                     AppLanguage.IT -> "Cattura e rilevamento pronti"
+                                    AppLanguage.EN -> "Capture & Detection Ready"
                                 }
                             } else {
                                 when (currentLang) {
@@ -259,6 +260,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "需要初始授权"
                                     AppLanguage.DE -> "Einmalige Einrichtung"
                                     AppLanguage.IT -> "Configurazione iniziale richiesta"
+                                    AppLanguage.EN -> "Required Setup (once)"
                                 }
                             },
                             modifier = Modifier.semantics { heading() },
@@ -325,6 +327,7 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.ZH -> "游戏内启动"
                                         AppLanguage.DE -> "Im Spiel starten"
                                         AppLanguage.IT -> "Avvia nel gioco"
+                                    AppLanguage.EN -> "Start on Game"
                                     }
                                 )
                             }
@@ -338,6 +341,7 @@ internal fun DashboardScreenExtracted(
                                         AppLanguage.ZH -> "停止检测"
                                         AppLanguage.DE -> "Stoppen"
                                         AppLanguage.IT -> "Interrompi rilevamento"
+                                    AppLanguage.EN -> "Stop detection"
                                     }
                                 )
                             }
@@ -386,6 +390,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "扫描屏幕"
                                     AppLanguage.DE -> "Bildschirm scannen"
                                     AppLanguage.IT -> "Analizza schermata"
+                                    AppLanguage.EN -> "Scan screen"
                                 }
                             )
                         }
@@ -398,6 +403,7 @@ internal fun DashboardScreenExtracted(
                                     AppLanguage.ZH -> "导入图片"
                                     AppLanguage.DE -> "Bild wählen"
                                     AppLanguage.IT -> "Importa immagine"
+                                    AppLanguage.EN -> "Import image"
                                 }
                             )
                         }
