@@ -2288,15 +2288,15 @@ class PlayerProfileBackupArchiveTest {
         val linkage = LinkageError("test")
         val threadDeath = ThreadDeath()
 
-        assertTrue(runCatching { rethrowFatalBackupFailure(outOfMemory) }.exceptionOrNull() === outOfMemory)
-        assertTrue(runCatching { rethrowFatalBackupFailure(linkage) }.exceptionOrNull() === linkage)
-        assertTrue(runCatching { rethrowFatalBackupFailure(threadDeath) }.exceptionOrNull() === threadDeath)
+        assertTrue(runCatching { PlayerProfileBackupArchive.rethrowFatalBackupFailure(outOfMemory) }.exceptionOrNull() === outOfMemory)
+        assertTrue(runCatching { PlayerProfileBackupArchive.rethrowFatalBackupFailure(linkage) }.exceptionOrNull() === linkage)
+        assertTrue(runCatching { PlayerProfileBackupArchive.rethrowFatalBackupFailure(threadDeath) }.exceptionOrNull() === threadDeath)
     }
 
     @Test
     fun ordinaryBackupVerificationFailuresRemainRecoverable() {
         assertTrue(runCatching {
-            rethrowFatalBackupFailure(IllegalStateException("invalid document"))
+            PlayerProfileBackupArchive.rethrowFatalBackupFailure(IllegalStateException("invalid document"))
         }.isSuccess)
     }
 
