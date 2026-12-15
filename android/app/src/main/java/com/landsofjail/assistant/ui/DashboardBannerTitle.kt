@@ -16,3 +16,27 @@ internal fun dashboardBannerTitle(language: AppLanguage): String = when (languag
 /** Responsive prison-banner height in dp, based on the available content width. */
 internal fun dashboardBannerHeightDp(maxWidthDp: Int): Int =
     if (maxWidthDp >= 720) 144 else 112
+
+/** Localized action label for starting or stopping foreground-game detection. */
+internal fun dashboardMonitoringActionLabel(language: AppLanguage, isRunning: Boolean): String =
+    if (isRunning) {
+        when (language) {
+            AppLanguage.FR -> "Arrêter la détection"
+            AppLanguage.EN -> "Stop detection"
+            AppLanguage.DE -> "Stoppen"
+            AppLanguage.TR -> "Algılamayı Durdur"
+            AppLanguage.RU -> "Остановить"
+            AppLanguage.ZH -> "停止检测"
+            AppLanguage.IT -> "Interrompi rilevamento"
+        }
+    } else {
+        when (language) {
+            AppLanguage.FR -> "Démarrer sur le jeu"
+            AppLanguage.EN -> "Start on Game"
+            AppLanguage.DE -> "Im Spiel starten"
+            AppLanguage.TR -> "Oyunda Başlat"
+            AppLanguage.RU -> "Запуск в игре"
+            AppLanguage.ZH -> "游戏内启动"
+            AppLanguage.IT -> "Avvia nel gioco"
+        }
+    }
