@@ -14,7 +14,7 @@ Le contrôle utilise le chemin canonique : une destination extérieure ou un lie
 Le test `CloudArchiveSessionIdentityTest` couvre le fichier temporaire autorisé, un fichier hors cache, un nom non conforme et un fichier déjà rempli.
 
 Commit code : `cd20d3c0b7c91b89cbd58592118f6498cb56e7f6`  
-Commit test : `43044a949f399ab93072535aeef8985b11f8d89e`
+Commit test : `a0d621a913985c96471f4404ed7e529083f31173`
 
 ## Lot 564 — intégrité et identité pendant le téléchargement cloud
 
