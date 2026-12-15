@@ -2581,7 +2581,6 @@ fun LandsOfJailAssistantApp(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
-                        packageFilter = packageFilter,
                         onOpenUsageSettings = { UsageStatsDetector.openUsageAccessSettings(context) },
                         cloudProfiles = (
                             savedProfiles.filterNot { it.id == activeProfileId } +
