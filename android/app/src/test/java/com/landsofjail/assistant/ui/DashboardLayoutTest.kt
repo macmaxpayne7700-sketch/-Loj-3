@@ -27,4 +27,20 @@ class DashboardLayoutTest {
         assertEquals(4, dashboardStatColumnCount(1200))
     }
 
+    @Test
+    fun nonTabletWidthsKeepCompactTwoColumnLayout() {
+        assertEquals(2, dashboardShortcutColumnCount(0))
+        assertEquals(2, dashboardShortcutColumnCount(320))
+        assertEquals(2, dashboardStatColumnCount(0))
+        assertEquals(2, dashboardStatColumnCount(320))
+    }
+
+    @Test
+    fun tabletBreakpointIsConsistentForShortcutsAndStats() {
+        assertEquals(2, dashboardShortcutColumnCount(719))
+        assertEquals(3, dashboardShortcutColumnCount(720))
+        assertEquals(2, dashboardStatColumnCount(719))
+        assertEquals(4, dashboardStatColumnCount(720))
+    }
+
 }
