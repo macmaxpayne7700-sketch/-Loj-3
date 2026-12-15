@@ -34,13 +34,11 @@ class GiftCodeRepositoryTest {
         assertEquals("30/11/2025", thanksgiving?.expiresAt)
         assertTrue(thanksgiving?.source.orEmpty().contains("Thanksgiving 2025"))
 
-        // The offline first-open catalog must use the same priority as a refreshed catalog.
-        val statuses = snapshot.entries.map { it.status }
-        val firstExpired = statuses.indexOf("EXPIRED")
-        val lastListed = statuses.indexOfLast { it == "COMMUNITY_LISTED" }
-        val lastNeedsChecking = statuses.indexOfLast { it == "UNVERIFIED" || it == "NEEDS_REVIEW" }
-        assertTrue(lastListed < firstExpired)
-        assertTrue(lastNeedsChecking < firstExpired)
+        // Publication recency, not status, determines the first visible code.
+        assertEquals("4AWwVMpUETEgzM", snapshot.entries.first().code)
+        assertEquals("EXPIRED", snapshot.entries.first().status)
+        val dated = snapshot.entries.mapNotNull { GiftCodeRepository.parseSourceDate(it.firstSeen) }
+        assertEquals(dated.sortedDescending(), dated)
     }
 
 
@@ -56,6 +54,22 @@ class GiftCodeRepositoryTest {
         assertTrue(entry.note.contains("Non testé par l'application"))
         assertTrue(entry.note.contains("fuseau UTC inconnu"))
         assertTrue(entry.note.contains("Date d'expiration publiée dépassée"))
+    }
+
+    @Test
+    fun publicationDateSortPutsNewestCodeFirstWithoutHidingValidityStatus() {
+        val entries = listOf(
+            GiftCodeEntry("OLD_ACTIVE", "COMMUNITY_LISTED", "source", firstSeen = "01/10/2026"),
+            GiftCodeEntry("NEW_EXPIRED", "EXPIRED", "source", firstSeen = "14/12/2026"),
+            GiftCodeEntry("NEW_REVIEW", "NEEDS_REVIEW", "source", firstSeen = "14/12/2026"),
+            GiftCodeEntry("NO_DATE", "UNVERIFIED", "source")
+        )
+
+        val sorted = GiftCodeRepository.sortByPublicationDate(entries)
+
+        assertEquals(listOf("NEW_REVIEW", "NEW_EXPIRED", "OLD_ACTIVE", "NO_DATE"), sorted.map { it.code })
+        assertEquals("EXPIRED", sorted[1].status)
+        assertEquals("COMMUNITY_LISTED", sorted[2].status)
     }
 
     @Test
