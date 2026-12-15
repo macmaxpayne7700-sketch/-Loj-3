@@ -561,12 +561,26 @@ internal fun ResourcesScreenExtracted(
                                     )
                                 }
                             }
-                            OutlinedTextField(value = eventDateInput, onValueChange = { eventDateInput = it }, label = { Text(eventJournalLabels[2]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                            OutlinedTextField(
+                                value = eventDateInput,
+                                onValueChange = { eventDateInput = it },
+                                label = { Text(eventJournalLabels[2]) },
+                                supportingText = {
+                                    Text(
+                                        if (isValidEventJournalDate(eventDateInput)) "Date valide" else "Format requis : AAAA-MM-JJ (ex. 2026-12-15)"
+                                    )
+                                },
+                                isError = eventDateInput.isNotBlank() && !isValidEventJournalDate(eventDateInput),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
                             OutlinedTextField(value = eventScoreInput, onValueChange = { eventScoreInput = it }, label = { Text(eventJournalLabels[3]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(value = eventNotesInput, onValueChange = { eventNotesInput = it }, label = { Text(eventJournalLabels[4]) }, minLines = 3, modifier = Modifier.fillMaxWidth())
                             Button(
-                                enabled = eventDateInput.isNotBlank() || eventScoreInput.isNotBlank() || eventNotesInput.isNotBlank(),
+                                enabled = isValidEventJournalDate(eventDateInput) &&
+                                    (eventScoreInput.isNotBlank() || eventNotesInput.isNotBlank() || eventDateInput.isNotBlank()),
                                 onClick = {
+                                    if (!isValidEventJournalDate(eventDateInput)) return@Button
                                     val now = Instant.now().toString()
                                     val eventId = selectedTrackedEvent.name
                                     val existing = eventRecords.firstOrNull { it.eventId == eventId && it.date == eventDateInput.trim() }
