@@ -48,7 +48,7 @@ class AllianceMembershipRecoveryTest {
         assertTrue(screen.contains("request.status == \"pending\""))
         assertTrue(screen.contains("request.status == \"approved\""))
         assertTrue(screen.contains("cloud.reviewAllianceJoinRequest(request.id, true, approvedRank)"))
-        assertTrue(screen.contains("cloud.transferAllianceR5(linkedAllianceId, member.id)"))
+        assertTrue(screen.contains("cloud.transferAllianceR5(requestAllianceId, member.id)"))
         assertTrue(screen.contains("member.rank == AllianceRank.R4"))
     }
 }
