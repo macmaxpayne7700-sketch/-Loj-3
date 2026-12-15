@@ -96,9 +96,14 @@ class ProfileOwnershipRegistryTest {
 
         val guest = ProfileOwnershipRegistry().registerNewGuest(profileId)
         val existingCloud = guest.claimGuestForNewAccount(
-            profileId, accountA, accountA, false, true, fingerprint, fingerprint
+            profileId, accountA, accountA, null, true, fingerprint, fingerprint
         ) as AdoptionResult.Blocked
-        assertEquals(AdoptionBlock.CLOUD_ACCOUNT_NOT_EMPTY, existingCloud.reason)
+        assertEquals(AdoptionBlock.CLOUD_EMPTY_PROOF_REQUIRED, existingCloud.reason)
+
+        val wrongProof = guest.claimGuestForNewAccount(
+            profileId, accountA, accountB, CloudAccountEmptyProof.verified(accountB), true, fingerprint, fingerprint
+        ) as AdoptionResult.Blocked
+        assertEquals(AdoptionBlock.SESSION_MISMATCH, wrongProof.reason)
 
         val changed = guest.claimGuestForNewAccount(
             profileId, accountA, accountA, CloudAccountEmptyProof.verified(accountA), true, "changed", fingerprint
