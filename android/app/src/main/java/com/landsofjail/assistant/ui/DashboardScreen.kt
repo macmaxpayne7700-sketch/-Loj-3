@@ -70,11 +70,17 @@ internal fun DashboardScreenExtracted(
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Image(
-                            painter = painterResource(id = com.landsofjail.assistant.R.drawable.ic_launcher),
-                            contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物"),
-                            modifier = Modifier.size(64.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(22.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 3.dp
+                        ) {
+                            Image(
+                                painter = painterResource(id = com.landsofjail.assistant.R.drawable.ic_launcher),
+                                contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物"),
+                                modifier = Modifier.padding(5.dp).size(58.dp)
+                            )
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text("YRo Coach", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
