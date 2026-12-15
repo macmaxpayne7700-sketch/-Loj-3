@@ -77,6 +77,7 @@ internal fun CloudPlayerProfileBackupCard(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
+            AppLanguage.IT -> it
         }
 
     LaunchedEffect(auth.currentSession()?.user_id) {
