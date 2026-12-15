@@ -325,11 +325,19 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                 // A completed upload remains a success even if listing the
                                 // archive history has a temporary network outage.
-                                auth.fetchPlayerProfileArchives().getOrElse { failure ->
-                                    if (failure is CancellationException) throw failure
-                                    archiveHistoryVerified = false
-                                    listOf(uploaded)
-                                }
+                                auth.fetchPlayerProfileArchives()
+                                    .onSuccess { archives ->
+                                        // A successful list request is not sufficient: confirm
+                                        // that this exact immutable object and digest are visible.
+                                        archiveHistoryVerified = archives.any {
+                                            it.path == uploaded.path && it.sha256 == uploaded.sha256
+                                        }
+                                    }
+                                    .getOrElse { failure ->
+                                        if (failure is CancellationException) throw failure
+                                        archiveHistoryVerified = false
+                                        listOf(uploaded)
+                                    }
                             }.onFailure { failure ->
                                 // Preserve structured cancellation across the outer runCatching.
                                 if (failure is CancellationException) throw failure
