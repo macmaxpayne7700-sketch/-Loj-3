@@ -1,0 +1,32 @@
+package com.landsofjail.assistant.data
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class TusUploadOffsetTest {
+    @Test
+    fun acceptsUnchangedOffsetWhenServerDidNotReceiveChunk() {
+        assertTrue(isTusOffsetReconciliable(12L, 6L, 30L, 12L))
+    }
+
+    @Test
+    fun acceptsPartialOrCompleteProgressWithinCurrentChunk() {
+        assertTrue(isTusOffsetReconciliable(12L, 6L, 30L, 15L))
+        assertTrue(isTusOffsetReconciliable(12L, 6L, 30L, 18L))
+    }
+
+    @Test
+    fun rejectsServerOffsetBeyondCurrentChunk() {
+        assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 19L))
+        assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 30L))
+    }
+
+    @Test
+    fun rejectsInvalidCurrentChunkBounds() {
+        assertFalse(isTusOffsetReconciliable(-1L, 6L, 30L, 0L))
+        assertFalse(isTusOffsetReconciliable(12L, 0L, 30L, 12L))
+        assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 31L))
+        assertFalse(isTusOffsetReconciliable(28L, 6L, 30L, 28L))
+    }
+}
