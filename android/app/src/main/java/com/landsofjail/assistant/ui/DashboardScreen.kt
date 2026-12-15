@@ -320,29 +320,13 @@ internal fun DashboardScreenExtracted(
                                 enabled = hasUsagePermission
                             ) {
                                 Text(
-                                    when (currentLang) {
-                                        AppLanguage.FR -> "Démarrer sur le jeu"
-                                        AppLanguage.TR -> "Oyunda Başlat"
-                                        AppLanguage.RU -> "Запуск в игре"
-                                        AppLanguage.ZH -> "游戏内启动"
-                                        AppLanguage.DE -> "Im Spiel starten"
-                                        AppLanguage.IT -> "Avvia nel gioco"
-                                    AppLanguage.EN -> "Start on Game"
-                                    }
+                                    dashboardMonitoringActionLabel(currentLang, isRunning = false)
                                 )
                             }
                         } else {
                             OutlinedButton(onClick = onStopMonitoring) {
                                 Text(
-                                    when (currentLang) {
-                                        AppLanguage.FR -> "Arrêter la détection"
-                                        AppLanguage.TR -> "Algılamayı Durdur"
-                                        AppLanguage.RU -> "Остановить"
-                                        AppLanguage.ZH -> "停止检测"
-                                        AppLanguage.DE -> "Stoppen"
-                                        AppLanguage.IT -> "Interrompi rilevamento"
-                                    AppLanguage.EN -> "Stop detection"
-                                    }
+                                    dashboardMonitoringActionLabel(currentLang, isRunning = true)
                                 )
                             }
                         }
