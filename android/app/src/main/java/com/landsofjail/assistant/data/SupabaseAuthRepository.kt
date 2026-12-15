@@ -1422,6 +1422,27 @@ class SupabaseAuthRepository(context: Context) {
             val active = refreshSession().getOrThrow()
             require(active.user_id.isNotBlank()) { "Identifiant du compte absent. Reconnecte-toi." }
             CloudProfileBatchIdentity(expectedUserId).requireSameAccount(active.user_id)
+
+            fun queryValue(value: String): String =
+                URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
+
+            val rowUrl = "$BASE_URL/rest/v1/game_account_profiles?select=updated_at" +
+                "&user_id=eq.${queryValue(active.user_id)}&profile_id=eq.${queryValue(profileId)}"
+            val lookup = Request.Builder()
+                .url(rowUrl)
+                .header("apikey", PUBLISHABLE_KEY)
+                .header("Authorization", "Bearer ${active.access_token}")
+                .get()
+                .build()
+            val existingUpdatedAt = client.newCall(lookup).execute().use { response ->
+                val body = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                val rows = json.parseToJsonElement(body).jsonArray
+                require(rows.size <= 1) { "Plusieurs sauvegardes cloud portent le même identifiant. Synchronisation bloquée." }
+                rows.singleOrNull()?.jsonObject?.get("updated_at")?.jsonPrimitive?.contentOrNull
+                    ?: if (rows.isEmpty()) null else error("Date de sauvegarde cloud absente.")
+            }
+
             val payload = buildJsonObject {
                 put("user_id", active.user_id)
                 put("profile_id", profileId)
@@ -1429,17 +1450,35 @@ class SupabaseAuthRepository(context: Context) {
                 put("state", state)
                 put("updated_at", Instant.now().toString())
             }
-            val request = Request.Builder()
-                .url("$BASE_URL/rest/v1/game_account_profiles?on_conflict=user_id,profile_id")
+            val request = if (existingUpdatedAt == null) {
+                // A concurrent first upload wins; never turn a create into an overwrite.
+                Request.Builder()
+                    .url("$BASE_URL/rest/v1/game_account_profiles?on_conflict=user_id,profile_id")
+                    .header("Prefer", "resolution=ignore-duplicates,return=representation")
+                    .post(payload.toString().toRequestBody("application/json".toMediaType()))
+            } else {
+                // Compare-and-swap: update only the exact revision we just read.
+                Request.Builder()
+                    .url("$BASE_URL/rest/v1/game_account_profiles?user_id=eq.${queryValue(active.user_id)}" +
+                        "&profile_id=eq.${queryValue(profileId)}&updated_at=eq.${queryValue(existingUpdatedAt)}")
+                    .header("Prefer", "return=representation")
+                    .patch(payload.toString().toRequestBody("application/json".toMediaType()))
+            }
                 .header("apikey", PUBLISHABLE_KEY)
                 .header("Authorization", "Bearer ${active.access_token}")
                 .header("Content-Type", "application/json")
-                .header("Prefer", "resolution=merge-duplicates,return=minimal")
-                .post(payload.toString().toRequestBody("application/json".toMediaType()))
                 .build()
+
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error(extractApiError(body, response.code))
+                val changedRows = json.parseToJsonElement(body).jsonArray
+                require(changedRows.size == 1) {
+                    "Conflit de sauvegarde : ce profil a été modifié sur un autre appareil. Recharge la version cloud avant de réessayer."
+                }
+            }
+            require(currentSession()?.user_id == active.user_id) {
+                "Le compte a changé pendant la synchronisation. Reconnecte-toi avant de continuer."
             }
         }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
