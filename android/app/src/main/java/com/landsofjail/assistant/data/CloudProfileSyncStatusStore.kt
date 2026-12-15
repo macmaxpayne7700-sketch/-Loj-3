@@ -9,6 +9,10 @@ import org.json.JSONObject
  * This store deliberately persists identifiers and status only: never access tokens,
  * refresh tokens, serialized profile payloads, or other credentials. A caller must
  * re-check the live Supabase session and profile ownership before doing network work.
+ *
+ * Status keys include both profile and account identity. This prevents two signed-in
+ * accounts that happen to use the same local profile identifier from overwriting each
+ * other's sync state.
  */
 internal class CloudProfileSyncStatusStore(
     private val preferences: SharedPreferences,
@@ -24,31 +28,61 @@ internal class CloudProfileSyncStatusStore(
         val message: String = ""
     )
 
-    private fun key(profileId: String): String {
+    private fun profileKey(profileId: String): String {
         require(profileId.matches(Regex("^[A-Za-z0-9_-]{8,80}$"))) {
             "Identifiant de profil invalide pour le statut cloud."
         }
         return KEY_PREFIX + profileId
     }
 
+    private fun key(profileId: String, accountId: String): String {
+        require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
+        return profileKey(profileId) + ACCOUNT_SEPARATOR + accountId
+    }
+
+    private fun parse(raw: String, expectedProfileId: String): Status? = runCatching {
+        val json = JSONObject(raw)
+        val storedProfileId = json.getString("profileId")
+        require(storedProfileId == expectedProfileId) {
+            "Le statut cloud ne correspond pas au profil demandé."
+        }
+        val accountId = json.getString("accountId")
+        val state = State.valueOf(json.getString("state"))
+        val updatedAt = json.getLong("updatedAtMs")
+        val message = json.optString("message", "")
+        require(isValidSupabaseUserId(accountId))
+        require(updatedAt >= 0L && message.length <= MAX_MESSAGE_LENGTH)
+        Status(expectedProfileId, accountId, state, updatedAt, message)
+    }.getOrNull()
+
+    private fun encode(status: Status): String = JSONObject()
+        .put("profileId", status.profileId)
+        .put("accountId", status.accountId)
+        .put("state", status.state.name)
+        .put("updatedAtMs", status.updatedAtMs)
+        .put("message", status.message)
+        .toString()
+
     @Synchronized
     fun read(profileId: String, expectedAccountId: String): Status? {
         require(isValidSupabaseUserId(expectedAccountId)) { "Identifiant de compte invalide." }
-        val raw = preferences.getString(key(profileId), null) ?: return null
-        val parsed = runCatching {
-            val json = JSONObject(raw)
-            val storedProfileId = json.getString("profileId")
-            require(storedProfileId == profileId) { "Le statut cloud ne correspond pas au profil demandé." }
-            val accountId = json.getString("accountId")
-            val state = State.valueOf(json.getString("state"))
-            val updatedAt = json.getLong("updatedAtMs")
-            val message = json.optString("message", "")
-            require(isValidSupabaseUserId(accountId))
-            require(updatedAt >= 0L && message.length <= MAX_MESSAGE_LENGTH)
-            Status(profileId, accountId, state, updatedAt, message)
-        }.getOrNull() ?: return null
-        // A status from a previous login must never be shown as belonging to this account.
-        return parsed.takeIf { it.accountId == expectedAccountId }
+        val scopedKey = key(profileId, expectedAccountId)
+        val scopedRaw = preferences.getString(scopedKey, null)
+        if (scopedRaw != null) {
+            return parse(scopedRaw, profileId)?.takeIf { it.accountId == expectedAccountId }
+        }
+
+        // One-time compatibility path for statuses written by the previous profile-only
+        // key. Migrate only when its embedded account matches the currently signed-in user.
+        val legacyKey = profileKey(profileId)
+        val legacyRaw = preferences.getString(legacyKey, null) ?: return null
+        val legacy = parse(legacyRaw, profileId)?.takeIf { it.accountId == expectedAccountId }
+            ?: return null
+        val migrated = preferences.edit()
+            .putString(scopedKey, encode(legacy))
+            .remove(legacyKey)
+            .commit()
+        return legacy.takeIf { migrated }
     }
 
     @Synchronized
@@ -61,23 +95,17 @@ internal class CloudProfileSyncStatusStore(
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(message.length <= MAX_MESSAGE_LENGTH) { "Message de statut trop long." }
         val status = Status(profileId, accountId, state, clock().coerceAtLeast(0L), message)
-        val json = JSONObject()
-            .put("profileId", status.profileId)
-            .put("accountId", status.accountId)
-            .put("state", status.state.name)
-            .put("updatedAtMs", status.updatedAtMs)
-            .put("message", status.message)
-            .toString()
-        return preferences.edit().putString(key(profileId), json).commit()
+        return preferences.edit().putString(key(profileId, accountId), encode(status)).commit()
     }
 
     @Synchronized
-    fun clear(profileId: String): Boolean =
-        preferences.edit().remove(key(profileId)).commit()
+    fun clear(profileId: String, accountId: String): Boolean =
+        preferences.edit().remove(key(profileId, accountId)).commit()
 
     companion object {
         const val PREFERENCES_NAME = "cloud_profile_sync_status_v1"
         private const val KEY_PREFIX = "profile:"
+        private const val ACCOUNT_SEPARATOR = ":account:"
         private const val MAX_MESSAGE_LENGTH = 240
     }
 }
