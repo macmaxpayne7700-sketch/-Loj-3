@@ -18,6 +18,34 @@ class MainActivityStorageFailureTest {
     }
 
     @Test
+    fun consumingOneShareBatchPreservesCapturesReceivedDuringStaging() {
+        val firstBatch = listOf("content://share/first", "content://share/second")
+        val inboxAfterConcurrentShare = firstBatch + "content://share/arrived-later"
+
+        assertEquals(
+            listOf("content://share/arrived-later"),
+            remainingSharedScreenshotUris(inboxAfterConcurrentShare, firstBatch)
+        )
+    }
+
+    @Test
+    fun consumingBatchRemovesOnlyMatchingUrisAndPreservesUnrelatedEntries() {
+        assertEquals(
+            listOf("content://share/keep"),
+            remainingSharedScreenshotUris(
+                listOf("content://share/remove", "content://share/keep"),
+                listOf("content://share/remove")
+            )
+        )
+    }
+
+    @Test
+    fun consumingUnknownBatchDoesNotClearInbox() {
+        val inbox = listOf("content://share/pending")
+        assertEquals(inbox, remainingSharedScreenshotUris(inbox, listOf("content://share/other")))
+    }
+
+    @Test
     fun ordinaryUriGrantFailureRemainsOptional() {
         val failure = SecurityException("URI grant not persistable")
         rethrowFatalShareIntentFailure(failure)
