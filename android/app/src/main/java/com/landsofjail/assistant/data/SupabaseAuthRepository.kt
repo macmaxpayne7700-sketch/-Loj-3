@@ -1473,7 +1473,7 @@ class SupabaseAuthRepository(context: Context) {
                 pending = uploadArchiveTus(active, file, pending)
                 val verified = findVerifiedCloudArchive(active, pending)
                     ?: error("Le transfert TUS est terminé, mais l'archive exacte n'apparaît pas encore dans l'historique cloud. Le ZIP local et la reprise sont conservés.")
-                savePendingArchiveUpload(null)
+                finalizePendingArchiveUpload(active.user_id)
                 verified
             }.onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException ||
