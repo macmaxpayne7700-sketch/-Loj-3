@@ -1609,7 +1609,7 @@ fun LandsOfJailAssistantApp(
         }
     }
 
-    fun enqueueUrisSequentially(uris: List<Uri>): kotlinx.coroutines.Job {
+    fun enqueueUrisSequentially(uris: List<Uri>, processImmediately: Boolean = true): kotlinx.coroutines.Job {
         // Reserve staging synchronously so profile/backup actions cannot slip in
         // while this coroutine is waiting for the staging mutex.
         pendingQueueStaging += 1
@@ -1660,6 +1660,7 @@ fun LandsOfJailAssistantApp(
             } finally {
                 pendingQueueStaging = (pendingQueueStaging - 1).coerceAtLeast(0)
             }
+            if (!processImmediately) return@launch
             analysisQueueProcessingMutex.withLock processing@{
             if (isQueueRunning || analysisQueue.none { it.status == "waiting" }) return@processing
 
@@ -1854,7 +1855,14 @@ fun LandsOfJailAssistantApp(
                 )
             }
         }
-        if (uris.isNotEmpty()) enqueueUrisSequentially(uris)
+        if (uris.isNotEmpty()) {
+            enqueueUrisSequentially(uris, processImmediately = false)
+            scope.launch {
+                snackbarHostState.showSnackbar(
+                    "Image(s) importée(s) et conservée(s). Lance l’analyse quand tu le souhaites."
+                )
+            }
+        }
     }
 
     val backupExportLauncher = rememberLauncherForActivityResult(
@@ -2505,6 +2513,8 @@ fun LandsOfJailAssistantApp(
                         analysesCount = analyses.size,
                         latestAnalysis = analyses.firstOrNull(),
                         onOpenHistory = { currentTab = AssistantTab.HISTORIQUE },
+                        pendingImportsCount = analysisQueue.count { it.status == "waiting" },
+                        onAnalyzeImportedImages = { enqueueUrisSequentially(emptyList()) },
                         onPickImage = { imagePicker.launch(arrayOf("image/*")) },
                         onOpenHeroes = { currentTab = AssistantTab.HEROS },
                         onOpenRobots = { currentTab = AssistantTab.ROBOTS },
