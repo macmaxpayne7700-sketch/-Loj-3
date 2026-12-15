@@ -321,17 +321,39 @@ internal fun DashboardScreenExtracted(
                     }
 
                     if (pendingImportsCount > 0) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                dashboardPendingImportsLabel(currentLang, pendingImportsCount),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Button(onClick = onAnalyzeImportedImages) {
-                                Text(dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析", "Analizza"))
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val analyzeLabel = dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析", "Analizza")
+                            if (maxWidth < 420.dp) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        dashboardPendingImportsLabel(currentLang, pendingImportsCount),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Button(
+                                        onClick = onAnalyzeImportedImages,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(analyzeLabel)
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        dashboardPendingImportsLabel(currentLang, pendingImportsCount),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Button(onClick = onAnalyzeImportedImages) {
+                                        Text(analyzeLabel)
+                                    }
+                                }
                             }
                         }
                     }
