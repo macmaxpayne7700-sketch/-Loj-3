@@ -228,4 +228,56 @@ class CloudProfilePayloadValidatorTest {
         assertNull(CloudProfilePayloadValidator.validateProgression(progression))
     }
 
+
+    @Test
+    fun rejectsExcessiveObjectiveCollection() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            objectives = List(501) { index ->
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    "goal-$index",
+                    com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    "warden_office",
+                    10
+                )
+            }
+        )
+        assertEquals(
+            "Trop d’objectifs dans la progression cloud.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
+    @Test
+    fun rejectsExcessiveLevelHistoryCollection() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            levels = List(1_001) { index ->
+                com.landsofjail.assistant.model.ProgressionLevelRecord(
+                    "building-$index", 1, true, index.toLong()
+                )
+            }
+        )
+        assertEquals(
+            "Trop de niveaux dans la progression cloud.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
+    @Test
+    fun rejectsExcessiveResourceStockCollection() {
+        val progression = com.landsofjail.assistant.model.ProgressionPlayerProfile(
+            profileId = "profile_1234",
+            resourceStocks = List(501) { index ->
+                com.landsofjail.assistant.model.PlayerResourceStock(
+                    "resource-$index", 1L, true, index.toLong()
+                )
+            }
+        )
+        assertEquals(
+            "Trop de stocks dans la progression cloud.",
+            CloudProfilePayloadValidator.validateProgression(progression)
+        )
+    }
+
 }
