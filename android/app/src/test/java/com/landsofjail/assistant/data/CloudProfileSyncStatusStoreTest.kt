@@ -32,6 +32,20 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun sameLocalProfileKeepsIndependentStatusForTwoAccounts() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 50L }
+
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED, "A"))
+        assertTrue(store.write(profileId, accountB, CloudProfileSyncStatusStore.State.ERROR, "B"))
+
+        assertEquals("A", store.read(profileId, accountA)?.message)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, store.read(profileId, accountA)?.state)
+        assertEquals("B", store.read(profileId, accountB)?.message)
+        assertEquals(CloudProfileSyncStatusStore.State.ERROR, store.read(profileId, accountB)?.state)
+    }
+
+    @Test
     fun syncedStateRequiresExplicitSuccessfulWrite() {
         val store = CloudProfileSyncStatusStore(preferences()) { 50L }
         assertNull(store.read(profileId, accountA))
@@ -74,14 +88,30 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
-    fun clearRemovesOnlySelectedProfileStatus() {
+    fun legacyProfileOnlyStatusMigratesOnlyForItsOwningAccount() {
+        val prefs = preferences()
+        val legacy = """{"profileId":"$profileId","accountId":"$accountA","state":"QUEUED","updatedAtMs":77,"message":"legacy"}"""
+        prefs.edit().putString("profile:$profileId", legacy).commit()
+        val store = CloudProfileSyncStatusStore(prefs)
+
+        assertNull(store.read(profileId, accountB))
+        assertEquals("legacy", store.read(profileId, accountA)?.message)
+        assertNull(prefs.getString("profile:$profileId", null))
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(profileId, accountA)?.state)
+    }
+
+    @Test
+    fun clearRemovesOnlySelectedAccountAndProfileStatus() {
         val prefs = preferences()
         val store = CloudProfileSyncStatusStore(prefs)
         val secondProfile = "profile_87654321"
         assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.ERROR))
-        assertTrue(store.write(secondProfile, accountA, CloudProfileSyncStatusStore.State.QUEUED))
-        assertTrue(store.clear(profileId))
+        assertTrue(store.write(profileId, accountB, CloudProfileSyncStatusStore.State.QUEUED))
+        assertTrue(store.write(secondProfile, accountA, CloudProfileSyncStatusStore.State.SYNCED))
+        assertTrue(store.clear(profileId, accountA))
+
         assertNull(store.read(profileId, accountA))
-        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(secondProfile, accountA)?.state)
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(profileId, accountB)?.state)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, store.read(secondProfile, accountA)?.state)
     }
 }
