@@ -1826,6 +1826,7 @@ class SupabaseAuthRepository(context: Context) {
                         } else {
                             val errorBody = response.body?.string().orEmpty()
                             val serverOffset = queryTusOffset(uploadUrl, active)
+                            requireOriginalAccountSession()
                             require(isTusOffsetReconciliable(offset, length, total, serverOffset)) {
                                 "Le serveur a renvoyé une position TUS invalide."
                             }
@@ -1842,6 +1843,7 @@ class SupabaseAuthRepository(context: Context) {
                 } catch (failure: IOException) {
                     requireOriginalAccountSession()
                     val serverOffset = queryTusOffset(uploadUrl, active)
+                    requireOriginalAccountSession()
                     require(isTusOffsetReconciliable(offset, length, total, serverOffset)) {
                         "Le serveur a renvoyé une position TUS invalide."
                     }
