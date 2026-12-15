@@ -18,6 +18,7 @@ enum class AllianceRank(val labelFr: String) {
             AppLanguage.TR -> "R5 · Lider"
             AppLanguage.RU -> "R5 · Лидер"
             AppLanguage.ZH -> "R5 · 领袖"
+            AppLanguage.IT -> "R5 · Leader"
         }
         R4 -> when (language) {
             AppLanguage.FR -> labelFr
@@ -26,6 +27,7 @@ enum class AllianceRank(val labelFr: String) {
             AppLanguage.TR -> "R4 · Subay"
             AppLanguage.RU -> "R4 · Офицер"
             AppLanguage.ZH -> "R4 · 官员"
+            AppLanguage.IT -> "R4 · Ufficiale"
         }
         R3 -> "R3"
         R2 -> "R2"
