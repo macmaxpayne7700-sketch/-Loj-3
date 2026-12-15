@@ -1029,8 +1029,12 @@ private data class StagedArchiveEntries(
         validateLegacyPreferences(raw)
         val snapshot = JSONObject(raw)
         snapshot.keys().forEach { key ->
-            val progressionMatch = PROGRESSION_PREFERENCE_KEY.matchEntire(key)
+            // The broad profile-key pattern also matches migration markers because
+            // both share the "progression_profile_" prefix. Classify markers first:
+            // otherwise the boolean marker is incorrectly decoded as Coach JSON.
             val migrationMatch = PROGRESSION_MIGRATION_KEY.matchEntire(key)
+            val progressionMatch = PROGRESSION_PREFERENCE_KEY.matchEntire(key)
+                ?.takeIf { migrationMatch == null }
             require(key in LOCAL_PROGRESS_PREFERENCE_KEYS || progressionMatch != null || migrationMatch != null) {
                 "La sauvegarde contient une préférence de progression non autorisée."
             }
