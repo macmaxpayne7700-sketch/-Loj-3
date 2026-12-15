@@ -136,12 +136,8 @@ internal fun SettingsScreenExtracted(
                     }
                     Text(t("Accès aux données d’utilisation", "Usage access", "Nutzungszugriff", "Kullanım erişimi", "Доступ к статистике использования", "使用情况访问") + " : " + if (hasUsagePermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
                     Button(onClick = onOpenUsageSettings, modifier = Modifier.fillMaxWidth()) { Text(t("Ouvrir les paramètres d’utilisation", "Open usage settings", "Nutzungseinstellungen öffnen", "Kullanım ayarlarını aç", "Открыть настройки доступа", "打开使用情况设置")) }
-                    Text(t("Affichage par-dessus les autres applications", "Display over other apps", "Über anderen Apps anzeigen", "Diğer uygulamaların üzerinde göster", "Поверх других приложений", "显示在其他应用上层") + " : " + if (hasOverlayPermission) t("Activé", "Enabled", "Aktiviert", "Etkin", "Включено", "已启用") else t("À autoriser", "Needs permission", "Berechtigung erforderlich", "İzin gerekli", "Требуется разрешение", "需要授权"))
-                    Button(onClick = onOpenOverlaySettings, modifier = Modifier.fillMaxWidth()) { Text(t("Autoriser l’affichage superposé", "Allow overlay display", "Overlay-Anzeige erlauben", "Üstte gösterime izin ver", "Разрешить отображение поверх окон", "允许悬浮显示")) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(t("Garder la fenêtre flottante active", "Keep floating window active", "Schwebendes Fenster aktiv halten", "Yüzen pencereyi etkin tut", "Оставлять плавающее окно активным", "保持悬浮窗口启用"), modifier = Modifier.weight(1f))
-                        Switch(checked = alwaysKeepOverlay, onCheckedChange = onToggleAlwaysKeepOverlay)
-                    }
+                    Text(t("La détection fonctionne en arrière-plan avec l’accès aux données d’utilisation. Aucune fenêtre flottante ni autorisation de superposition n’est nécessaire.", "Background detection uses Usage Access. No floating window or overlay permission is required.", "Die Hintergrund-Erkennung verwendet den Nutzungszugriff. Kein schwebendes Fenster und keine Overlay-Berechtigung erforderlich.", "Arka plan algılama, kullanım erişimini kullanır. Yüzen pencere veya üst katman izni gerekmez.", "Фоновое обнаружение использует доступ к статистике. Плавающее окно и разрешение наложения не нужны.", "后台检测使用使用情况访问权限，不需要悬浮窗口或悬浮层权限。"))
+
                 }
             }
         }
@@ -152,13 +148,46 @@ internal fun SettingsScreenExtracted(
                         androidx.compose.material3.Icon(Icons.Outlined.Tune, contentDescription = null)
                         Text(t("Détection du jeu", "Game detection", "Spielerkennung", "Oyun algılama", "Обнаружение игры", "游戏检测"), style = MaterialTheme.typography.titleMedium)
                     }
-                    OutlinedTextField(
-                        value = packageFilter,
-                        onValueChange = onPackageFilterChange,
+                    var showDetectionInfo by remember { mutableStateOf(false) }
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(t("Nom du paquet Android du jeu", "Game Android package name", "Android-Paketname des Spiels", "Oyunun Android paket adı", "Имя пакета Android игры", "游戏 Android 包名")) },
-                        singleLine = true
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            t("Identification automatique du jeu", "Automatic game detection", "Automatische Spielerkennung", "Otomatik oyun algılama", "Автоматическое обнаружение игры", "自动识别游戏"),
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.IconButton(onClick = { showDetectionInfo = true }) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Outlined.Info,
+                                contentDescription = t("Informations sur la détection", "Detection information", "Informationen zur Erkennung", "Algılama bilgisi", "Информация об обнаружении", "检测说明")
+                            )
+                        }
+                    }
+                    if (showDetectionInfo) {
+                        AlertDialog(
+                            onDismissRequest = { showDetectionInfo = false },
+                            title = { Text(t("Détection en arrière-plan", "Background detection", "Hintergrund-Erkennung", "Arka plan algılama", "Фоновое обнаружение", "后台检测")) },
+                            text = {
+                                Text(
+                                    t(
+                                        "L’application repère Land of Jail grâce à son identifiant Android en arrière-plan. Cet identifiant technique n’est pas affiché ni modifiable ici. Si le jeu change d’identifiant après une mise à jour, vérifie la fiche de l’application dans Paramètres Android > Applications. La détection ne lance aucune capture ni analyse automatiquement.",
+                                        "The app identifies Land of Jail by its Android package identifier in the background. This technical value is not displayed or editable here. If the game changes it after an update, check the app details in Android Settings > Apps. Detection never starts a capture or analysis automatically.",
+                                        "Die App erkennt Land of Jail anhand seiner Android-Paketkennung im Hintergrund. Dieser technische Wert wird hier weder angezeigt noch bearbeitet. Falls er sich nach einem Update ändert, prüfe die App-Details unter Android-Einstellungen > Apps. Die Erkennung startet niemals automatisch eine Aufnahme oder Analyse.",
+                                        "Uygulama, Land of Jail oyununu Android paket kimliğiyle arka planda tanır. Bu teknik değer burada gösterilmez veya düzenlenmez. Oyun güncellemeden sonra kimliği değiştirirse Android Ayarları > Uygulamalar bölümündeki uygulama bilgilerini kontrol et. Algılama otomatik ekran görüntüsü veya analiz başlatmaz.",
+                                        "Приложение распознаёт Land of Jail по идентификатору пакета Android в фоновом режиме. Здесь это техническое значение не отображается и не редактируется. Если после обновления игры оно изменится, проверь сведения о приложении в Настройки Android > Приложения. Обнаружение не запускает снимок или анализ автоматически.",
+                                        "应用会在后台通过 Android 包标识识别 Land of Jail。此技术标识不会在此显示或编辑。如果游戏更新后标识发生变化，请在 Android 设置 > 应用中查看应用信息。检测不会自动启动截图或分析。"
+                                    )
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { showDetectionInfo = false }) {
+                                    Text(t("Compris", "Got it", "Verstanden", "Anladım", "Понятно", "知道了"))
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
