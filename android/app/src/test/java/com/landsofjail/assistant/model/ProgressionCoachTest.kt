@@ -330,4 +330,71 @@ class ProgressionCoachTest {
         assertNull(plan.totalKnownDurationSeconds)
     }
 
+    @Test
+    fun missingPrerequisiteBlocksEveryDownstreamDependentWithoutCallingThemCycles() {
+        val root = ProgressionStep(
+            "root", ProgressionDomain.BUILDING, "Root", 1, 2,
+            emptyList(), prerequisites = listOf("absent")
+        )
+        val middle = ProgressionStep(
+            "middle", ProgressionDomain.RESEARCH, "Middle", 1, 2,
+            emptyList(), prerequisites = listOf("root")
+        )
+        val leaf = ProgressionStep(
+            "leaf", ProgressionDomain.ROBOT, "Leaf", 1, 2,
+            emptyList(), prerequisites = listOf("middle")
+        )
+
+        val plan = ProgressionCoach.calculate(listOf(leaf, middle, root), emptyList())
+
+        assertEquals(listOf("absent"), plan.missingPrerequisiteIds)
+        assertEquals(setOf("root", "middle", "leaf"), plan.blockedStepIds.toSet())
+        assertTrue(plan.cyclicStepIds.isEmpty())
+        assertEquals(setOf("root", "middle", "leaf"), plan.unknownStepIds.toSet())
+        assertNull(plan.totalKnownDurationSeconds)
+    }
+
+    @Test
+    fun independentReadyStepsKeepInputOrderAndWaitForAllPrerequisites() {
+        val finalStep = ProgressionStep(
+            "final", ProgressionDomain.BUILDING, "Final", 1, 2,
+            emptyList(), prerequisites = listOf("first", "second")
+        )
+        val first = ProgressionStep(
+            "first", ProgressionDomain.BUILDING, "First", 1, 2,
+            emptyList()
+        )
+        val second = ProgressionStep(
+            "second", ProgressionDomain.RESEARCH, "Second", 1, 2,
+            emptyList()
+        )
+
+        val plan = ProgressionCoach.calculate(listOf(finalStep, first, second), emptyList())
+
+        assertEquals(listOf("first", "second", "final"), plan.steps.map { it.id })
+        assertTrue(plan.blockedStepIds.isEmpty())
+        assertTrue(plan.cyclicStepIds.isEmpty())
+    }
+
+    @Test
+    fun requirementsPreserveDistinctSourceUrlsAndPreferCommunityConfidenceWhenMixed() {
+        val step = ProgressionStep(
+            "sources", ProgressionDomain.BUILDING, "Sources", 1, 2,
+            listOf(
+                ResourceCost("wood", 10L, CostConfidence.VERIFIED_IN_GAME, "https://example.test/verified"),
+                ResourceCost("Bois", 20L, CostConfidence.COMMUNITY_REFERENCE, "https://example.test/community"),
+                ResourceCost("wood", 5L, CostConfidence.COMMUNITY_REFERENCE, "https://example.test/verified")
+            )
+        )
+
+        val requirement = ProgressionCoach.calculate(listOf(step), emptyList()).requirements.single()
+
+        assertEquals(35L, requirement.required)
+        assertEquals(CostConfidence.COMMUNITY_REFERENCE, requirement.confidence)
+        assertEquals(
+            listOf("https://example.test/verified", "https://example.test/community"),
+            requirement.sources
+        )
+    }
+
 }
