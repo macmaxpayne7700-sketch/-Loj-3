@@ -1472,8 +1472,9 @@ fun LandsOfJailAssistantApp(
     fun restoreMissingCloudProfiles(
         cloudRows: List<SupabaseAuthRepository.GameAccountProfileCloud>
     ) {
-        if (profileStorageLoadFailed || isBackupExporting || isBackupImporting ||
-            isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning ||
+        if (profileStorageLoadFailed || isBackupPickerOpen || isBackupExporting || isBackupImporting ||
+            backupExportMutex.isLocked || pauseProfileAutosave || isAdoptingProfile ||
+            isQueueStaging || isAnalyzing || isQueueRunning ||
             pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
         ) {
