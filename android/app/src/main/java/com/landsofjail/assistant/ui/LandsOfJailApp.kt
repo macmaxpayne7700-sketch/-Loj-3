@@ -2251,38 +2251,9 @@ fun LandsOfJailAssistantApp(
                     }
                 )
             },
-            bottomBar = {
-                NavigationBar {
-                    AssistantTab.entries.forEach { tab ->
-                        val icon = when (tab) {
-                            AssistantTab.TABLEAU -> Icons.Outlined.Dashboard
-                            AssistantTab.HEROS -> Icons.Outlined.Groups
-                            AssistantTab.ROBOTS -> Icons.Outlined.SmartToy
-                            AssistantTab.RESSOURCES -> Icons.Outlined.Inventory2
-                            AssistantTab.CONSEILS -> Icons.Outlined.MilitaryTech
-                            AssistantTab.CODES -> Icons.Outlined.CardGiftcard
-                            AssistantTab.IDEES -> Icons.Outlined.Lightbulb
-                            AssistantTab.HISTORIQUE -> Icons.Outlined.History
-                            AssistantTab.PARAMETRES -> Icons.Outlined.Settings
-                            AssistantTab.ALLIANCE -> Icons.Outlined.Groups
-                        }
-                        NavigationBarItem(
-                            selected = currentTab == tab,
-                            onClick = { currentTab = tab },
-                            icon = { Icon(icon, contentDescription = tab.titleFor(currentLang)) },
-                            label = {
-                                Text(
-                                    text = tab.titleFor(currentLang),
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 10.sp
-                                )
-                            }
-                        )
-                    }
-                }
-            }
+            // The dashboard quick-access cards are the single primary navigation.
+            // Avoid duplicating the same destinations in a persistent bottom tab bar.
+            bottomBar = {}
         ) { innerPadding ->
             Column(
                 modifier = Modifier
