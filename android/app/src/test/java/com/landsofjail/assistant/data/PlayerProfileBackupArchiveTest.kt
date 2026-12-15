@@ -132,7 +132,7 @@ class PlayerProfileBackupArchiveTest {
     fun absentBackupPreferenceRemainsDistinctFromMalformedPresentValue() {
         assertEquals(
             null,
-            PlayerProfileBackupArchive.readOptionalPreferenceString(emptyMap(), "routine_items_v1")
+            PlayerProfileBackupArchive.readOptionalPreferenceString(emptyMap<String, Any>(), "routine_items_v1")
         )
     }
 
@@ -155,11 +155,11 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(
             "profile-main",
-            PlayerProfileBackupArchive.resolveActiveProfileId(emptyMap(), listOf(defaultProfile))
+            PlayerProfileBackupArchive.resolveActiveProfileId(emptyMap<String, Any>(), listOf(defaultProfile))
         )
         assertTrue(runCatching {
             PlayerProfileBackupArchive.resolveActiveProfileId(
-                emptyMap(), listOf(SavedPlayerProfile(id = "another-profile", name = "Autre"))
+                emptyMap<String, Any>(), listOf(SavedPlayerProfile(id = "another-profile", name = "Autre"))
             )
         }.isFailure)
     }
@@ -2306,12 +2306,12 @@ class PlayerProfileBackupArchiveTest {
     fun malformedLegacyAllianceIdStopsBackupInsteadOfSilentlyDroppingIt() {
         assertTrue(
             runCatching {
-                parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to 42))
+                PlayerProfileBackupArchive.parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to 42))
             }.isFailure
         )
         assertTrue(
             runCatching {
-                parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "not-a-uuid"))
+                PlayerProfileBackupArchive.parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "not-a-uuid"))
             }.isFailure
         )
     }
@@ -2320,12 +2320,12 @@ class PlayerProfileBackupArchiveTest {
     fun validOrAbsentLegacyAllianceIdIsPreservedPrecisely() {
         assertEquals(
             "12345678-1234-1234-1234-123456789abc",
-            parseLegacyCloudAllianceId(
+            PlayerProfileBackupArchive.parseLegacyCloudAllianceId(
                 mapOf("cloud_alliance_id" to " 12345678-1234-1234-1234-123456789abc ")
             )
         )
-        assertEquals(null, parseLegacyCloudAllianceId(emptyMap()))
-        assertEquals(null, parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "  ")))
+        assertEquals(null, PlayerProfileBackupArchive.parseLegacyCloudAllianceId(emptyMap()))
+        assertEquals(null, PlayerProfileBackupArchive.parseLegacyCloudAllianceId(mapOf("cloud_alliance_id" to "  ")))
     }
 
 
@@ -2368,19 +2368,19 @@ class PlayerProfileBackupArchiveTest {
 
     @Test
     fun legacyIntegerPreferenceValuesMustBeExactAndWithinRange() {
-        validateLegacyPreferenceValue("int", 12)
-        validateLegacyPreferenceValue("long", 12L)
+        PlayerProfileBackupArchive.validateLegacyPreferenceValue("int", 12)
+        PlayerProfileBackupArchive.validateLegacyPreferenceValue("long", 12L)
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("int", 12.5)
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("int", 12.5)
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("int", 2147483648L)
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("int", 2147483648L)
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("long", java.math.BigDecimal("9223372036854775808"))
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("long", java.math.BigDecimal("9223372036854775808"))
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("long", java.math.BigDecimal("1.25"))
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("long", java.math.BigDecimal("1.25"))
         }
     }
 
@@ -2423,16 +2423,16 @@ class PlayerProfileBackupArchiveTest {
 
     @Test
     fun legacyFloatAndStringSetPreferencesRejectInvalidValues() {
-        validateLegacyPreferenceValue("float", 1.25)
-        validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put("two"))
+        PlayerProfileBackupArchive.validateLegacyPreferenceValue("float", 1.25)
+        PlayerProfileBackupArchive.validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put("two"))
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("float", Double.POSITIVE_INFINITY)
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("float", Double.POSITIVE_INFINITY)
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("float", Double.MAX_VALUE)
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("float", Double.MAX_VALUE)
         }
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put(2))
+            PlayerProfileBackupArchive.validateLegacyPreferenceValue("string_set", org.json.JSONArray().put("one").put(2))
         }
     }
 
