@@ -140,6 +140,60 @@ class OrphanedCaptureSourceCleanupTest {
     }
 
     @Test
+    fun contextCleanupAbstainsWhenInboxReferencesMissingCapture() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = context.getSharedPreferences("orphaned_capture_source_missing_test", Context.MODE_PRIVATE)
+        val directory = File(context.filesDir, "captures").apply { mkdirs() }
+        val now = System.currentTimeMillis() + 100_000L
+        val orphan = File(directory, "capture_223459_887657.jpg").apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+            setLastModified(now - 48L * 60L * 60L * 1000L)
+        }
+        val missing = File(directory, "capture_223460_887658.jpg")
+        try {
+            val inbox = org.json.JSONArray().put(missing.toURI().toString()).toString()
+            preferences.edit().clear()
+                .putString("pending_screen_captures_profile-main", inbox)
+                .commit()
+
+            assertEquals(0, OrphanedCaptureSourceCleanup.deleteAbandoned(context, preferences, now))
+            assertTrue(orphan.exists())
+        } finally {
+            preferences.edit().clear().commit()
+            orphan.delete()
+        }
+    }
+
+    @Test
+    fun contextCleanupAbstainsWhenInboxReferencesFileOutsideCaptureDirectory() {
+        val context = RuntimeEnvironment.getApplication()
+        val preferences = context.getSharedPreferences("orphaned_capture_source_external_test", Context.MODE_PRIVATE)
+        val directory = File(context.filesDir, "captures").apply { mkdirs() }
+        val externalDirectory = File(context.cacheDir, "capture-external-reference").apply { mkdirs() }
+        val now = System.currentTimeMillis() + 100_000L
+        val orphan = File(directory, "capture_223461_887659.jpg").apply {
+            writeBytes(byteArrayOf(4, 5, 6))
+            setLastModified(now - 48L * 60L * 60L * 1000L)
+        }
+        val external = File(externalDirectory, "outside.jpg").apply { writeBytes(byteArrayOf(7)) }
+        try {
+            val inbox = org.json.JSONArray().put(external.toURI().toString()).toString()
+            preferences.edit().clear()
+                .putString("pending_screen_captures_profile-main", inbox)
+                .commit()
+
+            assertEquals(0, OrphanedCaptureSourceCleanup.deleteAbandoned(context, preferences, now))
+            assertTrue(orphan.exists())
+            assertTrue(external.exists())
+        } finally {
+            preferences.edit().clear().commit()
+            orphan.delete()
+            external.delete()
+            externalDirectory.delete()
+        }
+    }
+
+    @Test
     fun fatalCaptureSourceCleanupFailuresAreNotConvertedToSkippedFiles() {
         val failures = listOf(
             OutOfMemoryError("cleanup allocation failed"),
