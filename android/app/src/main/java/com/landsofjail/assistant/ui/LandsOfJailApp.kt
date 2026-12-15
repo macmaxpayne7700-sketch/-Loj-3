@@ -980,7 +980,6 @@ fun LandsOfJailAssistantApp(
     }
     val packageFilter = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
     var showProfilesMenu by remember { mutableStateOf(false) }
-    var showBackupMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
     var adoptionExportProfileId by remember { mutableStateOf<String?>(null) }
@@ -2198,63 +2197,6 @@ fun LandsOfJailAssistantApp(
                                 }
                             }
                         }
-                        Box {
-                            TextButton(onClick = { showBackupMenu = true }) {
-                                Icon(Icons.Outlined.FolderZip, contentDescription = null)
-                                Text("Sauvegarde")
-                            }
-                            DropdownMenu(
-                                expanded = showBackupMenu,
-                                onDismissRequest = { showBackupMenu = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Exporter mes profils") },
-                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
-                                    onClick = {
-                                        showBackupMenu = false
-                                        if (isBackupExporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
-                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant d’exporter les profils.") }
-                                            return@DropdownMenuItem
-                                        }
-                                        isBackupPickerOpen = true
-                                        runCatching {
-                                            backupExportLauncher.launch("landsofjail-backup-${System.currentTimeMillis()}.zip")
-                                        }.onFailure { failure ->
-                                            isBackupPickerOpen = false
-                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’export."
-                                        }
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Préparer l’adoption du profil actif") },
-                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !isAdoptingProfile && !isQueueStaging && !isAnalyzing && !isQueueRunning && pendingReview == null && pendingReviewCompletion == null,
-                                    onClick = {
-                                        showBackupMenu = false
-                                        if (isBackupExporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
-                                            scope.launch { snackbarHostState.showSnackbar("Termine ou réessaie les captures en attente/en erreur avant de préparer l’adoption.") }
-                                            return@DropdownMenuItem
-                                        }
-                                        adoptionExportProfileId = activeProfileId
-                                        isBackupPickerOpen = true
-                                        runCatching {
-                                            backupExportLauncher.launch("landsofjail-adoption-${System.currentTimeMillis()}.zip")
-                                        }.onFailure { failure ->
-                                            isBackupPickerOpen = false
-                                            adoptionExportProfileId = null
-                                            errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’adoption."
-                                        }
-                                    }
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Importer une sauvegarde") },
-                                    enabled = !isBackupPickerOpen && !isBackupExporting && !isBackupImporting && !pauseProfileAutosave,
-                                    onClick = {
-                                        showBackupMenu = false
-                                        showImportConfirm = true
-                                    }
-                                )
-                            }
-                        }
                         TextButton(onClick = {
                             context.startActivity(
                                 Intent(context, ScreenCaptureConsentActivity::class.java).apply {
@@ -2629,6 +2571,16 @@ fun LandsOfJailAssistantApp(
                                 scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant d’importer une sauvegarde ZIP.") }
                             } else {
                                 showImportConfirm = true
+                            }
+                        },
+                        onPrepareProfileAdoption = {
+                            if (isBackupPickerOpen || isBackupExporting || isBackupImporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant de préparer l’adoption.") }
+                            } else {
+                                adoptionExportProfileId = activeProfileId
+                                isBackupPickerOpen = true
+                                runCatching { backupExportLauncher.launch("landsofjail-adoption.zip") }
+                                    .onFailure { failure -> isBackupPickerOpen = false; adoptionExportProfileId = null; errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’adoption." }
                             }
                         }
                     )
