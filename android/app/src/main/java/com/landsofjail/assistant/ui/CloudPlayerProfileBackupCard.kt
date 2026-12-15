@@ -329,9 +329,7 @@ internal fun CloudPlayerProfileBackupCard(
                                     .onSuccess { archives ->
                                         // A successful list request is not sufficient: confirm
                                         // that this exact immutable object and digest are visible.
-                                        archiveHistoryVerified = archives.any {
-                                            it.path == uploaded.path && it.sha256 == uploaded.sha256
-                                        }
+                                        archiveHistoryVerified = isCloudArchiveHistoryVerified(uploaded, archives)
                                     }
                                     .getOrElse { failure ->
                                         if (failure is CancellationException) throw failure
