@@ -722,6 +722,12 @@ class SupabaseAuthRepository(context: Context) {
                 client.newCall(request).execute().use { response ->
                     val body = response.body?.string().orEmpty()
                     if (!response.isSuccessful) error(extractApiError(body, response.code))
+                    // The request may finish after sign-out or an account switch.
+                    // Do not hand its rows to a caller that may now be operating
+                    // under a different local account.
+                    require(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                        "Le compte Supabase a changé pendant la lecture des profils. Recharge la liste."
+                    }
                     json.parseToJsonElement(body).jsonArray.map { row ->
                         val obj = row.jsonObject
                         AllianceJoinRequest(
