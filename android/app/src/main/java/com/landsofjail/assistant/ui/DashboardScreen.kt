@@ -85,14 +85,14 @@ internal fun DashboardScreenExtracted(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Icon(Icons.Outlined.Groups, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(heroesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Icon(Icons.Outlined.SmartToy, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(robotsCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), style = MaterialTheme.typography.labelSmall)
                         }
@@ -101,14 +101,14 @@ internal fun DashboardScreenExtracted(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(resourcesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), style = MaterialTheme.typography.labelSmall)
                         }
                     }
                     Card(Modifier.weight(1f)) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = Color(0xFFF59E0B))
+                            Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Text(analysesCount.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图"), style = MaterialTheme.typography.labelSmall)
                         }
@@ -156,7 +156,7 @@ internal fun DashboardScreenExtracted(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
@@ -167,7 +167,7 @@ internal fun DashboardScreenExtracted(
                             Text(
                                 dashboardText(currentLang, "Dernière capture (${latestAnalysis.typeCapture})", "Latest capture (${latestAnalysis.typeCapture})", "Letzte Aufnahme (${latestAnalysis.typeCapture})", "Son ekran görüntüsü (${latestAnalysis.typeCapture})", "Последний снимок (${latestAnalysis.typeCapture})", "最近截图（${latestAnalysis.typeCapture}）"),
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFF59E0B)
+                                color = MaterialTheme.colorScheme.primary
                             )
                             TextButton(onClick = onOpenHistory) {
                                 Text(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"))
