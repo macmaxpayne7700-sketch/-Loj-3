@@ -780,48 +780,59 @@ class ProgressionPlayerProfileTest {
 
     @Test
     fun rejectsNegativeProfileTimestampOnDecode() {
-        val malformed = ProgressionPlayerProfile(
-            profileId = "profile-main",
-            updatedAtEpochMillis = -1L
+        val valid = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(profileId = "profile-main")
         )
-        assertNull(ProgressionProfileCodec.decodeOrNull(
-            ProgressionProfileCodec.encode(malformed), "profile-main"
-        ))
+        val malformed = valid.replace(
+            "\"updatedAtEpochMillis\":0",
+            "\"updatedAtEpochMillis\":-1"
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull(malformed, "profile-main"))
     }
 
     @Test
     fun rejectsNegativeLevelAndResourceTimestampsOnDecode() {
-        val malformedLevel = ProgressionPlayerProfile(
-            profileId = "profile-main",
-            levels = listOf(ProgressionLevelRecord("warden_office", 10, true, -1L))
+        val validLevel = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(
+                profileId = "profile-main",
+                levels = listOf(ProgressionLevelRecord("warden_office", 10, true, 1L))
+            )
         )
-        val malformedStock = ProgressionPlayerProfile(
-            profileId = "profile-main",
-            resourceStocks = listOf(PlayerResourceStock("wood", 500L, true, -1L))
+        val validStock = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(
+                profileId = "profile-main",
+                resourceStocks = listOf(PlayerResourceStock("wood", 500L, true, 1L))
+            )
         )
 
         assertNull(ProgressionProfileCodec.decodeOrNull(
-            ProgressionProfileCodec.encode(malformedLevel), "profile-main"
+            validLevel.replace("\"updatedAtEpochMillis\":1", "\"updatedAtEpochMillis\":-1"),
+            "profile-main"
         ))
         assertNull(ProgressionProfileCodec.decodeOrNull(
-            ProgressionProfileCodec.encode(malformedStock), "profile-main"
+            validStock.replace("\"updatedAtEpochMillis\":1", "\"updatedAtEpochMillis\":-1"),
+            "profile-main"
         ))
     }
 
     @Test
     fun rejectsNegativeObjectiveCreationTimestampOnDecode() {
-        val malformed = ProgressionPlayerProfile(
-            profileId = "profile-main",
-            objectives = listOf(
-                ProgressionObjective(
-                    "goal-1", ProgressionDomain.BUILDING,
-                    "warden_office", 10, createdAtEpochMillis = -1L
+        val valid = ProgressionProfileCodec.encode(
+            ProgressionPlayerProfile(
+                profileId = "profile-main",
+                objectives = listOf(
+                    ProgressionObjective(
+                        "goal-1", ProgressionDomain.BUILDING,
+                        "warden_office", 10, createdAtEpochMillis = 1L
+                    )
                 )
             )
         )
-        assertNull(ProgressionProfileCodec.decodeOrNull(
-            ProgressionProfileCodec.encode(malformed), "profile-main"
-        ))
+        val malformed = valid.replace(
+            "\"createdAtEpochMillis\":1",
+            "\"createdAtEpochMillis\":-1"
+        )
+        assertNull(ProgressionProfileCodec.decodeOrNull(malformed, "profile-main"))
     }
 
     @Test(expected = IllegalArgumentException::class)
