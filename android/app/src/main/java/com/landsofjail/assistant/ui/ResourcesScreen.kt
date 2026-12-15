@@ -662,7 +662,7 @@ internal fun ResourcesScreenExtracted(
                                 AppLanguage.ZH -> "启动所有已启用计时器"
                                 AppLanguage.DE -> "Alle aktiven Zyklen starten"
                                 AppLanguage.IT -> "Start All Active Cycles"
-                                AppLanguage.EN -> "Start All Active Cycles"; AppLanguage.IT -> "Start All Active Cycles"
+                                AppLanguage.EN -> "Start All Active Cycles"
                             }
                         )
                     }
