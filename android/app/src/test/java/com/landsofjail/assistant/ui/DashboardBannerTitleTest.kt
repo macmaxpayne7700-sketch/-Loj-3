@@ -49,4 +49,26 @@ class DashboardBannerTitleTest {
         assertEquals(112, dashboardBannerHeightDp(0))
         assertEquals(112, dashboardBannerHeightDp(-1))
     }
+
+    @Test
+    fun monitoringStartActionIsLocalizedForAllSevenLanguages() {
+        assertEquals("Démarrer sur le jeu", dashboardMonitoringActionLabel(AppLanguage.FR, false))
+        assertEquals("Start on Game", dashboardMonitoringActionLabel(AppLanguage.EN, false))
+        assertEquals("Im Spiel starten", dashboardMonitoringActionLabel(AppLanguage.DE, false))
+        assertEquals("Oyunda Başlat", dashboardMonitoringActionLabel(AppLanguage.TR, false))
+        assertEquals("Запуск в игре", dashboardMonitoringActionLabel(AppLanguage.RU, false))
+        assertEquals("游戏内启动", dashboardMonitoringActionLabel(AppLanguage.ZH, false))
+        assertEquals("Avvia nel gioco", dashboardMonitoringActionLabel(AppLanguage.IT, false))
+    }
+
+    @Test
+    fun monitoringStopActionIsLocalizedForAllSevenLanguages() {
+        assertEquals("Arrêter la détection", dashboardMonitoringActionLabel(AppLanguage.FR, true))
+        assertEquals("Stop detection", dashboardMonitoringActionLabel(AppLanguage.EN, true))
+        assertEquals("Stoppen", dashboardMonitoringActionLabel(AppLanguage.DE, true))
+        assertEquals("Algılamayı Durdur", dashboardMonitoringActionLabel(AppLanguage.TR, true))
+        assertEquals("Остановить", dashboardMonitoringActionLabel(AppLanguage.RU, true))
+        assertEquals("停止检测", dashboardMonitoringActionLabel(AppLanguage.ZH, true))
+        assertEquals("Interrompi rilevamento", dashboardMonitoringActionLabel(AppLanguage.IT, true))
+    }
 }
