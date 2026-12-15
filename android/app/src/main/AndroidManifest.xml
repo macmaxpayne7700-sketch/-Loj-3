@@ -17,9 +17,6 @@
     <!-- Notification « Analyser l’écran » (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Optionnel : bouton flottant au-dessus du jeu si l'utilisateur l'active -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
     <!--
       Aucun AccessibilityService ni injection d'entrées :
       l'application n'effectue strictement aucune action dans le jeu.
