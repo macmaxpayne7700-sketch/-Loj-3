@@ -94,7 +94,11 @@ internal fun parseCloudProfileArchiveSize(raw: String?): Long {
 internal fun isCloudArchiveHistoryVerified(
     uploaded: SupabaseAuthRepository.CloudProfileArchiveInfo,
     listed: List<SupabaseAuthRepository.CloudProfileArchiveInfo>
-): Boolean = listed.any { it.path == uploaded.path && it.sha256 == uploaded.sha256 }
+): Boolean = listed.any {
+    it.path == uploaded.path &&
+        it.sha256 == uploaded.sha256 &&
+        it.sizeBytes == uploaded.sizeBytes
+}
 
 /**
  * Supabase email/password authentication.
@@ -1467,8 +1471,10 @@ class SupabaseAuthRepository(context: Context) {
                 )
                 savePendingArchiveUpload(pending)
                 pending = uploadArchiveTus(active, file, pending)
+                val verified = findVerifiedCloudArchive(active, pending)
+                    ?: error("Le transfert TUS est terminé, mais l'archive exacte n'apparaît pas encore dans l'historique cloud. Le ZIP local et la reprise sont conservés.")
                 savePendingArchiveUpload(null)
-                CloudProfileArchiveInfo(pending.objectPath, Instant.now().toString(), pending.sizeBytes, pending.sha256)
+                verified
             }.onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException ||
                     failure is VirtualMachineError ||
@@ -1501,16 +1507,7 @@ class SupabaseAuthRepository(context: Context) {
 
                 // The process may have died after the server finalized the object but
                 // before local state was cleared. Detect that completed upload first.
-                val alreadyStored = runCatching {
-                    fetchPlayerProfileArchives().getOrThrow()
-                        .firstOrNull { it.path == pending.objectPath && it.sha256 == pending.sha256 }
-                }.onFailure { failure ->
-                    if (failure is kotlinx.coroutines.CancellationException ||
-                        failure is VirtualMachineError ||
-                        failure is ThreadDeath ||
-                        failure is LinkageError
-                    ) throw failure
-                }.getOrNull()
+                val alreadyStored = findVerifiedCloudArchive(active, pending)
                 if (alreadyStored != null) {
                     savePendingArchiveUpload(null)
                     file.delete()
@@ -1518,14 +1515,11 @@ class SupabaseAuthRepository(context: Context) {
                 }
 
                 val completed = uploadArchiveTus(active, file, pending)
+                val verified = findVerifiedCloudArchive(active, completed)
+                    ?: error("Le transfert TUS est terminé, mais l'archive exacte n'apparaît pas encore dans l'historique cloud. Le ZIP local et la reprise sont conservés.")
                 savePendingArchiveUpload(null)
                 file.delete()
-                CloudProfileArchiveInfo(
-                    completed.objectPath,
-                    Instant.now().toString(),
-                    completed.sizeBytes,
-                    completed.sha256
-                )
+                verified
             }.onFailure { failure ->
                 if (failure is kotlinx.coroutines.CancellationException ||
                     failure is VirtualMachineError ||
@@ -1535,6 +1529,32 @@ class SupabaseAuthRepository(context: Context) {
             }
             }
         }
+
+    /**
+     * A TUS offset reaching the file length is not enough to discard the local recovery
+     * source. Confirm the exact immutable object, digest and size in Storage history first.
+     */
+    private suspend fun findVerifiedCloudArchive(
+        active: Session,
+        pending: PendingArchiveUpload
+    ): CloudProfileArchiveInfo? {
+        check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+            "Le compte connecté a changé avant la vérification de l'archive cloud."
+        }
+        val listed = fetchPlayerProfileArchives().getOrThrow()
+        check(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+            "Le compte connecté a changé pendant la vérification de l'archive cloud."
+        }
+        val expected = CloudProfileArchiveInfo(
+            path = pending.objectPath,
+            createdAt = "",
+            sizeBytes = pending.sizeBytes,
+            sha256 = pending.sha256
+        )
+        return listed.firstOrNull { candidate ->
+            isCloudArchiveHistoryVerified(expected, listOf(candidate))
+        }
+    }
 
     private fun savePendingArchiveUpload(pending: PendingArchiveUpload?) {
         if (pending == null) {
