@@ -54,6 +54,19 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
 internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
     expectedUserId.isNotBlank() && currentUserId == expectedUserId
 
+/** A persisted Supabase session must be bound to a UUID user identity. */
+internal fun isValidSupabaseUserId(userId: String): Boolean =
+    Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+        .matches(userId)
+
+/** Refresh may omit the nested user object, but it must never switch account identity. */
+internal fun isSupabaseRefreshIdentityCurrent(
+    expectedUserId: String,
+    returnedUserId: String?
+): Boolean =
+    isValidSupabaseUserId(expectedUserId) &&
+        (returnedUserId.isNullOrBlank() || returnedUserId == expectedUserId)
+
 /** Accepts only a fresh, empty restore ZIP staged directly in the app-private cache. */
 internal fun isSafeCloudArchiveDestination(destination: File, cacheDirectory: File): Boolean =
     runCatching {
@@ -333,7 +346,12 @@ class SupabaseAuthRepository(context: Context) {
                             user_id = obj["user"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull.orEmpty()
                         )
                     }
-                    session?.let(::saveSession)
+                    session?.let { authenticated ->
+                        require(isValidSupabaseUserId(authenticated.user_id)) {
+                            "La réponse d'authentification ne contient pas un identifiant de compte valide."
+                        }
+                        saveSession(authenticated)
+                    }
                     AuthOutcome(
                         session = session,
                         message = if (session == null) {
@@ -386,6 +404,11 @@ class SupabaseAuthRepository(context: Context) {
                             clearSessionIfCurrent(current)
                             error("Jeton de renouvellement absent ou vide de la réponse.")
                         }
+                    val returnedUserId = obj["user"]?.jsonObject
+                        ?.get("id")?.jsonPrimitive?.contentOrNull
+                    require(isSupabaseRefreshIdentityCurrent(current.user_id, returnedUserId)) {
+                        "Le compte Supabase retourné pendant le renouvellement ne correspond pas à la session active."
+                    }
                     val updated = Session(
                         access_token = access,
                         refresh_token = refresh,
