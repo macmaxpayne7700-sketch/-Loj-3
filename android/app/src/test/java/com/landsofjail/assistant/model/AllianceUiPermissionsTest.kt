@@ -46,4 +46,26 @@ class AllianceUiPermissionsTest {
         assertFalse(permissions.canManageRanks)
         assertFalse(permissions.canManageMessages)
     }
+    @Test
+    fun serverRankNormalizationTrimsWhitespaceAndIgnoresCase() {
+        val r4 = allianceUiPermissions("  r4  ", isAppDeveloper = false)
+        val r5 = allianceUiPermissions(" r5 ", isAppDeveloper = false)
+
+        assertTrue(r4.canManageAlliance)
+        assertFalse(r4.canManageRanks)
+        assertTrue(r5.canManageAlliance)
+        assertTrue(r5.canManageRanks)
+        assertTrue(r5.canManageMessages)
+    }
+
+    @Test
+    fun developerPrivilegesDoNotApplyWithoutServerConfirmedR4OrR5() {
+        listOf(null, "", "R1", "R2", "R3", "R6", "OWNER").forEach { rank ->
+            val permissions = allianceUiPermissions(rank, isAppDeveloper = true)
+            assertFalse(permissions.canManageAlliance)
+            assertFalse(permissions.canManageRanks)
+            assertFalse(permissions.canManageMessages)
+        }
+    }
+
 }
