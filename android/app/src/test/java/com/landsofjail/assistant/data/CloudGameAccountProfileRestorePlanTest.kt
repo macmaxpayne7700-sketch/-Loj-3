@@ -75,7 +75,7 @@ class CloudGameAccountProfileRestorePlanTest {
             objectives = listOf(
                 ProgressionObjective(
                     id = "objective-1",
-                    domain = ProgressionDomain.FORTICLAD,
+                    domain = ProgressionDomain.BUILDING,
                     targetId = "wardens_office",
                     targetLevel = 4,
                     isPrimary = true
