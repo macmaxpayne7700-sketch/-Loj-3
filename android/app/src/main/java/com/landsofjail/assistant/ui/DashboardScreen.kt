@@ -84,14 +84,14 @@ internal fun DashboardScreenExtracted(
                         ) {
                             Image(
                                 painter = painterResource(id = com.landsofjail.assistant.R.drawable.ic_launcher),
-                                contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物"),
+                                contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物", "Mascotte del Coach"),
                                 modifier = Modifier.padding(5.dp).size(58.dp)
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(dashboardCoachTitle(allianceName), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName", "Benvenuto, $profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！", "Insieme siamo più forti!"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -109,7 +109,7 @@ internal fun DashboardScreenExtracted(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(
-                                dashboardText(currentLang, "Puissance du compte", "Account power", "Kontostärke", "Hesap gücü", "Мощь аккаунта", "账号战力"),
+                                dashboardText(currentLang, "Puissance du compte", "Account power", "Kontostärke", "Hesap gücü", "Мощь аккаунта", "账号战力", "Potenza dell’account"),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -121,7 +121,7 @@ internal fun DashboardScreenExtracted(
                             )
                             currentPower.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let { level ->
                                 Text(
-                                    dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level"),
+                                    dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level", "Prigione / QG: $level"),
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
@@ -130,7 +130,7 @@ internal fun DashboardScreenExtracted(
                             AssistChip(
                                 onClick = onOpenHistory,
                                 label = {
-                                    Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实"))
+                                    Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实", "Da verificare"))
                                 },
                                 leadingIcon = {
                                     Icon(Icons.Outlined.WarningAmber, contentDescription = null)
@@ -139,7 +139,7 @@ internal fun DashboardScreenExtracted(
                         } else {
                             Icon(
                                 Icons.Outlined.MilitaryTech,
-                                contentDescription = dashboardText(currentLang, "Puissance du profil", "Profile power", "Profilstärke", "Profil gücü", "Мощь профиля", "个人战力"),
+                                contentDescription = dashboardText(currentLang, "Puissance du profil", "Profile power", "Profilstärke", "Profil gücü", "Мощь профиля", "个人战力", "Potenza del profilo"),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(32.dp)
                             )
@@ -160,10 +160,10 @@ internal fun DashboardScreenExtracted(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardStatColumnCount(maxWidth.value.toInt())
                 val stats = listOf(
-                    DashboardStat(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), heroesCount.toString(), Icons.Outlined.Groups),
-                    DashboardStat(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), robotsCount.toString(), Icons.Outlined.SmartToy),
-                    DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), resourcesCount.toString(), Icons.Outlined.Inventory2),
-                    DashboardStat(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图"), analysesCount.toString(), Icons.Outlined.History)
+                    DashboardStat(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), heroesCount.toString(), Icons.Outlined.Groups),
+                    DashboardStat(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), robotsCount.toString(), Icons.Outlined.SmartToy),
+                    DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), resourcesCount.toString(), Icons.Outlined.Inventory2),
+                    DashboardStat(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图", "Acquisizioni"), analysesCount.toString(), Icons.Outlined.History)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     stats.chunked(columns).forEach { line ->
@@ -199,17 +199,17 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口"), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val shortcuts = listOf(
-                DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑"), Icons.Outlined.Groups, onOpenHeroes),
-                DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑"), Icons.Outlined.SmartToy, onOpenRobots),
-                DashboardShortcut(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), dashboardText(currentLang, "Inventaire, calculs et objectifs", "Inventory, calculators and goals", "Inventar, Rechner und Ziele", "Envanter, hesaplayıcılar ve hedefler", "Инвентарь, расчёты и цели", "库存、计算器与目标"), Icons.Outlined.Inventory2, onOpenResources),
-                DashboardShortcut(dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动"), dashboardText(currentLang, "Conseils et suivi des événements", "Event guidance and tracking", "Eventtipps und Verlauf", "Etkinlik rehberi ve takibi", "Советы и отслеживание событий", "活动建议与记录"), Icons.Outlined.MilitaryTech, onOpenEvents),
-                DashboardShortcut(dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码"), dashboardText(currentLang, "Codes cadeaux Land of Jail", "Land of Jail gift codes", "Land-of-Jail-Geschenkcodes", "Land of Jail hediye kodları", "Подарочные коды Land of Jail", "Land of Jail 礼包码"), Icons.Outlined.CardGiftcard, onOpenCodes),
-                DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议"), Icons.Outlined.Lightbulb, onOpenIdeas),
-                DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单"), Icons.Outlined.Groups, onOpenAlliance),
-                DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限"), Icons.Outlined.Settings, onOpenSettings),
-                DashboardShortcut(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"), dashboardText(currentLang, "Retrouver les captures analysées", "Find analyzed captures", "Analysierte Aufnahmen finden", "Analiz edilen görüntüleri bul", "Найти обработанные снимки", "查看已分析截图"), Icons.Outlined.History, onOpenHistory)
+                DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑", "Schede e modifica manuale"), Icons.Outlined.Groups, onOpenHeroes),
+                DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑", "Schede, aggiunta e modifica"), Icons.Outlined.SmartToy, onOpenRobots),
+                DashboardShortcut(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源"), dashboardText(currentLang, "Inventaire, calculs et objectifs", "Inventory, calculators and goals", "Inventar, Rechner und Ziele", "Envanter, hesaplayıcılar ve hedefler", "Инвентарь, расчёты и цели", "库存、计算器与目标", "Inventario, calcoli e obiettivi"), Icons.Outlined.Inventory2, onOpenResources),
+                DashboardShortcut(dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动"), dashboardText(currentLang, "Conseils et suivi des événements", "Event guidance and tracking", "Eventtipps und Verlauf", "Etkinlik rehberi ve takibi", "Советы и отслеживание событий", "活动建议与记录", "Consigli e monitoraggio degli eventi"), Icons.Outlined.MilitaryTech, onOpenEvents),
+                DashboardShortcut(dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码"), dashboardText(currentLang, "Codes cadeaux Land of Jail", "Land of Jail gift codes", "Land-of-Jail-Geschenkcodes", "Land of Jail hediye kodları", "Подарочные коды Land of Jail", "Land of Jail 礼包码", "Codici regalo di Land of Jail"), Icons.Outlined.CardGiftcard, onOpenCodes),
+                DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议", "Invia e segui un’idea"), Icons.Outlined.Lightbulb, onOpenIdeas),
+                DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单", "Spazio e lista membri"), Icons.Outlined.Groups, onOpenAlliance),
+                DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限", "Lingua, account e autorizzazioni"), Icons.Outlined.Settings, onOpenSettings),
+                DashboardShortcut(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"), dashboardText(currentLang, "Retrouver les captures analysées", "Find analyzed captures", "Analysierte Aufnahmen finden", "Analiz edilen görüntüleri bul", "Найти обработанные снимки", "查看已分析截图", "Ritrova le schermate analizzate"), Icons.Outlined.History, onOpenHistory)
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
@@ -280,7 +280,7 @@ internal fun DashboardScreenExtracted(
                             ) {
                                 Icon(
                                     Icons.Outlined.Settings,
-                                    contentDescription = dashboardText(currentLang, "Réglages capture", "Capture settings", "Aufnahmeeinstellungen", "Yakalama ayarları", "Настройки захвата", "截图设置")
+                                    contentDescription = dashboardText(currentLang, "Réglages capture", "Capture settings", "Aufnahmeeinstellungen", "Yakalama ayarları", "Настройки захвата", "截图设置", "Impostazioni acquisizione")
                                 )
                             }
                         }
@@ -290,16 +290,16 @@ internal fun DashboardScreenExtracted(
                     if (!allPermissionsGranted || showCaptureSettings) {
                         if (!hasUsagePermission) {
                             Text(
-                                dashboardText(currentLang, "1. Statistiques d’utilisation : À autoriser", "1. Usage access: Required", "1. Nutzungszugriff: Erforderlich", "1. Kullanım erişimi: Gerekli", "1. Доступ к статистике: требуется", "1. 使用情况访问权限：需要授权"),
+                                dashboardText(currentLang, "1. Statistiques d’utilisation : À autoriser", "1. Usage access: Required", "1. Nutzungszugriff: Erforderlich", "1. Kullanım erişimi: Gerekli", "1. Доступ к статистике: требуется", "1. 使用情况访问权限：需要授权", "1. Accesso ai dati di utilizzo: necessario"),
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
                             Button(onClick = onOpenUsageSettings) {
-                                Text(dashboardText(currentLang, "Autoriser les statistiques d’utilisation", "Allow usage access", "Nutzungszugriff erlauben", "Kullanım erişimine izin ver", "Разрешить доступ к статистике", "允许访问使用情况"))
+                                Text(dashboardText(currentLang, "Autoriser les statistiques d’utilisation", "Allow usage access", "Nutzungszugriff erlauben", "Kullanım erişimine izin ver", "Разрешить доступ к статистике", "允许访问使用情况", "Consenti accesso ai dati di utilizzo"))
                             }
                         } else {
                             Text(
-                                dashboardText(currentLang, "1. Statistiques d’utilisation : Autorisées", "1. Usage access: Allowed", "1. Nutzungszugriff: Erlaubt", "1. Kullanım erişimi: İzin verildi", "1. Доступ к статистике: разрешён", "1. 使用情况访问权限：已允许"),
+                                dashboardText(currentLang, "1. Statistiques d’utilisation : Autorisées", "1. Usage access: Allowed", "1. Nutzungszugriff: Erlaubt", "1. Kullanım erişimi: İzin verildi", "1. Доступ к статистике: разрешён", "1. 使用情况访问权限：已允许", "1. Accesso ai dati di utilizzo: consentito"),
                                 color = Color(0xFF34D399),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -346,7 +346,7 @@ internal fun DashboardScreenExtracted(
 
                     if (isGameForeground) {
                         Text(
-                            dashboardText(currentLang, "Land of Jail détecté au premier plan.", "Land of Jail detected in the foreground.", "Land of Jail läuft im Vordergrund.", "Land of Jail ön planda algılandı.", "Land of Jail обнаружена на переднем плане.", "已检测到 Land of Jail 正在前台运行。"),
+                            dashboardText(currentLang, "Land of Jail détecté au premier plan.", "Land of Jail detected in the foreground.", "Land of Jail läuft im Vordergrund.", "Land of Jail ön planda algılandı.", "Land of Jail обнаружена на переднем плане.", "已检测到 Land of Jail 正在前台运行。", "Land of Jail rilevato in primo piano."),
                             color = Color(0xFF34D399),
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -371,7 +371,7 @@ internal fun DashboardScreenExtracted(
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Button(onClick = onAnalyzeImportedImages) {
-                                Text(dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析"))
+                                Text(dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析", "Analizza"))
                             }
                         }
                     }
