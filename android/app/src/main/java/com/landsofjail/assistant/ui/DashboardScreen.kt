@@ -23,6 +23,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
@@ -267,7 +268,15 @@ internal fun DashboardScreenExtracted(
                             IconButton(
                                 onClick = { showCaptureSettings = !showCaptureSettings },
                                 // Keep the settings control comfortably tappable on phones.
-                                modifier = Modifier.size(48.dp)
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .semantics {
+                                        stateDescription = if (showCaptureSettings) {
+                                            dashboardText(currentLang, "Réglages affichés", "Settings expanded", "Einstellungen geöffnet", "Ayarlar açık", "Настройки открыты", "设置已展开")
+                                        } else {
+                                            dashboardText(currentLang, "Réglages masqués", "Settings collapsed", "Einstellungen geschlossen", "Ayarlar kapalı", "Настройки скрыты", "设置已收起")
+                                        }
+                                    }
                             ) {
                                 Icon(
                                     Icons.Outlined.Settings,
