@@ -988,6 +988,7 @@ fun LandsOfJailAssistantApp(
     var showImportConfirm by remember { mutableStateOf(false) }
     var adoptionExportProfileId by remember { mutableStateOf<String?>(null) }
     var pendingAdoptionProfileId by remember { mutableStateOf<String?>(null) }
+    var pendingGuestClaim by remember { mutableStateOf<Triple<String, String, String>?>(null) }
     var pendingAdoptionUri by remember { mutableStateOf<Uri?>(null) }
     var pendingAdoptionReport by remember { mutableStateOf<PlayerProfileBackupArchive.Report?>(null) }
     var isAdoptingProfile by remember { mutableStateOf(false) }
@@ -2310,6 +2311,89 @@ fun LandsOfJailAssistantApp(
                 }
             )
         }
+        pendingGuestClaim?.let { pending ->
+            AlertDialog(
+                onDismissRequest = { pendingGuestClaim = null },
+                title = { Text("Associer le profil invité au nouveau compte ?") },
+                text = {
+                    Text(
+                        "Le profil local actuel sera rattaché au compte ${pending.first.take(8)}… uniquement si le cloud de ce compte est vide. Une vérification sera faite avant l’enregistrement. Les profils historiques nécessitent l’adoption ZIP."
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingGuestClaim = null
+                        val profileIdAtApproval = pending.second
+                        val approvedFingerprint = pending.third
+                        val profileName = savedProfiles.firstOrNull { it.id == profileIdAtApproval }?.name ?: "Compte principal"
+                        val approvedSnapshot = snapshotProfile(profileIdAtApproval, profileName)
+                        isBackupImporting = true
+                        pauseProfileAutosave = true
+                        scope.launch {
+                            try {
+                                val proof = authRepository.verifyCloudAccountEmpty(pending.first).getOrThrow()
+                                authRepository.withSessionLock {
+                                    withContext(Dispatchers.IO) {
+                                        BackupStorageCoordinator.withExclusive {
+                                            BackupStorageCoordinator.invalidatePendingAutosaves()
+                                            require(authRepository.currentSession()?.user_id == pending.first) {
+                                                "Le compte connecté a changé. Association annulée."
+                                            }
+                                            require(activeProfileId == profileIdAtApproval) {
+                                                "Le profil actif a changé. Association annulée."
+                                            }
+                                            val latestFingerprint = ProfileOwnershipRegistry.fingerprint(
+                                                gorillaJson.encodeToString(approvedSnapshot)
+                                            )
+                                            require(latestFingerprint == approvedFingerprint) {
+                                                "Le profil a changé depuis la confirmation. Recommence l’association."
+                                            }
+                                            val rawProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                                                profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                            )
+                                            val nextProfiles = rawProfiles.filterNot { it.id == profileIdAtApproval } + approvedSnapshot
+                                            require(nextProfiles.size <= 100) { "La limite de 100 profils locaux est atteinte." }
+                                            val ownershipStore = ProfileOwnershipStore(profilePreferences)
+                                            val result = ownershipStore.read().claimGuestForNewAccount(
+                                                profileId = profileIdAtApproval,
+                                                targetUserId = pending.first,
+                                                authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty(),
+                                                cloudAccountProof = proof,
+                                                explicitlyConfirmed = true,
+                                                currentSnapshotFingerprint = latestFingerprint,
+                                                approvedSnapshotFingerprint = approvedFingerprint
+                                            )
+                                            val accepted = result as? AdoptionResult.Accepted
+                                                ?: error("Association refusée : ${(result as? AdoptionResult.Blocked)?.reason}.")
+                                            val editor = profilePreferences.edit()
+                                                .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                                .putString("active_profile_id", profileIdAtApproval)
+                                            ownershipStore.writeTo(editor, accepted.registry)
+                                            check(editor.commit()) { "Impossible d’enregistrer l’association du profil." }
+                                        }
+                                    }
+                                }
+                                snackbarHostState.showSnackbar(
+                                    "Profil invité associé au compte. Tu peux maintenant lancer sa sauvegarde cloud depuis Paramètres."
+                                )
+                            } catch (failure: Throwable) {
+                                rethrowCancellationOrFatalAppStorageFailure(failure)
+                                snackbarHostState.showSnackbar(
+                                    failure.message ?: "Association du profil au compte impossible."
+                                )
+                            } finally {
+                                pauseProfileAutosave = false
+                                isBackupImporting = false
+                            }
+                        }
+                    }) { Text("Vérifier et associer") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingGuestClaim = null }) { Text("Annuler") }
+                }
+            )
+        }
+
         if (showImportConfirm) {
             AlertDialog(
                 onDismissRequest = { showImportConfirm = false },
@@ -2751,6 +2835,26 @@ fun LandsOfJailAssistantApp(
                                 scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant d’importer une sauvegarde ZIP.") }
                             } else {
                                 showImportConfirm = true
+                            }
+                        },
+                        onNewAccountSession = { userId ->
+                            val currentProfileId = activeProfileId
+                            val owner = ProfileOwnershipStore(profilePreferences).read()
+                                .ownerOf(currentProfileId)
+                            if (owner == PlayerProfileOwnership.Guest) {
+                                val currentName = savedProfiles.firstOrNull { it.id == currentProfileId }?.name ?: "Compte principal"
+                                val fingerprint = ProfileOwnershipRegistry.fingerprint(
+                                    gorillaJson.encodeToString(snapshotProfile(currentProfileId, currentName))
+                                )
+                                pendingGuestClaim = Triple(userId, currentProfileId, fingerprint)
+                            } else {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (owner == PlayerProfileOwnership.UnclaimedLegacy)
+                                            "Profil historique détecté : utilise l’adoption ZIP vérifiée avant de le rattacher."
+                                        else "Ce profil n’est pas un profil invité disponible pour une première association."
+                                    )
+                                }
                             }
                         },
                         onPrepareProfileAdoption = {
