@@ -17,8 +17,16 @@ class DashboardCoachTitleTest {
     }
 
     @Test
+    fun collapsesRepeatedWhitespaceAndLineBreaks() {
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("  Wolf   Pack  "))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\nPack"))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\tPack"))
+    }
+
+    @Test
     fun doesNotInventAnAllianceWhenNoneIsSelected() {
         assertEquals("Coach", dashboardCoachTitle(""))
         assertEquals("Coach", dashboardCoachTitle("   "))
+        assertEquals("Coach", dashboardCoachTitle("\n\t "))
     }
 }
