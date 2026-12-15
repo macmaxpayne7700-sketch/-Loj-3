@@ -65,6 +65,15 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun mismatchedStoredProfileIdentityFailsClosed() {
+        val prefs = preferences()
+        val forged = """{"profileId":"profile_87654321","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":""}"""
+        prefs.edit().putString("profile:$profileId", forged).commit()
+
+        assertNull(CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
+    }
+
+    @Test
     fun clearRemovesOnlySelectedProfileStatus() {
         val prefs = preferences()
         val store = CloudProfileSyncStatusStore(prefs)
