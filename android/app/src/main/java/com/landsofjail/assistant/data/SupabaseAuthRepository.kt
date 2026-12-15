@@ -50,6 +50,10 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
     ) throw error
 }
 
+/** Rejects a cloud archive result if the signed-in account changed during transfer. */
+internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
+    expectedUserId.isNotBlank() && currentUserId == expectedUserId
+
 /** Advance Storage pagination by raw server rows, not by rows surviving client-side filtering. */
 internal fun nextCloudArchivePageOffset(
     currentOffset: Int,
@@ -1721,6 +1725,11 @@ class SupabaseAuthRepository(context: Context) {
                     val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
                     require(actual == archive.sha256) {
                         "Empreinte SHA-256 incorrecte : la sauvegarde cloud est endommagée."
+                    }
+                    // Sign-out/account switch may complete while the HTTP body is streaming.
+                    // Never hand the downloaded archive to the restore flow under a new account.
+                    require(isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)) {
+                        "Le compte connecté a changé pendant le téléchargement. Recommence avec le bon compte."
                     }
                     destination
                 }
