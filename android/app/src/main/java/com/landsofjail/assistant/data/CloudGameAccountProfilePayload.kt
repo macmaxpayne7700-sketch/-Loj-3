@@ -39,3 +39,49 @@ internal fun decodeCloudGameAccountProfilePayload(
         CloudGameAccountProfilePayload(playerProfile = json.decodeFromString<SavedPlayerProfile>(raw))
     }
 }
+
+/**
+ * Add-only restore plan for a signed-in account. Existing local profiles are
+ * never overwritten automatically: they may contain edits newer than cloud.
+ * Invalid, oversized, foreign-owner, or mismatched rows are skipped.
+ */
+internal data class CloudProfileRestorePlan(
+    val profilesToAdd: List<CloudGameAccountProfilePayload>,
+    val skippedCount: Int
+)
+
+internal fun planCloudProfileRestore(
+    cloudRows: List<SupabaseAuthRepository.GameAccountProfileCloud>,
+    localProfiles: List<SavedPlayerProfile>,
+    expectedUserId: String,
+    json: Json
+): CloudProfileRestorePlan {
+    require(expectedUserId.isNotBlank()) { "Compte attendu absent." }
+    val localIds = localProfiles.mapTo(mutableSetOf()) { it.id }
+    val accepted = linkedMapOf<String, CloudGameAccountProfilePayload>()
+    var skipped = 0
+    cloudRows.forEach { row ->
+        val candidate = runCatching {
+            require(row.ownerUserId == expectedUserId) { "Propriétaire cloud différent." }
+            require(row.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant cloud invalide." }
+            require(row.stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                "Profil cloud trop volumineux."
+            }
+            val payload = decodeCloudGameAccountProfilePayload(row.stateJson, json)
+            require(payload.playerProfile.id == row.profileId) { "Identifiant du profil incohérent." }
+            require(CloudProfilePayloadValidator.validate(payload.playerProfile) == null) {
+                "Contenu du profil cloud invalide."
+            }
+            require(payload.progressionProfile?.let { CloudProfilePayloadValidator.validateProgression(it) == null } != false) {
+                "Progression cloud invalide."
+            }
+            payload
+        }.getOrNull()
+        if (candidate == null || row.profileId in localIds || row.profileId in accepted) {
+            skipped++
+        } else {
+            accepted[row.profileId] = candidate
+        }
+    }
+    return CloudProfileRestorePlan(accepted.values.toList(), skipped)
+}
