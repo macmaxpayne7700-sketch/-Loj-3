@@ -70,10 +70,9 @@ internal fun DashboardScreenExtracted(
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dashboardText(currentLang, "CENTRE DE COMMANDEMENT", "COMMAND CENTER", "KOMMANDOZENTRALE", "KOMUTA MERKEZİ", "ЦЕНТР УПРАВЛЕНИЯ", "指挥中心"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    Text(dashboardText(currentLang, "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH", "YRo COACH"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                     Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(dashboardText(currentLang, "Ton compte Land of Jail en un coup d’œil.", "Your Land of Jail account at a glance.", "Dein Land-of-Jail-Konto auf einen Blick.", "Land of Jail hesabına genel bakış.", "Обзор аккаунта Land of Jail.", "一览你的 Land of Jail 账户。"), style = MaterialTheme.typography.bodyMedium)
-                    LanguageSelectorRow(currentLang = currentLang, onChangeLang = onChangeLang)
+                    Text(dashboardText(currentLang, "Ensemble, plus forts ! Ton coach Land of Jail.", "Stronger together! Your Land of Jail coach.", "Gemeinsam stärker! Dein Land-of-Jail-Coach.", "Birlikte daha güçlüyüz! Land of Jail koçun.", "Вместе сильнее! Твой помощник Land of Jail.", "并肩更强！你的 Land of Jail 助手。"), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
@@ -146,48 +145,6 @@ internal fun DashboardScreenExtracted(
                             }
                             repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                         }
-                    }
-                }
-            }
-        }
-
-        // Dernière capture analysée (aperçu visuel immédiat + OCR)
-        if (latestAnalysis != null) {
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                dashboardText(currentLang, "Dernière capture (${latestAnalysis.typeCapture})", "Latest capture (${latestAnalysis.typeCapture})", "Letzte Aufnahme (${latestAnalysis.typeCapture})", "Son ekran görüntüsü (${latestAnalysis.typeCapture})", "Последний снимок (${latestAnalysis.typeCapture})", "最近截图（${latestAnalysis.typeCapture}）"),
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            TextButton(onClick = onOpenHistory) {
-                                Text(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录"))
-                            }
-                        }
-                        if (latestAnalysis.imageUriString.isNotBlank()) {
-                            AsyncImage(
-                                model = latestAnalysis.imageUriString,
-                                contentDescription = latestAnalysis.resumeCapture,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(160.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                            )
-                        }
-                        Text(
-                            latestAnalysis.resumeCapture,
-                            style = MaterialTheme.typography.bodySmall
-                        )
                     }
                 }
             }
@@ -289,13 +246,6 @@ internal fun DashboardScreenExtracted(
                             )
                         }
 
-                        OutlinedTextField(
-                            value = packageFilter,
-                            onValueChange = onPackageFilterChange,
-                            label = { Text(dashboardText(currentLang, "Paquet de l’application (com.justgame.jails)", "Game package (com.justgame.jails)", "Spielpaket (com.justgame.jails)", "Oyun paketi (com.justgame.jails)", "Пакет игры (com.justgame.jails)", "游戏包名 (com.justgame.jails)")) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -370,48 +320,6 @@ internal fun DashboardScreenExtracted(
         }
 
 
-        // Résumé du compte
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        dashboardText(currentLang, "Puissance : ${currentPower?.puissanceTotaleTexte ?: "Non mesurée"}", "Power: ${currentPower?.puissanceTotaleTexte ?: "Not measured"}", "Macht: ${currentPower?.puissanceTotaleTexte ?: "Nicht gemessen"}", "Güç: ${currentPower?.puissanceTotaleTexte ?: "Ölçülmedi"}", "Мощь: ${currentPower?.puissanceTotaleTexte ?: "Не измерена"}", "战力：${currentPower?.puissanceTotaleTexte ?: "尚未测量"}"),
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    if (!currentPower?.niveauPrisonOuQG.isNullOrBlank()) {
-                        Text(
-                            dashboardText(currentLang, "Prison / QG : ${currentPower?.niveauPrisonOuQG}", "Prison / HQ: ${currentPower?.niveauPrisonOuQG}", "Gefängnis / HQ: ${currentPower?.niveauPrisonOuQG}", "Hapishane / Karargâh: ${currentPower?.niveauPrisonOuQG}", "Тюрьма / Штаб: ${currentPower?.niveauPrisonOuQG}", "监狱 / 总部：${currentPower?.niveauPrisonOuQG}"),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    if (currentPower?.incertain == true) {
-                        Text(
-                            dashboardText(currentLang, "Incertain : ${currentPower.raisonIncertitude ?: "lecture partielle"}", "Uncertain: ${currentPower.raisonIncertitude ?: "partial reading"}", "Unsicher: ${currentPower.raisonIncertitude ?: "unvollständige Erkennung"}", "Belirsiz: ${currentPower.raisonIncertitude ?: "kısmi okuma"}", "Неточно: ${currentPower.raisonIncertitude ?: "неполное распознавание"}", "不确定：${currentPower.raisonIncertitude ?: "部分识别"}"),
-                            color = Color(0xFFFBBF24),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    Text(dashboardText(currentLang, "Héros : $heroesCount · Robots : $robotsCount · Ressources : $resourcesCount · Captures : $analysesCount", "Heroes: $heroesCount · Robots: $robotsCount · Resources: $resourcesCount · Captures: $analysesCount", "Helden: $heroesCount · Roboter: $robotsCount · Ressourcen: $resourcesCount · Aufnahmen: $analysesCount", "Kahramanlar: $heroesCount · Robotlar: $robotsCount · Kaynaklar: $resourcesCount · Görüntüler: $analysesCount", "Герои: $heroesCount · Роботы: $robotsCount · Ресурсы: $resourcesCount · Снимки: $analysesCount", "英雄：$heroesCount · 机器人：$robotsCount · 资源：$resourcesCount · 截图：$analysesCount"))
-                }
-            }
-        }
-
-        item {
-            Text(dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家角色"), fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            PlayerRole.entries.forEach { role ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { onSelectRole(role) }
-                ) {
-                    RadioButton(selected = role == playerRole, onClick = { onSelectRole(role) })
-                    Column {
-                        Text(dashboardRoleLabel(role, currentLang), fontWeight = FontWeight.Medium)
-                        Text(dashboardRoleDescription(role, currentLang), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
-        }
     }
     }
 }
