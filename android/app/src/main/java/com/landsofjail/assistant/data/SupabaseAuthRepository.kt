@@ -77,6 +77,12 @@ internal fun parseCloudProfileArchiveSize(raw: String?): Long {
     return size
 }
 
+/** Confirms that the exact immutable archive uploaded is present in the refreshed listing. */
+internal fun isCloudArchiveHistoryVerified(
+    uploaded: SupabaseAuthRepository.CloudProfileArchiveInfo,
+    listed: List<SupabaseAuthRepository.CloudProfileArchiveInfo>
+): Boolean = listed.any { it.path == uploaded.path && it.sha256 == uploaded.sha256 }
+
 /**
  * Supabase email/password authentication.
  * The publishable key is intentionally public; never put a service_role key in the Android app.
