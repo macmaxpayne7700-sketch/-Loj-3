@@ -416,7 +416,7 @@ internal fun DashboardScreenExtracted(
 
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = if (maxWidth >= 720.dp) 144.dp else 112.dp
+                val bannerHeight = dashboardBannerHeightDp(maxWidth.value.toInt()).dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
