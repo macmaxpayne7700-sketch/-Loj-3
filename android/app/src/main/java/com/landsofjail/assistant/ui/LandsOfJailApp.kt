@@ -2483,7 +2483,8 @@ fun LandsOfJailAssistantApp(
                         onStartMonitoring = {
                             GameForegroundMonitorService.start(
                                 context = context,
-                                    )
+                                packageFilter = packageFilter
+                            )
                         },
                         onStopMonitoring = {
                             GameForegroundMonitorService.stop(context)
