@@ -2614,7 +2614,23 @@ fun LandsOfJailAssistantApp(
                                 )
                         ),
                         onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) },
-                        onRestoreCloudArchive = ::restoreCloudArchive
+                        onRestoreCloudArchive = ::restoreCloudArchive,
+                        onExportLocalZip = {
+                            if (isBackupPickerOpen || isBackupExporting || isBackupImporting || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant d’exporter la sauvegarde ZIP.") }
+                            } else {
+                                isBackupPickerOpen = true
+                                runCatching { backupExportLauncher.launch("landsofjail-backup.zip") }
+                                    .onFailure { failure -> isBackupPickerOpen = false; errorMessage = failure.message ?: "Impossible d’ouvrir le sélecteur d’export." }
+                            }
+                        },
+                        onImportLocalZip = {
+                            if (isBackupPickerOpen || isBackupExporting || isBackupImporting || pauseProfileAutosave || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
+                                scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant d’importer une sauvegarde ZIP.") }
+                            } else {
+                                showImportConfirm = true
+                            }
+                        }
                     )
                 }
 
