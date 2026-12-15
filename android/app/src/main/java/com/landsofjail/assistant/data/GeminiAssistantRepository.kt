@@ -44,6 +44,8 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+private const val MAX_SHARED_SCREENSHOT_BYTES = 32L * 1024L * 1024L
+
 class GeminiAssistantRepository(
     private val backendBaseUrl: String
 ) {
@@ -74,8 +76,24 @@ class GeminiAssistantRepository(
                     "avif" -> "image/avif"
                     else -> "image/jpeg"
                 }
-            val bytes = context.contentResolver.openInputStream(imageUri)?.use { it.readBytes() }
-                ?: error("Impossible de lire la capture partagée.")
+            // The picker/capture queue accepts images up to 32 MiB. Apply the
+            // same hard bound here because shared intents can bypass that queue.
+            val bytes = context.contentResolver.openInputStream(imageUri)?.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                var total = 0L
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    total += count
+                    require(total <= MAX_SHARED_SCREENSHOT_BYTES) {
+                        "Capture trop volumineuse (maximum 32 Mio)."
+                    }
+                    output.write(buffer, 0, count)
+                }
+                output.toByteArray()
+            } ?: error("Impossible de lire la capture partagée.")
+            require(bytes.isNotEmpty()) { "La capture partagée est vide." }
             val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
             analyzeBase64Screenshot(base64, mimeType, imageUri.toString(), playerRole, note)
         }.onFailure { failure ->
