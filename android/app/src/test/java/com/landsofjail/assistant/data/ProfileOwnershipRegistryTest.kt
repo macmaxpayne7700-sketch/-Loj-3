@@ -77,7 +77,7 @@ class ProfileOwnershipRegistryTest {
         val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
         val result = guest.claimGuestForNewAccount(
             profileId, accountA, accountA,
-            cloudAccountIsEmpty = true,
+            cloudAccountProof = CloudAccountEmptyProof.verified(accountA),
             explicitlyConfirmed = true,
             currentSnapshotFingerprint = fingerprint,
             approvedSnapshotFingerprint = fingerprint
@@ -90,7 +90,7 @@ class ProfileOwnershipRegistryTest {
     @Test fun firstSignupClaimFailsClosedForLegacyOrNonEmptyCloudOrChangedSnapshot() {
         val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
         val legacy = ProfileOwnershipRegistry().claimGuestForNewAccount(
-            profileId, accountA, accountA, true, true, fingerprint, fingerprint
+            profileId, accountA, accountA, CloudAccountEmptyProof.verified(accountA), true, fingerprint, fingerprint
         ) as AdoptionResult.Blocked
         assertEquals(AdoptionBlock.LEGACY_ADOPTION_REQUIRED, legacy.reason)
 
@@ -101,7 +101,7 @@ class ProfileOwnershipRegistryTest {
         assertEquals(AdoptionBlock.CLOUD_ACCOUNT_NOT_EMPTY, existingCloud.reason)
 
         val changed = guest.claimGuestForNewAccount(
-            profileId, accountA, accountA, true, true, "changed", fingerprint
+            profileId, accountA, accountA, CloudAccountEmptyProof.verified(accountA), true, "changed", fingerprint
         ) as AdoptionResult.Blocked
         assertEquals(AdoptionBlock.SNAPSHOT_CHANGED, changed.reason)
     }
@@ -110,12 +110,12 @@ class ProfileOwnershipRegistryTest {
         val guest = ProfileOwnershipRegistry().registerNewGuest(profileId)
         val fingerprint = ProfileOwnershipRegistry.fingerprint("signup snapshot")
         val noConfirmation = guest.claimGuestForNewAccount(
-            profileId, accountA, accountA, true, false, fingerprint, fingerprint
+            profileId, accountA, accountA, CloudAccountEmptyProof.verified(accountA), false, fingerprint, fingerprint
         ) as AdoptionResult.Blocked
         assertEquals(AdoptionBlock.EXPLICIT_SIGNUP_REQUIRED, noConfirmation.reason)
 
         val wrongSession = guest.claimGuestForNewAccount(
-            profileId, accountA, accountB, true, true, fingerprint, fingerprint
+            profileId, accountA, accountB, CloudAccountEmptyProof.verified(accountA), true, fingerprint, fingerprint
         ) as AdoptionResult.Blocked
         assertEquals(AdoptionBlock.SESSION_MISMATCH, wrongSession.reason)
     }
