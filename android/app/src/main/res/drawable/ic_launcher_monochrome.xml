@@ -1,6 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M30,39L20,15L43,28L54,24L65,28L88,15L78,40L80,54L70,75L54,93L38,75L28,54Z"/>
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Single-colour wolf mark with transparent facial cut-outs for themed launchers. -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="
+            M30,39
+            L20,15
+            L43,28
+            L54,24
+            L65,28
+            L88,15
+            L78,40
+            L82,53
+            L76,68
+            L67,79
+            L54,94
+            L41,79
+            L32,68
+            L26,53
+            Z
+            M35,47
+            L48,44
+            L45,56
+            L35,57
+            Z
+            M73,47
+            L60,44
+            L63,56
+            L73,57
+            Z
+            M47,62
+            L54,57
+            L61,62
+            L58,68
+            L54,71
+            L50,68
+            Z
+            M51,75
+            L54,78
+            L57,75
+            L54,84
+            Z" />
 </vector>
