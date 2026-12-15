@@ -52,4 +52,18 @@ class TusUploadOffsetTest {
         assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 11L))
     }
 
+
+    @Test
+    fun acceptsOnlyConfirmedBytesInFinalPartialChunk() {
+        assertTrue(isTusOffsetReconciliable(24L, 6L, 30L, 30L))
+        assertTrue(isTusOffsetReconciliable(24L, 6L, 30L, 27L))
+        assertFalse(isTusOffsetReconciliable(24L, 6L, 30L, 31L))
+    }
+
+    @Test
+    fun rejectsEmptyArchiveAndZeroLengthFinalChunk() {
+        assertFalse(isTusOffsetReconciliable(0L, 1L, 0L, 0L))
+        assertFalse(isTusOffsetReconciliable(0L, 0L, 0L, 0L))
+    }
+
 }
