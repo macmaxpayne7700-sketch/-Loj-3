@@ -108,6 +108,10 @@ internal fun rethrowFatalCaptureServiceFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
 }
 
+/** A one-shot capture must carry its originating profile; never guess a default profile. */
+internal fun resolveCaptureProfileId(value: String?): String? =
+    value?.takeIf { it.isNotBlank() && it == it.trim() }
+
 class GameForegroundMonitorService : Service() {
 
     companion object {
@@ -220,8 +224,20 @@ class GameForegroundMonitorService : Service() {
                     intent.getParcelableExtra(EXTRA_RESULT_DATA)
                 }
                 if (resultCode == Activity.RESULT_OK && resultData != null) {
-                    val profileId = intent.getStringExtra(EXTRA_CAPTURE_PROFILE_ID)
-                        ?.takeIf { it.isNotBlank() } ?: "profile-main"
+                    val profileId = resolveCaptureProfileId(
+                        intent.getStringExtra(EXTRA_CAPTURE_PROFILE_ID)
+                    )
+                    if (profileId == null) {
+                        Toast.makeText(
+                            this,
+                            "Capture refusée : profil d’origine introuvable. Relancez la capture depuis le profil souhaité.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        // Do not stop a monitor that was already active. A newly
+                        // created one-shot service must stop before the FGS deadline.
+                        if (!_isRunning.value) stopSelf(startId)
+                        return if (_isRunning.value) START_STICKY else START_NOT_STICKY
+                    }
                     promoteAndCaptureSingleFrame(resultCode, resultData, profileId)
                 } else if (!_isRunning.value) {
                     // startForegroundService() was used for this one-shot request.
