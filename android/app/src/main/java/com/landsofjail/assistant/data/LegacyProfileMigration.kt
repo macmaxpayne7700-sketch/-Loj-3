@@ -79,11 +79,22 @@ object LegacyProfileMigration {
             emptyList<GorillaDamageRecord>()
         )
 
+        // A wrong SharedPreferences type is safely skipped after safeGetString has
+        // preserved a typed copy; the original preference also remains untouched.
+        // Malformed JSON strings are different: they may contain recoverable player
+        // data, so a previously quarantined string still blocks automatic migration.
         val quarantinedKeys = legacy.all.keys.filter { it.startsWith("legacy_corrupt_") }
-        check(quarantinedKeys.isEmpty()) {
-            "Des données historiques sont illisibles et ont été mises en quarantaine : " +
-                quarantinedKeys.joinToString().take(240) +
-                ". Les valeurs sources sont conservées ; restaure ou récupère ces données avant de poursuivre."
+        val unrecoverableJsonKeys = quarantinedKeys.filter { key ->
+            val backup = legacy.all[key] as? String
+            val originalType = runCatching {
+                org.json.JSONObject(backup.orEmpty()).optString("original_type")
+            }.getOrNull()
+            originalType == "java.lang.String" || originalType.isNullOrBlank()
+        }
+        check(unrecoverableJsonKeys.isEmpty()) {
+            "Des données historiques JSON illisibles sont en quarantaine : " +
+                unrecoverableJsonKeys.joinToString().take(240) +
+                ". Les valeurs sources sont conservées ; récupère ces données avant de poursuivre."
         }
 
         val hasLegacyData = combinedAnalyses.isNotEmpty() || heroes.isNotEmpty() ||
