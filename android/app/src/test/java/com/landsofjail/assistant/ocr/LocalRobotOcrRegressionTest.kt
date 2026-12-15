@@ -167,7 +167,7 @@ class LocalRobotOcrRegressionTest {
         )
 
         assertTrue(robot.incertain)
-        assertTrue(robot.raisonIncertitude.orEmpty().contains("vérifiées"))
+        assertTrue(robot.raisonIncertitude.orEmpty().contains("vérification"))
     }
 
     @Test
