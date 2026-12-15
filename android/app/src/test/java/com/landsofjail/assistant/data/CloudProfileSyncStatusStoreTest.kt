@@ -56,7 +56,7 @@ class CloudProfileSyncStatusStoreTest {
         prefs.edit().putString("profile:$profileId", "not-json").commit()
         val store = CloudProfileSyncStatusStore(prefs)
         assertNull(store.read(profileId, accountA))
-        assertFalse(store.write(profileId, "not-a-uuid", CloudProfileSyncStatusStore.State.SYNCED))
+        try {\n            store.write(profileId, "not-a-uuid", CloudProfileSyncStatusStore.State.SYNCED)\n            fail("Invalid account identifier must be rejected")\n        } catch (_: IllegalArgumentException) {\n            // Expected: invalid account identifiers are rejected before persistence.\n        }
     }
 
     @Test
