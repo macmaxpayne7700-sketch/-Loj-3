@@ -8,7 +8,8 @@ enum class AppLanguage(val code: String, val label: String, val wikiPrefix: Stri
     RU("ru", "RU", "/ru"),
     ZH("zh-CN", "ZH", "/zh-cn"),
     DE("de", "DE", "/de"),
-    EN("en", "EN", "")
+    EN("en", "EN", ""),
+    IT("it", "IT", "/it")
 }
 
 enum class PlayerRole(val labelFr: String, val descriptionFr: String) {
@@ -115,6 +116,7 @@ enum class AdviceMode(
         AppLanguage.ZH -> labelZh
         AppLanguage.DE -> labelDe
         AppLanguage.EN -> labelEn
+        AppLanguage.IT -> labelEn
     }
 
     fun briefFor(lang: AppLanguage): String = when (this) {
@@ -124,7 +126,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Лидер: выбери трёх героев и их военные навыки. Участник: выбери первого героя и проверь применение его первого навыка в Rally Bonus. Избегай дублирования бонусов. Соотношения 0/10/90, условное 1/9/90 с Ada или 0/0/100 проверяй по игровым отчётам."
             AppLanguage.ZH -> "队长：选择三名英雄及其战争技能。参与者：选择首位英雄，并在集结加成中确认其首个战争技能生效。避免重复相同增益。0/10/90、Ada条件下的1/9/90或0/0/100比例都需通过游戏战报验证。"
             AppLanguage.DE -> "Anführer: drei Helden und ihre Kriegstalente auswählen. Teilnehmer: ersten Helden wählen und prüfen, ob dessen erstes Kriegstalent unter Rally Bonus angewendet wird. Doppelte Boni vermeiden. Verhältnisse 0/10/90, bedingt 1/9/90 mit Ada oder 0/0/100 anhand von Spielberichten prüfen."
-            AppLanguage.EN -> "Leader: choose three heroes and their War skills. Joiner: choose the first hero and verify its first War skill under Rally Bonus. Avoid duplicate bonuses. Treat 0/10/90, conditional 1/9/90 with Ada, and 0/0/100 as candidates to verify in battle reports."
+            AppLanguage.IT -> "Leader: scegli tre eroi e le loro abilità di guerra. Partecipante: scegli il primo eroe e verifica la sua prima abilità in Rally Bonus. Evita bonus duplicati. Verifica nei rapporti di battaglia i rapporti 0/10/90, 1/9/90 con Ada (se applicabile) e 0/0/100."
         }
         CRYSTAL_CLASH -> when (lang) {
             AppLanguage.FR -> "Capturez Crystal Prisons, Ironholds & Energy Hubs en Phase 1, poussez Central Ironprison en Phase 2 et utilisez les fenêtres de soin (~12 min)."
@@ -132,7 +134,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "В 1-й фазе берите Crystal Prisons и Energy Hubs, во 2-й — Central Ironprison, используя окна лечения."
             AppLanguage.ZH -> "第1阶段夺取Crystal Prisons与Energy Hubs，第2阶段强攻Central Ironprison并利用治疗窗口。"
             AppLanguage.DE -> "Phase 1 Crystal Prisons & Energy Hubs sichern, Phase 2 Central Ironprison angreifen, Heilzyklen nutzen."
-            AppLanguage.EN -> "Secure Crystal Prisons, Ironholds & Energy Hubs in Phase 1, push Central Ironprison in Phase 2, use 12-min healing cycles."
+            AppLanguage.IT -> "Conquista Crystal Prisons, Ironholds ed Energy Hubs nella fase 1, attacca Central Ironprison nella fase 2 e sfrutta i cicli di cura di 12 minuti."
         }
         SANDSEA_CONQUEST -> when (lang) {
             AppLanguage.FR -> "Économisez le Carburant (Fuel) sur les routes, protégez les Vessel Stations, capturez les Phares et poussez vers S100 avec le Tacticien."
@@ -140,7 +142,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Экономьте топливо, защищайте станции судов, захватывайте маяки и атакуйте S100 с тактиком."
             AppLanguage.ZH -> "节省队伍燃料，保护船坞站点，占领灯塔，配合战术官推进至S100。"
             AppLanguage.DE -> "Treibstoff sparen, Vessel Stations schützen, Leuchttürme einnehmen und koordiniert auf S100 vorrücken."
-            AppLanguage.EN -> "Save squad Fuel on sand roads, protect Vessel Stations, capture Lighthouses and coordinate pushes toward S100."
+            AppLanguage.IT -> "Risparmia il carburante della squadra sulle strade di sabbia, proteggi le Vessel Stations, conquista i fari e coordina l'avanzata verso S100."
         }
         SVS -> when (lang) {
             AppLanguage.FR -> "Optimisez la puissance avant le matchmaking, gardez accélérations & éclats pour la Préparation, puis défendez/attaquez en Phase Guerre."
@@ -148,7 +150,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Оптимизируйте силу до подбора, копите ускорения и осколки к фазе подготовки, затем воюйте в фазе войны."
             AppLanguage.ZH -> "匹配前优化战力，加速道具和碎片留给准备阶段，战争阶段协同攻防。"
             AppLanguage.DE -> "Macht vor Matchmaking prüfen, Beschleuniger/Splitter für Vorbereitung sparen, dann Kriegsphase."
-            AppLanguage.EN -> "Manage matchmaking power, save speedups & hero shards for Preparation Phase, then fight in War Phase."
+            AppLanguage.IT -> "Gestisci la potenza prima del matchmaking, conserva accelerazioni e frammenti degli eroi per la fase di preparazione, poi combatti nella fase di guerra."
         }
         TURMOIL_SURGE -> when (lang) {
             AppLanguage.FR -> "Défense d'alliance : séparer garnison personnelle, renfort d'un allié et défense des deux Tourelles. Vagues 7/14/17 : joueurs en ligne ; vagues 10/20 : tourelles. Minyeon & Taehun (Bombardier) sont un candidat : compétence 1 annoncée à +30 % de dégâts contre les ennemis du Tumulte, à vérifier au niveau réel et dans le rapport. Aucun ratio universel confirmé : calculer selon l'effectif, les consignes et les troupes disponibles."
@@ -156,7 +158,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Оборона альянса: отдельно планируй гарнизон своей тюрьмы, подкрепление союзника и защиту двух турелей. Волны 7/14/17 атакуют игроков онлайн, 10/20 — турели. Первый военный навык Minyeon & Taehun заявлен как +30% урона врагам Tumult; проверь уровень и боевой отчёт. Универсальное соотношение войск не подтверждено."
             AppLanguage.ZH -> "联盟防守：分别规划自己的监狱驻军、支援盟友和两座哨戒炮塔防守。第7/14/17波攻击在线玩家，第10/20波攻击炮塔。Minyeon & Taehun的首个战争技能据称对动乱敌人造成+30%伤害，需核实技能等级和战报。没有已确认的通用兵种比例。"
             AppLanguage.DE -> "Allianzverteidigung: eigene Gefängnisgarnison, Verstärkung eines Verbündeten und Verteidigung beider Wachtürme getrennt planen. Wellen 7/14/17 treffen Online-Spieler, 10/20 die Türme. Minyeon & Taehun sind Kandidaten: Ihr erstes Kriegstalent soll +30 % Schaden gegen Tumult-Gegner gewähren; Skillstufe und Kampfbericht prüfen. Kein universelles Truppenverhältnis bestätigt."
-            AppLanguage.EN -> "Alliance defense: plan your own prison garrison, ally reinforcements and both Sentry Turrets separately. Waves 7/14/17 target online players; 10/20 target turrets. Minyeon & Taehun are a candidate: their first War skill is reported to deal +30% damage to Turmoil enemies; verify its level and battle report. No universal troop ratio is confirmed."
+            AppLanguage.IT -> "Difesa dell'alleanza: pianifica separatamente la guarnigione della tua prigione, i rinforzi agli alleati e la difesa delle due torrette. Le ondate 7/14/17 colpiscono i giocatori online; le 10/20 le torrette. Minyeon e Taehun sono candidati: la prima abilità di guerra risulterebbe infliggere +30% danni ai nemici di Tumulto; verifica livello e rapporto di battaglia. Nessun rapporto truppe universale è confermato."
         }
         GORILLA_LEGION -> when (lang) {
             AppLanguage.FR -> "Boss individuel à dégâts : vérifiez le gorille et son bonus actif. Commencez par 0/15/85 (Shield/Bomber/Shooter), puis comparez 0/0/100 ou le ratio du guide du jour. Les sources divergent : testez à héros, équipement et effectif constants."
@@ -164,7 +166,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Индивидуальный босс на урон: проверьте гориллу и бонус. Начните с 0/15/85, сравните с 0/0/100 или дневным вариантом."
             AppLanguage.ZH -> "个人伤害首领：确认大猩猩类型和当天加成。先测0/15/85，再与0/0/100或当日比例比较。"
             AppLanguage.DE -> "Einzelboss: Gorilla und Tagesbonus prüfen. Mit 0/15/85 starten und 0/0/100 oder Tagesverhältnis vergleichen."
-            AppLanguage.EN -> "Individual damage boss: verify gorilla and daily bonus. Start at 0/15/85, then compare 0/0/100 or the day-specific ratio."
+            AppLanguage.IT -> "Boss a danno individuale: verifica il gorilla e il bonus giornaliero. Inizia con 0/15/85, poi confronta 0/0/100 o il rapporto specifico del giorno."
         }
         GOLD_HUNTER -> when (lang) {
             AppLanguage.FR -> "Réservez éclats, livres de compétences, matériaux d'Arsenal et gros bâtiments exclusivement pour les paliers d'événement."
@@ -172,7 +174,7 @@ enum class AdviceMode(
             AppLanguage.RU -> "Храните осколки, книги навыков, материалы арсенала и крупные стройки для этапов события."
             AppLanguage.ZH -> "将英雄碎片、技能书、军械材料与大型建筑升级留到活动窗口再集中使用。"
             AppLanguage.DE -> "Splitter, Skillbücher, Ausrüstungsmaterialien und große Ausbauten für Event-Tage aufsparen."
-            AppLanguage.EN -> "Save hero shards, skill books, Arsenal materials and long upgrades exclusively for event milestone days."
+            AppLanguage.IT -> "Conserva frammenti degli eroi, libri abilità, materiali dell'Arsenale e potenziamenti lunghi per i giorni delle tappe evento."
         }
     }
 }
