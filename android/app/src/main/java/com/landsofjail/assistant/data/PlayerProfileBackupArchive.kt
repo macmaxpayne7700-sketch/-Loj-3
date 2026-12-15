@@ -320,22 +320,27 @@ private data class StagedArchiveEntries(
             deleted
         }
 
-    fun exportToCacheFile(context: Context): Pair<File, Report> {
-        val app = context.applicationContext
-        // noBackupFilesDir survives process death and is excluded from Android device backup.
-        // TUS can therefore resume this exact immutable source after the app is reopened.
-        val archive = File.createTempFile("loj-profile-backup-cloud-", ".zip", app.noBackupFilesDir)
-        return try {
-            val report = exportToUri(app, Uri.fromFile(archive))
-            require(archive.isFile && archive.length() in 1L..MAX_ARCHIVE_BYTES) {
-                "L'archive ZIP préparée est absente ou dépasse la limite autorisée."
+    fun exportToCacheFile(context: Context): Pair<File, Report> =
+        BackupStorageCoordinator.withExclusive {
+            val app = context.applicationContext
+            // Create the source while holding the same lock as abandoned-archive cleanup.
+            // Otherwise cleanup could delete this fresh ZIP between file creation and export.
+            val archive = File.createTempFile(
+                "loj-profile-backup-cloud-",
+                ".zip",
+                app.noBackupFilesDir
+            )
+            try {
+                val report = exportToUri(app, Uri.fromFile(archive))
+                require(archive.isFile && archive.length() in 1L..MAX_ARCHIVE_BYTES) {
+                    "L'archive ZIP préparée est absente ou dépasse la limite autorisée."
+                }
+                archive to report
+            } catch (failure: Throwable) {
+                archive.delete()
+                throw failure
             }
-            archive to report
-        } catch (failure: Throwable) {
-            archive.delete()
-            throw failure
         }
-    }
 
     /** Imports a downloaded cloud archive through the same locked, validated ZIP path as SAF. */
     fun importFromFile(
