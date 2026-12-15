@@ -62,7 +62,7 @@ internal fun DashboardScreenExtracted(
     onOpenSettings: () -> Unit
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
-    val allPermissionsGranted = hasUsagePermission && hasOverlayPermission
+    val allPermissionsGranted = hasUsagePermission
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
@@ -263,7 +263,7 @@ internal fun DashboardScreenExtracted(
                         if (!isMonitoringRunning) {
                             Button(
                                 onClick = onStartMonitoring,
-                                enabled = hasUsagePermission || hasOverlayPermission
+                                enabled = hasUsagePermission
                             ) {
                                 Text(
                                     when (currentLang) {
