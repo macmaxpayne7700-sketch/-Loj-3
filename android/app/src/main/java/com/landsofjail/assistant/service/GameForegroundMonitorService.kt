@@ -148,7 +148,7 @@ class GameForegroundMonitorService : Service() {
         fun start(
             context: Context,
             packageFilter: String,
-            alwaysShowFloating: Boolean = true
+            alwaysShowFloating: Boolean = false
         ) {
             val intent = Intent(context, GameForegroundMonitorService::class.java).apply {
                 action = ACTION_START
@@ -284,7 +284,7 @@ class GameForegroundMonitorService : Service() {
 
                 targetFilter = intent?.getStringExtra(EXTRA_PACKAGE_FILTER)
                     ?: UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
-                alwaysShowFloating = intent?.getBooleanExtra(EXTRA_ALWAYS_SHOW_FLOATING, true) ?: true
+                alwaysShowFloating = false
 
                 startAsMonitoringForeground()
                 startPollingUsageStats()
@@ -705,19 +705,8 @@ class GameForegroundMonitorService : Service() {
                 val isGameNow = UsageStatsDetector.isLandsOfJailPackage(effectivePkg, targetFilter)
                 _detectedGameForeground.value = isGameNow
 
-                if (isGameNow && !wasGameInForeground) {
-                    showAnalyzePromptNotification()
-                }
-
-                // Ne jamais masquer le TopAppBar de notre propre appli avec la barre flottante,
-                // mais toujours la garder visible au-dessus du jeu / des autres apps.
-                if (isCapturingNow || isSelfForeground) {
-                    removeFloatingAnalyzeBar()
-                } else if (isGameNow || alwaysShowFloating) {
-                    showFloatingAnalyzeBarIfAllowed()
-                } else {
-                    removeFloatingAnalyzeBar()
-                }
+                // Détection silencieuse : aucun prompt ni affichage flottant.
+                removeFloatingAnalyzeBar()
 
                 wasGameInForeground = isGameNow
                 delay(1800L)
@@ -888,8 +877,8 @@ class GameForegroundMonitorService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_MONITOR_ID)
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setContentTitle("Lands of Jail Assistant actif")
-            .setContentText("Bouton prêt. Aucune capture sans votre accord.")
+            .setContentTitle("Détection Land of Jail active")
+            .setContentText("Détection en arrière-plan uniquement. Aucune capture automatique.")
             .setOngoing(true)
             .setContentIntent(openAppIntent)
             .addAction(0, "Analyser l’écran", analyzeIntent)
