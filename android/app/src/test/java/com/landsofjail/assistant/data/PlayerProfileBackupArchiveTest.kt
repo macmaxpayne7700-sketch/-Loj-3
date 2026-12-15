@@ -2531,4 +2531,67 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun zipRestoreKeepsCoachProgressionForEveryProfileAndRestoresActiveProfile() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profiles = listOf(
+            SavedPlayerProfile(id = "profile-one", name = "Profil un"),
+            SavedPlayerProfile(id = "profile-two", name = "Profil deux")
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(profiles))
+            .putString("active_profile_id", "profile-two")
+            .commit())
+
+        val expected = profiles.associate { profile ->
+            val progression = ProgressionPlayerProfile(
+                profileId = profile.id,
+                levels = listOf(
+                    com.landsofjail.assistant.model.ProgressionLevelRecord(
+                        itemId = if (profile.id == "profile-one") "wardens_office" else "combat_lab",
+                        level = if (profile.id == "profile-one") 7 else 11,
+                        confirmed = true,
+                        updatedAtEpochMillis = if (profile.id == "profile-one") 111L else 222L
+                    )
+                )
+            )
+            val encoded = ProgressionProfileCodec.encode(progression)
+            prefs.edit()
+                .putString("progression_profile_${profile.id}", encoded)
+                .putBoolean("progression_profile_migrated_${profile.id}", true)
+                .commit()
+            profile.id to progression
+        }
+
+        val archive = File(context.cacheDir, "multi-profile-coach-transfer.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+            val clear = prefs.edit()
+                .putString("player_profiles_v1", "[]")
+                .remove("active_profile_id")
+            profiles.forEach { profile ->
+                clear.remove("progression_profile_${profile.id}")
+                    .remove("progression_profile_migrated_${profile.id}")
+            }
+            assertTrue(clear.commit())
+
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+            assertEquals(profiles, json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", null)!!
+            ))
+            assertEquals("profile-two", prefs.getString("active_profile_id", null))
+            expected.forEach { (profileId, progression) ->
+                val restored = prefs.getString("progression_profile_${profileId}", null)
+                assertNotNull(restored)
+                assertEquals(progression, ProgressionProfileCodec.decodeOrNull(restored!!, profileId))
+                assertTrue(prefs.getBoolean("progression_profile_migrated_${profileId}", false))
+            }
+        } finally {
+            archive.delete()
+        }
+    }
+
 }
