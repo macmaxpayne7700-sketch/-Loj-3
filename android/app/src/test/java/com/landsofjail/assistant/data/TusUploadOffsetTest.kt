@@ -29,4 +29,27 @@ class TusUploadOffsetTest {
         assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 31L))
         assertFalse(isTusOffsetReconciliable(28L, 6L, 30L, 28L))
     }
+    @Test
+    fun acceptsChunkEndingExactlyAtLongMaximumWithoutOverflow() {
+        assertTrue(
+            isTusOffsetReconciliable(
+                Long.MAX_VALUE - 10L,
+                10L,
+                Long.MAX_VALUE,
+                Long.MAX_VALUE
+            )
+        )
+    }
+
+    @Test
+    fun rejectsNegativeTotalAndOffsetBeyondTotal() {
+        assertFalse(isTusOffsetReconciliable(0L, 1L, -1L, 0L))
+        assertFalse(isTusOffsetReconciliable(11L, 1L, 10L, 11L))
+    }
+
+    @Test
+    fun rejectsServerOffsetBeforeCurrentOffset() {
+        assertFalse(isTusOffsetReconciliable(12L, 6L, 30L, 11L))
+    }
+
 }
