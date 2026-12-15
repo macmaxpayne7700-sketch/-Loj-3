@@ -82,6 +82,7 @@ internal fun CloudPlayerProfileBackupCard(
         cloudProfiles = emptyList()
         cloudArchives = emptyList()
         message = null
+        isError = false
         if (!expectedUserId.isNullOrBlank()) {
             val profilesResult = auth.fetchGameAccountProfiles(expectedUserId = expectedUserId)
             if (auth.currentSession()?.user_id == expectedUserId) {
