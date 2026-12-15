@@ -174,7 +174,7 @@ internal fun DashboardScreenExtracted(
                             line.forEach { stat ->
                                 Card(
                                     modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                                        contentDescription = "${stat.title}: ${stat.value}"
+                                        contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
                                     },
                                     shape = RoundedCornerShape(18.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
