@@ -54,6 +54,18 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
 internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
     expectedUserId.isNotBlank() && currentUserId == expectedUserId
 
+/** Accepts only a fresh, empty restore ZIP staged directly in the app-private cache. */
+internal fun isSafeCloudArchiveDestination(destination: File, cacheDirectory: File): Boolean =
+    runCatching {
+        val cache = cacheDirectory.canonicalFile
+        val target = destination.canonicalFile
+        target.parentFile == cache &&
+            target.isFile &&
+            target.length() == 0L &&
+            target.name.startsWith("loj-cloud-restore-") &&
+            target.name.endsWith(".zip")
+    }.getOrDefault(false)
+
 /** Advance Storage pagination by raw server rows, not by rows surviving client-side filtering. */
 internal fun nextCloudArchivePageOffset(
     currentOffset: Int,
@@ -1669,6 +1681,9 @@ class SupabaseAuthRepository(context: Context) {
         destination: File
     ): Result<File> = withContext(Dispatchers.IO) {
         runCatching {
+            require(isSafeCloudArchiveDestination(destination, appContext.cacheDir)) {
+                "Le fichier temporaire de restauration doit être neuf et situé dans le cache privé de l'application."
+            }
             val active = refreshSession().getOrThrow()
             require(isUuid(active.user_id)) { "Identifiant du compte invalide." }
             require(archive.path.startsWith("${active.user_id}/")) {
