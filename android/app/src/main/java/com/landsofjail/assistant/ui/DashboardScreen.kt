@@ -224,38 +224,9 @@ internal fun DashboardScreenExtracted(
                             )
                         }
 
-                        if (!hasOverlayPermission) {
-                            Text(
-                                dashboardText(currentLang, "2. Superposition au-dessus du jeu : À autoriser", "2. Overlay over the game: Required", "2. Einblendung über dem Spiel: Erforderlich", "2. Oyun üzerine yer paylaşımı: Gerekli", "2. Поверх игры: требуется разрешение", "2. 游戏上层显示：需要授权"),
-                                color = Color(0xFFFBBF24),
-                                fontWeight = FontWeight.Medium
-                            )
-                            Button(onClick = onOpenOverlaySettings) {
-                                Text(dashboardText(currentLang, "Autoriser l’affichage par-dessus les applications", "Allow display over other apps", "Anzeige über anderen Apps erlauben", "Diğer uygulamaların üzerinde gösterime izin ver", "Разрешить отображение поверх приложений", "允许显示在其他应用上层"))
-                            }
-                        } else {
-                            Text(
-                                dashboardText(currentLang, "2. Superposition au-dessus du jeu : Autorisée", "2. Overlay over the game: Allowed", "2. Einblendung über dem Spiel: Erlaubt", "2. Oyun üzerine yer paylaşımı: İzin verildi", "2. Поверх игры: разрешено", "2. 游戏上层显示：已允许"),
-                                color = Color(0xFF34D399),
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        // La détection du jeu utilise uniquement Usage Access.
+                        // Aucun droit de superposition ni bouton flottant n'est requis.
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                dashboardText(currentLang, "Garder le bouton flottant au-dessus du jeu", "Keep the floating button over the game", "Schwebende Schaltfläche über dem Spiel anzeigen", "Yüzen düğmeyi oyunun üzerinde tut", "Оставлять плавающую кнопку поверх игры", "在游戏上方保留悬浮按钮"),
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Switch(
-                                checked = alwaysKeepOverlay,
-                                onCheckedChange = onToggleAlwaysKeepOverlay
-                            )
-                        }
 
                     }
 
