@@ -50,4 +50,16 @@ class OcrLanguageRoutingTest {
             mergeOcrPasses("POWER 12.5M\\nVIP 4", "power 12.5m\\nPuissance 12,5M")
         )
     }
+
+    @Test
+    fun italianJapaneseAndKoreanCodesRemainAvailableToTheirOcrRoutes() {
+        assertEquals("IT", normalizeOcrLanguageCode("it-IT"))
+        assertEquals("JA", normalizeOcrLanguageCode("ja-JP"))
+        assertEquals("KO", normalizeOcrLanguageCode("ko-KR"))
+    }
+
+    @Test
+    fun unsupportedLanguageCodeIsPreservedForTheLatinFallback() {
+        assertEquals("PT", normalizeOcrLanguageCode("pt-BR"))
+    }
 }
