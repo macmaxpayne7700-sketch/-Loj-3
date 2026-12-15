@@ -97,7 +97,16 @@ internal fun copyAndCropCaptureBitmap(
 ): Bitmap {
     try {
         fullBitmap.copyPixelsFromBuffer(buffer)
-        return Bitmap.createBitmap(fullBitmap, 0, 0, width, height)
+        val cropped = Bitmap.createBitmap(fullBitmap, 0, 0, width, height)
+        // Android may return the source instance when the requested crop covers the
+        // entire bitmap. The finally block recycles the padded source, so make an
+        // independent output copy in that case.
+        return if (cropped === fullBitmap) {
+            cropped.copy(fullBitmap.config ?: Bitmap.Config.ARGB_8888, false)
+                ?: error("Impossible de copier l'image capturée.")
+        } else {
+            cropped
+        }
     } finally {
         if (!fullBitmap.isRecycled) fullBitmap.recycle()
     }
