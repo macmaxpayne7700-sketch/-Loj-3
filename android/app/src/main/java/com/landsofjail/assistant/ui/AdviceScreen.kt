@@ -64,6 +64,7 @@ internal fun AdviceScreenExtracted(
             AppLanguage.TR -> tr
             AppLanguage.RU -> ru
             AppLanguage.ZH -> zh
+            AppLanguage.IT -> it
         }
     fun roleLabel(): String = when (playerRole) {
         PlayerRole.LEADER_RALLIEMENT -> gt("Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长")
@@ -92,6 +93,7 @@ internal fun AdviceScreenExtracted(
             AppLanguage.TR -> java.util.Locale.forLanguageTag("tr-TR")
             AppLanguage.RU -> java.util.Locale.forLanguageTag("ru-RU")
             AppLanguage.ZH -> java.util.Locale.SIMPLIFIED_CHINESE
+            AppLanguage.IT -> java.util.Locale.ITALY
         }
         java.text.NumberFormat.getIntegerInstance(locale)
     }
@@ -319,7 +321,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.RU -> "Поиск гайдов и фото…"
                             AppLanguage.ZH -> "正在搜索攻略与图片…"
                             AppLanguage.DE -> "Suche Guides & Fotos…"
-                            AppLanguage.EN -> "Searching Internet & photos…"
+                            AppLanguage.IT -> "Ricerca di guide e immagini online…"
                         }
                     } else {
                         when (currentLang) {
@@ -328,7 +330,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.RU -> "Получить гайды и фото"
                             AppLanguage.ZH -> "获取网络攻略与图片"
                             AppLanguage.DE -> "Internet-Guides & Fotos abrufen"
-                            AppLanguage.EN -> "Get Internet Guides & Photos"
+                            AppLanguage.IT -> "Ottieni guide e immagini online"
                         }
                     }
                 )
@@ -349,7 +351,7 @@ internal fun AdviceScreenExtracted(
                             AppLanguage.RU -> "Фотографии из гайдов"
                             AppLanguage.ZH -> "攻略图片"
                             AppLanguage.DE -> "Fotos aus Guides"
-                            AppLanguage.EN -> "Photos from Internet Guides"
+                            AppLanguage.IT -> "Immagini dalle guide online"
                         },
                         fontWeight = FontWeight.SemiBold
                     )
