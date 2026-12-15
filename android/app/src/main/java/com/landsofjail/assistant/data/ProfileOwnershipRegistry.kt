@@ -3,6 +3,16 @@ package com.landsofjail.assistant.data
 import java.security.MessageDigest
 import java.util.UUID
 
+/** Proof issued only after a fresh, same-session cloud listing returned no profiles. */
+class CloudAccountEmptyProof private constructor(val userId: String) {
+    companion object {
+        internal fun verified(userId: String): CloudAccountEmptyProof {
+            require(isValidSupabaseUserId(userId)) { "Invalid cloud account identity." }
+            return CloudAccountEmptyProof(userId.lowercase())
+        }
+    }
+}
+
 sealed class PlayerProfileOwnership {
     data object UnclaimedLegacy : PlayerProfileOwnership()
     data object Guest : PlayerProfileOwnership()
@@ -87,7 +97,7 @@ data class ProfileOwnershipRegistry(
         profileId: String,
         targetUserId: String,
         authenticatedUserId: String,
-        cloudAccountIsEmpty: Boolean,
+        cloudAccountProof: CloudAccountEmptyProof?,
         explicitlyConfirmed: Boolean,
         currentSnapshotFingerprint: String,
         approvedSnapshotFingerprint: String
@@ -101,7 +111,8 @@ data class ProfileOwnershipRegistry(
             ?: return AdoptionResult.Blocked(AdoptionBlock.INVALID_TARGET_ACCOUNT)
         if (target != session) return AdoptionResult.Blocked(AdoptionBlock.SESSION_MISMATCH)
         if (!explicitlyConfirmed) return AdoptionResult.Blocked(AdoptionBlock.EXPLICIT_SIGNUP_REQUIRED)
-        if (!cloudAccountIsEmpty) return AdoptionResult.Blocked(AdoptionBlock.CLOUD_ACCOUNT_NOT_EMPTY)
+        if (cloudAccountProof == null) return AdoptionResult.Blocked(AdoptionBlock.CLOUD_EMPTY_PROOF_REQUIRED)
+        if (cloudAccountProof.userId != target) return AdoptionResult.Blocked(AdoptionBlock.SESSION_MISMATCH)
         if (currentSnapshotFingerprint.isBlank() ||
             currentSnapshotFingerprint != approvedSnapshotFingerprint
         ) return AdoptionResult.Blocked(AdoptionBlock.SNAPSHOT_CHANGED)
@@ -198,6 +209,7 @@ enum class AdoptionBlock {
     PROFILE_NOT_FOUND,
     STORAGE_WRITE_FAILED,
     CLOUD_ACCOUNT_NOT_EMPTY,
+    CLOUD_EMPTY_PROOF_REQUIRED,
     EXPLICIT_SIGNUP_REQUIRED,
     LEGACY_ADOPTION_REQUIRED
 }
