@@ -2518,7 +2518,7 @@ fun LandsOfJailAssistantApp(
                                     AppLanguage.RU -> "Сканировать"
                                     AppLanguage.ZH -> "扫描屏幕"
                                     AppLanguage.DE -> "Scannen"
-                                    AppLanguage.IT -> "Scan screen"
+                                    AppLanguage.IT -> "Analizza schermata"
             AppLanguage.EN -> "Scan screen"
                                 },
                                 maxLines = 1
@@ -2690,7 +2690,7 @@ fun LandsOfJailAssistantApp(
                                     Text(
                                         when (currentLang) {
                                             AppLanguage.FR -> "Réessayer les échecs ($failed)"
-                                            AppLanguage.IT -> "Retry failed ($failed)"
+                                            AppLanguage.IT -> "Riprova gli errori ($failed)"
             AppLanguage.EN -> "Retry failed ($failed)"
                                             AppLanguage.DE -> "Fehler erneut versuchen ($failed)"
                                             AppLanguage.RU -> "Повторить ошибки ($failed)"
@@ -2705,7 +2705,7 @@ fun LandsOfJailAssistantApp(
                                     Text(
                                         when (currentLang) {
                                             AppLanguage.FR -> "Fermer la file"
-                                            AppLanguage.IT -> "Clear queue"
+                                            AppLanguage.IT -> "Svuota la coda"
             AppLanguage.EN -> "Clear queue"
                                             AppLanguage.DE -> "Warteschlange schließen"
                                             AppLanguage.RU -> "Закрыть очередь"
@@ -2731,7 +2731,7 @@ fun LandsOfJailAssistantApp(
                             AppLanguage.RU -> "OCR-анализ: $pct %"
                             AppLanguage.ZH -> "OCR 截图分析进度：$pct%"
                             AppLanguage.DE -> "OCR-Analyse läuft: $pct %"
-                            AppLanguage.IT -> "OCR screen analysis: $pct%"
+                            AppLanguage.IT -> "Analisi OCR della schermata: $pct%"
             AppLanguage.EN -> "OCR screen analysis: $pct%"
                         },
                         style = MaterialTheme.typography.bodySmall
@@ -3174,6 +3174,7 @@ private fun GiftCodesScreenExtracted(
 ) {
     val labels = when (language) {
         AppLanguage.FR -> listOf("Codes cadeaux Land of Jail", "Actualiser", "Déjà utilisé", "Marquer comme utilisé", "Aucun code répertorié.")
+        AppLanguage.IT -> listOf("Codici regalo di Land of Jail", "Aggiorna", "Già utilizzato", "Segna come utilizzato", "Nessun codice disponibile.")
         AppLanguage.EN -> listOf("Land of Jail gift codes", "Refresh", "Already used", "Mark as used", "No codes listed.")
         AppLanguage.DE -> listOf("Land of Jail Geschenkcodes", "Aktualisieren", "Bereits verwendet", "Als verwendet markieren", "Keine Codes gelistet.")
         AppLanguage.TR -> listOf("Land of Jail hediye kodları", "Yenile", "Kullanıldı", "Kullanıldı olarak işaretle", "Kod bulunamadı.")
@@ -3186,7 +3187,7 @@ private fun GiftCodesScreenExtracted(
                 Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(when (language) {
                     AppLanguage.FR -> "La validité des codes communautaires doit être vérifiée dans le jeu."
-                    AppLanguage.IT -> "Community codes must be checked in the game."
+                    AppLanguage.IT -> "I codici della community devono essere verificati nel gioco."
             AppLanguage.EN -> "Community codes must be checked in the game."
                     AppLanguage.DE -> "Community-Codes müssen im Spiel überprüft werden."
                     AppLanguage.TR -> "Topluluk kodları oyun içinde kontrol edilmelidir."
@@ -3195,7 +3196,7 @@ private fun GiftCodesScreenExtracted(
                 }, style = MaterialTheme.typography.bodySmall)
                 Text((when (language) {
                     AppLanguage.FR -> "Dernière actualisation : "
-                    AppLanguage.IT -> "Last updated: "
+                    "AppLanguage.IT -> "Ultimo aggiornamento: "
             AppLanguage.EN -> "Last updated: "
                     AppLanguage.DE -> "Zuletzt aktualisiert: "
                     AppLanguage.TR -> "Son güncelleme: "
@@ -3215,22 +3216,22 @@ private fun GiftCodesScreenExtracted(
                     Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
                     val statusLabel = when (entry.status) {
-                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.IT -> "Community reported"
+                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.IT -> "Segnalato dalla community"
             AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
-                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.IT -> "Unverified"
+                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.IT -> "Non verificato"
             AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
-                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.IT -> "Needs review"
+                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.IT -> "Da verificare"
             AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
-                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.IT -> "Expired"
+                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.IT -> "Scaduto"
             AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
                         else -> entry.status
                     }
-                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.IT -> "Status: "
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; "AppLanguage.IT -> "Stato: "
             AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
-                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.IT -> " · Expires: "
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; "AppLanguage.IT -> " · Scade: "
             AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
                     Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
-                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.IT -> "Source: "
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; "AppLanguage.IT -> "Fonte: "
             AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
                         Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
