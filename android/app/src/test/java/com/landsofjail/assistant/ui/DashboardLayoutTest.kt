@@ -53,4 +53,14 @@ class DashboardLayoutTest {
         assertEquals(false, dashboardPendingImportsUseStackedLayout(900))
     }
 
+    @Test
+    fun captureActionsStackOnlyOnNarrowScreens() {
+        assertEquals(true, dashboardCaptureActionsUseStackedLayout(320))
+        assertEquals(true, dashboardCaptureActionsUseStackedLayout(360))
+        assertEquals(true, dashboardCaptureActionsUseStackedLayout(419))
+        assertEquals(false, dashboardCaptureActionsUseStackedLayout(420))
+        assertEquals(false, dashboardCaptureActionsUseStackedLayout(600))
+        assertEquals(false, dashboardCaptureActionsUseStackedLayout(900))
+    }
+
 }
