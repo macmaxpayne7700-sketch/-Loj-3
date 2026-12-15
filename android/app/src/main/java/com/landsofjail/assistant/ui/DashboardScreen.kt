@@ -292,7 +292,7 @@ internal fun DashboardScreenExtracted(
                     if (!allPermissionsGranted || showCaptureSettings) {
                         if (!hasUsagePermission) {
                             Text(
-                                dashboardText(currentLang, "1. Statistiques d’utilisation : À autoriser", "1. Usage access: Required", "1. Nutzungszugriff: Erforderlich", "1. Kullanım erişimi: Gerekli", "1. Доступ к статистике: требуется", "1. 使用情况访问权限：需要授权", "1. Accesso ai dati di utilizzo: necessario"),
+                                dashboardUsageAccessStatusLabel(currentLang, granted = false),
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
@@ -301,7 +301,7 @@ internal fun DashboardScreenExtracted(
                             }
                         } else {
                             Text(
-                                dashboardText(currentLang, "1. Statistiques d’utilisation : Autorisées", "1. Usage access: Allowed", "1. Nutzungszugriff: Erlaubt", "1. Kullanım erişimi: İzin verildi", "1. Доступ к статистике: разрешён", "1. 使用情况访问权限：已允许", "1. Accesso ai dati di utilizzo: consentito"),
+                                dashboardUsageAccessStatusLabel(currentLang, granted = true),
                                 color = Color(0xFF34D399),
                                 style = MaterialTheme.typography.bodySmall
                             )
