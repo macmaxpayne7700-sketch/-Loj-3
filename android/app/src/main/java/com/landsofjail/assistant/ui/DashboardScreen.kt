@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -381,20 +382,43 @@ internal fun DashboardScreenExtracted(
 
 
         item {
-            Box(modifier = Modifier.fillMaxWidth().height(96.dp)) {
-                Image(
-                    painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
-                    contentDescription = dashboardText(currentLang, "Illustration d'une prison", "Prison illustration", "Gefängnisillustration", "Hapishane çizimi", "Иллюстрация тюрьмы", "监狱插图"),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Text(
-                    "LAND OF JAIL ASSISTANT",
-                    modifier = Modifier.align(Alignment.Center),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge
-                )
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val bannerHeight = if (maxWidth >= 720.dp) 144.dp else 112.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(bannerHeight)
+                        .clip(RoundedCornerShape(22.dp))
+                ) {
+                    Image(
+                        painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
+                        contentDescription = dashboardText(currentLang, "Illustration d'une prison avec grilles et miradors", "Prison illustration with bars and watchtowers", "Gefängnisillustration mit Gittern und Wachtürmen", "Parmaklıklar ve gözetleme kuleleri olan hapishane çizimi", "Иллюстрация тюрьмы с решётками и вышками", "带铁栏和瞭望塔的监狱插图"),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.18f),
+                                        Color.Black.copy(alpha = 0.68f)
+                                    )
+                                )
+                            )
+                    )
+                    Text(
+                        "LAND OF JAIL ASSISTANT",
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 16.dp),
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
