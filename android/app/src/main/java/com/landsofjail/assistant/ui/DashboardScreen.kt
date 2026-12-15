@@ -293,21 +293,38 @@ internal fun DashboardScreenExtracted(
 
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (!isMonitoringRunning) {
-                            Button(
-                                onClick = onStartMonitoring,
-                                enabled = hasUsagePermission
-                            ) {
-                                Text(
-                                    dashboardMonitoringActionLabel(currentLang, isRunning = false)
-                                )
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val narrowActions = dashboardCaptureActionsUseStackedLayout(maxWidth.value.toInt())
+                        if (narrowActions) {
+                            Column(Modifier.fillMaxWidth()) {
+                                if (!isMonitoringRunning) {
+                                    Button(
+                                        onClick = onStartMonitoring,
+                                        enabled = hasUsagePermission,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = false))
+                                    }
+                                } else {
+                                    OutlinedButton(
+                                        onClick = onStopMonitoring,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = true))
+                                    }
+                                }
                             }
                         } else {
-                            OutlinedButton(onClick = onStopMonitoring) {
-                                Text(
-                                    dashboardMonitoringActionLabel(currentLang, isRunning = true)
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (!isMonitoringRunning) {
+                                    Button(onClick = onStartMonitoring, enabled = hasUsagePermission) {
+                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = false))
+                                    }
+                                } else {
+                                    OutlinedButton(onClick = onStopMonitoring) {
+                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = true))
+                                    }
+                                }
                             }
                         }
                     }
@@ -358,16 +375,34 @@ internal fun DashboardScreenExtracted(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = onAnalyzeScreenNow) {
-                            Text(
-                                dashboardAnalyzeScreenLabel(currentLang)
-                            )
-                        }
-                        TextButton(onClick = onPickImage) {
-                            Text(
-                                dashboardImportImageLabel(currentLang)
-                            )
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        if (dashboardCaptureActionsUseStackedLayout(maxWidth.value.toInt())) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onAnalyzeScreenNow,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(dashboardAnalyzeScreenLabel(currentLang))
+                                }
+                                OutlinedButton(
+                                    onClick = onPickImage,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(dashboardImportImageLabel(currentLang))
+                                }
+                            }
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilledTonalButton(onClick = onAnalyzeScreenNow) {
+                                    Text(dashboardAnalyzeScreenLabel(currentLang))
+                                }
+                                TextButton(onClick = onPickImage) {
+                                    Text(dashboardImportImageLabel(currentLang))
+                                }
+                            }
                         }
                     }
                 }
@@ -466,6 +501,8 @@ internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp
 internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 4 else 2
 
 internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
+
+internal fun dashboardCaptureActionsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
 private data class DashboardStat(
     val title: String,
