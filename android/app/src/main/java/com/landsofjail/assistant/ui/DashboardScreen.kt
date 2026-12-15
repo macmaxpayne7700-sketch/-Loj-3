@@ -370,7 +370,8 @@ internal fun DashboardScreenExtracted(
                                     "$pendingImportsCount importierte(s) Bild(er), wartend",
                                     "$pendingImportsCount içe aktarılan görsel bekliyor",
                                     "$pendingImportsCount импортированных изображений ожидают",
-                                    "$pendingImportsCount 张已导入图片等待处理"
+                                    "$pendingImportsCount 张已导入图片等待处理",
+                                    "$pendingImportsCount immagine/i importata/e in attesa"
                                 ),
                                 style = MaterialTheme.typography.bodySmall
                             )
