@@ -1404,6 +1404,26 @@ class SupabaseAuthRepository(context: Context) {
         }
 
     /**
+     * Produces a short-lived-in-practice proof only when a fresh authenticated listing
+     * confirms that this exact account has no game profiles. The caller must still
+     * request explicit user confirmation and re-check the snapshot before claiming.
+     */
+    suspend fun verifyCloudAccountEmpty(expectedUserId: String): Result<CloudAccountEmptyProof> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val profiles = fetchGameAccountProfiles(expectedUserId).getOrThrow()
+                val currentUserId = currentSession()?.user_id
+                require(currentUserId == expectedUserId) {
+                    "Le compte a changé pendant la vérification du cloud."
+                }
+                require(profiles.isEmpty()) {
+                    "Ce compte possède déjà des profils cloud. Utilise la procédure d'adoption."
+                }
+                CloudAccountEmptyProof.verified(expectedUserId)
+            }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
+        }
+
+    /**
      * Saves one stable profile ID. Callers must first persist a local backup;
      * no remote profile is deleted and no legacy player_profiles row is changed.
      */
