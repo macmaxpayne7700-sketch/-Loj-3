@@ -1625,10 +1625,24 @@ fun LandsOfJailAssistantApp(
                 if (!expectedUserId.isNullOrBlank() &&
                     ProfileOwnershipStore(profilePreferences).canSync(profileIdToSave, expectedUserId)
                 ) {
+                    val cloudStatusStore = CloudProfileSyncStatusStore(
+                        context.getSharedPreferences(
+                            CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                            android.content.Context.MODE_PRIVATE
+                        )
+                    )
+                    // Persist intent before debounce so a process death cannot make a
+                    // pending owned-profile sync look like a confirmed server success.
+                    check(cloudStatusStore.write(
+                        profileIdToSave, expectedUserId, CloudProfileSyncStatusStore.State.QUEUED
+                    )) { "Impossible d'enregistrer la mise en attente de la sauvegarde cloud." }
                     kotlinx.coroutines.delay(900)
                     if (authRepository.currentSession()?.user_id == expectedUserId &&
                         !pauseProfileAutosave && !isBackupImporting && !isBackupExporting
                     ) {
+                        check(cloudStatusStore.write(
+                            profileIdToSave, expectedUserId, CloudProfileSyncStatusStore.State.SYNCING
+                        )) { "Impossible d'enregistrer l'état de synchronisation cloud." }
                         val cloudSyncResult = runCatching {
                             val cloudSafe = snapshot.copy(
                                 analyses = snapshot.analyses.map { it.copy(imageUriString = "") }
@@ -1663,8 +1677,20 @@ fun LandsOfJailAssistantApp(
                                 expectedUserId = expectedUserId
                             ).getOrThrow()
                         }
+                        cloudSyncResult.onSuccess {
+                            // Only the repository's successful CAS response can produce SYNCED.
+                            check(cloudStatusStore.write(
+                                profileIdToSave, expectedUserId, CloudProfileSyncStatusStore.State.SYNCED
+                            )) { "Synchronisation confirmée, mais impossible d'enregistrer son statut local." }
+                        }
                         cloudSyncResult.onFailure { failure ->
                             rethrowCancellationOrFatalAppStorageFailure(failure)
+                            val failureText = failure.message.orEmpty()
+                            val state = if ("conflict" in failureText.lowercase() ||
+                                "concurrent" in failureText.lowercase()
+                            ) CloudProfileSyncStatusStore.State.CONFLICT
+                            else CloudProfileSyncStatusStore.State.ERROR
+                            cloudStatusStore.write(profileIdToSave, expectedUserId, state, failureText.take(240))
                             errorMessage = "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
                         }
                     }
