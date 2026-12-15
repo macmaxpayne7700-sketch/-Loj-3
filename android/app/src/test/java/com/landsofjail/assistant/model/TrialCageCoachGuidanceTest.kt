@@ -36,10 +36,11 @@ class TrialCageCoachGuidanceTest {
     fun turmoilGuidanceSeparatesWaveTargetsAndMarksTroopRatioUnconfirmed() {
         AppLanguage.entries.forEach { language ->
             val guidance = AdviceMode.TURMOIL_SURGE.briefFor(language)
+            val normalizedGuidance = guidance.lowercase()
             assertTrue("Missing player-target wave schedule for $language", guidance.contains("7/14/17"))
             assertTrue("Missing turret-target wave schedule for $language", guidance.contains("10/20"))
-            assertTrue("Missing hero candidate for $language", guidance.contains("Minyeon"))
-            assertTrue("Missing no-universal-ratio warning for $language", guidance.contains("universel") || guidance.contains("evrensel") || guidance.contains("универсальн") || guidance.contains("通用") || guidance.contains("universal"))
+            assertTrue("Missing hero candidate for $language", normalizedGuidance.contains("minyeon"))
+            assertTrue("Missing no-universal-ratio warning for $language", normalizedGuidance.contains("universel") || normalizedGuidance.contains("evrensel") || normalizedGuidance.contains("универсальн") || normalizedGuidance.contains("通用") || normalizedGuidance.contains("universal"))
         }
     }
 
