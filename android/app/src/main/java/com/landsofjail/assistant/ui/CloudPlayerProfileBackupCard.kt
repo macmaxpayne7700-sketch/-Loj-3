@@ -32,6 +32,7 @@ import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.data.decodeCloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.isCloudArchiveHistoryVerified
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
