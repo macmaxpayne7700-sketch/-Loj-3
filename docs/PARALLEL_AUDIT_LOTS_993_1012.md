@@ -8,8 +8,8 @@ Base : `8d4c1a1128546e517b637c4f23e93f3a76c10dc1`
 
 - Ajout d’un callback `onNewAccountSession` à `SupabaseAccountCard`.
 - Transmission du callback à travers `SettingsScreenExtracted` jusqu’à `LandsOfJailApp`.
-- Le callback n’est appelé que pour une inscription qui dispose réellement d’une session authentifiée.
-- Une inscription en attente de confirmation e-mail ne déclenche pas l’association.
+- Le callback est déclenché après toute connexion ou inscription disposant réellement d’une session authentifiée.
+- Une inscription en attente de confirmation e-mail ne déclenche pas l’association immédiatement ; la connexion ultérieure peut reprendre la procédure pour le profil invité.
 - Correction complémentaire : si une inscription ne renvoie pas de session, l’écran ne réutilise pas une éventuelle ancienne session locale pour prétendre que le nouveau compte est connecté.
 
 ## Lots 999–1007 — confirmation et revendication protégée
