@@ -27,4 +27,25 @@ class CloudArchiveSessionIdentityTest {
         assertFalse(isCloudArchiveSessionCurrent("", "user-a"))
         assertFalse(isCloudArchiveSessionCurrent(" ", "user-a"))
     }
+
+    @Test
+    fun acceptsOnlyFreshRestoreZipInsidePrivateCache() {
+        val root = createTempDir(prefix = "cloud-restore-test-")
+        try {
+            val cache = File(root, "cache").apply { mkdirs() }
+            val valid = File.createTempFile("loj-cloud-restore-", ".zip", cache)
+            assertTrue(isSafeCloudArchiveDestination(valid, cache))
+
+            val outside = File.createTempFile("loj-cloud-restore-", ".zip", root)
+            assertFalse(isSafeCloudArchiveDestination(outside, cache))
+
+            val wrongName = File.createTempFile("other-restore-", ".zip", cache)
+            assertFalse(isSafeCloudArchiveDestination(wrongName, cache))
+
+            valid.writeText("already contains data")
+            assertFalse(isSafeCloudArchiveDestination(valid, cache))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }
