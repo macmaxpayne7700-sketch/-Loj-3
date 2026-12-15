@@ -29,6 +29,7 @@ import com.landsofjail.assistant.model.*
 @Composable
 internal fun DashboardScreenExtracted(
     profileName: String,
+    allianceName: String,
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
     hasUsagePermission: Boolean,
@@ -83,7 +84,7 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("YRo Coach", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardCoachTitle(allianceName), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(dashboardText(currentLang, "Bienvenue, $profileName", "Welcome, $profileName", "Willkommen, $profileName", "Hoş geldin, $profileName", "Добро пожаловать, $profileName", "欢迎，$profileName"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
