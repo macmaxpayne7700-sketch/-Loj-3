@@ -1078,17 +1078,21 @@ fun LandsOfJailAssistantApp(
                 PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
             }
             withContext(Dispatchers.IO) {
-                OrphanedAnalysisCaptureCleanup.deleteAbandoned(
-                    context,
-                    analysisQueuePreferences,
-                    profilePreferences
-                )
-            }
-            withContext(Dispatchers.IO) {
-                com.landsofjail.assistant.capture.CaptureTempFileCleanup.deleteAbandoned(
-                    File(context.filesDir, "captures")
-                )
-                OrphanedCaptureSourceCleanup.deleteAbandoned(context, analysisQueuePreferences)
+                // Take the same storage lock as capture publication, inbox draining,
+                // profile autosave and ZIP backup before snapshotting references and
+                // deleting orphan files. This prevents a stale reference snapshot
+                // from racing a durable capture/queue update.
+                BackupStorageCoordinator.withExclusive {
+                    OrphanedAnalysisCaptureCleanup.deleteAbandoned(
+                        context,
+                        analysisQueuePreferences,
+                        profilePreferences
+                    )
+                    com.landsofjail.assistant.capture.CaptureTempFileCleanup.deleteAbandoned(
+                        File(context.filesDir, "captures")
+                    )
+                    OrphanedCaptureSourceCleanup.deleteAbandoned(context, analysisQueuePreferences)
+                }
             }
         } catch (failure: Exception) {
             rethrowCancellationOrFatalAppStorageFailure(failure)
