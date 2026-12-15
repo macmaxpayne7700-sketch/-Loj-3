@@ -348,28 +348,12 @@ internal fun DashboardScreenExtracted(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilledTonalButton(onClick = onAnalyzeScreenNow) {
                             Text(
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Analyser l’écran"
-                                    AppLanguage.TR -> "Ekranı Tara"
-                                    AppLanguage.RU -> "Сканировать"
-                                    AppLanguage.ZH -> "扫描屏幕"
-                                    AppLanguage.DE -> "Bildschirm scannen"
-                                    AppLanguage.IT -> "Analizza schermata"
-                                    AppLanguage.EN -> "Scan screen"
-                                }
+                                dashboardAnalyzeScreenLabel(currentLang)
                             )
                         }
                         TextButton(onClick = onPickImage) {
                             Text(
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Importer image"
-                                    AppLanguage.TR -> "Resim Seç"
-                                    AppLanguage.RU -> "Загрузить фото"
-                                    AppLanguage.ZH -> "导入图片"
-                                    AppLanguage.DE -> "Bild wählen"
-                                    AppLanguage.IT -> "Importa immagine"
-                                    AppLanguage.EN -> "Import image"
-                                }
+                                dashboardImportImageLabel(currentLang)
                             )
                         }
                     }
