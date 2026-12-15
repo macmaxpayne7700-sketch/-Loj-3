@@ -567,7 +567,14 @@ internal fun ResourcesScreenExtracted(
                                 label = { Text(eventJournalLabels[2]) },
                                 supportingText = {
                                     Text(
-                                        if (isValidEventJournalDate(eventDateInput)) "Date valide" else "Format requis : AAAA-MM-JJ (ex. 2026-12-15)"
+                                        when (currentLang) {
+                                            AppLanguage.FR -> if (isValidEventJournalDate(eventDateInput)) "Date valide" else "Format requis : AAAA-MM-JJ (ex. 2026-12-15)"
+                                            AppLanguage.EN -> if (isValidEventJournalDate(eventDateInput)) "Valid date" else "Required format: YYYY-MM-DD (e.g. 2026-12-15)"
+                                            AppLanguage.DE -> if (isValidEventJournalDate(eventDateInput)) "Gültiges Datum" else "Erforderliches Format: JJJJ-MM-TT (z. B. 2026-12-15)"
+                                            AppLanguage.TR -> if (isValidEventJournalDate(eventDateInput)) "Geçerli tarih" else "Gerekli biçim: YYYY-AA-GG (ör. 2026-12-15)"
+                                            AppLanguage.RU -> if (isValidEventJournalDate(eventDateInput)) "Дата указана верно" else "Формат: ГГГГ-ММ-ДД (например, 2026-12-15)"
+                                            AppLanguage.ZH -> if (isValidEventJournalDate(eventDateInput)) "日期有效" else "格式要求：年-月-日（例如 2026-12-15）"
+                                        }
                                     )
                                 },
                                 isError = eventDateInput.isNotBlank() && !isValidEventJournalDate(eventDateInput),
