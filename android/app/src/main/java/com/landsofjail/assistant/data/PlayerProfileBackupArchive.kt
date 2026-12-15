@@ -375,7 +375,7 @@ private data class StagedArchiveEntries(
         return runCatching {
             val app = context.applicationContext
             val input = if (source.scheme == "file") {
-                openPrivateCacheFile(app, source)
+                openPrivateArchiveFile(app, source)
             } else {
                 app.contentResolver.openInputStream(source)
                     ?: return@runCatching false
@@ -648,6 +648,21 @@ private data class StagedArchiveEntries(
                     ?: error("Impossible de lire le fichier de sauvegarde.")
             }
         }
+
+    /** Verifies app-owned archives from either the temporary cache or durable no-backup directory. */
+    private fun openPrivateArchiveFile(context: Context, source: Uri): InputStream {
+        val path = requireNotNull(source.path) { "Chemin de fichier privé absent." }
+        val file = File(path)
+        val canonicalPath = file.canonicalPath
+        val allowedRoots = listOf(context.cacheDir, context.noBackupFilesDir)
+        require(allowedRoots.any { root ->
+            canonicalPath.startsWith(root.canonicalPath + File.separator)
+        }) {
+            "La vérification d'une archive privée est limitée aux répertoires de l'application."
+        }
+        require(file.isFile) { "Fichier de sauvegarde privé absent." }
+        return FileInputStream(file)
+    }
 
     private fun openPrivateCacheFile(context: Context, source: Uri): InputStream {
         val path = requireNotNull(source.path) { "Chemin de fichier privé absent." }
