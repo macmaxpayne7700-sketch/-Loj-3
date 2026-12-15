@@ -29,6 +29,13 @@ class CloudArchiveHistoryVerificationTest {
         assertFalse(isCloudArchiveHistoryVerified(uploaded, listOf(differentPath)))
     }
 
+
+    @Test
+    fun samePathAndDigestWithDifferentSizeDoesNotConfirmPresence() {
+        val differentSize = uploaded.copy(sizeBytes = uploaded.sizeBytes + 1L)
+        assertFalse(isCloudArchiveHistoryVerified(uploaded, listOf(differentSize)))
+    }
+
     @Test
     fun emptyHistoryDoesNotConfirmPresence() {
         assertFalse(isCloudArchiveHistoryVerified(uploaded, emptyList()))
