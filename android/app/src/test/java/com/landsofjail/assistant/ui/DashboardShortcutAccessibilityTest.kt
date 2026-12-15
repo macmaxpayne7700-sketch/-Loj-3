@@ -21,6 +21,14 @@ class DashboardShortcutAccessibilityTest {
     }
 
     @Test
+    fun collapsesRepeatedWhitespaceAndLineBreaks() {
+        assertEquals(
+            "Accès rapide. Ouvre les outils du profil",
+            dashboardShortcutAccessibilityLabel("Accès   rapide", "Ouvre les outils\n\tdu profil")
+        )
+    }
+
+    @Test
     fun handlesMissingTitleOrDescriptionWithoutExtraPunctuation() {
         assertEquals("Historique", dashboardShortcutAccessibilityLabel("Historique", " "))
         assertEquals("Description", dashboardShortcutAccessibilityLabel(" ", "Description"))
