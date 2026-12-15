@@ -117,6 +117,11 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                     Text(accessLabel, style = MaterialTheme.typography.labelMedium, color = Color(0xFFB8C3D1))
                 }
                 Text(
+                    localizedUiText(currentLang, "Les droits développeur sont vérifiés sur le compte connecté ; le rang R1 à R5 de l'alliance ne les accorde pas.", "Developer access is checked on the signed-in account; alliance ranks R1–R5 do not grant it.", "Entwicklerrechte werden für das angemeldete Konto geprüft; Allianzränge R1–R5 gewähren sie nicht.", "Geliştirici erişimi bağlı hesapta doğrulanır; R1–R5 ittifak rütbeleri bu erişimi vermez.", "Права разработчика проверяются для аккаунта; ранг альянса R1–R5 их не предоставляет.", "开发者权限按登录账户验证；联盟 R1–R5 职级不会授予该权限。", "I diritti sviluppatore sono verificati sull'account connesso; i ranghi alleanza R1–R5 non li concedono."),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF94A3B8)
+                )
+                Text(
                     localizedUiText(currentLang, "Les jetons sont chiffrés avec Android Keystore. Pour le roster, synchronise ton profil depuis Espace Alliance ; pour les sauvegardes complètes, utilise Profils joueurs — sauvegarde cloud.", "Tokens are encrypted with Android Keystore. Sync your roster profile from Alliance; use Player profiles — cloud backup for full profile backups.", "Tokens werden mit Android Keystore verschlüsselt. Synchronisiere dein Roster-Profil im Allianzbereich; für vollständige Backups nutze Spielerprofile — Cloud-Backup.", "Jetonlar Android Keystore ile şifrelenir. Kadro profilini İttifak alanından eşitle; tam yedekler için Oyuncu profilleri — bulut yedeğini kullan.", "Токены зашифрованы Android Keystore. Синхронизируй профиль состава в разделе Альянс; для полных копий используй Облачную копию профилей игроков.", "令牌由 Android Keystore 加密。请在联盟空间同步成员资料；完整备份请使用玩家档案云备份。", "I token sono cifrati con Android Keystore. Sincronizza il profilo roster da Alleanza; per i backup completi usa Profili giocatore — backup cloud."),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFFBBF24)
@@ -127,7 +132,24 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                             scope.launch {
                                 busy = true
                                 auth.refreshSession()
-                                    .onSuccess { session = it; message = localizedUiText(currentLang, "Session actualisée.", "Session refreshed.", "Sitzung aktualisiert.", "Oturum yenilendi.", "Сеанс обновлён.", "会话已刷新。", "Sessione aggiornata."); isError = false }
+                                    .onSuccess { refreshed ->
+                                        session = refreshed
+                                        val expectedUserId = refreshed.user_id
+                                        val developerResult = auth.isAppDeveloper()
+                                        if (auth.currentSession()?.user_id == expectedUserId) {
+                                            developerAccess = developerResult.fold(
+                                                onSuccess = { allowed ->
+                                                    if (allowed) localizedUiText(currentLang, "Accès développeur confirmé", "Developer access confirmed", "Entwicklerzugriff bestätigt", "Geliştirici erişimi doğrulandı", "Доступ разработчика подтверждён", "开发者权限已确认", "Accesso sviluppatore confermato")
+                                                    else localizedUiText(currentLang, "Compte standard", "Standard account", "Standardkonto", "Standart hesap", "Обычная учётная запись", "普通账户", "Account standard")
+                                                },
+                                                onFailure = {
+                                                    localizedUiText(currentLang, "Droits développeur non vérifiés", "Developer access not verified", "Entwicklerzugriff nicht überprüft", "Geliştirici erişimi doğrulanamadı", "Права разработчика не проверены", "开发者权限尚未验证", "Accesso sviluppatore non verificato")
+                                                }
+                                            )
+                                        }
+                                        message = localizedUiText(currentLang, "Session et droits actualisés.", "Session and access refreshed.", "Sitzung und Zugriff aktualisiert.", "Oturum ve erişim yenilendi.", "Сеанс и права обновлены.", "会话和权限已刷新。", "Sessione e accessi aggiornati.")
+                                        isError = false
+                                    }
                                     .onFailure { message = localizedFailureMessage(currentLang, it, "Actualisation impossible."); isError = true }
                                 busy = false
                             }
