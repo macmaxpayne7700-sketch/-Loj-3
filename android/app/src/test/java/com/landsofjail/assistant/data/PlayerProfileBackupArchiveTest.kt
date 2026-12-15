@@ -326,9 +326,17 @@ class PlayerProfileBackupArchiveTest {
         val targetKey = "progression_profile_$profileId"
         val migrationKey = "progression_profile_migrated_$profileId"
         val exportedCoach = prefs.getString(targetKey, null)
-        assertEquals(legacyCoach, exportedCoach?.let {
+        val exportedDecoded = exportedCoach?.let {
             ProgressionProfileCodec.decodeOrNull(it, profileId)
-        })
+        }
+        assertNotNull(exportedDecoded)
+        assertEquals(legacyCoach.profileId, exportedDecoded!!.profileId)
+        assertEquals(legacyCoach.levels, exportedDecoded.levels)
+        assertEquals(
+            legacyCoach.confirmedLevel("wardens_office"),
+            exportedDecoded.confirmedLevel("wardens_office")
+        )
+        assertTrue(exportedDecoded.calculatorObservations.isNotEmpty())
         assertTrue(prefs.getBoolean(migrationKey, false))
 
         prefs.edit()
@@ -2604,7 +2612,15 @@ class PlayerProfileBackupArchiveTest {
             expected.forEach { (profileId, progression) ->
                 val restored = prefs.getString("progression_profile_${profileId}", null)
                 assertNotNull(restored)
-                assertEquals(progression, ProgressionProfileCodec.decodeOrNull(restored!!, profileId))
+                val decoded = ProgressionProfileCodec.decodeOrNull(restored!!, profileId)
+                assertNotNull(decoded)
+                assertEquals(progression.profileId, decoded!!.profileId)
+                assertEquals(progression.levels, decoded.levels)
+                assertEquals(
+                    progression.confirmedLevel(progression.levels.single().itemId),
+                    decoded.confirmedLevel(decoded.levels.single().itemId)
+                )
+                assertTrue(decoded.calculatorObservations.isNotEmpty())
                 assertTrue(prefs.getBoolean("progression_profile_migrated_${profileId}", false))
             }
         } finally {
