@@ -34,4 +34,24 @@ class DashboardShortcutAccessibilityTest {
         assertEquals("Description", dashboardShortcutAccessibilityLabel(" ", "Description"))
         assertEquals("", dashboardShortcutAccessibilityLabel(" ", " "))
     }
+
+    @Test
+    fun statisticLabelCombinesLocalizedTitleAndValue() {
+        assertEquals("Eroi: 12", dashboardStatAccessibilityLabel("Eroi", "12"))
+    }
+
+    @Test
+    fun statisticLabelNormalizesWhitespaceForScreenReaders() {
+        assertEquals(
+            "Acquisizioni: 1 204",
+            dashboardStatAccessibilityLabel("  Acquisizioni  ", "  1   204  ")
+        )
+    }
+
+    @Test
+    fun statisticLabelHandlesAnEmptyTitleOrValue() {
+        assertEquals("7", dashboardStatAccessibilityLabel(" ", "7"))
+        assertEquals("Robot", dashboardStatAccessibilityLabel("Robot", " "))
+        assertEquals("", dashboardStatAccessibilityLabel(" ", " "))
+    }
 }
