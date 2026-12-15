@@ -101,6 +101,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Главная"
             AppLanguage.ZH -> "主页"
             AppLanguage.DE -> "Start"
+            AppLanguage.IT -> "Inizio"
             AppLanguage.EN -> "Home"
         }
         HEROS -> when (lang) {
@@ -109,6 +110,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Герои"
             AppLanguage.ZH -> "英雄"
             AppLanguage.DE -> "Helden"
+            AppLanguage.IT -> "Eroi"
             AppLanguage.EN -> "Heroes"
         }
         ROBOTS -> when (lang) {
@@ -117,6 +119,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Роботы"
             AppLanguage.ZH -> "机器人"
             AppLanguage.DE -> "Roboter"
+            AppLanguage.IT -> "Robot"
             AppLanguage.EN -> "Robots"
         }
         RESSOURCES -> when (lang) {
@@ -125,6 +128,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Ресурсы"
             AppLanguage.ZH -> "资源"
             AppLanguage.DE -> "Ressourc."
+            AppLanguage.IT -> "Risorse"
             AppLanguage.EN -> "Resources"
         }
         CONSEILS -> when (lang) {
@@ -133,6 +137,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "События"
             AppLanguage.ZH -> "活动"
             AppLanguage.DE -> "Events"
+            AppLanguage.IT -> "Eventi"
             AppLanguage.EN -> "Events"
         }
         CODES -> when (lang) {
@@ -141,6 +146,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Коды"
             AppLanguage.ZH -> "兑换码"
             AppLanguage.DE -> "Codes"
+            AppLanguage.IT -> "Codici"
             AppLanguage.EN -> "Codes"
         }
         IDEES -> when (lang) {
@@ -149,6 +155,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Идеи"
             AppLanguage.ZH -> "建议"
             AppLanguage.DE -> "Ideen"
+            AppLanguage.IT -> "Idee"
             AppLanguage.EN -> "Ideas"
         }
         HISTORIQUE -> when (lang) {
@@ -157,6 +164,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "История"
             AppLanguage.ZH -> "记录"
             AppLanguage.DE -> "Verlauf"
+            AppLanguage.IT -> "Cronologia"
             AppLanguage.EN -> "History"
         }
         PARAMETRES -> when (lang) {
@@ -165,6 +173,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Настройки"
             AppLanguage.ZH -> "设置"
             AppLanguage.DE -> "Einstellungen"
+            AppLanguage.IT -> "Impostazioni"
             AppLanguage.EN -> "Settings"
         }
         ALLIANCE -> when (lang) {
@@ -173,6 +182,7 @@ private enum class AssistantTab {
             AppLanguage.RU -> "Альянс"
             AppLanguage.ZH -> "联盟"
             AppLanguage.DE -> "Allianz"
+            AppLanguage.IT -> "Alleanza"
             AppLanguage.EN -> "Alliance"
         }
     }
@@ -188,6 +198,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Инвентарь"
             AppLanguage.ZH -> "库存"
             AppLanguage.DE -> "Inventar"
+            AppLanguage.IT -> "Inventario"
             AppLanguage.EN -> "Inventory"
         }
         BATIMENTS -> when (lang) {
@@ -196,6 +207,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Кальк. зданий"
             AppLanguage.ZH -> "建筑计算"
             AppLanguage.DE -> "Gebäude"
+            AppLanguage.IT -> "Calcolo edifici"
             AppLanguage.EN -> "Buildings Calc"
         }
         FORTICLAD -> when (lang) {
@@ -204,6 +216,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Forticlad FC1–10"
             AppLanguage.ZH -> "Forticlad FC1–10"
             AppLanguage.DE -> "Forticlad FC1–10"
+            AppLanguage.IT -> "Forticlad FC1–10"
             AppLanguage.EN -> "Forticlad FC1–10"
         }
         FORTICLAD_LAB -> when (lang) {
@@ -212,6 +225,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Лаборатория"
             AppLanguage.ZH -> "实验室"
             AppLanguage.DE -> "Labor"
+            AppLanguage.IT -> "Laboratorio"
             AppLanguage.EN -> "Lab"
         }
         HEROS_OBJETS -> when (lang) {
@@ -220,6 +234,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Кальк. героев"
             AppLanguage.ZH -> "英雄计算"
             AppLanguage.DE -> "Helden-Rechner"
+            AppLanguage.IT -> "Calcolo eroi"
             AppLanguage.EN -> "Hero Calc"
         }
         ROUTINE -> when (lang) {
@@ -228,6 +243,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Авто-таймеры"
             AppLanguage.ZH -> "离线循环"
             AppLanguage.DE -> "Offline-Routine"
+            AppLanguage.IT -> "Routine offline"
             AppLanguage.EN -> "Offline Routine"
         }
         PREPA_SVS -> when (lang) {
@@ -236,6 +252,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Подготовка SvS"
             AppLanguage.ZH -> "SvS 准备"
             AppLanguage.DE -> "SvS-Vorbereitung"
+            AppLanguage.IT -> "Preparazione SvS"
             AppLanguage.EN -> "SvS Prep"
         }
         OBJECTIFS -> when (lang) {
@@ -244,6 +261,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Цели"
             AppLanguage.ZH -> "目标"
             AppLanguage.DE -> "Ziele"
+            AppLanguage.IT -> "Obiettivi"
             AppLanguage.EN -> "Objectives"
         }
         EVENEMENTS -> when (lang) {
@@ -252,6 +270,7 @@ internal enum class ResourceSubTab {
             AppLanguage.RU -> "Журнал событий"
             AppLanguage.ZH -> "活动记录"
             AppLanguage.DE -> "Ereignisprotokoll"
+            AppLanguage.IT -> "Registro eventi"
             AppLanguage.EN -> "Event journal"
         }
     }
@@ -2499,7 +2518,8 @@ fun LandsOfJailAssistantApp(
                                     AppLanguage.RU -> "Сканировать"
                                     AppLanguage.ZH -> "扫描屏幕"
                                     AppLanguage.DE -> "Scannen"
-                                    AppLanguage.EN -> "Scan screen"
+                                    AppLanguage.IT -> "Scan screen"
+            AppLanguage.EN -> "Scan screen"
                                 },
                                 maxLines = 1
                             )
@@ -2670,7 +2690,8 @@ fun LandsOfJailAssistantApp(
                                     Text(
                                         when (currentLang) {
                                             AppLanguage.FR -> "Réessayer les échecs ($failed)"
-                                            AppLanguage.EN -> "Retry failed ($failed)"
+                                            AppLanguage.IT -> "Retry failed ($failed)"
+            AppLanguage.EN -> "Retry failed ($failed)"
                                             AppLanguage.DE -> "Fehler erneut versuchen ($failed)"
                                             AppLanguage.RU -> "Повторить ошибки ($failed)"
                                             AppLanguage.TR -> "Hatalıları yeniden dene ($failed)"
@@ -2684,7 +2705,8 @@ fun LandsOfJailAssistantApp(
                                     Text(
                                         when (currentLang) {
                                             AppLanguage.FR -> "Fermer la file"
-                                            AppLanguage.EN -> "Clear queue"
+                                            AppLanguage.IT -> "Clear queue"
+            AppLanguage.EN -> "Clear queue"
                                             AppLanguage.DE -> "Warteschlange schließen"
                                             AppLanguage.RU -> "Закрыть очередь"
                                             AppLanguage.TR -> "Kuyruğu kapat"
@@ -2709,7 +2731,8 @@ fun LandsOfJailAssistantApp(
                             AppLanguage.RU -> "OCR-анализ: $pct %"
                             AppLanguage.ZH -> "OCR 截图分析进度：$pct%"
                             AppLanguage.DE -> "OCR-Analyse läuft: $pct %"
-                            AppLanguage.EN -> "OCR screen analysis: $pct%"
+                            AppLanguage.IT -> "OCR screen analysis: $pct%"
+            AppLanguage.EN -> "OCR screen analysis: $pct%"
                         },
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -3163,7 +3186,8 @@ private fun GiftCodesScreenExtracted(
                 Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(when (language) {
                     AppLanguage.FR -> "La validité des codes communautaires doit être vérifiée dans le jeu."
-                    AppLanguage.EN -> "Community codes must be checked in the game."
+                    AppLanguage.IT -> "Community codes must be checked in the game."
+            AppLanguage.EN -> "Community codes must be checked in the game."
                     AppLanguage.DE -> "Community-Codes müssen im Spiel überprüft werden."
                     AppLanguage.TR -> "Topluluk kodları oyun içinde kontrol edilmelidir."
                     AppLanguage.RU -> "Работоспособность кодов сообщества нужно проверить в игре."
@@ -3171,7 +3195,8 @@ private fun GiftCodesScreenExtracted(
                 }, style = MaterialTheme.typography.bodySmall)
                 Text((when (language) {
                     AppLanguage.FR -> "Dernière actualisation : "
-                    AppLanguage.EN -> "Last updated: "
+                    AppLanguage.IT -> "Last updated: "
+            AppLanguage.EN -> "Last updated: "
                     AppLanguage.DE -> "Zuletzt aktualisiert: "
                     AppLanguage.TR -> "Son güncelleme: "
                     AppLanguage.RU -> "Последнее обновление: "
@@ -3190,16 +3215,23 @@ private fun GiftCodesScreenExtracted(
                     Text(entry.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (entry.reward.isNotBlank()) Text(entry.reward, style = MaterialTheme.typography.bodySmall)
                     val statusLabel = when (entry.status) {
-                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
-                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
-                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
-                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
+                        "COMMUNITY_LISTED" -> when (language) { AppLanguage.FR -> "Signalé par la communauté"; AppLanguage.IT -> "Community reported"
+            AppLanguage.EN -> "Community reported"; AppLanguage.DE -> "Von der Community gemeldet"; AppLanguage.TR -> "Topluluk tarafından bildirildi"; AppLanguage.RU -> "Сообщено сообществом"; AppLanguage.ZH -> "社区报告" }
+                        "UNVERIFIED" -> when (language) { AppLanguage.FR -> "Non vérifié"; AppLanguage.IT -> "Unverified"
+            AppLanguage.EN -> "Unverified"; AppLanguage.DE -> "Nicht verifiziert"; AppLanguage.TR -> "Doğrulanmadı"; AppLanguage.RU -> "Не проверен"; AppLanguage.ZH -> "未验证" }
+                        "NEEDS_REVIEW" -> when (language) { AppLanguage.FR -> "À vérifier"; AppLanguage.IT -> "Needs review"
+            AppLanguage.EN -> "Needs review"; AppLanguage.DE -> "Zu prüfen"; AppLanguage.TR -> "Kontrol edilmeli"; AppLanguage.RU -> "Требует проверки"; AppLanguage.ZH -> "待核实" }
+                        "EXPIRED" -> when (language) { AppLanguage.FR -> "Expiré"; AppLanguage.IT -> "Expired"
+            AppLanguage.EN -> "Expired"; AppLanguage.DE -> "Abgelaufen"; AppLanguage.TR -> "Süresi doldu"; AppLanguage.RU -> "Истёк"; AppLanguage.ZH -> "已过期" }
                         else -> entry.status
                     }
-                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
-                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
+                    val statusPrefix = when (language) { AppLanguage.FR -> "Statut : "; AppLanguage.IT -> "Status: "
+            AppLanguage.EN -> "Status: "; AppLanguage.DE -> "Status: "; AppLanguage.TR -> "Durum: "; AppLanguage.RU -> "Статус: "; AppLanguage.ZH -> "状态：" }
+                    val expiryPrefix = when (language) { AppLanguage.FR -> " · Expire : "; AppLanguage.IT -> " · Expires: "
+            AppLanguage.EN -> " · Expires: "; AppLanguage.DE -> " · Läuft ab: "; AppLanguage.TR -> " · Son tarih: "; AppLanguage.RU -> " · Истекает: "; AppLanguage.ZH -> " · 到期：" }
                     Text(statusPrefix + statusLabel + if (entry.expiresAt.isNotBlank()) expiryPrefix + entry.expiresAt else "", style = MaterialTheme.typography.bodySmall)
-                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
+                    if (entry.source.isNotBlank()) Text((when (language) { AppLanguage.FR -> "Source : "; AppLanguage.IT -> "Source: "
+            AppLanguage.EN -> "Source: "; AppLanguage.DE -> "Quelle: "; AppLanguage.TR -> "Kaynak: "; AppLanguage.RU -> "Источник: "; AppLanguage.ZH -> "来源：" }) + entry.source, style = MaterialTheme.typography.labelSmall)
                     TextButton(onClick = { onToggleUsed(entry.code, entry.playerStatus != "ALREADY_USED") }) {
                         Text(if (entry.playerStatus == "ALREADY_USED") labels[2] else labels[3])
                     }
