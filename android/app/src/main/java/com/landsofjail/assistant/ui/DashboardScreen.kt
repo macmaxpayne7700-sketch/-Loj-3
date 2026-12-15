@@ -242,27 +242,7 @@ internal fun DashboardScreenExtracted(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            if (allPermissionsGranted) {
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Capture & Détection prêtes"
-                                    AppLanguage.TR -> "Yakalama ve Algılama Hazır"
-                                    AppLanguage.RU -> "Захват и поиск готовы"
-                                    AppLanguage.ZH -> "截图与检测已就绪"
-                                    AppLanguage.DE -> "Erfassung & Erkennung bereit"
-                                    AppLanguage.IT -> "Cattura e rilevamento pronti"
-                                    AppLanguage.EN -> "Capture & Detection Ready"
-                                }
-                            } else {
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Configuration requise (1 fois)"
-                                    AppLanguage.TR -> "İlk Kurulum Gerekli"
-                                    AppLanguage.RU -> "Требуется настройка"
-                                    AppLanguage.ZH -> "需要初始授权"
-                                    AppLanguage.DE -> "Einmalige Einrichtung"
-                                    AppLanguage.IT -> "Configurazione iniziale richiesta"
-                                    AppLanguage.EN -> "Required Setup (once)"
-                                }
-                            },
+                            dashboardCaptureSetupTitle(currentLang, permissionsGranted = allPermissionsGranted),
                             modifier = Modifier.semantics { heading() },
                             fontWeight = FontWeight.SemiBold
                         )
