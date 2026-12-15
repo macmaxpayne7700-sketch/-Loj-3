@@ -858,7 +858,7 @@ private fun copyScreenshotToPrivateStorage(context: android.content.Context, sou
 fun LandsOfJailAssistantApp(
     repository: GeminiAssistantRepository,
     sharedScreenshotUris: List<Uri>,
-    onConsumeSharedUris: () -> Unit,
+    onConsumeSharedUris: (List<Uri>) -> Unit,
     capturedScreenPayload: CapturedScreenPayload?,
     onConsumeCapturedScreen: () -> Unit,
     allianceNotificationRequestCount: Int = 0
@@ -1839,7 +1839,7 @@ fun LandsOfJailAssistantApp(
             )
             val allSourcesDurable = areSharedScreenshotUrisDurablyQueued(sharedScreenshotUris, persistedQueue)
             if (allSourcesDurable) {
-                onConsumeSharedUris()
+                onConsumeSharedUris(sharedScreenshotUris)
             } else {
                 errorMessage = errorMessage
                     ?: "Certaines captures partagées n’ont pas été enregistrées. Elles restent affichées pour réessayer."
