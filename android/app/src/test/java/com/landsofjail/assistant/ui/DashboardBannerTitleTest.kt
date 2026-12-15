@@ -6,6 +6,13 @@ import org.junit.Test
 
 class DashboardBannerTitleTest {
     @Test
+    fun italianIsRegisteredAsTheSeventhSupportedLanguage() {
+        assertEquals(7, AppLanguage.entries.size)
+        assertEquals("it", AppLanguage.IT.code)
+        assertEquals("IT", AppLanguage.IT.label)
+    }
+
+    @Test
     fun bannerTitleIsLocalizedForEverySupportedLanguage() {
         assertEquals("ASSISTANT LAND OF JAIL", dashboardBannerTitle(AppLanguage.FR))
         assertEquals("LAND OF JAIL ASSISTANT", dashboardBannerTitle(AppLanguage.EN))
