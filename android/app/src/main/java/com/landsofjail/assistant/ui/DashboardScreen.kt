@@ -478,19 +478,19 @@ private fun dashboardText(
 
 
 private fun dashboardRoleLabel(role: PlayerRole, language: AppLanguage): String = when (role) {
-    PlayerRole.LEADER_RALLIEMENT -> dashboardText(language, "Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长")
-    PlayerRole.ASSAUT_DPS -> dashboardText(language, "Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / Урон", "突击 / 输出")
-    PlayerRole.DEFENSEUR_GARNISON -> dashboardText(language, "Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "Защита / Гарнизон", "防守 / 驻军")
-    PlayerRole.SOUTIEN_CONTROLE -> dashboardText(language, "Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "Поддержка / Контроль", "支援 / 控制")
-    PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "Универсал / F2P", "多面手 / F2P")
+    PlayerRole.LEADER_RALLIEMENT -> dashboardText(language, "Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长", "Capo del rally")
+    PlayerRole.ASSAUT_DPS -> dashboardText(language, "Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / Урон", "突击 / 输出", "Assalto / DPS")
+    PlayerRole.DEFENSEUR_GARNISON -> dashboardText(language, "Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "Защита / Гарнизон", "防守 / 驻军", "Difensore / Guarnigione")
+    PlayerRole.SOUTIEN_CONTROLE -> dashboardText(language, "Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "Поддержка / Контроль", "支援 / 控制", "Supporto / Controllo")
+    PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "Универсал / F2P", "多面手 / F2P", "Versatile / F2P")
 }
 
 private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): String = when (role) {
-    PlayerRole.LEADER_RALLIEMENT -> dashboardText(language, "Optimise la capacité de ralliement et les dégâts de groupe.", "Optimizes rally capacity and group damage.", "Optimiert Rally-Kapazität und Gruppenschaden.", "Seferberlik kapasitesini ve grup hasarını artırır.", "Повышает вместимость сбора и групповой урон.", "提升集结容量与团队伤害。")
-    PlayerRole.ASSAUT_DPS -> dashboardText(language, "Maximise les dégâts bruts en escarmouche et duel.", "Maximizes raw damage in skirmishes and duels.", "Maximiert direkten Schaden in Gefechten und Duellen.", "Çatışma ve düellolarda doğrudan hasarı artırır.", "Максимизирует прямой урон в стычках и дуэлях.", "最大化遭遇战与决斗中的直接伤害。")
-    PlayerRole.DEFENSEUR_GARNISON -> dashboardText(language, "Protège la base avec tanks, boucliers et contre-attaques.", "Protects the base with tanks, shields and counterattacks.", "Schützt die Basis mit Tanks, Schilden und Gegenangriffen.", "Tanklar, kalkanlar ve karşı saldırılarla üssü korur.", "Защищает базу танками, щитами и контратаками.", "使用坦克、护盾和反击保护基地。")
-    PlayerRole.SOUTIEN_CONTROLE -> dashboardText(language, "Soins, réductions de dégâts et effets de contrôle.", "Healing, damage reduction and control effects.", "Heilung, Schadensreduzierung und Kontrolleffekte.", "İyileştirme, hasar azaltma ve kontrol etkileri.", "Лечение, снижение урона и эффекты контроля.", "治疗、减伤与控制效果。")
-    PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Progression équilibrée et gestion stricte des ressources.", "Balanced progression and careful resource management.", "Ausgewogene Entwicklung und sorgfältige Ressourcenverwaltung.", "Dengeli ilerleme ve dikkatli kaynak yönetimi.", "Сбалансированное развитие и бережное управление ресурсами.", "均衡发展并谨慎管理资源。")
+    PlayerRole.LEADER_RALLIEMENT -> dashboardText(language, "Optimise la capacité de ralliement et les dégâts de groupe.", "Optimizes rally capacity and group damage.", "Optimiert Rally-Kapazität und Gruppenschaden.", "Seferberlik kapasitesini ve grup hasarını artırır.", "Повышает вместимость сбора и групповой урон.", "提升集结容量与团队伤害。", "Ottimizza la capacità del rally e i danni di squadra.")
+    PlayerRole.ASSAUT_DPS -> dashboardText(language, "Maximise les dégâts bruts en escarmouche et duel.", "Maximizes raw damage in skirmishes and duels.", "Maximiert direkten Schaden in Gefechten und Duellen.", "Çatışma ve düellolarda doğrudan hasarı artırır.", "Максимизирует прямой урон в стычках и дуэлях.", "最大化遭遇战与决斗中的直接伤害。", "Massimizza i danni diretti negli scontri e nei duelli.")
+    PlayerRole.DEFENSEUR_GARNISON -> dashboardText(language, "Protège la base avec tanks, boucliers et contre-attaques.", "Protects the base with tanks, shields and counterattacks.", "Schützt die Basis mit Tanks, Schilden und Gegenangriffen.", "Tanklar, kalkanlar ve karşı saldırılarla üssü korur.", "Защищает базу танками, щитами и контратаками.", "使用坦克、护盾和反击保护基地。", "Protegge la base con unità resistenti, scudi e contrattacchi.")
+    PlayerRole.SOUTIEN_CONTROLE -> dashboardText(language, "Soins, réductions de dégâts et effets de contrôle.", "Healing, damage reduction and control effects.", "Heilung, Schadensreduzierung und Kontrolleffekte.", "İyileştirme, hasar azaltma ve kontrol etkileri.", "Лечение, снижение урона и эффекты контроля.", "治疗、减伤与控制效果。", "Cure, riduzione dei danni ed effetti di controllo.")
+    PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Progression équilibrée et gestion stricte des ressources.", "Balanced progression and careful resource management.", "Ausgewogene Entwicklung und sorgfältige Ressourcenverwaltung.", "Dengeli ilerleme ve dikkatli kaynak yönetimi.", "Сбалансированное развитие и бережное управление ресурсами.", "均衡发展并谨慎管理资源。", "Progressione equilibrata e gestione attenta delle risorse.")
 }
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
