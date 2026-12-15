@@ -323,7 +323,7 @@ internal fun DashboardScreenExtracted(
                     if (pendingImportsCount > 0) {
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val analyzeLabel = dashboardText(currentLang, "Analyser", "Analyze", "Analysieren", "Analiz et", "Анализировать", "分析", "Analizza")
-                            if (maxWidth < 420.dp) {
+                            if (dashboardPendingImportsUseStackedLayout(maxWidth.value.toInt())) {
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -464,6 +464,8 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
 internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 4 else 2
+
+internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
 private data class DashboardStat(
     val title: String,
