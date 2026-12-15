@@ -1,0 +1,13 @@
+package com.landsofjail.assistant.ui
+
+import com.landsofjail.assistant.model.AppLanguage
+
+/** Localized title displayed over the dashboard prison banner. */
+internal fun dashboardBannerTitle(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "ASSISTANT LAND OF JAIL"
+    AppLanguage.EN -> "LAND OF JAIL ASSISTANT"
+    AppLanguage.DE -> "LAND-OF-JAIL-ASSISTENT"
+    AppLanguage.TR -> "LAND OF JAIL ASİSTANI"
+    AppLanguage.RU -> "ПОМОЩНИК LAND OF JAIL"
+    AppLanguage.ZH -> "LAND OF JAIL 助手"
+}
