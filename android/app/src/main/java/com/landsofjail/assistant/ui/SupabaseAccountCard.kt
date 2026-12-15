@@ -39,7 +39,10 @@ private fun localizedUiText(
 }
 
 @Composable
-internal fun SupabaseAccountCard(language: AppLanguage) {
+internal fun SupabaseAccountCard(
+    language: AppLanguage,
+    onNewAccountSession: (String) -> Unit = {}
+) {
     val currentLang = language
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -257,6 +260,11 @@ internal fun SupabaseAccountCard(language: AppLanguage) {
                                     isError = false
                                     val activeSession = session
                                     if (activeSession != null) FcmPushManager.syncToken(context)
+                                    // Only an immediate, authenticated signup can offer guest-profile linking.
+                                    // Email-confirmation-pending signups have no session and are deliberately deferred.
+                                    if (createAccount && activeSession != null) {
+                                        onNewAccountSession(activeSession.user_id)
+                                    }
                                     val savedAlliance = runCatching {
                                         profileJson.decodeFromString<AllianceWorkspace>(
                                             profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
