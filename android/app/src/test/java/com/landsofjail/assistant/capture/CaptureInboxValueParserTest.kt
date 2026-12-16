@@ -10,6 +10,21 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class CaptureInboxValueParserTest {
     @Test
+    fun sharedFileUriValidatorRejectsAmbiguousAndDecoratedPaths() {
+        val valid = java.io.File("/tmp/capture.jpg").toURI().toString()
+        assertTrue(CaptureInboxValueParser.isValidFileUri(valid))
+        listOf(
+            "file://remote-host/tmp/capture.jpg",
+            "file:///tmp/capture.jpg?download=1",
+            "file:///tmp/capture.jpg#preview",
+            "file:relative.jpg",
+            "file:///tmp/capture\\u0001.jpg"
+        ).forEach { uri ->
+            assertFalse(CaptureInboxValueParser.isValidFileUri(uri))
+        }
+    }
+
+    @Test
     fun acceptsLegacySingleFileUri() {
         val result = CaptureInboxValueParser.parse("file:///data/user/0/app/files/captures/a.jpg")
 
