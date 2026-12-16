@@ -566,3 +566,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - **PÉRIMÈTRE** — lecture locale de la file de captures uniquement ; aucun changement du transfert réseau, du Worker ou de l'outbox cloud.
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK.
 - **DONNÉES** — aucune capture, file réelle, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
+
+
+## Groupe 2753–2772 — contrôle symétrique à l'écriture de la file de captures (16/12/2026)
+
+- **CORRECTION** — `persistAnalysisQueue()` estime de manière conservatrice la taille maximale du JSON sérialisé avant de construire le `JSONArray`. Chaque chaîne est comptée avec un facteur d'échappement maximal prudent et une marge structurelle par entrée.
+- **COHÉRENCE** — une file qui dépasserait la limite de lecture de 1 048 576 caractères est refusée dès l'écriture. Le snapshot précédent dans SharedPreferences n'est pas remplacé.
+- **TESTS AJOUTÉS** — rejet d'une écriture surdimensionnée avec conservation de la valeur précédente ; acceptation d'une petite file valide.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés.
+- **PÉRIMÈTRE** — sérialisation locale uniquement ; aucun raccordement du Worker à l'outbox et aucun changement réseau.
+- Aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
