@@ -73,4 +73,17 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(ui.contains("En attente du premier envoi"))
     }
 
+    @Test
+    fun backupStatusUiRefreshesWhileVisibleAndCancelsWithComposition() {
+        val ui = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt")
+        assertTrue(ui.contains("while (kotlin.coroutines.coroutineContext.isActive)"))
+        assertTrue(ui.contains("delay(2_000L)"))
+        assertTrue(ui.contains("auth.currentSession()?.user_id != accountId"))
+    }
+
+    @Test
+    fun activityQueuesOnlyWellFormedSupabaseAccountIds() {
+        val activity = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/MainActivity.kt")
+        assertTrue(activity.contains("takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }"))
+    }
 }
