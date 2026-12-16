@@ -144,26 +144,30 @@ object CalculatorObservationHistory {
         existing: List<CalculatorFieldObservation>,
         incoming: CalculatorFieldObservation
     ): List<CalculatorFieldObservation> {
-        val duplicateIndex = existing.indexOfFirst {
-            it.fieldKey == incoming.fieldKey &&
-                it.value == incoming.value &&
-                it.source == incoming.source &&
-                it.updatedAtEpochMillis == incoming.updatedAtEpochMillis &&
-                it.manualOverride == incoming.manualOverride
+        val duplicateIndices = existing.indices.filter { index ->
+            val observation = existing[index]
+            observation.fieldKey == incoming.fieldKey &&
+                observation.value == incoming.value &&
+                observation.source == incoming.source &&
+                observation.updatedAtEpochMillis == incoming.updatedAtEpochMillis &&
+                observation.manualOverride == incoming.manualOverride
         }
-        if (duplicateIndex >= 0) {
-            val previous = existing[duplicateIndex]
-            val previousConfidence = previous.confidence
-            val incomingConfidence = incoming.confidence
-            val bestConfidence = when {
-                previousConfidence == null -> incomingConfidence
-                incomingConfidence == null -> previousConfidence
-                else -> maxOf(previousConfidence, incomingConfidence)
+        if (duplicateIndices.isNotEmpty()) {
+            val bestConfidence = (duplicateIndices.map { existing[it].confidence } +
+                incoming.confidence).filterNotNull().maxOrNull()
+            val firstIndex = duplicateIndices.first()
+            val first = existing[firstIndex]
+            val replacement = first.copy(confidence = bestConfidence)
+            val duplicateIndexSet = duplicateIndices.toSet()
+            val result = existing.mapIndexedNotNull { index, observation ->
+                when {
+                    index == firstIndex -> replacement
+                    index in duplicateIndexSet -> null
+                    else -> observation
+                }
             }
-            if (bestConfidence == previousConfidence) return existing
-            return existing.toMutableList().also { observations ->
-                observations[duplicateIndex] = previous.copy(confidence = bestConfidence)
-            }
+            if (result == existing) return existing
+            return result
         }
         return (existing + incoming).sortedWith(
             compareBy<CalculatorFieldObservation> { it.fieldKey }
