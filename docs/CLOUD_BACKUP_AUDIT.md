@@ -492,3 +492,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2273_2292.md](PARALLEL_AUDIT_LOTS_2273
 - **BRANCHES** — travail limité à `android/rebuild-from-main` ; `main` reste inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2293_2312.md](PARALLEL_AUDIT_LOTS_2293_2312.md).
+
+
+## Groupe 2313–2332 — horodatages stricts des statuts cloud (16/12/2026)
+
+- **CORRIGÉ** — `CloudProfileSyncStatusStore.parse()` lit maintenant `updatedAtMs` comme un entier exact via `BigDecimal.longValueExact()`.
+- **PROTECTION** — les horodatages JSON sous forme de chaîne, fractionnaires ou hors plage de `Long` sont rejetés ; le statut invalide n'est pas présenté comme un état fiable et sa valeur persistée est conservée pour diagnostic.
+- **TEST AJOUTÉ** — `statusTimestampRejectsStringsFractionsAndOverflow()` couvre ces trois cas.
+- **PÉRIMÈTRE** — statut UI uniquement ; aucune transition de synchronisation, logique Worker, donnée utilisateur ou donnée Supabase modifiée.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés.
+- **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2313_2332.md](PARALLEL_AUDIT_LOTS_2313_2332.md).
