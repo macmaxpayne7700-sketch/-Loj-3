@@ -147,6 +147,39 @@ class OrphanedAnalysisCaptureCleanupTest {
     }
 
     @Test
+    fun queuedImageReferencesRejectAmbiguousUrisAndPreserveCleanupSafety() {
+        val directory = createTempDir(prefix = "analysis-queue-uri-validation")
+        try {
+            val local = File(directory, "queued.jpg").apply { writeBytes(byteArrayOf(1)) }
+            val path = local.absolutePath
+            val invalidUris = listOf(
+                "file://remote-host$path",
+                "file://$path?download=1",
+                "file://$path#preview",
+                "file:relative.jpg",
+                "file://$path\\u0001"
+            )
+
+            invalidUris.forEach { uri ->
+                val queue = org.json.JSONArray()
+                    .put(org.json.JSONObject().put("uri", uri))
+                    .toString()
+                assertEquals(null, collectQueuedAnalysisImagePaths(queue, directory.canonicalFile))
+            }
+
+            val validQueue = org.json.JSONArray()
+                .put(org.json.JSONObject().put("uri", local.toURI().toString()))
+                .toString()
+            assertEquals(
+                setOf(local.canonicalPath),
+                collectQueuedAnalysisImagePaths(validQueue, directory.canonicalFile)
+            )
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun fatalCleanupFailuresAreRethrownInsteadOfTreatedAsSkippedFiles() {
         val failures = listOf(
             OutOfMemoryError("cleanup allocation failed"),
