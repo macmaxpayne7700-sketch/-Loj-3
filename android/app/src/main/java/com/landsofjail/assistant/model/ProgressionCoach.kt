@@ -190,3 +190,14 @@ object ProgressionCoach {
     fun freeSourceAdvice(resourceId: String, unlockedSources: Map<String, List<String>>): List<String> =
         unlockedSources[resourceId].orEmpty().distinct()
 }
+
+
+/**
+ * A target ID and its levels are meaningful only inside the selected progression domain.
+ * Switching domains must clear the draft so a building level cannot be saved as a hero,
+ * research, robot, equipment, or troop objective by mistake.
+ */
+fun shouldResetProgressionTargetInputs(
+    previousDomain: ProgressionDomain,
+    nextDomain: ProgressionDomain
+): Boolean = previousDomain != nextDomain
