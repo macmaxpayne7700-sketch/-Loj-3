@@ -17,7 +17,7 @@ internal object CaptureInboxValueParser {
         if (value !is String) return CaptureInboxParseResult(emptyList(), true)
         if (value.isBlank()) return CaptureInboxParseResult(emptyList(), false)
         // Bound persisted input before JSON/URI parsing to avoid unbounded allocations.
-        if (value.toByteArray(Charsets.UTF_8).size > MAX_INBOX_BYTES) {
+        if (value.length > MAX_INBOX_BYTES) {
             return CaptureInboxParseResult(emptyList(), true)
         }
 
