@@ -254,3 +254,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1913_1932.md](PARALLEL_AUDIT_LOTS_1913
 - **NON EXÉCUTÉ** — aucun test, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée locale modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1933_1952.md](PARALLEL_AUDIT_LOTS_1933_1952.md).
+
+
+## Lots 1953–1972 — classification des conflits de synchronisation (16/12/2026)
+
+- **CORRIGÉ** — la classification des erreurs vérifie désormais les conflits de révision et changements de compte avant la règle générale `IOException`. Un conflit enveloppé dans une exception d'E/S n'est donc plus réessayé aveuglément avec un snapshot potentiellement périmé.
+- **TEST AJOUTÉ** — couvre explicitement une `IOException` de conflit (non réessayable) et une `IOException` réseau transitoire (réessayable).
+- **PÉRIMÈTRE INCHANGÉ** — aucune modification du protocole CAS, de l'ownership, des profils actifs ou de la migration WorkManager ; aucun profil n'est automatiquement adopté.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucune donnée Supabase ni donnée locale modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1953_1972.md](PARALLEL_AUDIT_LOTS_1953_1972.md).
