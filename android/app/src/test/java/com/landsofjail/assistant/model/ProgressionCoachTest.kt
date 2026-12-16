@@ -6,6 +6,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProgressionCoachTest {
+
+    @Test
+    fun changingCoachDomainRequiresFreshTargetAndLevelInputs() {
+        assertTrue(shouldResetProgressionTargetInputs(
+            ProgressionDomain.BUILDING, ProgressionDomain.HERO
+        ))
+        assertTrue(shouldResetProgressionTargetInputs(
+            ProgressionDomain.HERO, ProgressionDomain.TROOPS
+        ))
+        assertTrue(!shouldResetProgressionTargetInputs(
+            ProgressionDomain.BUILDING, ProgressionDomain.BUILDING
+        ))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun negativeResourceStockTimestampIsRejectedAtModelBoundary() {
         PlayerResourceStock("wood", 100L, true, -1L)
