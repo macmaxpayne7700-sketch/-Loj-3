@@ -37,12 +37,27 @@ internal class CloudProfilePendingSnapshotStore(
         return AtomicFile(File(directory, "$accountId-$profileId.json"))
     }
 
+    /**
+     * Allocate the next generation from the durable outbox itself. This survives process
+     * recreation; an in-memory counter reset must never make a new snapshot look older.
+     */
+    @Synchronized
+    fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? {
+        val previous = read(profileId, accountId)?.generation ?: 0L
+        val next = try { Math.addExact(previous, 1L) } catch (_: ArithmeticException) { return null }
+        return if (write(profileId, accountId, next, payloadJson)) read(profileId, accountId) else null
+    }
+
     @Synchronized
     fun write(profileId: String, accountId: String, generation: Long, payloadJson: String): Boolean {
         require(generation > 0L) { "Génération de snapshot invalide." }
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
         }
+        // Reject stale or duplicate generations, including callers that survived a
+        // process restart with a reset in-memory counter.
+        val currentGeneration = read(profileId, accountId)?.generation ?: 0L
+        if (generation <= currentGeneration) return false
         val snapshot = JSONObject()
             .put("profileId", profileId)
             .put("accountId", accountId)
