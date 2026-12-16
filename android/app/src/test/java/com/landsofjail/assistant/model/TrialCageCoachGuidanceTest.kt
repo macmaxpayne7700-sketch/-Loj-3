@@ -45,4 +45,20 @@ class TrialCageCoachGuidanceTest {
         }
     }
 
+
+    @Test
+    fun cageGuidanceExplainsDamageScoringAndAdaEdwinRolesInEveryLanguage() {
+        AppLanguage.entries.forEach { language ->
+            val guidance = AdviceMode.TRIAL_CAGE.briefFor(language).lowercase()
+            assertTrue("Missing damage-scoring distinction for $language",
+                listOf("dégâts infligés", "verilen hasar", "нанесённый урон", "造成的伤害", "verursachter schaden", "danno inflitto", "damage dealt")
+                    .any(guidance::contains))
+            assertTrue("Missing ADA role for $language", guidance.contains("ada"))
+            assertTrue("Missing EDWIN role for $language", guidance.contains("edwin"))
+            assertTrue("Missing turn-three or tactical-damage context for $language",
+                listOf("tour 3", "3. tur", "3-м ходу", "第3回合", "runde 3", "turno 3", "turn 3")
+                    .any(guidance::contains))
+        }
+    }
+
 }
