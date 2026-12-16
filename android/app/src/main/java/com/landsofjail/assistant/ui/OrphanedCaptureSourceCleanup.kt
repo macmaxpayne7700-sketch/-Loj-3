@@ -42,8 +42,8 @@ internal object OrphanedCaptureSourceCleanup {
             if (parsed.isCorrupt) return 0
             for (uriText in parsed.uris) {
                 val file = runCatching {
+                    if (!CaptureInboxValueParser.isValidFileUri(uriText)) return 0
                     val uri = Uri.parse(uriText)
-                    if (uri.scheme != "file" || uri.path.isNullOrBlank()) return 0
                     File(uri.path!!).canonicalFile
                 }.getOrElse { error ->
                     rethrowFatalCaptureCleanupFailure(error)
