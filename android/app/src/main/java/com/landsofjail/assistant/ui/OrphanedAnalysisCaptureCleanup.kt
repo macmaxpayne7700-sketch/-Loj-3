@@ -41,9 +41,6 @@ internal fun collectPersistedAnalysisImagePaths(
                 return null
             }
             if (uri.scheme != "file") continue
-            // Persisted image references must be plain, absolute local file URIs.
-            // Reject authorities and URI decorations rather than treating an
-            // ambiguous or remote file URI as a local path during retention checks.
             if (!uri.isHierarchical || uri.authority != null ||
                 uri.query != null || uri.fragment != null ||
                 uriText.any { it.isISOControl() } ||
@@ -61,7 +58,6 @@ internal fun collectPersistedAnalysisImagePaths(
     }
     return referenced
 }
-
 
 /**
  * Collects queued staged-image references only when every URI is a plain,
@@ -158,7 +154,14 @@ internal object OrphanedAnalysisCaptureCleanup {
             rethrowFatalCaptureCleanupFailure(error)
             return 0
         }
-        val cutoff = nowMillis - maxAgeMillis
+        // Saturate on underflow: an invalid/extreme clock must never turn
+        // recent staged images into eligible cleanup candidates.
+        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) {
+            Long.MIN_VALUE
+        } else {
+            nowMillis - maxAgeMillis
+        }
+        if (cutoff == Long.MIN_VALUE) return 0
         return directory.listFiles()
             ?.asSequence()
             ?.filter { file ->
@@ -167,9 +170,10 @@ internal object OrphanedAnalysisCaptureCleanup {
                     rethrowFatalCaptureCleanupFailure(error)
                     return@filter false
                 }
+                val modifiedAt = file.lastModified()
                 canonical.parentFile == canonicalDirectory &&
                     canonical.path !in referencedPaths &&
-                    file.lastModified() in 1L until cutoff
+                    modifiedAt > 0L && modifiedAt < cutoff
             }
             ?.count { file -> runCatching { file.delete() }.getOrElse { error ->
                 rethrowFatalCaptureCleanupFailure(error)
