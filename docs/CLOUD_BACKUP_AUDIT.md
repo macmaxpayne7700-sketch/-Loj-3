@@ -633,3 +633,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2893_2912.md](PARALLEL_AUDIT_LOTS_2893
 - **DONNÉES** — aucune donnée de profil, compte, session ou Supabase modifiée ; `main` reste inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913_2932.md).
+
+
+## Lots 3013–3032 — Classification des erreurs de synchronisation automatique
+
+- `isRetryableCloudSyncFailure` inspecte maintenant une chaîne limitée de causes d'exception afin de détecter les erreurs réseau encapsulées.
+- Les conflits de révision et changements de compte restent non réessayables, même lorsqu'ils sont enveloppés dans une exception d'entrée-sortie.
+- Les exceptions réseau reconnues (timeout socket, hôte introuvable, connexion refusée, socket) et les messages transitoires réseau/HTTP 5xx restent réessayables.
+- Une `IOException` générique n'est plus considérée automatiquement comme temporaire : les erreurs locales permanentes ne sont plus relancées indéfiniment par WorkManager.
+- Tests de régression ajoutés dans `CloudProfileAutoSyncWorkerWiringTest.kt` pour les erreurs réseau encapsulées, les erreurs locales permanentes et les conflits encapsulés. Tests non exécutés dans le cadre de la règle de report des validations globales.
+- Aucun profil, capture, compte, session ou donnée Supabase n'a été modifié.
