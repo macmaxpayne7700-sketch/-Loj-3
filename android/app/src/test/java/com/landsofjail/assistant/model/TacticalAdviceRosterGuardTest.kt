@@ -1,0 +1,87 @@
+package com.landsofjail.assistant.model
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class TacticalAdviceRosterGuardTest {
+    private fun advice(vararg targets: String) = TacticalAdviceResult(
+        recommandations = listOf(
+            AdviceRecommendation(
+                titre = "Test",
+                detail = "Recommendation detail",
+                herosCibles = targets.toList()
+            )
+        )
+    )
+
+    @Test
+    fun removesTargetsThatAreNotInSelectedProfile() {
+        val owned = HeroRecord(
+            nom = "Émilie",
+            niveauTexte = "50",
+            competences = listOf(HeroSkill(nom = "Skill 1", niveau = "5"))
+        )
+
+        val result = constrainAdviceTargetsToOwnedRoster(
+            advice("Emilie", "Unowned Hero"),
+            listOf(owned),
+            AppLanguage.FR
+        )
+
+        assertEquals(listOf("Emilie"), result.recommandations.single().herosCibles)
+        assertTrue(result.recommandations.single().incertain)
+        assertTrue(result.informationsIncertaines.isNotEmpty())
+    }
+
+    @Test
+    fun marksOwnedHeroTargetUncertainWhenSkillsAreMissing() {
+        val owned = HeroRecord(nom = "ADA", niveauTexte = "80")
+
+        val result = constrainAdviceTargetsToOwnedRoster(
+            advice("ada"),
+            listOf(owned),
+            AppLanguage.IT
+        )
+
+        assertEquals(listOf("ada"), result.recommandations.single().herosCibles)
+        assertTrue(result.recommandations.single().incertain)
+        assertTrue(result.recommandations.single().raisonIncertitude.orEmpty().contains("abilità"))
+    }
+
+    @Test
+    fun keepsVerifiedOwnedHeroTargetWithoutAddingWarning() {
+        val owned = HeroRecord(
+            nom = "EDWIN",
+            niveauTexte = "80",
+            competences = listOf(
+                HeroSkill(nom = "War skill 1", niveau = "10"),
+                HeroSkill(nom = "War skill 2", niveau = "10")
+            )
+        )
+
+        val result = constrainAdviceTargetsToOwnedRoster(
+            advice("Edwin"),
+            listOf(owned),
+            AppLanguage.EN
+        )
+
+        assertEquals(listOf("Edwin"), result.recommandations.single().herosCibles)
+        assertFalse(result.recommandations.single().incertain)
+        assertTrue(result.informationsIncertaines.isEmpty())
+    }
+
+    @Test
+    fun emptyRosterRemovesEveryExplicitHeroTarget() {
+        val result = constrainAdviceTargetsToOwnedRoster(
+            advice("ADA", "EDWIN"),
+            emptyList(),
+            AppLanguage.DE
+        )
+
+        assertTrue(result.recommandations.single().herosCibles.isEmpty())
+        assertTrue(result.recommandations.single().incertain)
+        assertTrue(result.informationsIncertaines.isNotEmpty())
+    }
+}
