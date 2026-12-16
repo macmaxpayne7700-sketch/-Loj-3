@@ -13,6 +13,32 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun everyPublicOutboxOperationUsesTheSharedOsLock() {
+        val store = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfilePendingSnapshotStore.kt"
+        )
+        listOf("writeNext", "write", "read", "acknowledgeIfGeneration").forEach { name ->
+            val declaration = Regex("fun $name\\(").find(store)
+            assertTrue("Missing public store operation: $name", declaration != null)
+            val bodyStart = declaration!!.range.first
+            val nextDeclaration = store.indexOf("\n    fun ", declaration.range.last + 1)
+                .takeIf { it >= 0 } ?: store.length
+            val body = store.substring(bodyStart, nextDeclaration)
+            assertTrue("$name must enter through withStoreLock", body.contains("withStoreLock(profileId, accountId)"))
+        }
+        assertTrue(!store.contains("synchronized(lockFor(profileId, accountId))"))
+    }
+
+    @Test
+    fun activeProfileRemainsSingleWriterUntilDurableOutboxHandoffIsImplemented() {
+        val app = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val worker = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt")
+        assertTrue(app.contains("authRepository.syncGameAccountProfile("))
+        assertTrue(app.contains("kotlinx.coroutines.delay(900)"))
+        assertTrue(worker.contains("profiles.filterNot { it.id == activeProfileId }"))
+        assertTrue(!worker.contains("CloudProfilePendingSnapshotStore("))
+    }
+    @Test
     fun workerIsAccountPinnedAndWaitsForNetwork() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
