@@ -411,4 +411,36 @@ class ProgressionCoachTest {
         )
     }
 
+
+    @Test
+    fun progressionSourceLinksRejectUnsafeOrMalformedSchemes() {
+        assertTrue(isSafeProgressionSourceUrl("https://guideloj.com/fr/events"))
+        assertTrue(isSafeProgressionSourceUrl("HTTP://example.test/reference"))
+        assertTrue(!isSafeProgressionSourceUrl("javascript:alert(1)"))
+        assertTrue(!isSafeProgressionSourceUrl("file:///etc/passwd"))
+        assertTrue(!isSafeProgressionSourceUrl("https:///missing-host"))
+        assertTrue(!isSafeProgressionSourceUrl("https://user:password@example.test/path"))
+        assertTrue(!isSafeProgressionSourceUrl("not a url"))
+    }
+
+    @Test
+    fun calculatorOmitsUnsafeSourceReferencesButKeepsVerifiedCosts() {
+        val step = ProgressionStep(
+            "source-filter", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(
+                ResourceCost("wood", 10L, CostConfidence.VERIFIED_IN_GAME,
+                    "https://example.test/valid"),
+                ResourceCost("wood", 5L, CostConfidence.COMMUNITY_REFERENCE,
+                    "javascript:alert(1)"),
+                ResourceCost("wood", 2L, CostConfidence.COMMUNITY_REFERENCE,
+                    "file:///private/data")
+            )
+        )
+
+        val requirement = ProgressionCoach.calculate(listOf(step), emptyList()).requirements.single()
+
+        assertEquals(17L, requirement.required)
+        assertEquals(listOf("https://example.test/valid"), requirement.sources)
+    }
+
 }
