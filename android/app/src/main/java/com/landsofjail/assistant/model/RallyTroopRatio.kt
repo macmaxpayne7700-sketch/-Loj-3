@@ -29,6 +29,12 @@ data class RallyTroopAllocation(
 ) {
     init {
         require(shield >= 0L && bomber >= 0L && shooter >= 0L)
+        require(shield <= Long.MAX_VALUE - bomber) {
+            "Troop allocation total exceeds Long range."
+        }
+        require(shield + bomber <= Long.MAX_VALUE - shooter) {
+            "Troop allocation total exceeds Long range."
+        }
     }
 
     fun total(): Long = shield + bomber + shooter
