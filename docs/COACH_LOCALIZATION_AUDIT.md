@@ -14,6 +14,12 @@ Le même défaut existait dans `canonicalProgressionBuildingId` : une observatio
 
 Le repli conserve maintenant le libellé personnalisé non vide en minuscules ; une entrée réellement vide reste vide. Le test ajouté couvre le libellé `!!!`, la conservation du niveau et de l'horodatage, le fait que l'observation OCR reste non confirmée, et le comportement d'un identifiant composé d'espaces.
 
+## Lots 2873–2892 — observations OCR vides
+
+Une observation OCR de bâtiment dont l'identifiant était vide ou composé uniquement d'espaces était transformée en `ProgressionLevelRecord` avec un identifiant vide. Le constructeur rejetait cet enregistrement et pouvait interrompre la fusion, y compris lorsque la même capture contenait aussi des observations valides.
+
+La fusion filtre maintenant ces seules observations mal formées avant la reconstruction des enregistrements. Les données existantes et les observations valides restent présentes ; les observations OCR valides restent non confirmées. Un test couvre un libellé composé d'espaces et vérifie que l'observation `warehouse` ainsi que le niveau confirmé existant sont conservés. Test écrit, non exécuté.
+
 ## Validation
 
 Test de non-régression écrit, non exécuté. Aucun build, compilation, lint, GitHub Actions ou APK lancé. Aucune donnée joueur, capture, compte, session ou donnée Supabase modifiée. `main` inchangée.
