@@ -23,3 +23,10 @@ La fusion filtre maintenant ces seules observations mal formées avant la recons
 ## Validation
 
 Test de non-régression écrit, non exécuté. Aucun build, compilation, lint, GitHub Actions ou APK lancé. Aucune donnée joueur, capture, compte, session ou donnée Supabase modifiée. `main` inchangée.
+
+
+## Lots 2973–2992 — compatibilité des profils Coach historiques
+
+Ajout d'un test de non-régression qui construit un véritable document de profil au format schéma 1 (sans marqueur de version ni mode de données), puis le relit avec le codec actuel. Le test vérifie que le codec adopte le mode MIXED prévu pour les anciens profils, convertit les anciens niveaux et stocks en observations avec leur provenance, conserve les valeurs confirmées et laisse les valeurs OCR incertaines hors des entrées confirmées. Cette couverture protège les profils créés avant l'introduction du système de provenance du Coach.
+
+Le test est ajouté mais n'a pas été exécuté, conformément à la consigne de différer la validation globale jusqu'à la fin des groupes.
