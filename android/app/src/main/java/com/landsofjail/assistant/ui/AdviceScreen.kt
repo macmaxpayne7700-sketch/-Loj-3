@@ -23,6 +23,9 @@ import coil.compose.AsyncImage
 import com.landsofjail.assistant.model.*
 import java.util.UUID
 
+internal fun isTrialCagePositionSupported(position: String): Boolean =
+    position == "leader" || position == "joiner"
+
 internal fun averageGorillaDamage(damages: Iterable<Long>): java.math.BigInteger? {
     var total = java.math.BigInteger.ZERO
     var count = 0L
@@ -298,7 +301,9 @@ internal fun AdviceScreenExtracted(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长")) })
                     FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者")) })
-                    FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人")) })
+                    if (selectedMode != AdviceMode.TRIAL_CAGE) {
+                        FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人")) })
+                    }
                 }
             }
             if (selectedMode == AdviceMode.TRIAL_CAGE || selectedMode == AdviceMode.TURMOIL_SURGE) {
@@ -312,7 +317,11 @@ internal fun AdviceScreenExtracted(
                 )
             }
             Spacer(Modifier.height(6.dp))
-            Button(onClick = onGenerateAdvice, enabled = !isLoading) {
+            Button(
+                onClick = onGenerateAdvice,
+                enabled = !isLoading && (selectedMode != AdviceMode.TRIAL_CAGE ||
+                    isTrialCagePositionSupported(eventPosition))
+            ) {
                 Text(
                     if (isLoading) {
                         when (currentLang) {
