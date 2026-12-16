@@ -3,6 +3,7 @@ package com.landsofjail.assistant.data
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 
 class CloudProfileAutoSyncWorkerWiringTest {
     private fun readProjectFile(path: String): String {
