@@ -35,7 +35,7 @@ internal object CaptureTempFileCleanup {
                 file.isFile &&
                     file.name.startsWith("capture_") &&
                     file.extension == "tmp" &&
-                    file.lastModified() in 1L until cutoff &&
+                    file.lastModified().let { modifiedAt -> modifiedAt > 0L && modifiedAt < cutoff } &&
                     runCatching { file.canonicalFile.parentFile == canonicalDirectory }.getOrElse { error ->
                         rethrowFatalCaptureTempCleanupFailure(error)
                         false
