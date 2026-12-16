@@ -49,8 +49,13 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
         internal fun deleteStagedCaptureSource(context: Context, uriText: String): Boolean {
             val ownedFile = runCatching {
                 val uri = Uri.parse(uriText)
-                if (uri.scheme != "file") return false
-                val path = uri.path ?: return false
+                // Only plain local file URIs are eligible for deletion. A file URI
+                // carrying an authority, query, or fragment is ambiguous and must fail closed.
+                if (uri.scheme != "file" || uri.isOpaque ||
+                    !uri.authority.isNullOrEmpty().not() ||
+                    uri.query != null || uri.fragment != null
+                ) return false
+                val path = uri.path?.takeIf { it.startsWith("/") } ?: return false
                 val file = File(path).canonicalFile
                 val captureDirectory = File(context.filesDir, "captures").canonicalFile
                 file.takeIf { it.parentFile == captureDirectory && it.isFile }
