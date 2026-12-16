@@ -480,3 +480,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2253_2272.md](PARALLEL_AUDIT_LOTS_2253
 - **BRANCHES** — branche de travail uniquement ; `main` reste inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2273_2292.md](PARALLEL_AUDIT_LOTS_2273_2292.md).
+
+## Groupe 2293–2312 — validation stricte des nombres dans l'enveloppe (16/12/2026)
+
+- **CORRIGÉ** — le décodage de `generation` et `savedAtMs` utilise maintenant une conversion numérique exacte (`BigDecimal.longValueExact`) au lieu de `JSONObject.getLong`, qui peut accepter des chaînes numériques ou tronquer des valeurs décimales.
+- **PROTECTION** — une enveloppe avec génération ou horodatage sous forme de chaîne, ou avec une fraction, est refusée avant la logique d'acquittement et de nettoyage.
+- **TEST AJOUTÉ** — `numericEnvelopeFieldsRejectStringsAndFractionalValues()` couvre quatre variantes invalides et vérifie que le fichier rejeté est conservé.
+- **PÉRIMÈTRE** — un correctif de production et un test Robolectric. Le chemin Compose et le Worker ne sont pas modifiés ; aucune bascule de producteur.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés.
+- **DONNÉES** — aucune donnée de compte, profil, session, sauvegarde ou Supabase modifiée ou supprimée.
+- **BRANCHES** — travail limité à `android/rebuild-from-main` ; `main` reste inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2293_2312.md](PARALLEL_AUDIT_LOTS_2293_2312.md).
