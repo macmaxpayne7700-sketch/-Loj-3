@@ -42,6 +42,7 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -81,9 +82,17 @@ internal fun CloudPlayerProfileBackupCard(
             val statusStore = CloudProfileSyncStatusStore(
                 context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
             )
-            localSyncStatuses = localProfiles.mapNotNull { profile ->
-                statusStore.read(profile.id, accountId)?.let { profile.id to it }
-            }.toMap()
+            // Poll only while this card is composed; cancellation stops the loop on exit.
+            while (kotlin.coroutines.coroutineContext.isActive) {
+                if (auth.currentSession()?.user_id != accountId) {
+                    localSyncStatuses = emptyMap()
+                    break
+                }
+                localSyncStatuses = localProfiles.mapNotNull { profile ->
+                    statusStore.read(profile.id, accountId)?.let { profile.id to it }
+                }.toMap()
+                delay(2_000L)
+            }
         }
     }
 
