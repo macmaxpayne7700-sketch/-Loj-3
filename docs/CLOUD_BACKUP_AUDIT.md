@@ -310,3 +310,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2013_2032.md](PARALLEL_AUDIT_LOTS_2013
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2033_2052.md](PARALLEL_AUDIT_LOTS_2033_2052.md).
+
+
+## Lots 2053–2072 — fondation de file persistante pour le profil actif (16/12/2026)
+
+- **NOUVEAU** — `CloudProfilePendingSnapshotStore` stocke un snapshot JSON immuable par couple profil/compte dans `noBackupFilesDir`, via `AtomicFile` pour éviter un fichier partiellement écrit après arrêt du processus.
+- **SÉCURITÉ** — le fichier ne contient que l'identité du profil, l'UUID du compte, la génération, l'horodatage et le payload ; aucun access token ou refresh token. Contrôle du format des identifiants, génération strictement positive et limite de 750 000 octets.
+- **PROTECTION CONTRE LES COURSES** — `clearIfGeneration()` ne peut supprimer qu'exactement la génération acquittée ; une génération plus récente reste intacte.
+- **TESTS AJOUTÉS** — persistance après recréation du store, isolation compte/profil, protection d'une génération récente et limites de taille. Tests écrits, non exécutés.
+- **ÉTAT D'INTÉGRATION** — fondation de stockage créée, mais elle n'est pas encore branchée à l'autosave Compose ni consommée par WorkManager. Elle ne constitue donc pas encore une reprise automatique du profil actif. L'intégration et la réconciliation CAS restent les étapes suivantes.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2053_2072.md](PARALLEL_AUDIT_LOTS_2053_2072.md).
