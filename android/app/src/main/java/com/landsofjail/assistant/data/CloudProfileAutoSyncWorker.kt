@@ -161,7 +161,9 @@ class CloudProfileAutoSyncWorker(
                 .build()
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 UNIQUE_PREFIX + accountId,
-                ExistingWorkPolicy.KEEP,
+                // Preserve a follow-up run when another enqueue arrives during an active sync.
+                // KEEP could silently discard that newer durable snapshot request.
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 request
             )
             return true
