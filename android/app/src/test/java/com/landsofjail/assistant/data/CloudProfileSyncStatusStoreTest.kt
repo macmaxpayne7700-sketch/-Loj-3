@@ -215,4 +215,26 @@ class CloudProfileSyncStatusStoreTest {
         assertTrue(prefs.all.keys.none { it.startsWith("profile:") })
     }
 
+
+    @Test
+    fun nonStringStatusIdentityAndStateFieldsFailClosedAndRemainAvailable() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val store = CloudProfileSyncStatusStore(prefs)
+        val invalid = listOf(
+            """{"profileId":123,"accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":""}""",
+            """{"profileId":[],"accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":""}""",
+            """{"profileId":"$profileId","accountId":{},"state":"SYNCED","updatedAtMs":12,"message":""}""",
+            """{"profileId":"$profileId","accountId":false,"state":"SYNCED","updatedAtMs":12,"message":""}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":1,"updatedAtMs":12,"message":""}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":{},"updatedAtMs":12,"message":""}"""
+        )
+
+        invalid.forEach { raw ->
+            prefs.edit().putString(key, raw).commit()
+            assertNull("Non-string identity/state fields must not be surfaced", store.read(profileId, accountA))
+            assertEquals("Rejected status must remain available for diagnosis", raw, prefs.getString(key, null))
+        }
+    }
+
 }
