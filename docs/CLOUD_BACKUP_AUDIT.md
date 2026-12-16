@@ -747,3 +747,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — renforcement de la couverture de tests ; aucune modification du code de production, du format de stockage, des statuts réels ou des données distantes.
 - **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucune donnée joueur, profil, compte, capture, session, jeton ou donnée Supabase modifiée ou supprimée. main et les branches historiques restent intactes.
+
+
+## Groupe 3173–3192 — validation stricte des champs texte de l'outbox cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — la lecture de l'enveloppe JSON du snapshot utilisait `JSONObject.getString()` pour `profileId`, `accountId` et `payloadJson`. Le contrat de stockage exige des chaînes JSON réelles ; la validation doit refuser tout type différent, sans coercition implicite.
+- **CORRECTION** — ajout de `getExactString()`, qui vérifie le type de valeur obtenu avec `JSONObject.get()` avant de l'utiliser. Les trois champs texte de l'enveloppe passent désormais par cette validation stricte.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — couverture des nombres, tableaux, objets et booléens injectés dans les champs d'identité ou le champ `payloadJson`. Chaque enveloppe rejetée doit rester présente sur disque pour diagnostic.
+- **PÉRIMÈTRE** — lecture et validation locale de l'enveloppe ; aucun changement du format valide, du payload métier, des générations, de l'accusé de réception ou du réseau.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucun profil, archive, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. `main` et les branches historiques restent intactes.
