@@ -504,3 +504,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2293_2312.md](PARALLEL_AUDIT_LOTS_2293
 - **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2313_2332.md](PARALLEL_AUDIT_LOTS_2313_2332.md).
+
+
+## Groupe 2333–2352 — libellé de secours Coach localisé (16/12/2026)
+
+- **CORRIGÉ** — le titre du Coach du tableau de bord accepte désormais un libellé de secours localisé lorsque le profil n'a pas encore d'alliance.
+- **SEPT LANGUES** — le tableau de bord fournit les libellés FR/EN/DE/TR/RU/ZH/IT ; les noms d'alliance restent prioritaires et gardent le format `Nom Coach` (ex. YRo Coach).
+- **TESTS AJOUTÉS** — couverture des libellés localisés vides, du repli sûr sur `Coach`, et de la priorité du nom d'alliance.
+- **PÉRIMÈTRE** — uniquement le titre de la carte Coach du tableau de bord ; aucun changement de compte, profil, sauvegarde ou cloud.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés.
+- **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2333_2352.md](PARALLEL_AUDIT_LOTS_2333_2352.md).
