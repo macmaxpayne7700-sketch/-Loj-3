@@ -125,4 +125,35 @@ class CloudGameAccountProfileRestorePlanTest {
         assertTrue(plan.profilesToAdd.isEmpty())
         assertEquals(1, plan.skippedCount)
     }
+
+    @Test
+    fun skipsCloudRowWhenCoachProgressionContainsInvalidTimestamp() {
+        val profile = SavedPlayerProfile(id = "profile-cloud-07", name = "Invalid Coach")
+        val invalidProgression = ProgressionPlayerProfile(
+            profileId = profile.id,
+            updatedAtEpochMillis = -1L
+        )
+        val payload = CloudGameAccountProfilePayload(
+            playerProfile = profile,
+            progressionProfile = invalidProgression
+        )
+        val cloudRow = SupabaseAuthRepository.GameAccountProfileCloud(
+            profileId = profile.id,
+            profileName = profile.name,
+            stateJson = json.encodeToString(payload),
+            updatedAt = "2026-12-16T00:00:00Z",
+            ownerUserId = "user-A"
+        )
+
+        val plan = planCloudProfileRestore(
+            cloudRows = listOf(cloudRow),
+            localProfiles = emptyList(),
+            expectedUserId = "user-A",
+            json = json
+        )
+
+        assertTrue(plan.profilesToAdd.isEmpty())
+        assertEquals(1, plan.skippedCount)
+    }
+
 }
