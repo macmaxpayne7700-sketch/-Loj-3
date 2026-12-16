@@ -788,3 +788,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — uniquement la décision locale de nettoyage des archives temporaires ; aucun changement du protocole TUS, du contenu ZIP, de la restauration ou des données cloud.
 - **NON EXÉCUTÉ** — test ajouté mais non exécuté ; aucun test global, compilation, lint, build, workflow GitHub Actions ou APK lancé.
 - **DONNÉES** — aucun profil, archive utilisateur, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. main reste intacte.
+
+
+## Groupe 3253–3272 — types inattendus dans les préférences du statut cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — CloudProfileSyncStatusStore appelait SharedPreferences.getString() directement. Si une valeur de statut avait été enregistrée sous forme d’entier ou de booléen (donnée ancienne/corrompue), Android pouvait lever ClassCastException et interrompre la lecture ou la reprise d’une synchronisation.
+- **CORRECTION** — lecture du statut associé au compte et lecture du marqueur SYNCING désormais protégées contre ClassCastException. Le store échoue fermé, ne migre pas une ancienne valeur de type inattendu et ne remplace ni ne supprime la donnée fautive. Une entrée scoped présente mais invalide bloque aussi le repli legacy.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — wrongSharedPreferenceTypesFailClosedWithoutCrashingOrOverwriting() couvre un entier dans la clé par compte, la reprise stale, puis un booléen dans l’ancienne clé de compatibilité ; vérifie absence de crash et conservation exacte des valeurs.
+- **PÉRIMÈTRE** — état local de synchronisation uniquement ; aucun changement du payload, des identifiants de compte, de la file outbox ou du protocole réseau.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, workflow Actions ou APK lancé.
+- **DONNÉES** — aucune donnée utilisateur réelle, archive, capture, compte, session, jeton ou donnée Supabase modifiée ou supprimée. main reste intacte.
