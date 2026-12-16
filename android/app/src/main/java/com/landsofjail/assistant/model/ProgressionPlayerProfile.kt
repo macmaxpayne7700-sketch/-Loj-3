@@ -109,21 +109,35 @@ data class ProgressionPlayerProfile(
     private fun resolveStock(resourceId: String): CalculatorFieldResolution {
         val canonicalId = canonicalProgressionResourceId(resourceId)
         val key = "progression:stock:$canonicalId"
-        val legacy = resourceStocks.filter {
-            canonicalProgressionResourceId(it.resourceId) == canonicalId
-        }.map { record ->
-            CalculatorFieldObservation(
-                fieldKey = key,
-                value = record.quantity.toString(),
-                source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
-                    else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
-                updatedAtEpochMillis = record.updatedAtEpochMillis,
-                confidence = if (record.confirmed) 1f else null,
-                manualOverride = record.confirmed
-            )
-        }
+        val legacy = resourceStocks.asSequence()
+            .filter { canonicalProgressionResourceId(it.resourceId) == canonicalId }
+            .map { record ->
+                CalculatorFieldObservation(
+                    fieldKey = key,
+                    value = record.quantity.toString(),
+                    source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                        else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = record.updatedAtEpochMillis,
+                    confidence = if (record.confirmed) 1f else null,
+                    manualOverride = record.confirmed
+                )
+            }.toList()
+        // Imported/legacy observations may contain a localized resource suffix
+        // (for example progression:stock:Bois). Resolve them under the same
+        // canonical key as manual entries and OCR-created stock records.
+        val matchingObservations = calculatorObservations.asSequence()
+            .filter { it.fieldKey.startsWith("progression:stock:") }
+            .filter {
+                canonicalProgressionResourceId(
+                    it.fieldKey.removePrefix("progression:stock:")
+                ) == canonicalId
+            }
+            .map { observation ->
+                if (observation.fieldKey == key) observation
+                else observation.copy(fieldKey = key)
+            }.toList()
         return CalculatorDataResolver.resolve(
-            key, calculatorObservations + legacy, calculatorDataMode
+            key, matchingObservations + legacy, calculatorDataMode
         )
     }
 
@@ -187,15 +201,42 @@ data class ProgressionPlayerProfile(
 
     /** Stocks exposed to calculators after applying this profile's selected data mode. */
     fun calculatorResourceStocks(): List<PlayerResourceStock> {
-        val ids = (resourceStocks.map { canonicalProgressionResourceId(it.resourceId) } +
-            calculatorObservations.mapNotNull { observation ->
-                observation.fieldKey.takeIf { it.startsWith("progression:stock:") }
-                    ?.removePrefix("progression:stock:")
-                    ?.let(::canonicalProgressionResourceId)
-                    ?.takeIf { it.isNotBlank() }
-            }).distinct().sorted()
+        // Index history once. Resolving each resource against the full history
+        // independently made this export O(resources × observations).
+        val legacyByResource = resourceStocks.groupBy {
+            canonicalProgressionResourceId(it.resourceId)
+        }
+        val observationsByResource = calculatorObservations.asSequence()
+            .filter { it.fieldKey.startsWith("progression:stock:") }
+            .mapNotNull { observation ->
+                val resourceId = canonicalProgressionResourceId(
+                    observation.fieldKey.removePrefix("progression:stock:")
+                ).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val key = "progression:stock:$resourceId"
+                resourceId to if (observation.fieldKey == key) observation
+                    else observation.copy(fieldKey = key)
+            }
+            .groupBy({ it.first }, { it.second })
+        val ids = (legacyByResource.keys + observationsByResource.keys)
+            .filter { it.isNotBlank() }
+            .distinct()
+            .sorted()
         return ids.mapNotNull { resourceId ->
-            val resolution = resolveStock(resourceId)
+            val key = "progression:stock:$resourceId"
+            val legacy = legacyByResource[resourceId].orEmpty().map { record ->
+                CalculatorFieldObservation(
+                    fieldKey = key,
+                    value = record.quantity.toString(),
+                    source = if (record.confirmed) CalculatorValueSource.MANUAL_CONFIRMATION
+                        else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = record.updatedAtEpochMillis,
+                    confidence = if (record.confirmed) 1f else null,
+                    manualOverride = record.confirmed
+                )
+            }
+            val resolution = CalculatorDataResolver.resolve(
+                key, observationsByResource[resourceId].orEmpty() + legacy, calculatorDataMode
+            )
             val quantity = resolution.value?.toLongOrNull()?.takeIf { it >= 0L }
                 ?: return@mapNotNull null
             val timestamp = resolution.observation?.updatedAtEpochMillis
