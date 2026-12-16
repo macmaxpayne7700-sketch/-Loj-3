@@ -1459,7 +1459,7 @@ class SupabaseAuthRepository(context: Context) {
                 .build()
             val existingUpdatedAt = client.newCall(lookup).execute().use { response ->
                 val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                if (!response.isSuccessful) error("HTTP ${response.code}: ${extractApiError(body, response.code)}")
                 val rows = json.parseToJsonElement(body).jsonArray
                 require(rows.size <= 1) { "Plusieurs sauvegardes cloud portent le même identifiant. Synchronisation bloquée." }
                 rows.singleOrNull()?.jsonObject?.get("updated_at")?.jsonPrimitive?.contentOrNull
@@ -1494,7 +1494,7 @@ class SupabaseAuthRepository(context: Context) {
 
             client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
-                if (!response.isSuccessful) error(extractApiError(body, response.code))
+                if (!response.isSuccessful) error("HTTP ${response.code}: ${extractApiError(body, response.code)}")
                 val changedRows = json.parseToJsonElement(body).jsonArray
                 require(changedRows.size == 1) {
                     "Conflit de sauvegarde : ce profil a été modifié sur un autre appareil. Recharge la version cloud avant de réessayer."
