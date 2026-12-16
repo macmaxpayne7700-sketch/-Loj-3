@@ -542,3 +542,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2573_2592.md](PARALLEL_AUDIT_LOTS_2573
 - **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2593_2612.md](PARALLEL_AUDIT_LOTS_2593_2612.md).
+
+
+## Groupe 2713–2732 — lecture bornée de la file cloud locale (16/12/2026)
+
+- **CORRIGÉ** — `CloudProfilePendingSnapshotStore.read()` ne charge plus le fichier d'enveloppe avec `readBytes()` sans limite ; lecture progressive plafonnée à 4 504 096 octets avant décodage JSON.
+- **JUSTIFICATION** — la limite tient compte du plafond de 750 000 octets du payload et de son expansion possible lors de l'échappement JSON (jusqu'à six fois), avec une marge pour l'enveloppe.
+- **ÉCHEC SÛR** — un fichier dépassant cette limite est refusé et conservé pour diagnostic ; aucune suppression ni substitution du snapshot n'est déclenchée.
+- **TEST AJOUTÉ** — `oversizedSerializedSnapshotIsRejectedWithoutUnboundedReadOrDeletion()` injecte un fichier de 4 600 000 octets et vérifie son rejet et sa conservation.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés.
+- **DONNÉES** — aucune donnée de profil, compte, session ou Supabase modifiée.
+- **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713_2732.md).
