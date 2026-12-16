@@ -64,6 +64,39 @@ internal fun collectPersistedAnalysisImagePaths(
 
 
 /**
+ * Collects queued staged-image references only when every URI is a plain,
+ * absolute local file URI inside the private staging directory.
+ * A single ambiguous row aborts cleanup for the whole queue.
+ */
+internal fun collectQueuedAnalysisImagePaths(
+    rawQueue: Any?,
+    canonicalDirectory: File
+): Set<String>? {
+    if (rawQueue !is String) return null
+    val entries = try {
+        JSONArray(rawQueue)
+    } catch (_: Exception) {
+        return null
+    }
+    val referenced = linkedSetOf<String>()
+    for (index in 0 until entries.length()) {
+        val item = entries.optJSONObject(index) ?: return null
+        val uriText = item.opt("uri") as? String ?: return null
+        if (!com.landsofjail.assistant.capture.CaptureInboxValueParser.isValidFileUri(uriText)) {
+            return null
+        }
+        val file = try {
+            File(Uri.parse(uriText).path!!).canonicalFile
+        } catch (_: Exception) {
+            return null
+        }
+        if (file.parentFile != canonicalDirectory || !file.isFile) return null
+        referenced += file.path
+    }
+    return referenced
+}
+
+/**
  * Removes only old UUID-named files staged by copyScreenshotToPrivateStorage.
  *
  * A cleanup pass is deliberately all-or-nothing: if any persisted queue is malformed,
@@ -102,25 +135,8 @@ internal object OrphanedAnalysisCaptureCleanup {
 
         all.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
             .forEach { key ->
-                val raw = all[key] as? String ?: return 0
-                val entries = runCatching { JSONArray(raw) }.getOrElse { error ->
-                    rethrowFatalCaptureCleanupFailure(error)
-                    return 0
-                }
-                for (index in 0 until entries.length()) {
-                    val item = entries.optJSONObject(index) ?: return 0
-                    val uriText = item.optString("uri").takeIf { it.isNotBlank() } ?: return 0
-                    val file = runCatching {
-                        val uri = Uri.parse(uriText)
-                        if (uri.scheme != "file" || uri.path.isNullOrBlank()) return 0
-                        File(uri.path!!).canonicalFile
-                    }.getOrElse { error ->
-                        rethrowFatalCaptureCleanupFailure(error)
-                        return 0
-                    }
-                    if (file.parentFile != canonicalDirectory || !file.isFile) return 0
-                    referencedPaths += file.path
-                }
+                val queueReferences = collectQueuedAnalysisImagePaths(all[key], canonicalDirectory) ?: return 0
+                referencedPaths += queueReferences
             }
 
         return deleteUnreferenced(
