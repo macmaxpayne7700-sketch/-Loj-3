@@ -23,6 +23,17 @@ import java.util.concurrent.TimeUnit
  * Account-pinned background sync. It reads a durable local snapshot and never
  * adopts unclaimed profiles or overwrites local data.
  */
+internal fun isCloudSyncConflict(error: Throwable): Boolean {
+    // Keep conflict classification consistent for retry policy and persisted UI state.
+    return generateSequence(error) { it.cause }.take(8).any { failure ->
+        val message = failure.message.orEmpty()
+        message.contains("conflit", ignoreCase = true) ||
+            message.contains("conflict", ignoreCase = true) ||
+            message.contains("compte a changé", ignoreCase = true) ||
+            message.contains("account changed", ignoreCase = true)
+    }
+}
+
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
     // Inspect wrapped causes too: repositories and HTTP clients may wrap the original
     // network or compare-and-swap failure in another exception.
@@ -30,13 +41,7 @@ internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
     val messages = failures.map { it.message.orEmpty() }
     // A revision/account conflict is terminal even when wrapped in IOException:
     // retrying it cannot make the stale snapshot safe to write.
-    if (messages.any { message ->
-            message.contains("conflit", ignoreCase = true) ||
-                message.contains("conflict", ignoreCase = true) ||
-                message.contains("compte a changé", ignoreCase = true) ||
-                message.contains("account changed", ignoreCase = true)
-        }
-    ) return false
+    if (isCloudSyncConflict(error)) return false
 
     val knownNetworkFailure = failures.any {
         it is java.net.SocketTimeoutException ||
@@ -138,9 +143,7 @@ class CloudProfileAutoSyncWorker(
                 )
                 val syncError = sync.exceptionOrNull()
                 if (syncError != null) {
-                    val state = if (syncError.message.orEmpty().let {
-                        it.contains("conflit", ignoreCase = true) || it.contains("conflict", ignoreCase = true)
-                    }) {
+                    val state = if (isCloudSyncConflict(syncError)) {
                         CloudProfileSyncStatusStore.State.CONFLICT
                     } else if (isRetryableCloudSyncFailure(syncError)) {
                         CloudProfileSyncStatusStore.State.QUEUED
