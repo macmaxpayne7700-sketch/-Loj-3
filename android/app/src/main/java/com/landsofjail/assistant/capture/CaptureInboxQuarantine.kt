@@ -22,6 +22,9 @@ internal object CaptureInboxQuarantine {
         originalValue: Any,
         replacementValue: String? = null
     ): Boolean {
+        // The journal and source must be distinct, non-empty keys. Otherwise the
+        // same editor transaction could overwrite or remove the recovery journal.
+        if (sourceKey.isBlank() || quarantineKey.isBlank() || sourceKey == quarantineKey) return false
         val existing = preferences.all[quarantineKey]
         val entries = decodeExisting(existing) ?: return false
         val originalText = originalValue.toString()
