@@ -244,8 +244,12 @@ fun mergeProgressionLevelObservations(
 ): List<ProgressionLevelRecord> {
     // Existing profile records may belong to heroes, robots or equipment;
     // normalize only incoming building observations, never unrelated IDs.
-    val normalized = existing + observed.map { record ->
-        record.copy(itemId = canonicalProgressionBuildingId(record.itemId), confirmed = false)
+    val normalized = existing + observed.mapNotNull { record ->
+        val canonicalId = canonicalProgressionBuildingId(record.itemId)
+        // Malformed blank OCR labels are discarded; they must not abort valid observations.
+        canonicalId.takeIf { it.isNotBlank() }?.let { id ->
+            record.copy(itemId = id, confirmed = false)
+        }
     }
     return normalized.distinctBy { listOf(it.itemId, it.level, it.confirmed, it.updatedAtEpochMillis) }
         .sortedWith(compareBy<ProgressionLevelRecord> { it.itemId }
