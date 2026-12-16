@@ -56,3 +56,14 @@ Le présent audit a été actualisé après comparaison avec le lot 416 et les t
 - **NON EXÉCUTÉ** — tests, build, lint, Actions et APK restent réservés au lot K / lot final.
 
 Le portrait matcher ne fournit que l'identité éventuelle à partir d'un catalogue local vérifié ; il ne déduit aucune statistique.
+
+
+## Groupe 2353–2372 — séparation puissance joueur / puissance robot (16/12/2026)
+
+- CORRECTIF CODE — une ligne contenant une identité robot connue (Yokozuna, Ranger, etc.) est exclue de l'extraction de la puissance globale du joueur. Le libellé « Power / Puissance » de cette ligne reste attribuable au robot par l'extracteur robot, sans polluer le profil joueur.
+- CORRECTIF CODE — le fallback de puissance compact (par ex. 900M) ignore également les lignes identifiées comme fiches robot ; il ne réintroduit donc pas la valeur rejetée par le premier extracteur.
+- NON-RÉGRESSION AJOUTÉE — tests pour puissance robot entière, puissance abrégée, et puissance joueur explicitement présente sur une autre ligne.
+- GARDE-FOU CONSERVÉ — les fiches robot restent incertaines jusqu'à confirmation ; aucune compétence ni statistique non libellée n'est inventée.
+- À VALIDER — corpus de vraies captures avec cartes robot et profil joueur visibles simultanément, notamment si les deux valeurs sont sur une même ligne OCR. Le garde-fou choisit actuellement de ne pas attribuer cette ligne à la puissance du joueur.
+- Tests unitaires, build, lint, Actions et APK : NON EXÉCUTÉS, conformément au gel avant validation finale.
+- Profils, captures sauvegardées, comptes et données Supabase : NON MODIFIÉS.
