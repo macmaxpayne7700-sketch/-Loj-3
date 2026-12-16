@@ -223,6 +223,21 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun oversizedSerializedSnapshotIsRejectedWithoutUnboundedReadOrDeletion() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 111L, """{"safe":true}"""))
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        snapshotFile.writeText(" ".repeat(4_600_000))
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopened.read(profileId, accountA))
+        assertTrue("Oversized data must remain available for diagnosis", snapshotFile.exists())
+        assertEquals(4_600_000L, snapshotFile.length())
+    }
+
+    @Test
     fun invalidGenerationAndOversizedPayloadAreRejected() {
         val store = CloudProfilePendingSnapshotStore(context())
         try {
