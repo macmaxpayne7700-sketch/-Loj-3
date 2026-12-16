@@ -858,6 +858,21 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun punctuationOnlyResourceLabelsRemainNonBlankAndDoNotCrashStockMerge() {
+        val rawId = "!!!"
+        val canonical = canonicalProgressionResourceId(rawId)
+        assertEquals("!!!", canonical)
+        val merged = mergeProgressionStocks(
+            emptyList(),
+            listOf(PlayerResourceStock(rawId, 17L, true, 100L))
+        )
+        assertEquals(1, merged.size)
+        assertEquals(canonical, merged.single().resourceId)
+        assertEquals(17L, merged.single().quantity)
+        assertTrue(merged.single().confirmed)
+    }
+
+    @Test
     fun unknownNonLatinResourceIdRemainsUsableWhenMergingStocks() {
         val resourceId = canonicalProgressionResourceId("晶体碎片")
         assertTrue(resourceId.isNotBlank())
