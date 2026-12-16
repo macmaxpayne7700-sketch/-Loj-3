@@ -75,6 +75,29 @@ class OrphanedCaptureSourceCleanupTest {
     }
 
     @Test
+    fun clockUnderflowDoesNotDeleteOrphanedCaptureSource() {
+        val directory = createTempDir(prefix = "capture-sources-underflow")
+        try {
+            val preserved = File(directory, "capture_123460_987658.jpg").apply {
+                writeBytes(byteArrayOf(9, 8, 7))
+                setLastModified(1L)
+            }
+
+            val deleted = OrphanedCaptureSourceCleanup.deleteUnreferenced(
+                directory = directory,
+                referencedPaths = emptySet(),
+                nowMillis = Long.MIN_VALUE + 1_000L,
+                maxAgeMillis = 2_000L
+            )
+
+            assertEquals(0, deleted)
+            assertTrue("An underflowed cutoff must preserve the capture", preserved.exists())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun contextCleanupPreservesOldCaptureReferencedByPendingInbox() {
         val context = RuntimeEnvironment.getApplication()
         val preferences = context.getSharedPreferences("orphaned_capture_source_inbox_test", Context.MODE_PRIVATE)
