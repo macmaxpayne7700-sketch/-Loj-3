@@ -150,7 +150,9 @@ object OcrImagePreprocessor {
     fun mapPowerBadgeBoxesToOriginal(
         boxes: List<OcrTextBox>,
         crop: PowerBadgeOcrCrop
-    ): List<OcrTextBox> = boxes.map { box ->
+    ): List<OcrTextBox> {
+        require(crop.scaleFactor > 0f && crop.scaleFactor.isFinite())
+        return boxes.map { box ->
         OcrTextBox(
             text = box.text,
             left = crop.sourceLeft + (box.left / crop.scaleFactor).roundToInt(),
@@ -158,6 +160,7 @@ object OcrImagePreprocessor {
             right = crop.sourceLeft + (box.right / crop.scaleFactor).roundToInt(),
             bottom = crop.sourceTop + (box.bottom / crop.scaleFactor).roundToInt()
         )
+        }
     }
 
     fun enhanceForOcr(source: Bitmap): Bitmap {
