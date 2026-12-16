@@ -41,4 +41,12 @@ class CloudProfileAutoSyncWorkerWiringTest {
         )
         assertTrue(repository.contains("CloudProfileAutoSyncWorker.enqueue(appContext, authenticated.user_id)"))
     }
+    @Test
+    fun retryPolicyRetriesTransientFailuresButNotAccountOrRevisionConflicts() {
+        assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 503")))
+        assertTrue(isRetryableCloudSyncFailure(IllegalStateException("Connection reset")))
+        assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Conflit de sauvegarde : révision modifiée")))
+        assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Le compte a changé pendant la synchronisation.")))
+    }
+
 }
