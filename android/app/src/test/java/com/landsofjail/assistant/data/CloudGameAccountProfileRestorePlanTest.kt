@@ -44,9 +44,9 @@ class CloudGameAccountProfileRestorePlanTest {
     }
 
     @Test
-    fun skipsDuplicateCloudIdsAndRejectsPayloadIdMismatch() {
-        val valid = row("profile-cloud-03", "user-A", "First")
-        val duplicate = row("profile-cloud-03", "user-A", "Second")
+    fun rejectsEveryRowWhenCloudProfileIdIsDuplicatedAndRejectsPayloadIdMismatch() {
+        val firstDuplicate = row("profile-cloud-03", "user-A", "First")
+        val secondDuplicate = row("profile-cloud-03", "user-A", "Second")
         val mismatched = row("profile-cloud-04", "user-A", "Mismatch").copy(
             stateJson = json.encodeToString(
                 CloudGameAccountProfilePayload(
@@ -55,16 +55,15 @@ class CloudGameAccountProfileRestorePlanTest {
             )
         )
         val plan = planCloudProfileRestore(
-            cloudRows = listOf(valid, duplicate, mismatched),
+            cloudRows = listOf(firstDuplicate, secondDuplicate, mismatched),
             localProfiles = emptyList(),
             expectedUserId = "user-A",
             json = json
         )
 
-        assertEquals(1, plan.profilesToAdd.size)
-        assertEquals("First", plan.profilesToAdd.single().playerProfile.name)
-        assertEquals(2, plan.skippedCount)
-        assertTrue(plan.profilesToAdd.single().progressionProfile == null)
+        // Do not choose a cloud row based on unspecified listing order.
+        assertTrue(plan.profilesToAdd.isEmpty())
+        assertEquals(3, plan.skippedCount)
     }
 
     @Test
