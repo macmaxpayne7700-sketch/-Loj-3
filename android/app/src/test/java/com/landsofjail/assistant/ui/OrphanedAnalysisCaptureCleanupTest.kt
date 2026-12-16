@@ -117,6 +117,36 @@ class OrphanedAnalysisCaptureCleanupTest {
 
 
     @Test
+    fun rejectsAmbiguousOrRemoteFileUrisInPersistedAnalysisReferences() {
+        val directory = createTempDir(prefix = "analysis-profile-uri-validation")
+        try {
+            val local = File(directory, "saved.jpg").apply { writeBytes(byteArrayOf(1)) }
+            val path = local.absolutePath
+            val invalidUris = listOf(
+                "file://remote-host$path",
+                "file://$path?download=1",
+                "file://$path#preview",
+                "file:relative.jpg"
+            )
+
+            invalidUris.forEach { uri ->
+                val raw = org.json.JSONArray()
+                    .put(
+                        org.json.JSONObject().put(
+                            "analyses",
+                            org.json.JSONArray().put(
+                                org.json.JSONObject().put("imageUriString", uri)
+                            )
+                        )
+                    ).toString()
+                assertEquals(null, collectPersistedAnalysisImagePaths(raw, directory.canonicalFile))
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun fatalCleanupFailuresAreRethrownInsteadOfTreatedAsSkippedFiles() {
         val failures = listOf(
             OutOfMemoryError("cleanup allocation failed"),
