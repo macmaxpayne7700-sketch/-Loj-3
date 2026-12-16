@@ -281,6 +281,34 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun oversizedQueueWriteIsRejectedWithoutReplacingPreviouslySavedQueue() {
+        val existing = """[{"id":"safe","uri":"file:///data/safe.jpg","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", existing).commit()
+        val oversized = AndroidQueuedUri(
+            id = "large",
+            uri = Uri.parse("file:///data/large.jpg"),
+            label = "x".repeat(200_000),
+            status = "waiting"
+        )
+
+        assertTrue(!persistAnalysisQueue(preferences, "profile-main", listOf(oversized)))
+        assertEquals(existing, preferences.getString("queue_profile-main", null))
+    }
+
+    @Test
+    fun queueWriteWithinConservativeSerializationBoundIsPersisted() {
+        val item = AndroidQueuedUri(
+            id = "small",
+            uri = Uri.parse("file:///data/small.jpg"),
+            label = "Capture",
+            status = "waiting"
+        )
+
+        assertTrue(persistAnalysisQueue(preferences, "profile-main", listOf(item)))
+        assertTrue(preferences.getString("queue_profile-main", null)!!.length < 1_048_576)
+    }
+
+    @Test
     fun unsupportedQueueStatusIsQuarantinedInsteadOfSilentlyResumed() {
         val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
         val image = File(captureDir, "unsupported-status.jpg").apply { writeBytes(byteArrayOf(7, 8, 9)) }
