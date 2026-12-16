@@ -1741,10 +1741,9 @@ fun LandsOfJailAssistantApp(
                         cloudSyncResult.onFailure { failure ->
                             rethrowCancellationOrFatalAppStorageFailure(failure)
                             val failureText = failure.message.orEmpty()
-                            val state = if ("conflict" in failureText.lowercase() ||
-                                "concurrent" in failureText.lowercase() ||
-                                "conflit" in failureText.lowercase()
-                            ) CloudProfileSyncStatusStore.State.CONFLICT
+                            val state = if (com.landsofjail.assistant.data.isCloudSyncConflict(failure)) {
+                                CloudProfileSyncStatusStore.State.CONFLICT
+                            }
                             else if (com.landsofjail.assistant.data.isRetryableCloudSyncFailure(failure)) {
                                 CloudProfileSyncStatusStore.State.QUEUED
                             } else CloudProfileSyncStatusStore.State.ERROR
