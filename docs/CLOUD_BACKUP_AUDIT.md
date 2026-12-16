@@ -242,3 +242,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1893_1912.md](PARALLEL_AUDIT_LOTS_1893
 - Aucune donnée Supabase ni donnée utilisateur locale modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1913_1932.md](PARALLEL_AUDIT_LOTS_1913_1932.md).
+
+
+## Lots 1933–1952 — conservation des demandes de synchronisation en attente (16/12/2026)
+
+- **CORRIGÉ** — le travail unique par compte utilise maintenant `ExistingWorkPolicy.APPEND_OR_REPLACE` au lieu de `KEEP`. Une nouvelle demande reçue pendant qu'une synchronisation est déjà en cours n'est plus simplement ignorée : elle est conservée comme exécution suivante, après le travail courant, ou remplace la chaîne annulée/échouée selon la politique WorkManager.
+- **PROTECTION CONSERVÉE** — chaque exécution relit les profils locaux sous `BackupStorageCoordinator`, contrôle la session et l'ownership avant envoi ; les profils invités et le profil actif restent exclus du Worker.
+- **AUDIT IMPORTANT** — le profil actif est bien synchronisé par le flux autosave Compose après commit local durable ; il n'est pas encore migré vers WorkManager. Ses erreurs de synchronisation restent affichées comme statut/alerte et ne bénéficient pas encore d'une reprise persistante dédiée.
+- **LIMITE RESTANTE** — les déclencheurs du Worker restent connexion/inscription, retour dans l'application et adoption explicite. Une file durable déclenchée après chaque modification de profil secondaire, et une reprise WorkManager propre au profil actif, restent à concevoir sans concurrence avec le flux Compose.
+- **TEST AJOUTÉ** — le test de câblage vérifie la politique APPEND_OR_REPLACE et sa raison ; test non exécuté.
+- **NON EXÉCUTÉ** — aucun test, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée locale modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1933_1952.md](PARALLEL_AUDIT_LOTS_1933_1952.md).
