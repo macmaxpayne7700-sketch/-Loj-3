@@ -605,3 +605,17 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - TESTS AJOUTÉS — vérification du formatage pour les sept locales et du message d'échec de chargement dans les sept langues. Tests écrits, non exécutés.
 - PÉRIMÈTRE — présentation et messages d'état du Coach de progression ; aucun calcul de coûts, donnée de profil, capture ou synchronisation cloud modifié.
 - NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés. main inchangée.
+
+
+
+## Groupe 2893–2912 — limite réelle en octets UTF-8 pour la file de captures (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — `CaptureInboxValueParser.parse()` comparait la longueur UTF-16 de la chaîne à la limite annoncée en octets. Les caractères multioctets pouvaient donc faire dépasser la limite mémoire prévue sans déclencher le rejet préalable.
+- **CORRECTION** — comptage UTF-8 progressif directement sur les caractères, avec arrêt dès le dépassement ; aucune copie `ByteArray` complète n'est créée pour effectuer le contrôle. Les paires de substitution UTF-16 valides comptent quatre octets ; les substituts isolés suivent le remplacement UTF-8.
+- **PRÉSERVATION** — une file au-delà de 1 Mio UTF-8 est rejetée avant parsing JSON et ne retourne aucune ligne partielle.
+- **TEST AJOUTÉ** — une entrée contenant beaucoup de caractères chinois reste sous 1 Mio de caractères mais dépasse 1 Mio d'octets UTF-8 ; le parseur doit la refuser avant de conserver une URI valide placée au début. Test écrit, non exécuté.
+- **PÉRIMÈTRE** — parsing local de la file de captures uniquement ; aucun changement du transfert réseau, du Worker, de l'outbox ou des données de profil.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés, conformément à l'ordre de travail.
+- **DONNÉES** — aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2893_2912.md](PARALLEL_AUDIT_LOTS_2893_2912.md).
