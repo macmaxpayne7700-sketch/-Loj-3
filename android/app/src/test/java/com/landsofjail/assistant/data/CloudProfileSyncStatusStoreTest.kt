@@ -46,6 +46,24 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun wrongSharedPreferenceTypesFailClosedWithoutCrashingOrOverwriting() {
+        val prefs = preferences()
+        val scopedKey = "profile:$profileId:account:$accountA"
+        val legacyKey = "profile:$profileId"
+        prefs.edit().putInt(scopedKey, 17).commit()
+
+        val store = CloudProfileSyncStatusStore(prefs) { 500L }
+        assertNull("A non-string scoped status must not crash or be surfaced", store.read(profileId, accountA))
+        assertEquals("The malformed scoped value must remain untouched", 17, prefs.all[scopedKey])
+        assertFalse("Recovery must ignore a non-string status", store.requeueStaleSyncing(profileId, accountA, 1000L))
+        assertEquals("Recovery must preserve the malformed value", 17, prefs.all[scopedKey])
+
+        prefs.edit().remove(scopedKey).putBoolean(legacyKey, true).commit()
+        assertNull("A non-string legacy status must not crash or migrate", store.read(profileId, accountA))
+        assertEquals("The malformed legacy value must remain untouched", true, prefs.all[legacyKey])
+    }
+
+    @Test
     fun syncedStateRequiresExplicitSuccessfulWrite() {
         val store = CloudProfileSyncStatusStore(preferences()) { 50L }
         assertNull(store.read(profileId, accountA))
