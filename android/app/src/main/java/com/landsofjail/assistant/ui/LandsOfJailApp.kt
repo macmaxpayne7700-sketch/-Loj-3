@@ -589,6 +589,7 @@ internal fun areSharedScreenshotUrisDurablyQueued(
 }
 
 private const val MAX_QUEUED_CAPTURE_FILE_BYTES = 32L * 1024L * 1024L
+private const val MAX_PERSISTED_CAPTURE_QUEUE_CHARS = 1_048_576
 
 /**
  * A persisted queue entry is recoverable only while its staged source is still
@@ -638,6 +639,18 @@ internal fun loadPersistedAnalysisQueue(
             )
             return emptyList()
         }
+    }
+    // SharedPreferences has already materialized the String, but reject oversized
+    // snapshots before JSONArray builds a second object graph. Keep the original
+    // queue value untouched and store only compact quarantine metadata.
+    if (raw.length > MAX_PERSISTED_CAPTURE_QUEUE_CHARS) {
+        quarantine(
+            JSONObject()
+                .put("reason", "oversized_capture_queue")
+                .put("original_length_chars", raw.length)
+                .toString()
+        )
+        return emptyList()
     }
     val entries = try {
         JSONArray(raw)
