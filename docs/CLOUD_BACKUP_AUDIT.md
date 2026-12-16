@@ -394,3 +394,12 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **À TESTER** — le test de panne exactement entre le commit du journal d'acquittement et le nettoyage physique doit être complété par injection de panne ; le test ajouté couvre la persistance du journal et la non-réutilisation après recréation.
 - **NON EXÉCUTÉ** — tests, build, lint, GitHub Actions et APK non lancés.
 - **AUCUNE DONNÉE RÉELLE MODIFIÉE** — pas de profil, session, compte ou données Supabase touchés ; `main` reste inchangée.
+
+## Groupe 2133–2152 — tests de reprise après interruption de l'acquittement (16/12/2026)
+
+- **TEST AJOUTÉ** — simulation du crash après écriture durable du journal `.acknowledged` et avant suppression du payload : à la recréation du store, `read()` doit masquer le snapshot acquitté, terminer le nettoyage, puis allouer une génération strictement supérieure.
+- **TEST AJOUTÉ** — journal d'acquittement corrompu : lecture et allocation suivante échouent de manière fermée ; le payload reste présent et n'est pas écrasé silencieusement.
+- **TESTS NON EXÉCUTÉS** — ces scénarios sont ajoutés au code de test mais n'ont pas été lancés selon la règle de ne pas démarrer la validation globale avant la fin des groupes.
+- **RACCORDEMENT NON EFFECTUÉ** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme pas. Aucun comportement réseau n'a changé.
+- **POINT DE CONCURRENCE À TRAITER AVANT BASCULE** — `@Synchronized` protège les appels sur une instance du store ; cela ne constitue pas un verrou global entre plusieurs instances du store. Le futur raccordement doit garantir un seul consommateur et un seul producteur effectif, ou introduire une primitive de verrouillage inter-instance/processus.
+- Aucun profil, compte, session ou donnée Supabase modifié ; aucun build, lint, Actions ou APK ; `main` inchangée.
