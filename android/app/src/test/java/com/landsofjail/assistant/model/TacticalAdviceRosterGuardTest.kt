@@ -84,4 +84,27 @@ class TacticalAdviceRosterGuardTest {
         assertTrue(result.recommandations.single().incertain)
         assertTrue(result.informationsIncertaines.isNotEmpty())
     }
+
+    @Test
+    fun uncertaintyDoesNotLeakIntoFollowingRecommendations() {
+        val heroes = listOf(
+            HeroRecord(nom = "ADA", niveauTexte = "80"),
+            HeroRecord(
+                nom = "EDWIN",
+                niveauTexte = "80",
+                competences = listOf(HeroSkill(nom = "War skill", niveau = "10"))
+            )
+        )
+        val input = TacticalAdviceResult(
+            recommandations = listOf(
+                AdviceRecommendation(titre = "First", detail = "Review", herosCibles = listOf("ADA")),
+                AdviceRecommendation(titre = "Second", detail = "Verified", herosCibles = listOf("EDWIN"))
+            )
+        )
+
+        val result = constrainAdviceTargetsToOwnedRoster(input, heroes, AppLanguage.EN)
+
+        assertTrue(result.recommandations[0].incertain)
+        assertFalse(result.recommandations[1].incertain)
+    }
 }
