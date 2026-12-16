@@ -5,6 +5,8 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.math.BigDecimal
 import java.nio.channels.FileChannel
@@ -61,6 +63,26 @@ internal class CloudProfilePendingSnapshotStore(
     // Durable acknowledgement ledger closes the crash window before payload deletion.
     private fun acknowledgedFile(profileId: String, accountId: String): AtomicFile =
         AtomicFile(File(directory, "${baseName(profileId, accountId)}.acknowledged"))
+
+    /**
+     * Bound the serialized envelope read before decoding/parsing it. The payload is
+     * stored as a JSON string, so escaping can expand each input byte up to sixfold.
+     * A streaming cap avoids unbounded allocation from an attacker-controlled file size.
+     */
+    private fun readBoundedText(input: InputStream, maxBytes: Int): String? {
+        val output = ByteArrayOutputStream(minOf(maxBytes, 8 * 1024))
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (count == 0) continue
+            if (count > maxBytes - total) return null
+            output.write(buffer, 0, count)
+            total += count
+        }
+        return output.toByteArray().toString(Charsets.UTF_8)
+    }
 
     private fun JSONObject.getExactLong(name: String): Long {
         val value = get(name)
@@ -197,7 +219,7 @@ internal class CloudProfilePendingSnapshotStore(
         withStoreLock(profileId, accountId) {
         val atomic = file(profileId, accountId)
         return try {
-            val raw = atomic.openRead().use { input -> input.readBytes().toString(Charsets.UTF_8) }
+            val raw = atomic.openRead().use { input -> readBoundedText(input, MAX_SNAPSHOT_FILE_BYTES) } ?: return null
             val json = JSONObject(raw)
             val snapshot = Snapshot(
                 profileId = json.getString("profileId"),
@@ -289,5 +311,7 @@ internal class CloudProfilePendingSnapshotStore(
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
         private const val MAX_COUNTER_DIGITS = 19
         const val MAX_PAYLOAD_BYTES = 750_000
+        // Worst-case JSON string escaping is six output bytes per payload byte.
+        private const val MAX_SNAPSHOT_FILE_BYTES = MAX_PAYLOAD_BYTES * 6 + 4_096
     }
 }
