@@ -267,4 +267,20 @@ class CloudProfileSyncStatusStoreTest {
         assertEquals("Duplicate-key status must remain available for diagnosis", raw, prefs.getString(key, null))
     }
 
+
+    @Test
+    fun futureSyncingTimestampIsNotRequeuedWhenDeviceClockMovesBackwards() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 40_000L }
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        // Simulate a status written by a device whose clock is ahead of this device.
+        val key = "profile:$profileId:account:$accountA"
+        val future = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCING","updatedAtMs":90_000,"message":""}"""
+        assertTrue(prefs.edit().putString(key, future).commit())
+
+        assertFalse(store.requeueStaleSyncing(profileId, accountA, 40_000L))
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCING, store.read(profileId, accountA)?.state)
+        assertEquals(90_000L, store.read(profileId, accountA)?.updatedAtMs)
+    }
+
 }
