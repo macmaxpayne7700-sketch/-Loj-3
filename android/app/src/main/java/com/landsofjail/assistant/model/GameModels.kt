@@ -604,6 +604,85 @@ data class GroundedWebSource(
     val imageUrl: String? = null
 )
 
+/**
+ * Restrict explicit hero targets returned by remote advice to heroes actually
+ * present in the selected profile. Missing or uncertain skill data is surfaced
+ * as uncertainty rather than silently treated as a verified recommendation.
+ */
+fun constrainAdviceTargetsToOwnedRoster(
+    advice: TacticalAdviceResult,
+    heroes: List<HeroRecord>,
+    language: AppLanguage
+): TacticalAdviceResult {
+    fun identity(value: String): String =
+        java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\\\p{Mn}+"), "")
+            .lowercase()
+            .replace(Regex("[^\\\\p{L}\\\\p{N}]+"), " ")
+            .trim()
+            .replace(Regex("\\\\s+"), " ")
+
+    val owned = heroes
+        .filter { it.nom.isNotBlank() }
+        .associateBy { identity(it.nom) }
+    var removedUnownedTarget = false
+    var targetNeedsReview = false
+
+    val recommendations = advice.recommandations.map { recommendation ->
+        val allowedTargets = recommendation.herosCibles.filter { target ->
+            val hero = owned[identity(target)]
+            if (hero == null) {
+                removedUnownedTarget = true
+                false
+            } else {
+                val skillsNeedReview = hero.competences.isEmpty() ||
+                    hero.competences.any { it.incertain || it.niveau.isBlank() }
+                if (hero.incertain || skillsNeedReview) targetNeedsReview = true
+                true
+            }
+        }
+        val targetWasRemoved = allowedTargets.size != recommendation.herosCibles.size
+        if (targetWasRemoved || (allowedTargets.isNotEmpty() && targetNeedsReview)) {
+            val reason = when (language) {
+                AppLanguage.FR -> if (targetWasRemoved) "Cible retirée : héros absent du profil sélectionné." else "Compétences ou niveaux du héros à vérifier dans le profil."
+                AppLanguage.IT -> if (targetWasRemoved) "Obiettivo rimosso: eroe assente dal profilo selezionato." else "Verificare abilità o livelli dell'eroe nel profilo."
+                AppLanguage.DE -> if (targetWasRemoved) "Ziel entfernt: Held ist nicht im ausgewählten Profil." else "Fähigkeiten oder Stufen des Helden im Profil prüfen."
+                AppLanguage.TR -> if (targetWasRemoved) "Hedef kaldırıldı: kahraman seçili profilde yok." else "Kahramanın profildeki becerileri veya seviyeleri doğrulanmalı."
+                AppLanguage.RU -> if (targetWasRemoved) "Цель удалена: героя нет в выбранном профиле." else "Проверьте навыки или уровни героя в профиле."
+                AppLanguage.ZH -> if (targetWasRemoved) "已移除目标：该英雄不在所选档案中。" else "请核实档案中的英雄技能或等级。"
+                AppLanguage.EN -> if (targetWasRemoved) "Target removed: hero is not in the selected profile." else "Verify the hero's skills or levels in the profile."
+            }
+            recommendation.copy(
+                herosCibles = allowedTargets,
+                incertain = true,
+                raisonIncertitude = listOfNotNull(recommendation.raisonIncertitude?.takeIf { it.isNotBlank() }, reason)
+                    .distinct()
+                    .joinToString(" ")
+            )
+        } else {
+            recommendation.copy(herosCibles = allowedTargets)
+        }
+    }
+
+    if (!removedUnownedTarget && !targetNeedsReview) {
+        return advice.copy(recommandations = recommendations)
+    }
+
+    val warning = when (language) {
+        AppLanguage.FR -> "Contrôle du profil : les héros absents ont été exclus des cibles ; les compétences manquantes ou incertaines restent à vérifier."
+        AppLanguage.IT -> "Controllo del profilo: gli eroi assenti sono stati esclusi; le abilità mancanti o incerte devono essere verificate."
+        AppLanguage.DE -> "Profilprüfung: fehlende Helden wurden als Ziele ausgeschlossen; fehlende oder unsichere Fähigkeiten müssen geprüft werden."
+        AppLanguage.TR -> "Profil kontrolü: profilde olmayan kahramanlar hedeflerden çıkarıldı; eksik veya belirsiz beceriler doğrulanmalı."
+        AppLanguage.RU -> "Проверка профиля: отсутствующие герои исключены из целей; отсутствующие или сомнительные навыки требуют проверки."
+        AppLanguage.ZH -> "档案检查：已排除档案中不存在的英雄；缺失或不确定的技能仍需核实。"
+        AppLanguage.EN -> "Profile check: heroes absent from the roster were excluded; missing or uncertain skills still need verification."
+    }
+    return advice.copy(
+        recommandations = recommendations,
+        informationsIncertaines = (advice.informationsIncertaines + warning).distinct()
+    )
+}
+
 @Serializable
 data class AdviceRecommendation(
     val titre: String,
