@@ -698,3 +698,29 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - Le correctif ne modifie aucun profil, statut cloud réel, archive, capture, compte, session, jeton ou donnée Supabase.
 - Le comportement de migration legacy et la portée par compte restent inchangés.
 - La remise durable de l'autosauvegarde du profil actif à l'outbox demeure un chantier distinct ; elle n'est pas activée par ce groupe.
+
+
+## Groupe 3113–3132 — classification des erreurs HTTP temporaires (16/12/2026)
+
+### Lots couverts
+- **3113–3116 — réponse HTTP du dépôt** : conservation du code HTTP dans les erreurs de lecture de révision et d'écriture CAS du profil cloud.
+- **3117–3120 — politique Worker** : reprise des codes temporaires 408, 425, 429 et 5xx ; les codes 4xx permanents restent non réessayables par défaut.
+- **3121–3124 — conflits** : les conflits de révision, les mises à jour concurrentes et les changements de compte restent prioritaires et non réessayables, même si l'erreur est encapsulée.
+- **3125–3128 — tests de non-régression** : scénarios 408/425/429/503 positifs et 400/409 négatifs ; vérification structurelle des deux chemins HTTP du dépôt.
+- **3129–3132 — revue de sûreté** : aucune modification du payload, du CAS, de l'ownership, des sessions ou du stockage ; aucune bascule vers l'outbox.
+
+### Défaut corrigé
+- **CORRIGÉ** — syncGameAccountProfile() utilisait extractApiError() sans conserver le code HTTP quand le serveur renvoyait un message métier. Le Worker ne pouvait donc pas toujours reconnaître un 429 ou un autre code temporaire.
+- **CORRIGÉ** — les deux appels HTTP de synchronisation (lecture de la révision existante et écriture conditionnelle) préfixent maintenant l'erreur par HTTP <code>.
+- **CORRIGÉ** — isRetryableCloudSyncFailure() reconnaît désormais explicitement HTTP 408, 425, 429 et 5xx. Les erreurs 400 et 409 génériques ne sont pas ajoutées à la liste de reprise.
+- **PROTECTION** — la classification des conflits est exécutée avant la politique réseau ; un conflit textuel encapsulé reste terminal et ne devient pas réessayable.
+
+### Tests
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — cas HTTP 408, 425, 429, 503, 400 et 409 dans retryPolicyRetriesTransientFailuresButNotAccountOrRevisionConflicts().
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — profileSyncPreservesHttpStatusForRetryClassification() vérifie que les deux appels HTTP de syncGameAccountProfile() conservent le code et que l'ancien mapping sans code n'est plus utilisé.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
+
+### État et limites
+- Aucun profil, archive, capture, compte, session, jeton ou donnée Supabase n'a été modifié.
+- Le comportement de compare-and-swap et la classification des conflits ne sont pas assouplis.
+- Le raccordement durable de l'outbox au profil actif demeure un chantier distinct et non activé.
