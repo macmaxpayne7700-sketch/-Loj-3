@@ -92,25 +92,45 @@ object ProgressionCoach {
         val missingPrerequisites = steps.flatMap { it.prerequisites }
             .filterNot { it in byId }.distinct()
 
-        // Stable topological ordering. A missing prerequisite is NOT satisfied:
-        // the dependent step remains unresolved and is explicitly marked blocked.
-        val remaining = steps.associateBy { it.id }.toMutableMap()
-        val ordered = mutableListOf<ProgressionStep>()
-        val orderedIds = mutableSetOf<String>()
-        while (remaining.isNotEmpty()) {
-            val ready = steps.filter { step ->
-                step.id in remaining && step.prerequisites.all { prerequisite ->
-                    prerequisite in byId && prerequisite in orderedIds
-                }
+        // Stable, layer-by-layer Kahn ordering. A missing prerequisite is NOT
+        // satisfied: that step and its dependents remain unresolved and blocked.
+        // Build reverse edges once so a long imported chain is O(V + E), rather
+        // than rescanning every step on every topological layer.
+        val dependents = steps.associate { it.id to mutableListOf<String>() }
+        val remainingPrerequisiteCounts = mutableMapOf<String, Int>()
+        val hasMissingPrerequisite = mutableSetOf<String>()
+        steps.forEach { step ->
+            val knownPrerequisites = step.prerequisites.filter { it in byId }
+            if (knownPrerequisites.size != step.prerequisites.size) {
+                hasMissingPrerequisite += step.id
             }
-            if (ready.isEmpty()) break
-            ready.forEach { step ->
-                ordered += step
-                orderedIds += step.id
-                remaining.remove(step.id)
+            remainingPrerequisiteCounts[step.id] = knownPrerequisites.size
+            knownPrerequisites.forEach { prerequisite ->
+                dependents.getValue(prerequisite).add(step.id)
             }
         }
-        val unresolvedIds = remaining.keys.toSet()
+        val inputOrder = steps.mapIndexed { index, step -> step.id to index }.toMap()
+        var readyIds = steps.asSequence()
+            .filter { it.id !in hasMissingPrerequisite && remainingPrerequisiteCounts.getValue(it.id) == 0 }
+            .map { it.id }
+            .toList()
+        val ordered = mutableListOf<ProgressionStep>()
+        while (readyIds.isNotEmpty()) {
+            val nextReady = mutableSetOf<String>()
+            readyIds.forEach { id ->
+                ordered += byId.getValue(id)
+                dependents.getValue(id).forEach { dependentId ->
+                    val nextCount = remainingPrerequisiteCounts.getValue(dependentId) - 1
+                    remainingPrerequisiteCounts[dependentId] = nextCount
+                    if (nextCount == 0 && dependentId !in hasMissingPrerequisite) {
+                        nextReady += dependentId
+                    }
+                }
+            }
+            readyIds = nextReady.sortedBy { inputOrder.getValue(it) }
+        }
+        val orderedIds = ordered.mapTo(mutableSetOf()) { it.id }
+        val unresolvedIds = byId.keys - orderedIds
 
         // Identify strongly connected components iteratively. This avoids recursive
         // graph traversal, which could overflow the JVM stack on a large imported plan.
