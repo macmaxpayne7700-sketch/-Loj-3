@@ -88,6 +88,13 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Le compte a changé pendant la synchronisation.")))
         assertTrue(!isRetryableCloudSyncFailure(IOException("HTTP conflict: revision changed")))
         assertTrue(isRetryableCloudSyncFailure(IOException("Connection reset")))
+        assertTrue(isRetryableCloudSyncFailure(
+            IOException("Request failed", java.net.SocketTimeoutException("read timed out"))
+        ))
+        assertTrue(!isRetryableCloudSyncFailure(IOException("Local snapshot file is not readable")))
+        assertTrue(!isRetryableCloudSyncFailure(
+            IOException("Request failed", IllegalStateException("Revision conflict"))
+        ))
     }
 
     @Test
