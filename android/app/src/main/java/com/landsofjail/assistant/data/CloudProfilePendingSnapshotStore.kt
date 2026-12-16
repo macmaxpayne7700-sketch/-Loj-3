@@ -130,7 +130,7 @@ internal class CloudProfilePendingSnapshotStore(
     }
 
     fun write(profileId: String, accountId: String, generation: Long, payloadJson: String): Boolean =
-        synchronized(lockFor(profileId, accountId)) {
+        withStoreLock(profileId, accountId) {
         require(generation > 0L) { "Génération de snapshot invalide." }
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
@@ -170,7 +170,7 @@ internal class CloudProfilePendingSnapshotStore(
     }
 
     fun read(profileId: String, accountId: String): Snapshot? =
-        synchronized(lockFor(profileId, accountId)) {
+        withStoreLock(profileId, accountId) {
         val atomic = file(profileId, accountId)
         return try {
             val raw = atomic.openRead().use { input -> input.readBytes().toString(Charsets.UTF_8) }
@@ -207,7 +207,7 @@ internal class CloudProfilePendingSnapshotStore(
      * between these operations, read() will finish cleanup without replaying the payload.
      */
     fun acknowledgeIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
-        synchronized(lockFor(profileId, accountId)) {
+        withStoreLock(profileId, accountId) {
         if (generation <= 0L) return false
         val current = read(profileId, accountId) ?: return false
         if (current.generation != generation) return false
