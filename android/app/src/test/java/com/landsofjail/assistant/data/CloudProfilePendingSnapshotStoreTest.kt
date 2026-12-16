@@ -65,6 +65,22 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun acknowledgementLedgerSurvivesRecreationAndPreventsGenerationReuse() {
+        val context = context()
+        val first = CloudProfilePendingSnapshotStore(context)
+        assertTrue(first.write(profileId, accountA, 21L, """{"version":21}"""))
+        assertTrue(first.acknowledgeIfGeneration(profileId, accountA, 21L))
+        assertNull(first.read(profileId, accountA))
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertFalse(reopened.acknowledgeIfGeneration(profileId, accountA, 21L))
+        assertFalse(reopened.write(profileId, accountA, 21L, """{"stale":true}"""))
+        val next = reopened.writeNext(profileId, accountA, """{"version":22}""")
+        assertEquals(22L, next?.generation)
+        assertEquals("""{"version":22}""", reopened.read(profileId, accountA)?.payloadJson)
+    }
+
+    @Test
     fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
