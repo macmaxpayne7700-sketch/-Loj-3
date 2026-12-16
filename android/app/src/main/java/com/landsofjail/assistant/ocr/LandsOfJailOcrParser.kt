@@ -175,7 +175,7 @@ object LandsOfJailOcrParser {
         var wardenLevel: String? = null
 
         val powerRegex = Regex("""(?:puissance|power|comb\.?\s*power|cp|мощь|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
-        val levelRegex = Regex("""(?:niv\.?|niveau|lv\.?|level|等级|等級|レベル|레벨|ур\.?|уровень|stufe)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
+        val levelRegex = Regex("""(?:niv\.?|niveau|livello|seviye|lv\.?|level|等级|等級|レベル|레벨|ур\.?|уровень|stufe|nivel)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
         val wardenRegex = Regex("""(?:warden\s*office|bureau\s*du\s*directeur|prison|qg|hq|офис\s+начальника)\s*(?:niv\.?|lv\.?|level|ур\.?)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
 
         val resourcePatterns = listOf(
@@ -277,11 +277,11 @@ object LandsOfJailOcrParser {
                         levelRegex.find(line)?.groupValues?.get(1)
                     } else null
                     val robotPower = if (canAttributeLineStats) Regex(
-                        """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력|мощь)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
+                        """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력|мощь|kampfkraft|potenza|güç)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
                         RegexOption.IGNORE_CASE
                     ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
                     val robotRarity = if (canAttributeLineStats) Regex(
-                        """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
+                        """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость|seltenheit|rarità|nadirlik)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
                         RegexOption.IGNORE_CASE
                     ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
                     robots.add(
