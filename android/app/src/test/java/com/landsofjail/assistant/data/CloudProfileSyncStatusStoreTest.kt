@@ -130,6 +130,26 @@ class CloudProfileSyncStatusStoreTest {
         assertEquals(CloudProfileSyncStatusStore.State.SYNCED, store.read(secondProfile, accountA)?.state)
     }
 
+
+    @Test
+    fun malformedStatusMessageTypesFailClosedAndRemainAvailableForDiagnosis() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val store = CloudProfileSyncStatusStore(prefs)
+        val invalid = listOf(
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":123}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":[]}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":{}}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":null}"""
+        )
+
+        invalid.forEach { raw ->
+            prefs.edit().putString(key, raw).commit()
+            assertNull("Non-string status message must not be surfaced", store.read(profileId, accountA))
+            assertEquals("Malformed status must remain available for diagnosis", raw, prefs.getString(key, null))
+        }
+    }
+
     @Test
     fun statusTimestampRejectsStringsFractionsAndOverflow() {
         val prefs = preferences()
