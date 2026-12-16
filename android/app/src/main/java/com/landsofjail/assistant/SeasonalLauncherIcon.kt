@@ -25,20 +25,23 @@ internal object SeasonalLauncherIcon {
         else -> throw IllegalArgumentException("Month must be between 1 and 12")
     }
 
+    /** Returns the complete desired launcher-alias state, with exactly one enabled alias. */
+    internal fun enabledAliasesForMonth(month: Int): Set<String> =
+        setOf(aliasForMonth(month))
+
     fun refresh(context: Context) {
         val month = Calendar.getInstance().get(Calendar.MONTH) + 1
-        val activeAlias = aliasForMonth(month)
+        val enabledAliases = enabledAliasesForMonth(month)
         val packageManager = context.packageManager
-        val activeComponent = ComponentName(context, "${context.packageName}.$activeAlias")
-        packageManager.setComponentEnabledSetting(
-            activeComponent,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        )
-        aliases.filterNot { it == activeAlias }.forEach { alias ->
+        aliases.forEach { alias ->
+            val state = if (alias in enabledAliases) {
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            } else {
+                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
             packageManager.setComponentEnabledSetting(
                 ComponentName(context, "${context.packageName}.$alias"),
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                state,
                 PackageManager.DONT_KILL_APP
             )
         }
