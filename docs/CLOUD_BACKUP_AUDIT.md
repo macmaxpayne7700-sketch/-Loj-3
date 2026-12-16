@@ -529,3 +529,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2333_2352.md](PARALLEL_AUDIT_LOTS_2333
 - **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2573_2592.md](PARALLEL_AUDIT_LOTS_2573_2592.md).
+
+
+## Groupe 2593–2612 — validation stricte des empreintes du manifeste ZIP (16/12/2026)
+
+- **CORRIGÉ** — chaque valeur de `checksums_sha256` est maintenant vérifiée avant le calcul/comparaison des empreintes : elle doit être une chaîne de 64 caractères hexadécimaux (majuscules ou minuscules acceptées).
+- **REJET EXPLICITE** — valeurs absentes, nulles, booléennes, numériques, trop courtes ou contenant des caractères non hexadécimaux sont refusées avant la restauration.
+- **TEST AJOUTÉ** — `backupChecksumManifestRequires64CharacterHexStrings()` couvre une empreinte valide et les types/formats invalides.
+- **RESTAURATION** — le contrôle intervient avant le décodage du contenu joueur et avant toute publication des références de captures dans les préférences.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés avant la clôture des groupes.
+- **DONNÉES** — aucun profil, fichier de capture, compte, session ou contenu Supabase modifié.
+- **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2593_2612.md](PARALLEL_AUDIT_LOTS_2593_2612.md).
