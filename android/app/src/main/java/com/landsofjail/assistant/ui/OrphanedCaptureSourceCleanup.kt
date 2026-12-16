@@ -73,7 +73,13 @@ internal object OrphanedCaptureSourceCleanup {
             rethrowFatalCaptureCleanupFailure(error)
             return 0
         }
-        val cutoff = nowMillis - maxAgeMillis
+        // Saturate on underflow: an invalid/extreme clock must never make
+        // otherwise recent files appear old enough to delete.
+        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) {
+            Long.MIN_VALUE
+        } else {
+            nowMillis - maxAgeMillis
+        }
         return directory.listFiles()
             ?.asSequence()
             ?.filter { file ->
@@ -84,7 +90,7 @@ internal object OrphanedCaptureSourceCleanup {
                 }
                 canonical.parentFile == canonicalDirectory &&
                     canonical.path !in referencedPaths &&
-                    file.lastModified() in 1L until cutoff
+                    file.lastModified().let { modifiedAt -> modifiedAt > 0L && modifiedAt < cutoff }
             }
             ?.count { file -> runCatching { file.delete() }.getOrElse { error ->
                 rethrowFatalCaptureCleanupFailure(error)
