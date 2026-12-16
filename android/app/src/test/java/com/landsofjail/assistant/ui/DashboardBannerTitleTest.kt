@@ -20,6 +20,23 @@ class DashboardBannerTitleTest {
     }
 
     @Test
+    fun dashboardTextSelectsExplicitItalianTranslationInsteadOfEnglishFallback() {
+        assertEquals(
+            "Accesso italiano",
+            dashboardText(
+                AppLanguage.IT,
+                "Accès français",
+                "English access",
+                "Deutscher Zugriff",
+                "Erişim Türkçe",
+                "Доступ по-русски",
+                "中文访问",
+                "Accesso italiano"
+            )
+        )
+    }
+
+    @Test
     fun bannerTitleIsLocalizedForEverySupportedLanguage() {
         assertEquals("ASSISTANT LAND OF JAIL", dashboardBannerTitle(AppLanguage.FR))
         assertEquals("LAND OF JAIL ASSISTANT", dashboardBannerTitle(AppLanguage.EN))
