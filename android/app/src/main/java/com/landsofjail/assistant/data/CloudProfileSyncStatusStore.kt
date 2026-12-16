@@ -87,15 +87,27 @@ internal class CloudProfileSyncStatusStore(
     fun read(profileId: String, expectedAccountId: String): Status? {
         require(isValidSupabaseUserId(expectedAccountId)) { "Identifiant de compte invalide." }
         val scopedKey = key(profileId, expectedAccountId)
-        val scopedRaw = preferences.getString(scopedKey, null)
-        if (scopedRaw != null) {
+        if (preferences.contains(scopedKey)) {
+            // SharedPreferences.getString() throws ClassCastException when an older or
+            // corrupted entry was stored with another primitive type. Fail closed and
+            // leave the value untouched rather than crashing or falling back to legacy.
+            val scopedRaw = try {
+                preferences.getString(scopedKey, null)
+            } catch (_: ClassCastException) {
+                return null
+            } ?: return null
             return parse(scopedRaw, profileId)?.takeIf { it.accountId == expectedAccountId }
         }
 
         // One-time compatibility path for statuses written by the previous profile-only
         // key. Migrate only when its embedded account matches the currently signed-in user.
         val legacyKey = profileKey(profileId)
-        val legacyRaw = preferences.getString(legacyKey, null) ?: return null
+        if (!preferences.contains(legacyKey)) return null
+        val legacyRaw = try {
+            preferences.getString(legacyKey, null)
+        } catch (_: ClassCastException) {
+            return null
+        } ?: return null
         val legacy = parse(legacyRaw, profileId)?.takeIf { it.accountId == expectedAccountId }
             ?: return null
         val migrated = preferences.edit()
@@ -119,7 +131,12 @@ internal class CloudProfileSyncStatusStore(
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(staleBeforeMs >= 0L)
         val scopedKey = key(profileId, accountId)
-        val raw = preferences.getString(scopedKey, null) ?: return false
+        if (!preferences.contains(scopedKey)) return false
+        val raw = try {
+            preferences.getString(scopedKey, null)
+        } catch (_: ClassCastException) {
+            return false
+        } ?: return false
         val current = parse(raw, profileId)?.takeIf { it.accountId == accountId } ?: return false
         if (current.state != State.SYNCING || current.updatedAtMs > staleBeforeMs) return false
         val recovered = current.copy(
