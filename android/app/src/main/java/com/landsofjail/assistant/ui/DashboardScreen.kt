@@ -89,7 +89,7 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(dashboardCoachTitle(allianceName), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardCoachTitle(allianceName, dashboardText(currentLang, "Coach", "Coach", "Coach", "Koç", "Помощник", "教练", "Coach")), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(dashboardWelcomeLabel(currentLang, profileName), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！", "Insieme siamo più forti!"), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
