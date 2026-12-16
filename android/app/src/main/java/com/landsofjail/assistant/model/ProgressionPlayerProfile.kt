@@ -338,6 +338,7 @@ fun canonicalProgressionResourceId(rawId: String): String {
                 .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
                 .trim()
                 .replace(Regex("\\s+"), "_")
+                .ifBlank { rawId.trim().lowercase() }
         }
     }
 }
