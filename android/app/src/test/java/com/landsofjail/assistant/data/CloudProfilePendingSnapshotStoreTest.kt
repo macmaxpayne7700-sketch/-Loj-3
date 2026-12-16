@@ -291,4 +291,28 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
 
+
+    @Test
+    fun numericEnvelopeFieldsRejectStringsAndFractionalValues() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 91L, """{"valid":true}"""))
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+
+        val invalidEnvelopes = listOf(
+            """{"profileId":"$profileId","accountId":"$accountA","generation":"91","savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":91.5,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":92,"savedAtMs":"1","payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":92,"savedAtMs":1.25,"payloadJson":"{}"}"""
+        )
+
+        invalidEnvelopes.forEach { raw ->
+            snapshotFile.writeText(raw)
+            assertNull("Non-integral or coerced envelope values must be rejected", store.read(profileId, accountA))
+            assertTrue("Rejected envelope must be retained for diagnosis", snapshotFile.exists())
+        }
+    }
+
+
 }
