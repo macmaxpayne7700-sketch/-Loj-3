@@ -806,3 +806,11 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **TESTS AJOUTÉS, NON EXÉCUTÉS** — flux qui renvoie zéro sur la première lecture en bloc puis fournit les données ; même scénario avec dépassement de la limite.
 - **PORTÉE** — correction défensive du lecteur de snapshot ; aucun fichier de sauvegarde existant, compte, profil, capture, session, jeton ou donnée Supabase n'a été modifié.
 - **VALIDATION RESTANTE** — exécuter les tests ciblés et la suite globale uniquement à la fin du chantier, conformément au gel actuel des builds/tests.
+
+## Groupe 3293–3312 — copie des captures dans les archives (16/12/2026)
+
+- **CORRIGÉ** — `copyImageStreamToFile()` gère maintenant un flux qui renvoie zéro octet lors d'une lecture en bloc : lecture unitaire de secours au lieu de boucler sans progression.
+- **LIMITE RENFORCÉE** — le contrôle compare la taille reçue à `maxBytes - total` avant addition, évitant aussi un dépassement arithmétique si le helper reçoit une limite proche de `Long.MAX_VALUE`.
+- **TESTS AJOUTÉS, NON EXÉCUTÉS** — copie et empreinte SHA-256 correctes après lecture en bloc nulle ; dépassement après lecture de secours rejeté et fichier partiel supprimé.
+- **PORTÉE** — uniquement le traitement local des images de sauvegarde ; aucune archive existante, capture utilisateur, profil, compte, session, jeton ou donnée Supabase modifié.
+- **VALIDATION RESTANTE** — tests ciblés et validation globale à la fin du chantier ; aucun build ni test exécuté dans ce groupe.
