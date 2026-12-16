@@ -619,3 +619,17 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - **DONNÉES** — aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2893_2912.md](PARALLEL_AUDIT_LOTS_2893_2912.md).
+
+
+
+## Groupe 2913–2932 — décodage strict des enveloppes de la file cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — la lecture de l'enveloppe bornée convertissait les octets avec le décodeur UTF-8 permissif de `String`, qui remplace silencieusement les séquences mal formées par le caractère U+FFFD. Un fichier altéré pouvait donc être interprété comme du texte JSON valide après substitution.
+- **CORRECTION** — `CloudProfilePendingSnapshotStore.readBoundedText()` utilise maintenant un `CharsetDecoder` configuré en `REPORT` pour les séquences mal formées ou non représentables. Le contrôle de taille en flux reste inchangé.
+- **ÉCHEC SÛR** — une enveloppe contenant des octets UTF-8 invalides est rejetée par le chemin de lecture existant ; le fichier source reste conservé pour diagnostic et n'est pas restauré ni supprimé comme accusé de réception.
+- **TEST AJOUTÉ** — création d'une enveloppe JSON dont le contenu interne contient une séquence UTF-8 tronquée ; le test vérifie le rejet et la conservation du fichier. Test écrit, non exécuté.
+- **PÉRIMÈTRE** — décodage local des enveloppes de l'outbox cloud ; aucun changement de protocole réseau, Worker, génération, accusé de réception ou donnée de profil.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés.
+- **DONNÉES** — aucune donnée de profil, compte, session ou Supabase modifiée ; `main` reste inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913_2932.md).
