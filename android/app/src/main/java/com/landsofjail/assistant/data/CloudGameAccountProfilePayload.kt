@@ -58,9 +58,19 @@ internal fun planCloudProfileRestore(
 ): CloudProfileRestorePlan {
     require(expectedUserId.isNotBlank()) { "Compte attendu absent." }
     val localIds = localProfiles.mapTo(mutableSetOf()) { it.id }
+    val duplicateCloudIds = cloudRows.groupingBy { it.profileId }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
     val accepted = linkedMapOf<String, CloudGameAccountProfilePayload>()
     var skipped = 0
     cloudRows.forEach { row ->
+        // Never restore an arbitrary "first" version when the cloud listing contains
+        // multiple rows for one profile ID. The order of server rows is not a conflict policy.
+        if (row.profileId in duplicateCloudIds) {
+            skipped++
+            return@forEach
+        }
         val candidate = runCatching {
             require(row.ownerUserId == expectedUserId) { "Propriétaire cloud différent." }
             require(row.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant cloud invalide." }
