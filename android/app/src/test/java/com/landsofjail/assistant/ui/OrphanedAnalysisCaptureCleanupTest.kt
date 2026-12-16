@@ -77,18 +77,12 @@ class OrphanedAnalysisCaptureCleanupTest {
     fun profileAnalysisImageReferencesProtectOldStagedFilesFromCleanup() {
         val directory = createTempDir(prefix = "analysis-profile-references")
         try {
-            val referenced = File(directory, "${UUID.randomUUID()}.jpg").apply {
-                writeBytes(byteArrayOf(1))
-            }
+            val referenced = File(directory, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(1)) }
             val raw = org.json.JSONArray()
-                .put(
-                    org.json.JSONObject().put(
-                        "analyses",
-                        org.json.JSONArray().put(
-                            org.json.JSONObject().put("imageUriString", referenced.toURI().toString())
-                        )
-                    )
-                ).toString()
+                .put(org.json.JSONObject().put(
+                    "analyses",
+                    org.json.JSONArray().put(org.json.JSONObject().put("imageUriString", referenced.toURI().toString()))
+                )).toString()
 
             val paths = collectPersistedAnalysisImagePaths(raw, directory.canonicalFile)
             assertEquals(setOf(referenced.canonicalPath), paths)
@@ -103,18 +97,13 @@ class OrphanedAnalysisCaptureCleanupTest {
         try {
             assertEquals(null, collectPersistedAnalysisImagePaths("{broken", directory.canonicalFile))
             assertEquals(null, collectPersistedAnalysisImagePaths(true, directory.canonicalFile))
-            assertEquals(
-                null,
-                collectPersistedAnalysisImagePaths(
-                    """[{"analyses":[{"imageUriString":42}]}]""",
-                    directory.canonicalFile
-                )
-            )
+            assertEquals(null, collectPersistedAnalysisImagePaths(
+                """[{"analyses":[{"imageUriString":42}]}]""", directory.canonicalFile
+            ))
         } finally {
             directory.deleteRecursively()
         }
     }
-
 
     @Test
     fun rejectsAmbiguousOrRemoteFileUrisInPersistedAnalysisReferences() {
@@ -123,22 +112,14 @@ class OrphanedAnalysisCaptureCleanupTest {
             val local = File(directory, "saved.jpg").apply { writeBytes(byteArrayOf(1)) }
             val path = local.absolutePath
             val invalidUris = listOf(
-                "file://remote-host$path",
-                "file://$path?download=1",
-                "file://$path#preview",
-                "file:relative.jpg"
+                "file://remote-host$path", "file://$path?download=1",
+                "file://$path#preview", "file:relative.jpg"
             )
-
             invalidUris.forEach { uri ->
-                val raw = org.json.JSONArray()
-                    .put(
-                        org.json.JSONObject().put(
-                            "analyses",
-                            org.json.JSONArray().put(
-                                org.json.JSONObject().put("imageUriString", uri)
-                            )
-                        )
-                    ).toString()
+                val raw = org.json.JSONArray().put(org.json.JSONObject().put(
+                    "analyses",
+                    org.json.JSONArray().put(org.json.JSONObject().put("imageUriString", uri))
+                )).toString()
                 assertEquals(null, collectPersistedAnalysisImagePaths(raw, directory.canonicalFile))
             }
         } finally {
@@ -153,27 +134,36 @@ class OrphanedAnalysisCaptureCleanupTest {
             val local = File(directory, "queued.jpg").apply { writeBytes(byteArrayOf(1)) }
             val path = local.absolutePath
             val invalidUris = listOf(
-                "file://remote-host$path",
-                "file://$path?download=1",
-                "file://$path#preview",
-                "file:relative.jpg",
-                "file://$path\\u0001"
+                "file://remote-host$path", "file://$path?download=1",
+                "file://$path#preview", "file:relative.jpg", "file://$path\\u0001"
             )
-
             invalidUris.forEach { uri ->
-                val queue = org.json.JSONArray()
-                    .put(org.json.JSONObject().put("uri", uri))
-                    .toString()
+                val queue = org.json.JSONArray().put(org.json.JSONObject().put("uri", uri)).toString()
                 assertEquals(null, collectQueuedAnalysisImagePaths(queue, directory.canonicalFile))
             }
+            val validQueue = org.json.JSONArray().put(org.json.JSONObject().put("uri", local.toURI().toString())).toString()
+            assertEquals(setOf(local.canonicalPath), collectQueuedAnalysisImagePaths(validQueue, directory.canonicalFile))
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 
-            val validQueue = org.json.JSONArray()
-                .put(org.json.JSONObject().put("uri", local.toURI().toString()))
-                .toString()
-            assertEquals(
-                setOf(local.canonicalPath),
-                collectQueuedAnalysisImagePaths(validQueue, directory.canonicalFile)
+    @Test
+    fun clockUnderflowDoesNotDeleteOrphanedAnalysisCapture() {
+        val directory = createTempDir(prefix = "analysis-captures-underflow")
+        try {
+            val preserved = File(directory, "${UUID.randomUUID()}.jpg").apply {
+                writeBytes(byteArrayOf(9, 8, 7))
+                setLastModified(1L)
+            }
+            val deleted = OrphanedAnalysisCaptureCleanup.deleteUnreferenced(
+                directory = directory,
+                referencedPaths = emptySet(),
+                nowMillis = Long.MIN_VALUE + 1_000L,
+                maxAgeMillis = 2_000L
             )
+            assertEquals(0, deleted)
+            assertTrue("An underflowed cutoff must preserve the staged image", preserved.exists())
         } finally {
             directory.deleteRecursively()
         }
@@ -182,8 +172,7 @@ class OrphanedAnalysisCaptureCleanupTest {
     @Test
     fun fatalCleanupFailuresAreRethrownInsteadOfTreatedAsSkippedFiles() {
         val failures = listOf(
-            OutOfMemoryError("cleanup allocation failed"),
-            ThreadDeath(),
+            OutOfMemoryError("cleanup allocation failed"), ThreadDeath(),
             LinkageError("native linkage failed")
         )
         failures.forEach { expected ->
@@ -196,5 +185,4 @@ class OrphanedAnalysisCaptureCleanupTest {
         }
         rethrowFatalCaptureCleanupFailure(IllegalStateException("ordinary cleanup failure"))
     }
-
 }
