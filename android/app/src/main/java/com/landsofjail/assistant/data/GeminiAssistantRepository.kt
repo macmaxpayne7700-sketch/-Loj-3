@@ -229,7 +229,7 @@ class GeminiAssistantRepository(
                 }
             }
 
-            backendAttempt.getOrElse {
+            val advice = backendAttempt.getOrElse {
                 fetchDirectInternetGuides(
                     mode = mode,
                     language = language,
@@ -238,6 +238,7 @@ class GeminiAssistantRepository(
                     gorillaName = gorillaName
                 )
             }
+            constrainAdviceTargetsToOwnedRoster(advice, heroes, language)
         }
     }
 
