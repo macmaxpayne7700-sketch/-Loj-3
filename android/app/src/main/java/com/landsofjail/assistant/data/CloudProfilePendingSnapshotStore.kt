@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.FileNotFoundException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
@@ -114,8 +115,8 @@ internal class CloudProfilePendingSnapshotStore(
      * Allocate the next generation from the durable outbox itself. This survives process
      * recreation; an in-memory counter reset must never make a new snapshot look older.
      */
-    @Synchronized
-    fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? {
+    fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? =
+        synchronized(lockFor(profileId, accountId)) {
         val persisted = readGeneration(profileId, accountId) ?: return null
         val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return null
         val existing = read(profileId, accountId)
@@ -126,8 +127,8 @@ internal class CloudProfilePendingSnapshotStore(
         return if (write(profileId, accountId, next, payloadJson)) read(profileId, accountId) else null
     }
 
-    @Synchronized
-    fun write(profileId: String, accountId: String, generation: Long, payloadJson: String): Boolean {
+    fun write(profileId: String, accountId: String, generation: Long, payloadJson: String): Boolean =
+        synchronized(lockFor(profileId, accountId)) {
         require(generation > 0L) { "Génération de snapshot invalide." }
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
@@ -166,8 +167,8 @@ internal class CloudProfilePendingSnapshotStore(
         }
     }
 
-    @Synchronized
-    fun read(profileId: String, accountId: String): Snapshot? {
+    fun read(profileId: String, accountId: String): Snapshot? =
+        synchronized(lockFor(profileId, accountId)) {
         val atomic = file(profileId, accountId)
         return try {
             val raw = atomic.openRead().use { input -> input.readBytes().toString(Charsets.UTF_8) }
@@ -203,8 +204,8 @@ internal class CloudProfilePendingSnapshotStore(
      * Persist remote acknowledgement before deleting the payload. If the process dies
      * between these operations, read() will finish cleanup without replaying the payload.
      */
-    @Synchronized
-    fun acknowledgeIfGeneration(profileId: String, accountId: String, generation: Long): Boolean {
+    fun acknowledgeIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
+        synchronized(lockFor(profileId, accountId)) {
         if (generation <= 0L) return false
         val current = read(profileId, accountId) ?: return false
         if (current.generation != generation) return false
@@ -221,10 +222,16 @@ internal class CloudProfilePendingSnapshotStore(
     }
 
     /** Compatibility alias: clearing is an acknowledgement, never a bare deletion. */
-    @Synchronized
     fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
         acknowledgeIfGeneration(profileId, accountId, generation)
+
+    private fun lockFor(profileId: String, accountId: String): Any =
+        processLocks.computeIfAbsent("${directory.absolutePath}/${baseName(profileId, accountId)}") { Any() }
+
     companion object {
+        // Shared by all store instances in this process; JVM monitors are reentrant,
+        // so writeNext/read/write and acknowledge/read can safely call one another.
+        private val processLocks = ConcurrentHashMap<String, Any>()
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
         const val MAX_PAYLOAD_BYTES = 750_000
     }
