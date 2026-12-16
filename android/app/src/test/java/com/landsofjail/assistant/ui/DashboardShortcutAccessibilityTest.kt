@@ -54,4 +54,20 @@ class DashboardShortcutAccessibilityTest {
         assertEquals("Robot", dashboardStatAccessibilityLabel("Robot", " "))
         assertEquals("", dashboardStatAccessibilityLabel(" ", " "))
     }
+    @Test
+    fun shortcutLabelNormalizesUnicodeWhitespace() {
+        assertEquals(
+            "快捷入口. 打开个人工具",
+            dashboardShortcutAccessibilityLabel("快捷\u3000入口", "打开\u00A0个人\u2003工具")
+        )
+    }
+
+    @Test
+    fun statisticLabelNormalizesNonBreakingAndIdeographicSpaces() {
+        assertEquals(
+            "资源: 1 200",
+            dashboardStatAccessibilityLabel("资\u3000源", "1\u00A0200")
+        )
+    }
+
 }
