@@ -207,3 +207,16 @@ Le ZIP complet ne doit pas être décrit comme une copie bit-à-bit du télépho
 - **NON EXÉCUTÉ** — aucun test, build, lint, APK ou transfert réel ; aucune donnée Supabase modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1853_1872.md](PARALLEL_AUDIT_LOTS_1853_1872.md).
+
+
+## Lot 1873–1892 — file automatique WorkManager (16/12/2026)
+
+- Ajout de `CloudProfileAutoSyncWorker` avec WorkManager : déclenchement après authentification réussie et au retour dans l'application, réseau connecté requis et backoff exponentiel.
+- Les données du travail contiennent uniquement l'UUID du compte, jamais les jetons. Chaque profil est revérifié contre la session active.
+- Le Worker traite uniquement les profils non actifs explicitement rattachés au compte ; le profil actif reste traité par le flux autosave Compose existant afin d'éviter une course d'écritures.
+- Les profils invités et historiques non rattachés sont ignorés, pas adoptés automatiquement.
+- Les erreurs réseau/timeout/HTTP 5xx sont réessayées ; conflits de révision et changements de compte ne sont pas réessayés.
+- Tests source-level ajoutés, non exécutés. La fermeture forcée, les scénarios multi-appareils et l'affichage du statut WorkManager restent à valider.
+- Le Worker couvre les profils et la progression Coach, pas les images de captures ni l'archive ZIP complète.
+
+Rapport : [PARALLEL_AUDIT_LOTS_1873_1892.md](PARALLEL_AUDIT_LOTS_1873_1892.md).
