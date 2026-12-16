@@ -2525,6 +2525,23 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun cleanupPreservesCloudArchiveWhenModificationTimeIsUnknown() {
+        val unknownAge = File(
+            context.noBackupFilesDir,
+            "loj-profile-backup-cloud-unknown-age.zip"
+        ).apply {
+            writeBytes(byteArrayOf(1, 2, 3))
+            assertTrue("The test filesystem must accept the unknown timestamp", setLastModified(0L))
+            assertEquals(0L, lastModified())
+        }
+
+        val deleted = PlayerProfileBackupArchive.cleanupAbandonedCloudBackupArchives(context)
+
+        assertEquals(0, deleted)
+        assertTrue("An archive with unknown age must be preserved", unknownAge.exists())
+    }
+
+    @Test
     fun cleanupPreservesFreshCloudArchiveCreatedBeforeUploadCheckpoint() {
         val fresh = File(
             context.noBackupFilesDir,
