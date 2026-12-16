@@ -179,6 +179,12 @@ internal class CloudProfilePendingSnapshotStore(
                 savedAtMs = json.getLong("savedAtMs"),
                 payloadJson = json.getString("payloadJson")
             )
+            val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return null
+            if (snapshot.generation <= acknowledged) {
+                // Ack is committed before deletion; finish cleanup after a process death.
+                runCatching { atomic.delete() }
+                return null
+            }
             snapshot.takeIf {
                 it.profileId == profileId &&
                     it.accountId == accountId &&
@@ -193,20 +199,31 @@ internal class CloudProfilePendingSnapshotStore(
         }
     }
 
-    /** Delete only the exact generation acknowledged by the caller. */
+    /**
+     * Persist remote acknowledgement before deleting the payload. If the process dies
+     * between these operations, read() will finish cleanup without replaying the payload.
+     */
     @Synchronized
-    fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean {
-        val atomic = file(profileId, accountId)
+    fun acknowledgeIfGeneration(profileId: String, accountId: String, generation: Long): Boolean {
+        if (generation <= 0L) return false
         val current = read(profileId, accountId) ?: return false
         if (current.generation != generation) return false
+        val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return false
+        if (generation <= acknowledged) return false
+        if (!persistAcknowledgedGeneration(profileId, accountId, generation)) return false
         return try {
-            atomic.delete()
+            file(profileId, accountId).delete()
             true
         } catch (_: RuntimeException) {
+            // Durable ledger prevents replay even if physical cleanup must be retried.
             false
         }
     }
 
+    /** Compatibility alias: clearing is an acknowledgement, never a bare deletion. */
+    @Synchronized
+    fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
+        acknowledgeIfGeneration(profileId, accountId, generation)
     companion object {
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
         const val MAX_PAYLOAD_BYTES = 750_000
