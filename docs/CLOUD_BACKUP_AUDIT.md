@@ -220,3 +220,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1853_1872.md](PARALLEL_AUDIT_LOTS_1853
 - Le Worker couvre les profils et la progression Coach, pas les images de captures ni l'archive ZIP complète.
 
 Rapport : [PARALLEL_AUDIT_LOTS_1873_1892.md](PARALLEL_AUDIT_LOTS_1873_1892.md).
+
+
+## Lots 1893–1912 — statuts visibles et déclenchement après adoption explicite (16/12/2026)
+
+- L'écran de sauvegarde affiche les statuts cloud persistés par profil et compte, avec libellés dans les sept langues. Les statuts sont relus à l'ouverture et à l'action « Actualiser » ; l'observation en direct pendant que l'écran reste ouvert reste à faire.
+- Après adoption explicitement confirmée et commit durable du marqueur de propriété, l'application programme le Worker du compte. Aucun déclenchement n'a lieu en cas d'échec de validation ou de commit.
+- Le Worker continue d'exclure le profil actif pour éviter les courses avec l'autosave Compose ; sa migration vers une file persistante dédiée reste à faire.
+- Tests source-level ajoutés, non exécutés. Aucun build, lint, APK ou workflow Actions.
+- Aucune donnée Supabase ni donnée utilisateur locale n'a été modifiée par ce lot.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1893_1912.md](PARALLEL_AUDIT_LOTS_1893_1912.md).
