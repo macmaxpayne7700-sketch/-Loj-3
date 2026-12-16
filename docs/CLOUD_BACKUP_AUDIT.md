@@ -377,3 +377,20 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **TESTS NON EXÉCUTÉS** — aucun test, build, lint, workflow Actions ou APK lancé.
 - **MAIN INCHANGÉE** — le travail est limité à la branche de travail.
 - **PROCHAINE ÉTAPE** — implémenter l'acquittement durable idempotent et les tests de panne avant de commuter l'autosave actif de Compose vers WorkManager.
+
+
+## Groupe 2113–2132 — acquittement durable de l'outbox (16/12/2026)
+
+### Code ajouté
+- **CODE PRÉSENT** — `CloudProfilePendingSnapshotStore` possède maintenant un second journal atomique `.acknowledged`, distinct du compteur `.generation`.
+- **CODE PRÉSENT** — `acknowledgeIfGeneration()` vérifie la génération courante, écrit d'abord l'acquittement de façon atomique, puis supprime le payload.
+- **CODE PRÉSENT** — si le processus s'arrête après l'écriture du journal mais avant la suppression du payload, `read()` reconnaît la génération déjà acquittée et termine le nettoyage sans exposer ce payload au consommateur.
+- **CODE PRÉSENT** — `write()` et `writeNext()` tiennent compte de la dernière génération acquittée ; une génération déjà acceptée ne peut pas être réutilisée.
+- **COMPATIBILITÉ** — `clearIfGeneration()` reste disponible, mais délègue désormais à l'acquittement durable plutôt qu'à une suppression non journalisée.
+- **TEST AJOUTÉ** — recréation du store après acquittement, refus d'une ancienne génération et allocation de la génération suivante.
+
+### Limites restantes
+- **NON RACCORDE** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas ; aucun envoi réseau n'a été déplacé dans ce groupe.
+- **À TESTER** — le test de panne exactement entre le commit du journal d'acquittement et le nettoyage physique doit être complété par injection de panne ; le test ajouté couvre la persistance du journal et la non-réutilisation après recréation.
+- **NON EXÉCUTÉ** — tests, build, lint, GitHub Actions et APK non lancés.
+- **AUCUNE DONNÉE RÉELLE MODIFIÉE** — pas de profil, session, compte ou données Supabase touchés ; `main` reste inchangée.
