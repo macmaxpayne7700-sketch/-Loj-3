@@ -18,6 +18,7 @@ import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
