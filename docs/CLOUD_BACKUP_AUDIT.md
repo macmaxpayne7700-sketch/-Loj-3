@@ -322,3 +322,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2033_2052.md](PARALLEL_AUDIT_LOTS_2033
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2053_2072.md](PARALLEL_AUDIT_LOTS_2053_2072.md).
+
+
+## Lots 2073–2092 — durcissement des générations de l'outbox (16/12/2026)
+
+- **CORRIGÉ** — génération allouée depuis un compteur atomique persistant distinct du payload. Le numéro ne repart pas à zéro lorsque le snapshot est acquitté/supprimé.
+- **CORRIGÉ** — rejet des générations anciennes ou dupliquées ; une écriture plus ancienne ne peut pas remplacer un snapshot récent.
+- **CORRIGÉ** — si un fichier snapshot est présent mais illisible/corrompu (y compris le backup `.bak` d'AtomicFile), les nouvelles écritures sont bloquées au lieu d'écraser silencieusement les données en attente.
+- **CORRIGÉ** — validation de l'objet JSON et de sa taille avant écriture et après lecture.
+- **TESTS AJOUTÉS** — compteur qui survit à la recréation du store et à l'acquittement, refus d'une génération ancienne, refus d'un snapshot corrompu et refus du JSON invalide.
+- **LIMITE CONSERVÉE** — l'outbox reste une fondation non intégrée à l'autosave Compose et au Worker. Aucun transfert automatique du profil actif n'est activé à ce stade.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés ; aucune donnée Supabase ou joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2073_2092.md](PARALLEL_AUDIT_LOTS_2073_2092.md).
