@@ -664,3 +664,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **LIMITES** — le raccordement de l'outbox durable au Worker reste un chantier distinct ; ce groupe ne modifie ni l'ordre des écritures réseau, ni les générations, ni les accusés de réception.
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucun profil, capture, compte, session ou contenu Supabase modifié. Travail limité à `android/rebuild-from-main` ; `main` reste intacte.
+
+
+## Groupe 3073–3092 — conservation des conflits d'écriture concurrente (16/12/2026)
+
+- **RÉGRESSION ÉVITÉE** — lors de l'unification de la classification du profil actif avec celle du Worker, l'ancien parcours reconnaissait aussi le terme `concurrent`. Le résolveur partagé ne le couvrait pas encore ; un conflit d'écriture concurrente aurait pu être classé comme erreur générique.
+- **CORRECTION** — `isCloudSyncConflict(Throwable)` reconnaît désormais explicitement `concurrent`, en plus des formulations de conflit et de changement de compte, y compris dans les causes imbriquées (parcours limité à huit niveaux).
+- **TEST AJOUTÉ** — conflit concurrent encapsulé : statut de conflit attendu et absence de reprise automatique. Test écrit mais non exécuté.
+- **PÉRIMÈTRE** — classification des erreurs uniquement ; aucune modification de requête, compare-and-swap, outbox, profil ou donnée distante.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucune donnée joueur, profil, capture, compte, session ou donnée Supabase modifiée. `main` reste intacte.
