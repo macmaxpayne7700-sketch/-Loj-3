@@ -28,8 +28,9 @@ internal object CaptureInboxValueParser {
         if (value == null) return CaptureInboxParseResult(emptyList(), false)
         if (value !is String) return CaptureInboxParseResult(emptyList(), true)
         if (value.isBlank()) return CaptureInboxParseResult(emptyList(), false)
-        // Bound persisted input before JSON/URI parsing to avoid unbounded allocations.
-        if (value.length > MAX_INBOX_BYTES) {
+        // The persisted limit is in UTF-8 bytes, not UTF-16 String characters.
+        // Count without allocating a second encoded copy or parsing oversized JSON.
+        if (exceedsUtf8ByteLimit(value, MAX_INBOX_BYTES)) {
             return CaptureInboxParseResult(emptyList(), true)
         }
 
@@ -51,5 +52,28 @@ internal object CaptureInboxValueParser {
         } catch (_: Exception) {
             CaptureInboxParseResult(emptyList(), true)
         }
+    }
+
+    private fun exceedsUtf8ByteLimit(value: String, limit: Int): Boolean {
+        var bytes = 0
+        var index = 0
+        while (index < value.length) {
+            val current = value[index]
+            val increment = when {
+                current.code <= 0x7f -> 1
+                current.code <= 0x7ff -> 2
+                current.isHighSurrogate() && index + 1 < value.length &&
+                    value[index + 1].isLowSurrogate() -> {
+                    index++
+                    4
+                }
+                current.isSurrogate() -> 1 // UTF-8 encoder replacement for an unpaired surrogate.
+                else -> 3
+            }
+            if (bytes > limit - increment) return true
+            bytes += increment
+            index++
+        }
+        return false
     }
 }
