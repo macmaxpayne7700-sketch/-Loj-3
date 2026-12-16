@@ -335,3 +335,45 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2053_2072.md](PARALLEL_AUDIT_LOTS_2053
 - **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés ; aucune donnée Supabase ou joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2073_2092.md](PARALLEL_AUDIT_LOTS_2073_2092.md).
+
+
+## Groupe 2093–2112 — audit de raccordement de l'outbox et arbitrage mono-écrivain (16/12/2026)
+
+### Constat vérifié sur la branche `android/rebuild-from-main`
+
+- `CloudProfilePendingSnapshotStore` possède un stockage atomique local, une génération persistante par couple compte/profil, une validation JSON et une suppression conditionnée à la génération exacte.
+- Le flux d'autosave de `LandsOfJailApp` (UI Compose) persiste d'abord les profils localement, puis effectue encore lui-même l'appel réseau `syncGameAccountProfile` après un délai de 900 ms.
+- `CloudProfileAutoSyncWorker` relit les profils secondaires depuis les préférences et les synchronise directement. Il exclut explicitement le profil actif.
+- Le Worker ne lit pas encore `CloudProfilePendingSnapshotStore`; l'autosave Compose n'y écrit pas non plus. Le stockage outbox est donc une fondation non raccordée.
+- Les appels distants existants passent par le contrôle de session et le compare-and-swap de révision Supabase. Ces protections doivent rester obligatoires pour tout futur consommateur de l'outbox.
+
+### Décision de sécurité
+
+Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le simple fait d'ajouter un lecteur d'outbox au Worker, sans supprimer l'écrivain réseau Compose et sans mécanisme d'acquittement durable, pourrait provoquer deux envois concurrents ou rejouer un snapshot déjà accepté par Supabase. Une génération locale seule ne suffit pas à prouver qu'un envoi distant est terminé.
+
+### Contrat nécessaire avant raccordement actif
+
+1. Compose reste le seul producteur de snapshots : après commit local réussi, il écrit un payload cloud validé dans l'outbox, épinglé à l'UUID de session et à l'ID du profil.
+2. Compose ne fait plus d'appel réseau direct pour ce profil une fois la bascule activée ; il ne fait que programmer le travail unique du compte.
+3. Un seul Worker par compte consomme les snapshots, vérifie à nouveau la session et l'ownership avant tout envoi, puis appelle le chemin Supabase compare-and-swap existant.
+4. Le payload envoyé est immuable et borné à 750 000 octets ; il ne contient ni jeton ni URI d'image locale.
+5. L'acquittement local doit être durable et idempotent : enregistrer l'identité de la génération acquittée avant le nettoyage du fichier, puis ne jamais rejouer une génération acquittée même si le processus s'arrête entre ces deux opérations.
+6. Si un snapshot plus récent est écrit pendant un envoi, l'acquittement de l'ancienne génération ne doit jamais effacer le nouveau snapshot.
+7. Les conflits de révision et changements de compte sont terminaux ; les erreurs réseau transitoires peuvent être réessayées, sans relecture aveugle d'un payload ancien après succès distant.
+8. Les profils invités ou historiques non explicitement adoptés restent exclus ; un changement de compte ne transfère jamais la propriété d'un profil.
+
+### Lots couverts dans ce groupe
+
+- 2093–2096 : cartographie des producteurs et consommateurs réels ;
+- 2097–2100 : invariants de session et d'ownership ;
+- 2101–2104 : ordre génération, CAS et acquittement ;
+- 2105–2108 : interruption processus, reprise et idempotence ;
+- 2109–2112 : critères de tests et plan de bascule.
+
+### Résultat et limites
+
+- **AUDIT TERMINÉ** — le raccordement n'est pas encore implémenté ; l'outbox n'est pas consommée par WorkManager.
+- **AUCUN COMPORTEMENT RUNTIME MODIFIÉ** — aucune modification des profils, des sessions, de Supabase ou des données joueur.
+- **TESTS NON EXÉCUTÉS** — aucun test, build, lint, workflow Actions ou APK lancé.
+- **MAIN INCHANGÉE** — le travail est limité à la branche de travail.
+- **PROCHAINE ÉTAPE** — implémenter l'acquittement durable idempotent et les tests de panne avant de commuter l'autosave actif de Compose vers WorkManager.
