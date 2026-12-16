@@ -138,13 +138,15 @@ class CloudProfileAutoSyncWorker(
                     )
                     throw syncError
                 }
-                // The remote write succeeded. If this local commit fails, stop without
-                // claiming success; a later queued run can reconcile the remote snapshot.
+                // The remote compare-and-swap has already succeeded. Do not replay this
+                // stale payload automatically if the local status commit fails: a blind
+                // retry would read the newer remote revision and could overwrite it.
+                // A later foreground refresh can rebuild a fresh snapshot safely.
                 if (!statusStore.write(
                     profileId, expectedUserId,
                     CloudProfileSyncStatusStore.State.SYNCED
                 )) {
-                    return Result.failure()
+                    return Result.success()
                 }
             }
             Result.success()
