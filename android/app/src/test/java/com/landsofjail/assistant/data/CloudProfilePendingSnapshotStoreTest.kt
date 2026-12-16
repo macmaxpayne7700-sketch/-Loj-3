@@ -368,10 +368,10 @@ class CloudProfilePendingSnapshotStoreTest {
             .put("accountId", accountA)
             .put("generation", 1L)
             .put("savedAtMs", 1L)
-            .put("payloadJson", """{"note":"x§y"}""")
+            .put("payloadJson", """{"note":"xZy"}""")
             .toString()
         val validBytes = envelope.toByteArray(Charsets.UTF_8)
-        val marker = validBytes.indexOf('§'.code.toByte())
+        val marker = validBytes.indexOf('Z'.code.toByte())
         assertTrue("The marker must be present in the encoded envelope", marker >= 0)
         validBytes[marker] = 0xC3.toByte() // Incomplete two-byte UTF-8 sequence.
 
