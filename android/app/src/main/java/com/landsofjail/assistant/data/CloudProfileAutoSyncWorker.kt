@@ -70,11 +70,11 @@ class CloudProfileAutoSyncWorker(
                     val activeProfileId = prefs.getString("active_profile_id", null)
                     // The foreground autosave already synchronizes the active profile.
                     // Background work handles only the other account-owned profiles.
-                    profiles.filterNot { it.id == activeProfileId }.map { profile ->
+                    profiles.filterNot { it.id == activeProfileId }
+                        // Legacy and guest profiles are intentionally left untouched.
+                        .filter { ownership.canSync(it.id, expectedUserId) }
+                        .map { profile ->
                         require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
-                        require(ownership.canSync(profile.id, expectedUserId)) {
-                            "Le profil « ${profile.name} » n'est pas rattaché à ce compte. Aucun envoi automatique."
-                        }
                         val progression = runBlocking(Dispatchers.IO) {
                             ProgressionProfileMigration.loadForBackup(applicationContext, profile.id)
                         }
@@ -122,7 +122,9 @@ class CloudProfileAutoSyncWorker(
                         )
                     },
                     onFailure = { error ->
-                        val state = if (error.message.orEmpty().contains("conflit", ignoreCase = true)) {
+                        val state = if (error.message.orEmpty().let {
+                            it.contains("conflit", ignoreCase = true) || it.contains("conflict", ignoreCase = true)
+                        }) {
                             CloudProfileSyncStatusStore.State.CONFLICT
                         } else if (isRetryableCloudSyncFailure(error)) {
                             CloudProfileSyncStatusStore.State.QUEUED
