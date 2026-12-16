@@ -827,3 +827,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **DONNÉES** — aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ou supprimée ; `main` reste intacte.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433_3452.md).
+
+
+## Groupe 3533–3552 — bornage préalable des métadonnées de taille cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — `parseCloudProfileArchiveSize()` vérifiait que la métadonnée distante était composée de chiffres, puis tentait sa conversion numérique. La valeur n'était bornée qu'après le parcours de la chaîne par l'expression régulière.
+- **CORRECTION** — rejet immédiat des chaînes de plus de 9 chiffres, avant l'expression régulière et la conversion. La plus grande archive autorisée (160 Mio) s'écrit sur 9 chiffres (`167772160`). La borne métier de 1 à 160 Mio reste appliquée après conversion.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — `excessivelyLongCloudArchiveSizeMetadataIsRejectedBeforeNumericParsing` soumet une chaîne numérique de 100 000 caractères et vérifie son rejet.
+- **PÉRIMÈTRE** — parsing local des métadonnées de taille de l'historique ZIP cloud. Aucun format valide dans la limite, transfert TUS, archive, compte ou donnée distante n'est modifié.
+- **COMMITS** — source `c0051c4f67e855e92d1500387bc4ce402f7ac46d` ; test `33ad155ecd1ae0bc474904c2dfa914ead59e76c6`.
+- **VALIDATION DIFFÉRÉE** — test ajouté mais non exécuté ; aucun test global, compilation, lint, build, APK ou workflow Actions lancé. `main` reste intacte.
