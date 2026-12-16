@@ -272,4 +272,23 @@ class CloudProfilePendingSnapshotStoreTest {
         assertEquals(72L, store.read(profileId, accountA)?.generation)
     }
 
+
+    @Test
+    fun tamperedEnvelopeIsNotDeletedByAcknowledgementCleanup() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 81L, """{"owner":"original"}"""))
+
+        File(directory, "$accountA-$profileId.acknowledged").writeText("90")
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        snapshotFile.writeText(
+            """{"profileId":"profile_87654321","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}"}"""
+        )
+
+        assertNull(store.read(profileId, accountA))
+        assertTrue("Identity-tampered data must not be deleted as acknowledged", snapshotFile.exists())
+    }
+
+
 }
