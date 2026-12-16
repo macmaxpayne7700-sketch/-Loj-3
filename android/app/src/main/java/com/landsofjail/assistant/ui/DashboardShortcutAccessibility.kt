@@ -1,14 +1,30 @@
 package com.landsofjail.assistant.ui
 
+/**
+ * Collapses ordinary and Unicode whitespace into a single readable space.
+ *
+ * Some localized labels contain non-breaking or ideographic spaces. Java's
+ * default \\s character class does not cover all of them, so use the Unicode
+ * character properties directly for predictable TalkBack output.
+ */
+private fun normalizeDashboardAccessibilityText(value: String): String = buildString {
+    var pendingSpace = false
+    value.forEach { character ->
+        val isSpace = character.isWhitespace() || character.isSpaceChar()
+        if (isSpace) {
+            if (isNotEmpty()) pendingSpace = true
+        } else {
+            if (pendingSpace) append(' ')
+            append(character)
+            pendingSpace = false
+        }
+    }
+}
+
 /** Builds one concise screen-reader label for a dashboard shortcut button. */
 internal fun dashboardShortcutAccessibilityLabel(title: String, description: String): String {
-    // User-facing labels may contain line breaks or repeated whitespace after localization.
-    // Normalize both parts so TalkBack reads a compact, predictable sentence.
-    fun normalize(value: String): String =
-        value.trim().split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ")
-
-    val cleanTitle = normalize(title)
-    val cleanDescription = normalize(description)
+    val cleanTitle = normalizeDashboardAccessibilityText(title)
+    val cleanDescription = normalizeDashboardAccessibilityText(description)
     return when {
         cleanTitle.isEmpty() -> cleanDescription
         cleanDescription.isEmpty() -> cleanTitle
@@ -18,11 +34,8 @@ internal fun dashboardShortcutAccessibilityLabel(title: String, description: Str
 
 /** Builds a compact label for a dashboard statistic card. */
 internal fun dashboardStatAccessibilityLabel(title: String, value: String): String {
-    fun normalize(part: String): String =
-        part.trim().split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ")
-
-    val cleanTitle = normalize(title)
-    val cleanValue = normalize(value)
+    val cleanTitle = normalizeDashboardAccessibilityText(title)
+    val cleanValue = normalizeDashboardAccessibilityText(value)
     return when {
         cleanTitle.isEmpty() -> cleanValue
         cleanValue.isEmpty() -> cleanTitle
