@@ -38,6 +38,25 @@ internal fun averageGorillaDamage(damages: Iterable<Long>): java.math.BigInteger
 }
 
 
+internal fun adviceLocalizedText(
+    language: AppLanguage,
+    fr: String,
+    en: String,
+    de: String,
+    tr: String,
+    ru: String,
+    zh: String,
+    it: String
+): String = when (language) {
+    AppLanguage.FR -> fr
+    AppLanguage.EN -> en
+    AppLanguage.DE -> de
+    AppLanguage.TR -> tr
+    AppLanguage.RU -> ru
+    AppLanguage.ZH -> zh
+    AppLanguage.IT -> it
+}
+
 @Composable
 internal fun AdviceScreenExtracted(
     currentLang: AppLanguage,
@@ -59,22 +78,14 @@ internal fun AdviceScreenExtracted(
     onGenerateAdvice: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current
-    fun gt(fr: String, en: String, de: String, tr: String, ru: String, zh: String): String =
-        when (currentLang) {
-            AppLanguage.FR -> fr
-            AppLanguage.EN -> en
-            AppLanguage.DE -> de
-            AppLanguage.TR -> tr
-            AppLanguage.RU -> ru
-            AppLanguage.ZH -> zh
-            AppLanguage.IT -> it
-        }
+    fun gt(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
+        adviceLocalizedText(currentLang, fr, en, de, tr, ru, zh, it)
     fun roleLabel(): String = when (playerRole) {
-        PlayerRole.LEADER_RALLIEMENT -> gt("Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长")
-        PlayerRole.ASSAUT_DPS -> gt("Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / урон", "突击 / 输出")
-        PlayerRole.DEFENSEUR_GARNISON -> gt("Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "Защита / гарнизон", "防守 / 驻军")
-        PlayerRole.SOUTIEN_CONTROLE -> gt("Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "Поддержка / контроль", "支援 / 控制")
-        PlayerRole.POLYVALENT_F2P -> gt("Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "Универсал / F2P", "多面手 / F2P")
+        PlayerRole.LEADER_RALLIEMENT -> gt("Leader de ralliement", "Rally leader", "Sammelführer", "Seferberlik lideri", "Лидер сбора", "集结队长", "Leader di raduno")
+        PlayerRole.ASSAUT_DPS -> gt("Assaut / DPS", "Assault / DPS", "Angriff / DPS", "Taarruz / DPS", "Штурм / урон", "突击 / 输出", "Assalto / DPS")
+        PlayerRole.DEFENSEUR_GARNISON -> gt("Défenseur / Garnison", "Defender / Garrison", "Verteidiger / Garnison", "Savunma / Garnizon", "Защита / гарнизон", "防守 / 驻军", "Difensore / Guarnigione")
+        PlayerRole.SOUTIEN_CONTROLE -> gt("Soutien / Contrôle", "Support / Control", "Unterstützung / Kontrolle", "Destek / Kontrol", "Поддержка / контроль", "支援 / 控制", "Supporto / Controllo")
+        PlayerRole.POLYVALENT_F2P -> gt("Polyvalent / F2P", "Versatile / F2P", "Vielseitig / F2P", "Çok yönlü / F2P", "Универсал / F2P", "多面手 / F2P", "Versatile / F2P")
     }
 
     var gorillaDamageInput by remember { mutableStateOf("") }
@@ -141,16 +152,16 @@ internal fun AdviceScreenExtracted(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Text(gt("Rôle", "Role", "Rolle", "Rol", "Роль", "定位") + " : ${roleLabel()}", style = MaterialTheme.typography.bodySmall)
+            Text(gt("Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo") + " : ${roleLabel()}", style = MaterialTheme.typography.bodySmall)
             if (selectedMode == AdviceMode.GORILLA_LEGION) {
-                Text(gt("Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda görünen goril", "Горилла, показанная в игре", "游戏中显示的大猩猩"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda görünen goril", "Горилла, показанная в игре", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 val gorillaOptions = listOf(
                     "Space Gorilla", "Wise Gorilla", "Cyber Gorilla", "Primal Gorilla",
                     "Armed Gorilla", "Treasure Gorilla", "Gorilla Warlord / High Chieftain"
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = selectedGorilla.isBlank(), onClick = { onGorillaChange("") }, label = { Text(gt("À confirmer", "To confirm", "Noch zu bestätigen", "Doğrulanacak", "Требуется подтверждение", "待确认")) })
+                        FilterChip(selected = selectedGorilla.isBlank(), onClick = { onGorillaChange("") }, label = { Text(gt("À confirmer", "To confirm", "Noch zu bestätigen", "Doğrulanacak", "Требуется подтверждение", "待确认", "Da confermare")) })
                         gorillaOptions.take(3).forEach { gorilla ->
                             FilterChip(selected = selectedGorilla == gorilla, onClick = { onGorillaChange(gorilla) }, label = { Text(gorilla) })
                         }
@@ -161,26 +172,26 @@ internal fun AdviceScreenExtracted(
                         }
                     }
                 }
-                Text(gt("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "Выбери точное отображаемое название, а не только день недели.", "请选择游戏中显示的准确名称，不要只根据星期判断。"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                Text(gt("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "Выбери точное отображаемое название, а не только день недели.", "请选择游戏中显示的准确名称，不要只根据星期判断。", "Scegli il nome esatto mostrato nel gioco: non basarti solo sul giorno della settimana."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(gt("Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "Журнал урона горилле", "大猩猩伤害记录"), fontWeight = FontWeight.SemiBold, color = Color(0xFFF59E0B))
-                        Text(gt("Enregistre tes essais pour comparer les compositions sur ce même gorille.", "Record attempts to compare lineups against this same gorilla.", "Speichere Versuche, um Aufstellungen gegen denselben Gorilla zu vergleichen.", "Aynı gorile karşı dizilimleri karşılaştırmak için denemelerini kaydet.", "记录挑战，以比较对同一只大猩猩的阵容效果。", "记录挑战结果，以比较针对同一只大猩猩的阵容。"), style = MaterialTheme.typography.bodySmall)
-                        OutlinedTextField(value = gorillaDamageInput, onValueChange = { gorillaDamageInput = it.filter(Char::isDigit) }, label = { Text(gt("Dégâts infligés", "Damage dealt", "Verursachter Schaden", "Verilen hasar", "Нанесённый урон", "造成伤害")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        Text(gt("Ratio Boucliers / Bombardiers / Tireurs (%)", "Shieldbearers / Bombers / Shooters ratio (%)", "Verhältnis Schildträger / Bomber / Schützen (%)", "Kalkanlı / Bombacı / Nişancı oranı (%)", "Соотношение щитоносцев / бомбардировщиков / стрелков (%)", "盾卫 / 轰炸兵 / 射手比例（%）"), style = MaterialTheme.typography.labelMedium)
+                        Text(gt("Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "Журнал урона горилле", "大猩猩伤害记录", "Registro dei danni al Gorilla"), fontWeight = FontWeight.SemiBold, color = Color(0xFFF59E0B))
+                        Text(gt("Enregistre tes essais pour comparer les compositions sur ce même gorille.", "Record attempts to compare lineups against this same gorilla.", "Speichere Versuche, um Aufstellungen gegen denselben Gorilla zu vergleichen.", "Aynı gorile karşı dizilimleri karşılaştırmak için denemelerini kaydet.", "记录挑战，以比较对同一只大猩猩的阵容效果。", "记录挑战结果，以比较针对同一只大猩猩的阵容。", "Registra i tentativi per confrontare le formazioni contro lo stesso Gorilla."), style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(value = gorillaDamageInput, onValueChange = { gorillaDamageInput = it.filter(Char::isDigit) }, label = { Text(gt("Dégâts infligés", "Damage dealt", "Verursachter Schaden", "Verilen hasar", "Нанесённый урон", "造成伤害", "Danni inflitti")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text(gt("Ratio Boucliers / Bombardiers / Tireurs (%)", "Shieldbearers / Bombers / Shooters ratio (%)", "Verhältnis Schildträger / Bomber / Schützen (%)", "Kalkanlı / Bombacı / Nişancı oranı (%)", "Соотношение щитоносцев / бомбардировщиков / стрелков (%)", "盾卫 / 轰炸兵 / 射手比例（%）", "Rapporto Scudieri / Bombardieri / Tiratori (%)"), style = MaterialTheme.typography.labelMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedTextField(value = gorillaShieldInput, onValueChange = { gorillaShieldInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾卫")) }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = gorillaBomberInput, onValueChange = { gorillaBomberInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Bombardiers", "Bombers", "Bomber", "Bombacılar", "Бомбардировщики", "轰炸兵")) }, modifier = Modifier.weight(1f), singleLine = true)
-                            OutlinedTextField(value = gorillaShooterInput, onValueChange = { gorillaShooterInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手")) }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaShieldInput, onValueChange = { gorillaShieldInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾卫", "Scudieri")) }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaBomberInput, onValueChange = { gorillaBomberInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Bombardiers", "Bombers", "Bomber", "Bombacılar", "Бомбардировщики", "轰炸兵", "Bombardieri")) }, modifier = Modifier.weight(1f), singleLine = true)
+                            OutlinedTextField(value = gorillaShooterInput, onValueChange = { gorillaShooterInput = it.filter(Char::isDigit).take(3) }, label = { Text(gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")) }, modifier = Modifier.weight(1f), singleLine = true)
                         }
-                        Text(gt("Total", "Total", "Gesamt", "Toplam", "Итого", "合计") + " : $gorillaRatioTotal %", color = if (gorillaRatioTotal == 100) Color(0xFF34D399) else Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
-                        OutlinedTextField(value = gorillaHeroesInput, onValueChange = { gorillaHeroesInput = it }, label = { Text(gt("Héros utilisés", "Heroes used", "Verwendete Helden", "Kullanılan kahramanlar", "Использованные герои", "使用的英雄")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaRobotInput, onValueChange = { gorillaRobotInput = it }, label = { Text(gt("Robot utilisé", "Robot used", "Verwendeter Roboter", "Kullanılan robot", "Использованный робот", "使用的机器人")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaBonusInput, onValueChange = { gorillaBonusInput = it }, label = { Text(gt("Bonus actif (identique pour comparer)", "Active bonus (keep identical for comparison)", "Aktiver Bonus (für Vergleiche identisch halten)", "Aktif bonus (karşılaştırma için aynı olmalı)", "Активный бонус (одинаковый для сравнения)", "当前增益（比较时保持一致）")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(value = gorillaNotesInput, onValueChange = { gorillaNotesInput = it }, label = { Text(gt("Équipement / remarques", "Equipment / notes", "Ausrüstung / Notizen", "Ekipman / notlar", "Снаряжение / заметки", "装备 / 备注")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                        Text(gt("Total", "Total", "Gesamt", "Toplam", "Итого", "合计", "Totale") + " : $gorillaRatioTotal %", color = if (gorillaRatioTotal == 100) Color(0xFF34D399) else Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                        OutlinedTextField(value = gorillaHeroesInput, onValueChange = { gorillaHeroesInput = it }, label = { Text(gt("Héros utilisés", "Heroes used", "Verwendete Helden", "Kullanılan kahramanlar", "Использованные герои", "使用的英雄", "Eroi utilizzati")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaRobotInput, onValueChange = { gorillaRobotInput = it }, label = { Text(gt("Robot utilisé", "Robot used", "Verwendeter Roboter", "Kullanılan robot", "Использованный робот", "使用的机器人", "Robot utilizzato")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaBonusInput, onValueChange = { gorillaBonusInput = it }, label = { Text(gt("Bonus actif (identique pour comparer)", "Active bonus (keep identical for comparison)", "Aktiver Bonus (für Vergleiche identisch halten)", "Aktif bonus (karşılaştırma için aynı olmalı)", "Активный бонус (одинаковый для сравнения)", "当前增益（比较时保持一致）", "Bonus attivo (mantienilo uguale per il confronto)")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = gorillaNotesInput, onValueChange = { gorillaNotesInput = it }, label = { Text(gt("Équipement / remarques", "Equipment / notes", "Ausrüstung / Notizen", "Ekipman / notlar", "Снаряжение / заметки", "装备 / 备注", "Equipaggiamento / note")) }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                         Button(
                             onClick = {
                                 val parsedDamage = gorillaDamageInput.toLongOrNull()
@@ -209,11 +220,11 @@ internal fun AdviceScreenExtracted(
                                 }
                             },
                             enabled = selectedGorilla.isNotBlank() && gorillaDamageInput.toLongOrNull()?.let { it > 0 } == true && gorillaRatioTotal == 100
-                        ) { Text(gt("Enregistrer l’essai", "Save attempt", "Versuch speichern", "Denemeyi kaydet", "Сохранить попытку", "保存挑战")) }
+                        ) { Text(gt("Enregistrer l’essai", "Save attempt", "Versuch speichern", "Denemeyi kaydet", "Сохранить попытку", "保存挑战", "Salva tentativo")) }
                         val bestRun = gorillaRuns.filter { it.gorilla == selectedGorilla }.maxByOrNull { it.damage }
-                        Text(gt("Meilleur résultat", "Best result", "Bestes Ergebnis", "En iyi sonuç", "Лучший результат", "最佳结果") + " — $selectedGorilla", fontWeight = FontWeight.Medium)
+                        Text(gt("Meilleur résultat", "Best result", "Bestes Ergebnis", "En iyi sonuç", "Лучший результат", "最佳结果", "Miglior risultato") + " — $selectedGorilla", fontWeight = FontWeight.Medium)
                         if (bestRun == null) {
-                            Text(gt("Aucun essai enregistré pour ce gorille.", "No attempts recorded for this gorilla.", "Keine Versuche für diesen Gorilla gespeichert.", "Bu goril için kayıtlı deneme yok.", "Для этой гориллы попыток пока нет.", "尚未记录这只大猩猩的挑战。"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gt("Aucun essai enregistré pour ce gorille.", "No attempts recorded for this gorilla.", "Keine Versuche für diesen Gorilla gespeichert.", "Bu goril için kayıtlı deneme yok.", "Для этой гориллы попыток пока нет.", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
                             Text("${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                         }
@@ -221,38 +232,38 @@ internal fun AdviceScreenExtracted(
                             .filter { it.bonus.isNotBlank() }
                             .groupBy { Triple(it.gorilla, it.bonus.trim().lowercase(), "${it.shield}/${it.bomber}/${it.shooter}") }
                             .filterValues { it.size >= 2 }
-                        Text(gt("Comparaison des ratios (même gorille et même bonus)", "Ratio comparison (same gorilla and bonus)", "Verhältnisvergleich (gleicher Gorilla und Bonus)", "Oran karşılaştırması (aynı goril ve bonus)", "Сравнение соотношений (та же горилла и бонус)", "比例比较（相同大猩猩和增益）"), fontWeight = FontWeight.Medium)
-                        Text(gt("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", "Average shown after at least two attempts with the same declared bonus and ratio.", "Der Durchschnitt erscheint nach mindestens zwei Versuchen mit demselben angegebenen Bonus und Verhältnis.", "Aynı belirtilen bonus ve oranla en az iki denemeden sonra ortalama gösterilir.", "至少有两次使用相同声明增益和比例的尝试后才显示平均值。", "至少有两次使用相同增益和比例的挑战后才显示平均值。"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                        Text(gt("Comparaison des ratios (même gorille et même bonus)", "Ratio comparison (same gorilla and bonus)", "Verhältnisvergleich (gleicher Gorilla und Bonus)", "Oran karşılaştırması (aynı goril ve bonus)", "Сравнение соотношений (та же горилла и бонус)", "比例比较（相同大猩猩和增益）", "Confronto dei rapporti (stesso Gorilla e stesso bonus)"), fontWeight = FontWeight.Medium)
+                        Text(gt("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", "Average shown after at least two attempts with the same declared bonus and ratio.", "Der Durchschnitt erscheint nach mindestens zwei Versuchen mit demselben angegebenen Bonus und Verhältnis.", "Aynı belirtilen bonus ve oranla en az iki denemeden sonra ortalama gösterilir.", "至少有两次使用相同声明增益和比例的尝试后才显示平均值。", "至少有两次使用相同增益和比例的挑战后才显示平均值。", "La media viene mostrata dopo almeno due tentativi con lo stesso bonus dichiarato e lo stesso rapporto."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         if (comparableRuns.isEmpty()) {
-                            Text(gt("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnitte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "填写相同增益并添加两次可比较的尝试，以查看平均值。", "添加两次使用相同增益的可比较挑战，以查看平均值。"), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gt("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnitte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "填写相同增益并添加两次可比较的尝试，以查看平均值。", "添加两次使用相同增益的可比较挑战，以查看平均值。", "Aggiungi due tentativi confrontabili indicando lo stesso bonus per visualizzare le medie."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
                         } else {
                             comparableRuns.forEach { (key, group) ->
                                 val average = averageGorillaDamage(group.map { it.damage }) ?: java.math.BigInteger.ZERO
                                 val best = group.maxOf { it.damage }
                                 Text("${key.first} · ${group.first().bonus} · Ratio ${key.third}", style = MaterialTheme.typography.bodySmall)
-                                Text(gt("Moyenne", "Average", "Durchschnitt", "Ortalama", "Среднее", "平均") + " : ${numberFormat.format(average)} · " + gt("Meilleur", "Best", "Bestes", "En iyi", "Лучший", "最佳") + " : ${numberFormat.format(best)} · ${group.size} " + gt("essais", "attempts", "Versuche", "deneme", "попыток", "次挑战"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
+                                Text(gt("Moyenne", "Average", "Durchschnitt", "Ortalama", "Среднее", "平均", "Media") + " : ${numberFormat.format(average)} · " + gt("Meilleur", "Best", "Bestes", "En iyi", "Лучший", "最佳", "Migliore") + " : ${numberFormat.format(best)} · ${group.size} " + gt("essais", "attempts", "Versuche", "deneme", "попыток", "次挑战", "tentativi"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        Text(gt("Historique", "History", "Verlauf", "Geçmiş", "История", "历史") + " : ${gorillaRuns.size} " + gt("essai(s)", "attempt(s)", "Versuch(e)", "deneme", "попыток", "次挑战"), fontWeight = FontWeight.Medium)
+                        Text(gt("Historique", "History", "Verlauf", "Geçmiş", "История", "历史", "Cronologia") + " : ${gorillaRuns.size} " + gt("essai(s)", "attempt(s)", "Versuch(e)", "deneme", "попыток", "次挑战", "tentativo/i"), fontWeight = FontWeight.Medium)
                         gorillaRuns.take(5).forEach { run ->
                             Text("${run.gorilla} · ${numberFormat.format(run.damage)} · ${run.shield}/${run.bomber}/${run.shooter}", style = MaterialTheme.typography.bodySmall)
                         }
                         if (gorillaRuns.isNotEmpty()) {
-                            TextButton(onClick = { showClearGorillaConfirm = true }) { Text(gt("Effacer le journal", "Clear log", "Protokoll löschen", "Günlüğü temizle", "Очистить журнал", "清空记录")) }
+                            TextButton(onClick = { showClearGorillaConfirm = true }) { Text(gt("Effacer le journal", "Clear log", "Protokoll löschen", "Günlüğü temizle", "Очистить журнал", "清空记录", "Cancella registro")) }
                         }
                         if (showClearGorillaConfirm) {
                             AlertDialog(
                                 onDismissRequest = { showClearGorillaConfirm = false },
-                                title = { Text(gt("Effacer le journal Gorilla ?", "Clear the Gorilla log?", "Gorilla-Protokoll löschen?", "Goril günlüğü temizlensin mi?", "Очистить журнал гориллы?", "清空大猩猩记录？")) },
-                                text = { Text(gt("Tous les essais enregistrés sur cet appareil seront supprimés. Cette action est irréversible.", "All attempts saved on this device will be deleted. This cannot be undone.", "Alle auf diesem Gerät gespeicherten Versuche werden gelöscht. Dies kann nicht rückgängig gemacht werden.", "Bu cihazda kayıtlı tüm denemeler silinecek. Bu işlem geri alınamaz.", "Все попытки, сохранённые на устройстве, будут удалены. Это действие необратимо.", "此设备上保存的所有挑战记录都将删除，且无法撤销。")) },
+                                title = { Text(gt("Effacer le journal Gorilla ?", "Clear the Gorilla log?", "Gorilla-Protokoll löschen?", "Goril günlüğü temizlensin mi?", "Очистить журнал гориллы?", "清空大猩猩记录？", "Vuoi cancellare il registro del Gorilla?")) },
+                                text = { Text(gt("Tous les essais enregistrés sur cet appareil seront supprimés. Cette action est irréversible.", "All attempts saved on this device will be deleted. This cannot be undone.", "Alle auf diesem Gerät gespeicherten Versuche werden gelöscht. Dies kann nicht rückgängig gemacht werden.", "Bu cihazda kayıtlı tüm denemeler silinecek. Bu işlem geri alınamaz.", "Все попытки, сохранённые на устройстве, будут удалены. Это действие необратимо.", "此设备上保存的所有挑战记录都将删除，且无法撤销。", "Tutti i tentativi salvati su questo dispositivo verranno eliminati. Questa azione è irreversibile.")) },
                                 confirmButton = {
                                     TextButton(onClick = {
                                         onClearGorillaRuns()
                                         showClearGorillaConfirm = false
-                                    }) { Text(gt("Effacer", "Delete", "Löschen", "Sil", "Удалить", "删除")) }
+                                    }) { Text(gt("Effacer", "Delete", "Löschen", "Sil", "Удалить", "删除", "Cancella")) }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showClearGorillaConfirm = false }) { Text(gt("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消")) }
+                                    TextButton(onClick = { showClearGorillaConfirm = false }) { Text(gt("Annuler", "Cancel", "Abbrechen", "İptal", "Отмена", "取消", "Annulla")) }
                                 }
                             )
                         }
@@ -260,27 +271,27 @@ internal fun AdviceScreenExtracted(
                 }
             }
             if (selectedMode == AdviceMode.TURMOIL_SURGE) {
-                Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务", "Missione nel Tumulto"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
                         FilterChip(
                             selected = eventPosition == "garrison",
                             onClick = { onEventPositionChange("garrison") },
-                            label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军")) }
+                            label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军", "La mia guarnigione")) }
                         )
                     }
                     item {
                         FilterChip(
                             selected = eventPosition == "reinforcement",
                             onClick = { onEventPositionChange("reinforcement") },
-                            label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友")) }
+                            label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友", "Rinforzo alleato")) }
                         )
                     }
                     item {
                         FilterChip(
                             selected = eventPosition == "turret",
                             onClick = { onEventPositionChange("turret") },
-                            label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守")) }
+                            label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守", "Torrette")) }
                         )
                     }
                 }
@@ -292,17 +303,17 @@ internal fun AdviceScreenExtracted(
                         "Koç garnizon, takviye ve kule savunmasını ayırır. Doğrulanmamış bir oranı zorla önermez.",
                         "Тренер разделяет гарнизон, подкрепление и защиту турелей. Неподтверждённое соотношение не будет навязываться.",
                         "教练会分别处理驻军、增援和炮塔防守，不会强行给出未经验证的兵种比例。"
-                    ),
+                    , "Il Coach distinguerà guarnigione, rinforzi e difesa delle torrette. Non imporrà rapporti non verificati."),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF94A3B8)
                 )
             } else if (selectedMode != AdviceMode.GORILLA_LEGION) {
-                Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长")) })
-                    FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者")) })
+                    FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
+                    FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者", "Partecipante")) })
                     if (selectedMode != AdviceMode.TRIAL_CAGE) {
-                        FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人")) })
+                        FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人", "In solitaria")) })
                     }
                 }
             }
@@ -310,8 +321,8 @@ internal fun AdviceScreenExtracted(
                 OutlinedTextField(
                     value = marchCapacity,
                     onValueChange = { onMarchCapacityChange(it.filter(Char::isDigit).take(15)) },
-                    label = { Text(gt("Capacité de marche (troupes)", "March capacity (troops)", "Marschkapazität (Truppen)", "Yürüyüş kapasitesi (birlik)", "Вместимость марша (войска)", "行军容量（部队）")) },
-                    supportingText = { Text(gt("Indique le nombre maximal de troupes que tu peux envoyer.", "Enter the maximum number of troops you can send.", "Gib die maximale Anzahl sendbarer Truppen ein.", "Gönderebileceğin en yüksek birlik sayısını gir.", "Укажи максимальное число войск для отправки.", "输入可派遣部队的最大数量。")) },
+                    label = { Text(gt("Capacité de marche (troupes)", "March capacity (troops)", "Marschkapazität (Truppen)", "Yürüyüş kapasitesi (birlik)", "Вместимость марша (войска)", "行军容量（部队）", "Capacità della marcia (truppe)")) },
+                    supportingText = { Text(gt("Indique le nombre maximal de troupes que tu peux envoyer.", "Enter the maximum number of troops you can send.", "Gib die maximale Anzahl sendbarer Truppen ein.", "Gönderebileceğin en yüksek birlik sayısını gir.", "Укажи максимальное число войск для отправки.", "输入可派遣部队的最大数量。", "Indica il numero massimo di truppe che puoi inviare.")) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -410,11 +421,11 @@ internal fun AdviceScreenExtracted(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
+                        Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要", "Riepilogo") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
-                        Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容") + " : ${res.compositionRecommandee}")
+                        Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容", "Composizione") + " : ${res.compositionRecommandee}")
                         res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
-                            Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例")} : $ratio")
+                            Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例", "Rapporto delle truppe")} : $ratio")
                         }
                     }
                 }
@@ -430,15 +441,15 @@ internal fun AdviceScreenExtracted(
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量"), fontWeight = FontWeight.SemiBold)
+                            Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量", "Quantità di truppe calcolate"), fontWeight = FontWeight.SemiBold)
                             Text("Shield ${ratio.shieldPercent}% · Bomber ${ratio.bomberPercent}% · Shooter ${ratio.shooterPercent}%")
                             if (allocation != null) {
-                                Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵")} : ${allocation.shield}")
-                                Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵")} : ${allocation.bomber}")
-                                Text("${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手")} : ${allocation.shooter}")
-                                Text("${gt("Total", "Total", "Gesamt", "Toplam", "Всего", "总计")} : ${allocation.total()} / $capacity")
+                                Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵", "Scudieri")} : ${allocation.shield}")
+                                Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵", "Bombardieri")} : ${allocation.bomber}")
+                                Text("${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} : ${allocation.shooter}")
+                                Text("${gt("Total", "Total", "Gesamt", "Toplam", "Всего", "总计", "Totale")} : ${allocation.total()} / $capacity")
                             } else {
-                                Text(gt("Saisis une capacité de marche valide pour calculer les effectifs.", "Enter a valid march capacity to calculate troop counts.", "Gib eine gültige Marschkapazität ein, um die Truppen zu berechnen.", "Birlik sayılarını hesaplamak için geçerli bir yürüyüş kapasitesi gir.", "Укажи допустимую вместимость марша для расчёта войск.", "输入有效行军容量以计算部队数量。"), style = MaterialTheme.typography.bodySmall)
+                                Text(gt("Saisis une capacité de marche valide pour calculer les effectifs.", "Enter a valid march capacity to calculate troop counts.", "Gib eine gültige Marschkapazität ein, um die Truppen zu berechnen.", "Birlik sayılarını hesaplamak için geçerli bir yürüyüş kapasitesi gir.", "Укажи допустимую вместимость марша для расчёта войск.", "输入有效行军容量以计算部队数量。", "Inserisci una capacità di marcia valida per calcolare le quantità di truppe."), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -463,7 +474,7 @@ internal fun AdviceScreenExtracted(
                             Text(rec.detail, style = MaterialTheme.typography.bodySmall)
                             if (rec.incertain && !rec.raisonIncertitude.isNullOrBlank()) {
                                 Text(
-                                    gt("Incertain", "Uncertain", "Unsicher", "Belirsiz", "Не подтверждено", "不确定") + " : ${rec.raisonIncertitude}",
+                                    gt("Incertain", "Uncertain", "Unsicher", "Belirsiz", "Не подтверждено", "不确定", "Incerto") + " : ${rec.raisonIncertitude}",
                                     color = Color(0xFFFBBF24),
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -480,7 +491,7 @@ internal fun AdviceScreenExtracted(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(Modifier.padding(14.dp)) {
-                            Text(gt("Informations incertaines", "Uncertain information", "Unsichere Informationen", "Belirsiz bilgiler", "Неподтверждённая информация", "不确定的信息"), fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
+                            Text(gt("Informations incertaines", "Uncertain information", "Unsichere Informationen", "Belirsiz bilgiler", "Неподтверждённая информация", "不确定的信息", "Informazioni incerte"), fontWeight = FontWeight.SemiBold, color = Color(0xFFFCD34D))
                             res.informationsIncertaines.forEach { info ->
                                 Text("• $info", color = Color(0xFFFEF3C7))
                             }
@@ -490,7 +501,7 @@ internal fun AdviceScreenExtracted(
             }
 
             item {
-                Text(gt("Sources Internet, Photos & Dates", "Internet sources, photos & dates", "Internetquellen, Fotos & Daten", "İnternet kaynakları, fotoğraflar ve tarihler", "Интернет-источники, фото и даты", "网络来源、图片和日期"), fontWeight = FontWeight.SemiBold)
+                Text(gt("Sources Internet, Photos & Dates", "Internet sources, photos & dates", "Internetquellen, Fotos & Daten", "İnternet kaynakları, fotoğraflar ve tarihler", "Интернет-источники, фото и даты", "网络来源、图片和日期", "Fonti Internet, foto e date"), fontWeight = FontWeight.SemiBold)
             }
             items(res.sources) { src ->
                 Card(
@@ -522,7 +533,7 @@ internal fun AdviceScreenExtracted(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                gt("Date", "Date", "Datum", "Tarih", "Дата", "日期") + " : ${src.detectedDate ?: adviceDate.take(10)}",
+                                gt("Date", "Date", "Datum", "Tarih", "Дата", "日期", "Data") + " : ${src.detectedDate ?: adviceDate.take(10)}",
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
