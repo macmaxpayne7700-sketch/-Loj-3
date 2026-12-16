@@ -62,12 +62,12 @@ internal object CaptureInboxValueParser {
             val increment = when {
                 current.code <= 0x7f -> 1
                 current.code <= 0x7ff -> 2
-                current.isHighSurrogate() && index + 1 < value.length &&
-                    value[index + 1].isLowSurrogate() -> {
+                current.code in 0xD800..0xDBFF && index + 1 < value.length &&
+                    value[index + 1].code in 0xDC00..0xDFFF -> {
                     index++
                     4
                 }
-                current.isSurrogate() -> 1 // UTF-8 encoder replacement for an unpaired surrogate.
+                current.code in 0xD800..0xDFFF -> 1 // UTF-8 encoder replacement for an unpaired surrogate.
                 else -> 3
             }
             if (bytes > limit - increment) return true
