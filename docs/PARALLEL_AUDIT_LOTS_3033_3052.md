@@ -36,7 +36,7 @@ Couvre :
 
 - Aucun changement au protocole réseau, au compare-and-swap Supabase ou aux données distantes.
 - Aucun profil, capture, compte, session, sauvegarde ou secret modifié/supprimé.
-- Aucun changement à `main) ni aux branches historiques.
+- Aucun changement à `main` ni aux branches historiques.
 - Aucun build, compilation, lint, test global, workflow GitHub Actions ou APK lancé.
 - Validation finale et exécution des tests restent différées jusqu'à la clôture des groupes, selon la consigne.
 
