@@ -95,6 +95,21 @@ class CaptureInboxQuarantineTest {
         assertEquals(oversizedPreviousJournal, prefs.getString("quarantine", null))
     }
     @Test
+    fun rejectsMultibyteOversizedExistingJournalWithoutReplacingSourceOrJournal() {
+        val prefs = preferences()
+        // 90,000 UTF-16 characters but 270,000 UTF-8 bytes.
+        val oversizedPreviousJournal = "界".repeat(90_000)
+        prefs.edit()
+            .putString("quarantine", oversizedPreviousJournal)
+            .putString("inbox", "must-remain")
+            .commit()
+
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", "next-value"))
+        assertEquals("must-remain", prefs.getString("inbox", null))
+        assertEquals(oversizedPreviousJournal, prefs.getString("quarantine", null))
+    }
+
+    @Test
     fun refusesJournalEntryLimitAndKeepsOriginalInboxValue() {
         val prefs = preferences()
         val entries = org.json.JSONArray()
