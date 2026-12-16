@@ -194,3 +194,16 @@ Le ZIP complet ne doit pas être décrit comme une copie bit-à-bit du télépho
 - **CORRIGÉ DANS LE CODE** — nouvelle fonction `parseCloudProfileArchiveSize()` : exige une valeur entière décimale, strictement positive et inférieure ou égale à 160 Mio ; les dépassements de capacité, valeurs négatives, nulles, fractionnaires et chaînes invalides sont rejetés.
 - **TESTS AJOUTÉS** — tailles minimale et maximale, métadonnée absente, vide, zéro, négative, fractionnaire, non numérique, supérieure à la limite et dépassement de Long.
 - **NON EXÉCUTÉ** — tests, compilation, build, workflow GitHub Actions et APK non lancés. Les tests sont écrits mais leur résultat reste à vérifier au lot K.
+
+
+## Lot 1853–1872 — synchronisation automatique et identité de session (16/12/2026)
+
+- **CODE PRÉSENT** — le lot multi-profils est épinglé à l'UUID du compte de départ ; chaque appel de synchronisation renouvelle la session et refuse un autre compte.
+- **CODE PRÉSENT** — les états cloud sont séparés par profil et compte ; les listes affichées sont vidées lors d'un changement de session.
+- **CODE PRÉSENT** — la sauvegarde légère vérifie l'appartenance locale, prépare un snapshot sous le verrou commun et utilise création sans écrasement ou mise à jour compare-and-swap.
+- **LIMITE CONFIRMÉE** — le composant de sauvegarde cloud envoie les profils après action utilisateur. Son effet de session recharge les listes, mais ne synchronise pas automatiquement les profils locaux.
+- **À FAIRE — PRIORITAIRE** — ajouter une file persistante WorkManager déclenchée après inscription/connexion et après autosauvegarde, avec reprise réseau/redémarrage, idempotence, contrôle d'identité par tâche et conflits explicites. Garder « Synchroniser maintenant ».
+- **CODE PRÉSENT** — la quarantaine capture est bornée et conserve la source si le journal ne peut pas être écrit ; les autosauvegardes et restaurations partagent un verrou/générations.
+- **NON EXÉCUTÉ** — aucun test, build, lint, APK ou transfert réel ; aucune donnée Supabase modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1853_1872.md](PARALLEL_AUDIT_LOTS_1853_1872.md).
