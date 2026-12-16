@@ -91,6 +91,9 @@ internal class CloudProfilePendingSnapshotStore(
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
         }
+        require(runCatching { JSONObject(payloadJson) }.isSuccess) {
+            "Le snapshot cloud doit être un objet JSON valide."
+        }
         // Reject stale or duplicate generations, including callers that survived a
         // process restart with a reset in-memory counter.
         val persistedGeneration = readGeneration(profileId, accountId) ?: return false
@@ -141,7 +144,8 @@ internal class CloudProfilePendingSnapshotStore(
                     isValidSupabaseUserId(it.accountId) &&
                     it.generation > 0L &&
                     it.savedAtMs >= 0L &&
-                    it.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES
+                    it.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES &&
+                    runCatching { JSONObject(it.payloadJson) }.isSuccess
             }
         } catch (_: Exception) {
             null
