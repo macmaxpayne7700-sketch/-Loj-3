@@ -56,7 +56,14 @@ internal class CloudProfileSyncStatusStore(
         val accountId = json.getString("accountId")
         val state = State.valueOf(json.getString("state"))
         val updatedAt = json.getExactLong("updatedAtMs")
-        val message = json.optString("message", "")
+        // A missing message is valid for older status records; a present value must
+        // be a JSON string. JSONObject.optString() coerces numbers/arrays/objects,
+        // which could make a malformed persisted record look like a valid status.
+        val message = if (json.has("message")) {
+            json.get("message").also { require(it is String) } as String
+        } else {
+            ""
+        }
         require(isValidSupabaseUserId(accountId))
         require(updatedAt >= 0L && message.length <= MAX_MESSAGE_LENGTH)
         Status(expectedProfileId, accountId, state, updatedAt, message)
