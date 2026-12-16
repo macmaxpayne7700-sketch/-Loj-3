@@ -92,7 +92,6 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 }
 
-
     @Test
     fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
         val worker = readProjectFile(
@@ -108,3 +107,15 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("Impossible d'enregistrer le statut local de synchronisation."))
         assertTrue(worker.contains("return Result.failure()"))
     }
+
+    @Test
+    fun foregroundAutosaveKeepsTransientFailuresQueuedAndReportsStatusWriteFailure() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        assertTrue(app.contains("isRetryableCloudSyncFailure(failure)"))
+        assertTrue(app.contains("CloudProfileSyncStatusStore.State.QUEUED"))
+        assertTrue(app.contains("val statusPersisted = cloudStatusStore.write("))
+        assertTrue(app.contains("le statut Cloud n'a pas pu être sauvegardé"))
+    }
+}
