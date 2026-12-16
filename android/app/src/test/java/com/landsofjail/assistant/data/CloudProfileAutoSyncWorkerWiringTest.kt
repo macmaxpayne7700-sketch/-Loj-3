@@ -32,6 +32,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(!worker.contains("access_token"))
         assertTrue(!worker.contains("refresh_token"))
         assertTrue(worker.contains("profiles.filterNot { it.id == activeProfileId }"))
+        assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
     }
 
     @Test
