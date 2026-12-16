@@ -2,6 +2,7 @@ package com.landsofjail.assistant.model
 
 import kotlinx.serialization.Serializable
 import java.net.URI
+import java.util.ArrayDeque
 
 /**
  * Offline-first progression calculator. Verified in-game and sourced community-reference
@@ -111,21 +112,61 @@ object ProgressionCoach {
         }
         val unresolvedIds = remaining.keys.toSet()
 
-        // Distinguish nodes that actually belong to a dependency cycle from
-        // downstream steps merely blocked by that cycle or by a missing link.
-        fun reachesTarget(currentId: String, targetId: String, visited: MutableSet<String>): Boolean {
-            if (currentId == targetId) return true
-            if (!visited.add(currentId)) return false
-            return byId[currentId]?.prerequisites.orEmpty()
-                .filter { it in unresolvedIds }
-                .any { reachesTarget(it, targetId, visited) }
+        // Identify strongly connected components iteratively. This avoids recursive
+        // graph traversal, which could overflow the JVM stack on a large imported plan.
+        val unresolvedGraph = unresolvedIds.associateWith { id ->
+            byId[id]?.prerequisites.orEmpty().filter { it in unresolvedIds }
         }
-        val cyclicIds = unresolvedIds.filter { id ->
-            byId[id]?.prerequisites.orEmpty()
-                .filter { it in unresolvedIds }
-                .any { prerequisite -> reachesTarget(prerequisite, id, mutableSetOf()) }
+        val reverseGraph = unresolvedIds.associateWith { mutableListOf<String>() }.toMutableMap()
+        unresolvedGraph.forEach { (id, prerequisites) ->
+            prerequisites.forEach { prerequisite -> reverseGraph.getValue(prerequisite).add(id) }
         }
-        val blockedIds = unresolvedIds - cyclicIds.toSet()
+
+        // First Kosaraju pass: compute finishing order with explicit DFS frames.
+        val visited = mutableSetOf<String>()
+        val finishingOrder = mutableListOf<String>()
+        unresolvedIds.forEach { root ->
+            if (visited.add(root)) {
+                val stack = ArrayDeque<Pair<String, Iterator<String>>>()
+                stack.addLast(root to unresolvedGraph.getValue(root).iterator())
+                while (stack.isNotEmpty()) {
+                    val (current, neighbors) = stack.peekLast()
+                    if (neighbors.hasNext()) {
+                        val next = neighbors.next()
+                        if (visited.add(next)) {
+                            stack.addLast(next to unresolvedGraph.getValue(next).iterator())
+                        }
+                    } else {
+                        stack.removeLast()
+                        finishingOrder += current
+                    }
+                }
+            }
+        }
+
+        // Second pass on the reversed graph: components with multiple nodes,
+        // or a single node with a self-edge, are actual dependency cycles.
+        val assigned = mutableSetOf<String>()
+        val cyclicIds = mutableSetOf<String>()
+        finishingOrder.asReversed().forEach { root ->
+            if (assigned.add(root)) {
+                val component = mutableListOf<String>()
+                val stack = ArrayDeque<String>()
+                stack.addLast(root)
+                while (stack.isNotEmpty()) {
+                    val current = stack.removeLast()
+                    component += current
+                    reverseGraph.getValue(current).forEach { next ->
+                        if (assigned.add(next)) stack.addLast(next)
+                    }
+                }
+                if (component.size > 1 ||
+                    unresolvedGraph.getValue(root).any { it == root }) {
+                    cyclicIds.addAll(component)
+                }
+            }
+        }
+        val blockedIds = unresolvedIds - cyclicIds
 
         // Match mergeProgressionStocks policy: uncertain OCR is only a hint and
         // must not erase a previously confirmed inventory value. Conflicting
