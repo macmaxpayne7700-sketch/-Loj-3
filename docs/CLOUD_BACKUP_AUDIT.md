@@ -231,3 +231,14 @@ Rapport : [PARALLEL_AUDIT_LOTS_1873_1892.md](PARALLEL_AUDIT_LOTS_1873_1892.md).
 - Aucune donnée Supabase ni donnée utilisateur locale n'a été modifiée par ce lot.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1893_1912.md](PARALLEL_AUDIT_LOTS_1893_1912.md).
+
+
+## Lots 1913–1932 — actualisation des statuts et contrôle de session à la reprise (16/12/2026)
+
+- L'écran de sauvegarde relit désormais les statuts account-scoped toutes les deux secondes tant qu'il est affiché ; la boucle est annulée à la sortie de la composition ou au changement de compte/profils.
+- Si la session change pendant l'affichage, les statuts sont vidés et l'ancienne lecture s'arrête.
+- La reprise de l'application programme WorkManager uniquement si l'UUID Supabase est valide ; le Worker continue de revérifier compte et propriété avant tout transfert.
+- Tests source-level ajoutés, non exécutés. Aucun build, lint, Actions ou APK.
+- Aucune donnée Supabase ni donnée utilisateur locale modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1913_1932.md](PARALLEL_AUDIT_LOTS_1913_1932.md).
