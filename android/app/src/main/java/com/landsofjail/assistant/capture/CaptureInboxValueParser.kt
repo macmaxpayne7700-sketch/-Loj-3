@@ -10,15 +10,24 @@ internal data class CaptureInboxParseResult(
 
 /** Strictly parses the persisted MediaProjection inbox without discarding valid rows. */
 internal object CaptureInboxValueParser {
+    private const val MAX_INBOX_BYTES = 1024 * 1024
+
     fun parse(value: Any?): CaptureInboxParseResult {
         if (value == null) return CaptureInboxParseResult(emptyList(), false)
         if (value !is String) return CaptureInboxParseResult(emptyList(), true)
         if (value.isBlank()) return CaptureInboxParseResult(emptyList(), false)
+        // Bound persisted input before JSON/URI parsing to avoid unbounded allocations.
+        if (value.toByteArray(Charsets.UTF_8).size > MAX_INBOX_BYTES) {
+            return CaptureInboxParseResult(emptyList(), true)
+        }
 
         fun validFileUri(candidate: String): Boolean =
             candidate.isNotBlank() && runCatching {
                 val uri = URI(candidate)
-                uri.isAbsolute && uri.scheme == "file" && !uri.path.isNullOrBlank()
+                uri.isAbsolute && !uri.isOpaque && uri.scheme == "file" &&
+                    uri.rawAuthority == null && uri.rawQuery == null && uri.rawFragment == null &&
+                    !uri.path.isNullOrBlank() && uri.path.startsWith("/") &&
+                    uri.path.none { it.code < 0x20 || it.code == 0x7f }
             }.getOrElse { error ->
                 rethrowFatalCaptureTempCleanupFailure(error)
                 false
