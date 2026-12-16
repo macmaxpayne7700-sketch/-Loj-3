@@ -65,6 +65,18 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        assertTrue(directory.mkdirs() || directory.isDirectory)
+        File(directory, "$accountA-$profileId.json").writeText("corrupt")
+        val store = CloudProfilePendingSnapshotStore(context)
+
+        assertNull(store.writeNext(profileId, accountA, """{"recovered":true}"""))
+        assertFalse(store.write(profileId, accountA, 1L, """{"recovered":true}"""))
+    }
+
+    @Test
     fun invalidGenerationAndOversizedPayloadAreRejected() {
         val store = CloudProfilePendingSnapshotStore(context())
         try {
