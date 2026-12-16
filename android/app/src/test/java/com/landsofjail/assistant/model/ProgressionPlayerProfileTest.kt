@@ -127,6 +127,44 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun schemaOneProfileMigratesLegacyValuesIntoMixedModeObservations() {
+        val legacyProfile = ProgressionPlayerProfile(
+            profileId = "main",
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 12, true, 200L),
+                ProgressionLevelRecord("main_lab", 7, false, 210L)
+            ),
+            resourceStocks = listOf(
+                PlayerResourceStock("wood", 900L, true, 300L),
+                PlayerResourceStock("steel", 450L, false, 310L)
+            )
+        )
+        // Schema 1 predates both the schema marker and provenance/data-mode fields.
+        val schemaOneJson = ProgressionProfileCodec.encode(legacyProfile)
+            .replace("\\"schemaVersion\\":2,", "")
+            .replace("\\"calculatorDataMode\\":\\"MIXED\\",", "")
+
+        val restored = ProgressionProfileCodec.decodeOrNull(schemaOneJson, "main")
+
+        assertNotNull(restored)
+        assertEquals(CalculatorDataMode.MIXED, restored!!.calculatorDataMode)
+        assertEquals(12, restored.confirmedLevel("warden_office"))
+        assertNull(restored.confirmedLevel("main_lab"))
+        assertEquals(900L, restored.confirmedStock("wood"))
+        assertNull(restored.confirmedStock("steel"))
+        assertTrue(restored.calculatorObservations.any {
+            it.fieldKey == "progression:level:warden_office" &&
+                it.source == CalculatorValueSource.MANUAL_CONFIRMATION &&
+                it.manualOverride
+        })
+        assertTrue(restored.calculatorObservations.any {
+            it.fieldKey == "progression:stock:steel" &&
+                it.source == CalculatorValueSource.AUTOMATIC_UNCERTAIN &&
+                !it.manualOverride
+        })
+    }
+
+    @Test
     fun codecReturnsEmptyProfileForCorruptOrForeignData() {
         val corrupt = ProgressionProfileCodec.decodeOrDefault("{broken", "main")
         assertEquals("main", corrupt.profileId)
