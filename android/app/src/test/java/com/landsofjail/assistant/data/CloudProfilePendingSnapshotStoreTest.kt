@@ -409,4 +409,19 @@ class CloudProfilePendingSnapshotStoreTest {
         }
     }
 
+
+    @Test
+    fun duplicateSnapshotEnvelopePropertiesAreRejectedAndPreserved() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        assertTrue(directory.mkdirs() || directory.isDirectory)
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        val raw = """{"profileId":"$profileId","profileId":"profile_87654321","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}"}"""
+        snapshotFile.writeText(raw)
+
+        assertNull(CloudProfilePendingSnapshotStore(context).read(profileId, accountA))
+        assertTrue("Duplicate-key envelope must remain available for diagnosis", snapshotFile.exists())
+        assertEquals(raw, snapshotFile.readText())
+    }
+
 }
