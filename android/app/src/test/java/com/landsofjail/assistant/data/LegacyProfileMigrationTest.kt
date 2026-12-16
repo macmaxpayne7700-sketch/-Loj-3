@@ -659,4 +659,31 @@ class LegacyProfileMigrationTest {
         assertEquals(Json.encodeToString(oldHeroes), legacyPrefs.getString("heroes", null))
     }
 
+
+    @Test
+    fun persistedProfileCollectionRejectsDuplicateAndInvalidIdentities() {
+        val duplicateIds = listOf(
+            SavedPlayerProfile(id = "profile_12345678", name = "Compte A"),
+            SavedPlayerProfile(id = "profile_12345678", name = "Compte B")
+        )
+        assertTrue(runCatching {
+            LegacyProfileMigration.validateProfileCollection(duplicateIds)
+        }.isFailure)
+
+        val invalidId = listOf(SavedPlayerProfile(id = "x", name = "Profil invalide"))
+        assertTrue(runCatching {
+            LegacyProfileMigration.validateProfileCollection(invalidId)
+        }.isFailure)
+    }
+
+    @Test
+    fun persistedProfileCollectionRejectsMoreThanOneHundredProfiles() {
+        val profiles = (1..101).map { index ->
+            SavedPlayerProfile(id = "profile_$index", name = "Profil $index")
+        }
+        assertTrue(runCatching {
+            LegacyProfileMigration.validateProfileCollection(profiles)
+        }.isFailure)
+    }
+
 }
