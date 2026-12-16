@@ -161,7 +161,7 @@ object LandsOfJailOcrParser {
     private fun containsKnownRobotIdentity(line: String): Boolean =
         KNOWN_ROBOTS.any { robotName ->
             Regex(
-                """(?<![\\p{L}\\p{N}])${Regex.escape(robotName)}(?![\\p{L}\\p{N}])""",
+                """(?<![\p{L}\p{N}])${Regex.escape(robotName)}(?![\p{L}\p{N}])""",
                 RegexOption.IGNORE_CASE
             ).containsMatchIn(line)
         }
