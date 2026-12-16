@@ -55,6 +55,33 @@ class CaptureInboxQuarantineTest {
     }
 
     @Test
+    fun refusesSameSourceAndQuarantineKeyWithoutOverwritingRecoveryValue() {
+        val prefs = preferences()
+        prefs.edit().putString("shared-key", "original-inbox").commit()
+
+        assertFalse(
+            CaptureInboxQuarantine.preserveAndRemove(
+                prefs,
+                "shared-key",
+                "shared-key",
+                "original-inbox"
+            )
+        )
+        assertEquals("original-inbox", prefs.getString("shared-key", null))
+    }
+
+    @Test
+    fun refusesBlankSourceOrQuarantineKeys() {
+        val prefs = preferences()
+        prefs.edit().putString("inbox", "must-remain").commit()
+
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "", "quarantine", "must-remain"))
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", " ", "must-remain"))
+        assertEquals("must-remain", prefs.getString("inbox", null))
+        assertFalse(prefs.contains("quarantine"))
+    }
+
+    @Test
     fun refusesOversizedJournalAndKeepsOriginalInboxValue() {
         val prefs = preferences()
         val oversizedPreviousJournal = "x".repeat(256 * 1024)
