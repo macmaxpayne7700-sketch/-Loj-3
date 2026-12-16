@@ -25,6 +25,14 @@ class CaptureInboxValueParserTest {
     }
 
     @Test
+    fun acceptsFileUriSchemeRegardlessOfAsciiCase() {
+        listOf("file:///data/capture.jpg", "FILE:///data/capture.jpg", "FiLe:///data/capture.jpg")
+            .forEach { candidate ->
+                assertTrue("$candidate should be accepted", CaptureInboxValueParser.isValidFileUri(candidate))
+            }
+    }
+
+    @Test
     fun acceptsLegacySingleFileUri() {
         val result = CaptureInboxValueParser.parse("file:///data/user/0/app/files/captures/a.jpg")
 
