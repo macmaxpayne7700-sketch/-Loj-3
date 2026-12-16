@@ -29,6 +29,7 @@ internal fun isCloudSyncConflict(error: Throwable): Boolean {
         val message = failure.message.orEmpty()
         message.contains("conflit", ignoreCase = true) ||
             message.contains("conflict", ignoreCase = true) ||
+            message.contains("concurrent", ignoreCase = true) ||
             message.contains("compte a changé", ignoreCase = true) ||
             message.contains("account changed", ignoreCase = true)
     }
