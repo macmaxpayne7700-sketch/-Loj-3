@@ -51,6 +51,16 @@ internal fun validateBackupManifestHeader(manifest: JSONObject, imageCount: Int?
     }
 }
 
+/** Require canonical SHA-256 checksum values before comparing archive contents. */
+internal fun validateBackupChecksumValues(checksums: JSONObject) {
+    checksums.keys().forEach { name ->
+        val value = checksums.opt(name)
+        require(value is String && value.matches(Regex("[0-9a-fA-F]{64}"))) {
+            "Empreinte SHA-256 absente ou mal formée pour $name."
+        }
+    }
+}
+
 /** Limits physical source bytes, including ZIP padding after the final entry. */
 /** Copies an image with a bounded buffer, durable file flush and incremental SHA-256. */
 internal fun copyImageStreamToFile(
@@ -707,6 +717,7 @@ private data class StagedArchiveEntries(
 
         val checksums = manifest.optJSONObject("checksums_sha256")
             ?: error("Contrôles d'intégrité absents.")
+        validateBackupChecksumValues(checksums)
         require(checksums.has("profiles.json")) { "Données des profils absentes du manifeste." }
         require(entries.keys == checksums.keys().asSequence().toSet() + "manifest.json") {
             "L'archive contient des fichiers inattendus ou non vérifiés."
