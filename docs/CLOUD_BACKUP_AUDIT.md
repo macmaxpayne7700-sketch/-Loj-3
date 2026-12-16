@@ -726,7 +726,7 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - Le raccordement durable de l'outbox au profil actif demeure un chantier distinct et non activé.
 
 
-## Groupe 3113–3132 — validation stricte de l'identité de lot cloud (16/12/2026)
+## Groupe 3133–3152 — validation stricte de l'identité de lot cloud (16/12/2026)
 
 - **DÉFAUT CORRIGÉ** — `CloudProfileBatchIdentity` acceptait tout identifiant non vide sans espaces périphériques ni caractères de contrôle. Des valeurs non UUID comme `user-a` pouvaient donc être utilisées comme identité de compte par le garde-fou de lot, alors que les autres chemins de session Supabase exigent un UUID.
 - **CORRECTION** — le constructeur et `requireSameAccount()` utilisent désormais `isValidSupabaseUserId()`. L'identité de départ et chaque identité active doivent être des UUID Supabase valides et correspondre exactement ; aucune normalisation ni substitution n'est effectuée.
