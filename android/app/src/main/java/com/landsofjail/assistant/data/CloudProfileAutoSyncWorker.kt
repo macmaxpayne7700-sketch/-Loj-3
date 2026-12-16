@@ -51,7 +51,7 @@ internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
             it is java.net.SocketException
     }
     val transientNetworkMessage = messages.any { message ->
-        Regex("HTTP 5[0-9]{2}", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
+        Regex("HTTP (?:408|425|429|5[0-9]{2})", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
             listOf("timeout", "timed out", "unable to resolve host", "failed to connect",
                 "connection reset", "network unavailable", "temporary failure")
                 .any { message.contains(it, ignoreCase = true) }
