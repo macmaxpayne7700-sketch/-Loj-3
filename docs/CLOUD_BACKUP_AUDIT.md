@@ -724,3 +724,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - Aucun profil, archive, capture, compte, session, jeton ou donnée Supabase n'a été modifié.
 - Le comportement de compare-and-swap et la classification des conflits ne sont pas assouplis.
 - Le raccordement durable de l'outbox au profil actif demeure un chantier distinct et non activé.
+
+
+## Groupe 3113–3132 — validation stricte de l'identité de lot cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — `CloudProfileBatchIdentity` acceptait tout identifiant non vide sans espaces périphériques ni caractères de contrôle. Des valeurs non UUID comme `user-a` pouvaient donc être utilisées comme identité de compte par le garde-fou de lot, alors que les autres chemins de session Supabase exigent un UUID.
+- **CORRECTION** — le constructeur et `requireSameAccount()` utilisent désormais `isValidSupabaseUserId()`. L'identité de départ et chaque identité active doivent être des UUID Supabase valides et correspondre exactement ; aucune normalisation ni substitution n'est effectuée.
+- **TEST AJOUTÉ** — les tests couvrent un même compte, un changement de compte, identifiants absents, espaces, caractères de contrôle, UUID incomplets et caractères non hexadécimaux. Test écrit mais non exécuté.
+- **PÉRIMÈTRE** — validation locale de l'identité de lot uniquement ; aucun changement de jeton, session, requête réseau, payload, statut, outbox ou donnée distante.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucun profil, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. `main` et les branches historiques restent intactes.
