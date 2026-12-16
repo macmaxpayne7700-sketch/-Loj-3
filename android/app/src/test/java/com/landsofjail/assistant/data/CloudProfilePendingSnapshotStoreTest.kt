@@ -81,6 +81,24 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun acknowledgedLedgerCompletesCleanupAfterSimulatedProcessDeath() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 31L, """{"version":31}"""))
+
+        // Simulate process death after the acknowledgement ledger is durable but
+        // before AtomicFile.delete() removes the old payload.
+        File(directory, "$accountA-$profileId.acknowledged").writeText("31")
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopened.read(profileId, accountA))
+        assertFalse(File(directory, "$accountA-$profileId.json").exists())
+        val next = reopened.writeNext(profileId, accountA, """{"version":32}""")
+        assertEquals(32L, next?.generation)
+    }
+
+    @Test
     fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
