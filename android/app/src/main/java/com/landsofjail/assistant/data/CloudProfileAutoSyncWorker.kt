@@ -106,37 +106,46 @@ class CloudProfileAutoSyncWorker(
 
             for ((profileId, profileName, stateJson) in snapshot) {
                 if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
-                statusStore.write(
+                // Do not start a remote write if the durable local status cannot record
+                // that this profile entered the syncing state.
+                if (!statusStore.write(
                     profileId, expectedUserId,
                     CloudProfileSyncStatusStore.State.SYNCING
-                )
+                )) {
+                    throw IOException("Impossible d'enregistrer le statut local de synchronisation.")
+                }
                 val sync = auth.syncGameAccountProfile(
                     profileId = profileId,
                     profileName = profileName,
                     stateJson = stateJson,
                     expectedUserId = expectedUserId
                 )
-                sync.fold(
-                    onSuccess = {
-                        statusStore.write(
-                            profileId, expectedUserId,
-                            CloudProfileSyncStatusStore.State.SYNCED
-                        )
-                    },
-                    onFailure = { error ->
-                        val state = if (error.message.orEmpty().let {
-                            it.contains("conflit", ignoreCase = true) || it.contains("conflict", ignoreCase = true)
-                        }) {
-                            CloudProfileSyncStatusStore.State.CONFLICT
-                        } else if (isRetryableCloudSyncFailure(error)) {
-                            CloudProfileSyncStatusStore.State.QUEUED
-                        } else {
-                            CloudProfileSyncStatusStore.State.ERROR
-                        }
-                        statusStore.write(profileId, expectedUserId, state, error.message.orEmpty().take(240))
-                        throw error
+                val syncError = sync.exceptionOrNull()
+                if (syncError != null) {
+                    val state = if (syncError.message.orEmpty().let {
+                        it.contains("conflit", ignoreCase = true) || it.contains("conflict", ignoreCase = true)
+                    }) {
+                        CloudProfileSyncStatusStore.State.CONFLICT
+                    } else if (isRetryableCloudSyncFailure(syncError)) {
+                        CloudProfileSyncStatusStore.State.QUEUED
+                    } else {
+                        CloudProfileSyncStatusStore.State.ERROR
                     }
-                )
+                    // Preserve the original network/conflict error if status persistence also fails.
+                    statusStore.write(
+                        profileId, expectedUserId, state,
+                        syncError.message.orEmpty().take(240)
+                    )
+                    throw syncError
+                }
+                // The remote write succeeded. If this local commit fails, stop without
+                // claiming success; a later queued run can reconcile the remote snapshot.
+                if (!statusStore.write(
+                    profileId, expectedUserId,
+                    CloudProfileSyncStatusStore.State.SYNCED
+                )) {
+                    return Result.failure()
+                }
             }
             Result.success()
         } catch (error: Throwable) {
