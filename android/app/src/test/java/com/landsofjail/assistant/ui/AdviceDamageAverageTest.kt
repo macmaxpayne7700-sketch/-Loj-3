@@ -5,6 +5,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import com.landsofjail.assistant.model.AppLanguage
 
 class AdviceDamageAverageTest {
     @Test
@@ -35,8 +38,6 @@ class AdviceDamageAverageTest {
             averageGorillaDamage(listOf(100L, -1L))
         }
     }
-}
-
     @Test
     fun trialCageAcceptsOnlyLeaderAndJoinerPositions() {
         assertTrue(isTrialCagePositionSupported("leader"))
@@ -46,3 +47,14 @@ class AdviceDamageAverageTest {
         assertFalse(isTrialCagePositionSupported("garrison"))
     }
 
+    @Test
+    fun adviceLabelsSelectAllSevenLanguagesIncludingItalian() {
+        assertEquals("Rôle", adviceLocalizedText(AppLanguage.FR, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("Role", adviceLocalizedText(AppLanguage.EN, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("Rolle", adviceLocalizedText(AppLanguage.DE, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("Rol", adviceLocalizedText(AppLanguage.TR, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("Роль", adviceLocalizedText(AppLanguage.RU, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("定位", adviceLocalizedText(AppLanguage.ZH, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+        assertEquals("Ruolo", adviceLocalizedText(AppLanguage.IT, "Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo"))
+    }
+}
