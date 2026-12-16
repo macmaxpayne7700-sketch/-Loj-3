@@ -262,7 +262,16 @@ fun ProgressionCoachScreen(
                         items(progressionDomains) { domain ->
                             FilterChip(
                                 selected = selectedDomain == domain,
-                                onClick = { selectedDomain = domain },
+                                onClick = {
+                                    if (shouldResetProgressionTargetInputs(selectedDomain, domain)) {
+                                        // A level entered for one game system must never be reused
+                                        // accidentally after switching to another Coach domain.
+                                        targetId = ""
+                                        currentLevel = ""
+                                        targetLevel = ""
+                                    }
+                                    selectedDomain = domain
+                                },
                                 label = { Text(progressionLabel(domain, language)) }
                             )
                         }
