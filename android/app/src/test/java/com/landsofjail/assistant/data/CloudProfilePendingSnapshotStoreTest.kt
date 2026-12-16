@@ -159,6 +159,21 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun directStoreOperationsAcquireTheOsLock() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        val lockFile = File(directory, "$accountA-$profileId.lock")
+
+        // Each public entry point must take the same stable OS lock, not only writeNext().
+        assertTrue(store.write(profileId, accountA, 1L, """{"direct":"write"}"""))
+        assertTrue("Direct write must create the OS lock file", lockFile.isFile)
+        assertNotNull(store.read(profileId, accountA))
+        assertTrue("Direct read must retain the stable lock file", lockFile.isFile)
+        assertTrue(store.acknowledgeIfGeneration(profileId, accountA, 1L))
+        assertTrue("Acknowledgement must retain the stable lock file", lockFile.isFile)
+    }
+    @Test
     fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
