@@ -220,4 +220,56 @@ class CloudProfilePendingSnapshotStoreTest {
             // Expected.
         }
     }
+
+    @Test
+    fun tamperedSnapshotEnvelopeCannotCrossProfileOrAccountBoundary() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 61L, """{"owner":"A"}"""))
+
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        snapshotFile.writeText(
+            """{"profileId":"profile_87654321","accountId":"$accountA","generation":61,"savedAtMs":1,"payloadJson":"{}"}"""
+        )
+        assertNull(store.read(profileId, accountA))
+        assertTrue("A rejected envelope must remain available", snapshotFile.exists())
+
+        snapshotFile.writeText(
+            """{"profileId":"$profileId","accountId":"$accountB","generation":61,"savedAtMs":1,"payloadJson":"{}"}"""
+        )
+        assertNull(store.read(profileId, accountA))
+        assertTrue(snapshotFile.exists())
+    }
+
+    @Test
+    fun invalidSnapshotEnvelopeMetadataIsRejectedWithoutReplacingPendingFile() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 62L, """{"valid":true}"""))
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+
+        snapshotFile.writeText(
+            """{"profileId":"$profileId","accountId":"$accountA","generation":62,"savedAtMs":-1,"payloadJson":"{}"}"""
+        )
+        assertNull(store.read(profileId, accountA))
+        assertTrue("Invalid metadata must remain available for diagnosis", snapshotFile.exists())
+    }
+
+    @Test
+    fun acknowledgementAheadOfPendingPayloadMakesThatPayloadIneligible() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 70L, """{"version":70}"""))
+
+        File(directory, "$accountA-$profileId.acknowledged").writeText("71")
+        assertNull(store.read(profileId, accountA))
+        assertFalse(File(directory, "$accountA-$profileId.json").exists())
+        val next = store.writeNext(profileId, accountA, """{"version":72}""")
+        assertEquals(72L, next?.generation)
+        assertEquals(72L, store.read(profileId, accountA)?.generation)
+    }
+
 }
