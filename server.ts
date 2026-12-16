@@ -431,7 +431,7 @@ Règles strictes :
       // Enrichissement automatique des héros détectés avec photo et caractéristiques officielles lojwiki.com
       if (Array.isArray(parsed?.heros) && parsed.heros.length > 0) {
         const targetLang: TargetLang =
-          language && ['fr', 'tr', 'ru', 'zh', 'de', 'en'].includes(language)
+          language && ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(language)
             ? language
             : 'fr';
         await Promise.all(
@@ -510,7 +510,7 @@ Règles strictes :
     | 'gold_hunter'
     | 'gorilla_legion';
 
-  type TargetLang = 'fr' | 'tr' | 'ru' | 'zh' | 'de' | 'en';
+  type TargetLang = 'fr' | 'tr' | 'ru' | 'zh' | 'de' | 'en' | 'it';
 
   interface LiveGuideItem {
     title: string;
@@ -532,6 +532,7 @@ Règles strictes :
       zh: '/zh-cn',
       de: '/de',
       en: '',
+      it: '',
     };
     const prefix = langPrefixMap[language] ?? '';
     const slugsByMode: Record<AdviceEventMode, string[]> = {
@@ -879,13 +880,15 @@ Règles strictes :
           gorilla_legion: 'Gorilla-Legion',
         },
         en: {
-          trial_cage: 'Trial Cage',
-          crystal_clash: 'Crystal Clash',
-          sandsea_conquest: 'Sandsea Conquest',
-          svs: 'SvS / Supreme Honor',
-          turmoil_surge: 'Turmoil Surge',
-          gold_hunter: 'Gold Hunter & Sprint',
+          trial_cage: 'Trial Cage', crystal_clash: 'Crystal Clash', sandsea_conquest: 'Sandsea Conquest',
+          svs: 'SvS / Supreme Honor', turmoil_surge: 'Turmoil Surge', gold_hunter: 'Gold Hunter & Sprint',
           gorilla_legion: 'Gorilla Legion',
+        },
+        it: {
+          trial_cage: 'Trial Cage', crystal_clash: 'Scontro Cristallino',
+          sandsea_conquest: 'Conquista del Mare di Sabbia', svs: 'SvS / Onore Supremo',
+          turmoil_surge: 'Ondata del Tumulto', gold_hunter: 'Cacciatore d’Oro e Sprint',
+          gorilla_legion: 'Legione dei Gorilla',
         },
       };
 
@@ -1126,6 +1129,7 @@ Consignes :
         tr: 'Mevcut verilerle bu rol için sayısal bir oran doğrulanmadı; birlik sayısı hesaplanmayacak.',
         ru: 'Для этой роли по имеющимся данным числовое соотношение не подтверждено; количество войск рассчитываться не будет.',
         zh: '根据当前数据，尚未验证适用于此角色的数字比例；不会计算部队数量。',
+        it: 'Nessun rapporto numerico è stato convalidato per questo ruolo con i dati attuali; non verranno calcolate le quantità di truppe.',
       };
       const turmoilRatioNoticeByLang: Record<TargetLang, string> = {
         fr: 'Aucun ratio universel fiable n’est confirmé pour le Tumulte ; adapte la défense à la mission et aux consignes de l’alliance.',
@@ -1134,6 +1138,7 @@ Consignes :
         tr: 'Kargaşa için doğrulanmış evrensel bir oran yok; savunmayı göreve ve ittifak talimatlarına göre ayarla.',
         ru: 'Для Смута не подтверждено универсальное соотношение; подбирай защиту по задаче и указаниям альянса.',
         zh: '目前没有经过确认的动乱通用比例；应根据任务和联盟指令调整防守。',
+        it: 'Non è confermato un rapporto universale affidabile per il Tumulto; adatta la difesa all’incarico e alle istruzioni dell’alleanza.',
       };
 
       const validatedRatioTextByLang: Record<TargetLang, (ratio: { shieldPercent: number; bomberPercent: number; shooterPercent: number }) => string> = {
@@ -1143,6 +1148,7 @@ Consignes :
         tr: (r) => `Doğrulanan oran (Kalkanlı/Bombardıman/Nişancı): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
         ru: (r) => `Подтверждённое соотношение (щитоносцы/бомбардировщики/стрелки): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
         zh: (r) => `已验证比例（盾兵/轰炸兵/射手）：${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}。`,
+        it: (r) => `Rapporto convalidato (Scudieri/Bombardieri/Tiratori): ${r.shieldPercent}/${r.bomberPercent}/${r.shooterPercent}.`,
       };
 
       const compTextByLang: Record<TargetLang, string> = {
@@ -1152,6 +1158,7 @@ Consignes :
         zh: `无法根据名单中已确认的英雄验证主阵容。请检查英雄名单截图。`,
         de: `Aus den bestätigten Helden des Kaders konnte keine Hauptaufstellung validiert werden. Bitte prüfe die Kader-Screenshots.`,
         en: `No main lineup could be validated from confirmed roster heroes. Check the roster screenshots.`,
+        it: `Non è stato possibile convalidare una formazione principale tra gli eroi confermati. Controlla le schermate del roster.`,
       };
 
       const synthPrefix: Record<TargetLang, string> = {
@@ -1161,6 +1168,7 @@ Consignes :
         zh: `${modeName} · 定位：${roleLabel}。`,
         de: `${modeName} · Rolle: ${roleLabel}. `,
         en: `${modeName} · Role: ${roleLabel}. `,
+        it: `${modeName} · Ruolo: ${roleLabel}. `,
       };
 
       // Keep structured recommendation targets inside the player's actual roster.
@@ -1233,6 +1241,14 @@ Consignes :
           event_mechanic: { title: '活动机制', detail: '遵循该位置对应的规则，并核实游戏中实际生效的效果。' },
           data_gap: { title: '数据不足', detail: '当前截图无法确认此建议，请补充信息后再执行。' },
         },
+        it: {
+          hero_priority: { title: 'Priorità degli eroi', detail: 'Dai priorità agli eroi confermati le cui abilità ed effetti corrispondono all’obiettivo dell’evento.' },
+          skill_upgrade: { title: 'Abilità da verificare', detail: 'Confronta livelli e descrizioni delle abilità confermate prima di investire o scegliere la formazione.' },
+          lineup_alternative: { title: 'Formazione alternativa', detail: 'Confronta questa opzione con la formazione principale ed evita effetti ridondanti.' },
+          troop_assignment: { title: 'Assegnazione delle truppe', detail: 'Adatta le truppe al ruolo e all’incarico; non trasferire rapporti da altri eventi.' },
+          event_mechanic: { title: 'Meccanica dell’evento', detail: 'Applica la regola specifica del ruolo e verifica gli effetti realmente attivi nel gioco.' },
+          data_gap: { title: 'Dati mancanti', detail: 'Le schermate attuali non confermano questa raccomandazione; completa i dati prima di applicarla.' },
+        },
       };
       const recommendationReasonsByLang: Record<TargetLang, Record<string, string>> = {
         fr: { confirmed_offensive_skill: 'Compétence offensive confirmée.', skill_level: 'Niveau de compétence à comparer.', troop_synergy: 'Synergie de troupes à vérifier.', role_fit: 'Adéquation au rôle sélectionné.', duplicate_bonus: 'Risque de bonus redondant.', missing_confirmation: 'Donnée non confirmée dans les captures.', event_rules: 'Règle propre à l’événement.' },
@@ -1241,10 +1257,11 @@ Consignes :
         tr: { confirmed_offensive_skill: 'Doğrulanmış saldırı becerisi.', skill_level: 'Beceri seviyesi karşılaştırılmalı.', troop_synergy: 'Birlik uyumu doğrulanmalı.', role_fit: 'Seçilen role uygunluk.', duplicate_bonus: 'Tekrarlanan bonus riski.', missing_confirmation: 'Veri görüntülerde doğrulanmadı.', event_rules: 'Etkinliğe özgü kural.' },
         ru: { confirmed_offensive_skill: 'Подтверждённый атакующий навык.', skill_level: 'Уровень навыка нужно сравнить.', troop_synergy: 'Синергию войск нужно проверить.', role_fit: 'Соответствие выбранной роли.', duplicate_bonus: 'Возможное дублирование бонуса.', missing_confirmation: 'Данные не подтверждены снимками.', event_rules: 'Правило конкретного события.' },
         zh: { confirmed_offensive_skill: '已确认的攻击技能。', skill_level: '需要比较技能等级。', troop_synergy: '需要核实部队协同。', role_fit: '符合所选位置。', duplicate_bonus: '可能存在重复加成。', missing_confirmation: '截图中尚未确认该数据。', event_rules: '该活动的专属规则。' },
+        it: { confirmed_offensive_skill: 'Abilità offensiva confermata.', skill_level: 'Il livello dell’abilità deve essere confrontato.', troop_synergy: 'La sinergia delle truppe deve essere verificata.', role_fit: 'Adeguatezza al ruolo selezionato.', duplicate_bonus: 'Possibile duplicazione del bonus.', missing_confirmation: 'Dato non confermato nelle schermate.', event_rules: 'Regola specifica dell’evento.' },
       };
       const recommendationHeroLabelByLang: Record<TargetLang, string> = {
         fr: 'Héros concernés', en: 'Heroes concerned', de: 'Betroffene Helden',
-        tr: 'İlgili kahramanlar', ru: 'Задействованные герои', zh: '相关英雄',
+        tr: 'İlgili kahramanlar', ru: 'Задействованные герои', zh: '相关英雄', it: 'Eroi interessati',
       };
       const validRecommendationCategories = new Set(Object.keys(recommendationTextByLang.fr));
       const validRecommendationReasons = new Set(Object.keys(recommendationReasonsByLang.fr));
@@ -1300,6 +1317,7 @@ Consignes :
             tr: `${modeName} · Rol: ${roleLabel}. Kahraman seçimleri doğrulanmış kadro kayıtlarıyla sınırlıdır; taktik ayrıntılar yapılandırılmış önerilerdedir.`,
             ru: `${modeName} · Роль: ${roleLabel}. Выбор героев ограничен подтверждёнными записями списка; тактические подробности приведены в структурированных рекомендациях.`,
             zh: `${modeName} · 定位：${roleLabel}。英雄选择仅限名单中已确认的条目；战术细节请查看结构化建议。`,
+            it: `${modeName} · Ruolo: ${roleLabel}. La selezione degli eroi è limitata alle voci confermate del roster; consulta le raccomandazioni strutturate per i dettagli tattici.`,
           } as Record<TargetLang, string>)[targetLang],
           compositionRecommandee: validatedComposition.length > 0
             ? ({
@@ -1309,6 +1327,7 @@ Consignes :
                 tr: `Ana dizilim (kadrodaki doğrulanmış kahramanlar): ${validatedComposition.join(', ')}.`,
                 ru: `Основной состав (подтверждённые герои из списка): ${validatedComposition.join(', ')}.`,
                 zh: `主阵容（名单中已确认的英雄）：${validatedComposition.join('、')}。`,
+                it: `Formazione principale (eroi confermati nel roster): ${validatedComposition.join(', ')}.`,
               } as Record<TargetLang, string>)[targetLang]
             : compTextByLang[targetLang],
           robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
@@ -1416,6 +1435,7 @@ Consignes :
       zh: '/zh-cn',
       de: '/de',
       en: '',
+      it: '',
     };
     return map[language] ?? '';
   }
