@@ -6,7 +6,6 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.FileNotFoundException
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
@@ -225,13 +224,15 @@ internal class CloudProfilePendingSnapshotStore(
     fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
         acknowledgeIfGeneration(profileId, accountId, generation)
 
-    private fun lockFor(profileId: String, accountId: String): Any =
-        processLocks.computeIfAbsent("${directory.absolutePath}/${baseName(profileId, accountId)}") { Any() }
+    private fun lockFor(profileId: String, accountId: String): Any {
+        val key = "${directory.absolutePath}/${baseName(profileId, accountId)}"
+        return synchronized(processLocks) { processLocks.getOrPut(key) { Any() } }
+    }
 
     companion object {
         // Shared by all store instances in this process; JVM monitors are reentrant,
         // so writeNext/read/write and acknowledge/read can safely call one another.
-        private val processLocks = ConcurrentHashMap<String, Any>()
+        private val processLocks = mutableMapOf<String, Any>()
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
         const val MAX_PAYLOAD_BYTES = 750_000
     }
