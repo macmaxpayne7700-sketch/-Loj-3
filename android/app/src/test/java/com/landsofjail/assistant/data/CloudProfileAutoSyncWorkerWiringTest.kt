@@ -67,7 +67,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val ui = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
         )
-        assertTrue(ui.contains("CloudProfileSyncStatusStore(context.getSharedPreferences"))
+        assertTrue(ui.contains("CloudProfileSyncStatusStore(") && ui.contains("CloudProfileSyncStatusStore.PREFERENCES_NAME"))
         assertTrue(ui.contains("CloudProfileSyncStatusStore.State.CONFLICT"))
         assertTrue(ui.contains("Conflitto da risolvere"))
         assertTrue(ui.contains("En attente du premier envoi"))
