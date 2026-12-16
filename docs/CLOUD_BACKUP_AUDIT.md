@@ -587,3 +587,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - PÉRIMÈTRE — clés locales de files de captures uniquement. Aucun fichier image, profil, compte, session ou contenu Supabase modifié.
 - NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés, conformément à l'ordre de travail.
 - main reste inchangée.
+
+
+## Groupe 2793–2812 — localisation italienne de l'écran Coach tactique (16/12/2026)
+
+- CORRECTION — la fonction locale de traduction de AdviceScreen utilisait une référence italienne non définie et ne disposait pas d'argument IT pour ses libellés. Extraction d'un résolveur explicite à sept langues et passage de chaque libellé de cet écran à une traduction italienne dédiée.
+- COUVERTURE — rôles, journal Gorilla, saisie des dégâts/ratios, historique, confirmation d'effacement, missions Tumulte, positions, capacité de marche, synthèse et sources.
+- TESTS — correction de la structure du fichier de test du Coach (le test Trial Cage était hors de la classe) et ajout d'un test de sélection des sept langues, dont l'italien. Tests écrits mais non exécutés.
+- PÉRIMÈTRE — libellés de l'écran Coach tactique uniquement ; aucune règle de combat, donnée de joueur, profil, compte, session ou donnée Supabase modifiée.
+- NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés. main inchangée.
