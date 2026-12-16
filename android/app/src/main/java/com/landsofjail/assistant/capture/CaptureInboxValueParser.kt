@@ -12,6 +12,18 @@ internal data class CaptureInboxParseResult(
 internal object CaptureInboxValueParser {
     private const val MAX_INBOX_BYTES = 1024 * 1024
 
+    fun isValidFileUri(candidate: String): Boolean =
+        candidate.isNotBlank() && runCatching {
+            val uri = URI(candidate)
+            uri.isAbsolute && !uri.isOpaque && uri.scheme == "file" &&
+                uri.rawAuthority == null && uri.rawQuery == null && uri.rawFragment == null &&
+                !uri.path.isNullOrBlank() && uri.path.startsWith("/") &&
+                uri.path.none { it.code < 0x20 || it.code == 0x7f }
+        }.getOrElse { error ->
+            rethrowFatalCaptureTempCleanupFailure(error)
+            false
+        }
+
     fun parse(value: Any?): CaptureInboxParseResult {
         if (value == null) return CaptureInboxParseResult(emptyList(), false)
         if (value !is String) return CaptureInboxParseResult(emptyList(), true)
@@ -21,20 +33,8 @@ internal object CaptureInboxValueParser {
             return CaptureInboxParseResult(emptyList(), true)
         }
 
-        fun validFileUri(candidate: String): Boolean =
-            candidate.isNotBlank() && runCatching {
-                val uri = URI(candidate)
-                uri.isAbsolute && !uri.isOpaque && uri.scheme == "file" &&
-                    uri.rawAuthority == null && uri.rawQuery == null && uri.rawFragment == null &&
-                    !uri.path.isNullOrBlank() && uri.path.startsWith("/") &&
-                    uri.path.none { it.code < 0x20 || it.code == 0x7f }
-            }.getOrElse { error ->
-                rethrowFatalCaptureTempCleanupFailure(error)
-                false
-            }
-
         if (!value.trimStart().startsWith("[")) {
-            return if (validFileUri(value)) CaptureInboxParseResult(listOf(value), false)
+            return if (isValidFileUri(value)) CaptureInboxParseResult(listOf(value), false)
             else CaptureInboxParseResult(emptyList(), true)
         }
 
@@ -44,7 +44,7 @@ internal object CaptureInboxValueParser {
             var corrupt = false
             for (index in 0 until json.length()) {
                 val item = json.get(index)
-                if (item is String && validFileUri(item)) valid += item
+                if (item is String && isValidFileUri(item)) valid += item
                 else corrupt = true
             }
             CaptureInboxParseResult(valid.distinct(), corrupt)
