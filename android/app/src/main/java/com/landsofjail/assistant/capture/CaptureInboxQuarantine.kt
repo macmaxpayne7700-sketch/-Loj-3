@@ -27,7 +27,14 @@ internal object CaptureInboxQuarantine {
         if (sourceKey.isBlank() || quarantineKey.isBlank() || sourceKey == quarantineKey) return false
         val existing = preferences.all[quarantineKey]
         val entries = decodeExisting(existing) ?: return false
-        val originalText = originalValue.toString()
+        // SharedPreferences can also contain Set<String>. Its toString() may
+        // traverse and allocate an unbounded representation before our journal
+        // size check. Refuse unsupported types and leave the source untouched.
+        val originalText = when (originalValue) {
+            is String -> originalValue
+            is Int, is Long, is Float, is Boolean -> originalValue.toString()
+            else -> return false
+        }
         // JSON escaping can expand control characters up to sixfold. Reject
         // oversized inputs before building another in-memory JSON representation.
         if (wouldExceedJsonLimit(sourceKey) ||
