@@ -555,3 +555,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2593_2612.md](PARALLEL_AUDIT_LOTS_2593
 - **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713_2732.md).
+
+
+## Groupe 2733–2752 — borne de lecture de la file d'analyse des captures (16/12/2026)
+
+- **CORRECTION** — `loadPersistedAnalysisQueue()` rejette maintenant une file JSON persistée de plus de 1 048 576 caractères avant de construire le `JSONArray` et son graphe d'objets secondaire.
+- **PRÉSERVATION** — la valeur originale de `queue_<profil>` n'est ni remplacée ni supprimée. Une quarantaine compacte enregistre la raison et la longueur, sans recopier une seconde fois une chaîne potentiellement volumineuse.
+- **GARDE-FOU** — la présence de cette quarantaine continue de bloquer l'export/restauration ZIP ; le cas surdimensionné ne peut donc pas être silencieusement omis d'une sauvegarde.
+- **TESTS AJOUTÉS** — rejet avant parsing, conservation exacte de la file originale et conservation d'une quarantaine antérieure. Tests écrits mais non exécutés.
+- **PÉRIMÈTRE** — lecture locale de la file de captures uniquement ; aucun changement du transfert réseau, du Worker ou de l'outbox cloud.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK.
+- **DONNÉES** — aucune capture, file réelle, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
