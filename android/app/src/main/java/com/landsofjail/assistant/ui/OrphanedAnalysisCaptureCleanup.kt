@@ -41,7 +41,14 @@ internal fun collectPersistedAnalysisImagePaths(
                 return null
             }
             if (uri.scheme != "file") continue
-            if (uri.path.isNullOrBlank()) return null
+            // Persisted image references must be plain, absolute local file URIs.
+            // Reject authorities and URI decorations rather than treating an
+            // ambiguous or remote file URI as a local path during retention checks.
+            if (!uri.isHierarchical || uri.authority != null ||
+                uri.query != null || uri.fragment != null ||
+                uriText.any { it.isISOControl() } ||
+                uri.path.isNullOrBlank() || !uri.path!!.startsWith("/")
+            ) return null
             val file = try {
                 File(uri.path!!).canonicalFile
             } catch (_: Exception) {
