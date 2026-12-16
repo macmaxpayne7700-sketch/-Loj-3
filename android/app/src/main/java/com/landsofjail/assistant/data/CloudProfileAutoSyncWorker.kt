@@ -23,6 +23,20 @@ import java.util.concurrent.TimeUnit
  * Account-pinned background sync. It reads a durable local snapshot and never
  * adopts unclaimed profiles or overwrites local data.
  */
+internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
+    if (error is IOException) return true
+    val message = error.message.orEmpty()
+    if (message.contains("conflit", ignoreCase = true) ||
+        message.contains("conflict", ignoreCase = true) ||
+        message.contains("compte a changé", ignoreCase = true) ||
+        message.contains("account changed", ignoreCase = true)
+    ) return false
+    return Regex("HTTP 5[0-9]{2}", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
+        listOf("timeout", "timed out", "unable to resolve host", "failed to connect",
+            "connection reset", "network unavailable", "temporary failure")
+            .any { message.contains(it, ignoreCase = true) }
+}
+
 class CloudProfileAutoSyncWorker(
     appContext: Context,
     params: WorkerParameters
@@ -110,7 +124,7 @@ class CloudProfileAutoSyncWorker(
                     onFailure = { error ->
                         val state = if (error.message.orEmpty().contains("conflit", ignoreCase = true)) {
                             CloudProfileSyncStatusStore.State.CONFLICT
-                        } else if (error is IOException) {
+                        } else if (isRetryableCloudSyncFailure(error)) {
                             CloudProfileSyncStatusStore.State.QUEUED
                         } else {
                             CloudProfileSyncStatusStore.State.ERROR
@@ -123,7 +137,7 @@ class CloudProfileAutoSyncWorker(
             Result.success()
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
-            if (error is IOException) Result.retry() else Result.failure()
+            if (isRetryableCloudSyncFailure(error)) Result.retry() else Result.failure()
         }
     }
 
