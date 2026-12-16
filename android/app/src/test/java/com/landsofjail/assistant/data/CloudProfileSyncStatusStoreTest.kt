@@ -237,4 +237,16 @@ class CloudProfileSyncStatusStoreTest {
         }
     }
 
+
+    @Test
+    fun duplicateStatusJsonPropertiesAreRejectedAndPreserved() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val raw = """{"profileId":"$profileId","accountId":"$accountA","state":"ERROR","state":"SYNCED","updatedAtMs":12,"message":"duplicate"}"""
+        prefs.edit().putString(key, raw).commit()
+
+        assertNull(CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
+        assertEquals("Duplicate-key status must remain available for diagnosis", raw, prefs.getString(key, null))
+    }
+
 }
