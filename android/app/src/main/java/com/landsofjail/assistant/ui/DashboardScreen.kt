@@ -477,7 +477,7 @@ internal fun DashboardScreenExtracted(
 }
 
 
-private fun dashboardText(
+internal fun dashboardText(
     language: AppLanguage,
     fr: String,
     en: String,
@@ -485,7 +485,7 @@ private fun dashboardText(
     tr: String,
     ru: String,
     zh: String,
-    it: String = en
+    it: String
 ): String = when (language) {
     AppLanguage.FR -> fr
     AppLanguage.EN -> en
