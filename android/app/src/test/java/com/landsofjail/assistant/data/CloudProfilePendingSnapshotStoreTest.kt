@@ -171,6 +171,34 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun generationCounterCorruptionFailsClosedWithoutReplacingPendingSnapshot() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 51L, """{"version":51}"""))
+
+        File(directory, "$accountA-$profileId.generation").writeText("broken-counter")
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopened.writeNext(profileId, accountA, """{"version":52}"""))
+        assertFalse(reopened.write(profileId, accountA, 52L, """{"version":52}"""))
+        assertEquals(51L, reopened.read(profileId, accountA)?.generation)
+        assertEquals("""{"version":51}""", reopened.read(profileId, accountA)?.payloadJson)
+    }
+
+    @Test
+    fun exhaustedGenerationCounterDoesNotWrapOrReuseAnOlderGeneration() {
+        val context = context()
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, Long.MAX_VALUE, """{"version":"max"}"""))
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopened.writeNext(profileId, accountA, """{"version":"wrapped"}"""))
+        assertFalse(reopened.write(profileId, accountA, 1L, """{"version":"reused"}"""))
+        assertEquals(Long.MAX_VALUE, reopened.read(profileId, accountA)?.generation)
+    }
+
+    @Test
     fun invalidGenerationAndOversizedPayloadAreRejected() {
         val store = CloudProfilePendingSnapshotStore(context())
         try {
