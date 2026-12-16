@@ -2678,4 +2678,26 @@ class PlayerProfileBackupArchiveTest {
         }.isFailure)
     }
 
+
+    @Test
+    fun backupChecksumManifestRequires64CharacterHexStrings() {
+        val valid = JSONObject(
+            """{"profiles.json":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","images/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bin":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}"""
+        )
+        PlayerProfileBackupArchive.validateBackupChecksumValues(valid)
+
+        val invalid = listOf(
+            """{"profiles.json":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""",
+            """{"profiles.json":"gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg"}""",
+            """{"profiles.json":123}""",
+            """{"profiles.json":null}""",
+            """{"profiles.json":true}"""
+        )
+        invalid.forEach { raw ->
+            assertTrue(runCatching {
+                PlayerProfileBackupArchive.validateBackupChecksumValues(JSONObject(raw))
+            }.isFailure)
+        }
+    }
+
 }
