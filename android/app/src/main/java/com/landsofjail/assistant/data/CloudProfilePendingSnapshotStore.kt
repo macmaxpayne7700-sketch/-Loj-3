@@ -71,14 +71,24 @@ internal class CloudProfilePendingSnapshotStore(
      * stored as a JSON string, so escaping can expand each input byte up to sixfold.
      * A streaming cap avoids unbounded allocation from an attacker-controlled file size.
      */
-    private fun readBoundedText(input: InputStream, maxBytes: Int): String? {
+    internal fun readBoundedText(input: InputStream, maxBytes: Int): String? {
+        require(maxBytes >= 0)
         val output = ByteArrayOutputStream(minOf(maxBytes, 8 * 1024))
         val buffer = ByteArray(8 * 1024)
         var total = 0
         while (true) {
             val count = input.read(buffer)
             if (count < 0) break
-            if (count == 0) continue
+            if (count == 0) {
+                // A custom/non-blocking stream may report no bulk-read progress.
+                // Fall back to one byte so recovery cannot spin forever.
+                val single = input.read()
+                if (single < 0) break
+                if (total >= maxBytes) return null
+                output.write(single)
+                total++
+                continue
+            }
             if (count > maxBytes - total) return null
             output.write(buffer, 0, count)
             total += count
