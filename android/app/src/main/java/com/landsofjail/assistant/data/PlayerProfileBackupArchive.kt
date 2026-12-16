@@ -37,6 +37,18 @@ internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
     else -> null
 }
 
+/** Reject coercive JSON number/string conversions in the ZIP manifest header. */
+internal fun validateBackupManifestHeader(manifest: JSONObject, imageCount: Int) {
+    require(manifest.opt("version")?.let(::parseBackupNonNegativeLong) == 1L) {
+        "Version de sauvegarde non compatible ou mal typée."
+    }
+    require(imageCount >= 0 &&
+        manifest.opt("image_count")?.let(::parseBackupNonNegativeLong) == imageCount.toLong()
+    ) {
+        "Le nombre d'images du manifeste est invalide ou mal typé."
+    }
+}
+
 /** Limits physical source bytes, including ZIP padding after the final entry. */
 /** Copies an image with a bounded buffer, durable file flush and incremental SHA-256. */
 internal fun copyImageStreamToFile(
@@ -689,7 +701,7 @@ private data class StagedArchiveEntries(
             ?: error("Manifeste absent : sauvegarde invalide.")
         val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
         require(manifest.optString("format") == FORMAT) { "Format de sauvegarde non reconnu." }
-        require(manifest.optInt("version", -1) == VERSION) { "Version de sauvegarde non compatible." }
+        validateBackupManifestHeader(manifest, -1) // image count is checked after ZIP entries are staged.
 
         val checksums = manifest.optJSONObject("checksums_sha256")
             ?: error("Contrôles d'intégrité absents.")
@@ -707,9 +719,7 @@ private data class StagedArchiveEntries(
         }
 
         val imageEntries = entries.images.keys.toList()
-        require(manifest.optInt("image_count", -1) == imageEntries.size) {
-            "Le nombre d'images ne correspond pas au manifeste."
-        }
+        validateBackupManifestHeader(manifest, imageEntries.size)
         require(imageEntries.size <= MAX_IMAGES) { "Trop d'images dans la sauvegarde." }
 
         val payloadBytes = entries["profiles.json"] ?: error("Profils absents.")
