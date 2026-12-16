@@ -52,7 +52,7 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
                 // Only plain local file URIs are eligible for deletion. A file URI
                 // carrying an authority, query, or fragment is ambiguous and must fail closed.
                 if (uri.scheme != "file" || uri.isOpaque ||
-                    !uri.authority.isNullOrEmpty().not() ||
+                    !uri.authority.isNullOrEmpty() ||
                     uri.query != null || uri.fragment != null
                 ) return false
                 val path = uri.path?.takeIf { it.startsWith("/") } ?: return false
