@@ -23,6 +23,40 @@ class OcrImagePreprocessorRegressionTest {
 
 
     @Test
+    fun powerBadgeBoxMappingRejectsNonPositiveOrNonFiniteScaleFactors() {
+        val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        try {
+            val boxes = listOf(OcrTextBox("123", 3, 6, 30, 60))
+            listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY).forEach { scale ->
+                val crop = PowerBadgeOcrCrop(bitmap, 10, 20, scale)
+                try {
+                    OcrImagePreprocessor.mapPowerBadgeBoxesToOriginal(boxes, crop)
+                    throw AssertionError("Expected invalid scale factor $scale to be rejected")
+                } catch (_: IllegalArgumentException) {
+                    // Expected: invalid crop geometry must never produce misleading coordinates.
+                }
+            }
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
+    fun powerBadgeBoxMappingUsesValidatedCropScaleAndOrigin() {
+        val bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        try {
+            val crop = PowerBadgeOcrCrop(bitmap, 100, 200, 3f)
+            val mapped = OcrImagePreprocessor.mapPowerBadgeBoxesToOriginal(
+                listOf(OcrTextBox("123", 3, 6, 30, 60)),
+                crop
+            )
+            assertEquals(listOf(OcrTextBox("123", 101, 202, 110, 220)), mapped)
+        } finally {
+            bitmap.recycle()
+        }
+    }
+
+    @Test
     fun powerCropKeepsPaleRightEdgeAndRejectsBlueBackgroundAsWhiteInk() {
         val source = Bitmap.createBitmap(720, 400, Bitmap.Config.ARGB_8888)
         try {
