@@ -1706,11 +1706,20 @@ fun LandsOfJailAssistantApp(
                             rethrowCancellationOrFatalAppStorageFailure(failure)
                             val failureText = failure.message.orEmpty()
                             val state = if ("conflict" in failureText.lowercase() ||
-                                "concurrent" in failureText.lowercase()
+                                "concurrent" in failureText.lowercase() ||
+                                "conflit" in failureText.lowercase()
                             ) CloudProfileSyncStatusStore.State.CONFLICT
-                            else CloudProfileSyncStatusStore.State.ERROR
-                            cloudStatusStore.write(profileIdToSave, expectedUserId, state, failureText.take(240))
-                            errorMessage = "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
+                            else if (com.landsofjail.assistant.data.isRetryableCloudSyncFailure(failure)) {
+                                CloudProfileSyncStatusStore.State.QUEUED
+                            } else CloudProfileSyncStatusStore.State.ERROR
+                            val statusPersisted = cloudStatusStore.write(
+                                profileIdToSave, expectedUserId, state, failureText.take(240)
+                            )
+                            errorMessage = if (statusPersisted) {
+                                "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
+                            } else {
+                                "Profil enregistré localement, mais le statut Cloud n'a pas pu être sauvegardé. Vérifie la synchronisation : ${failure.message}"
+                            }
                         }
                     }
                 }
