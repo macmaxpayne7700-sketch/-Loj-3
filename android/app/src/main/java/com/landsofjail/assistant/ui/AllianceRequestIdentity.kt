@@ -10,6 +10,7 @@ internal fun isAllianceRequestIdentityCurrent(
     currentAllianceId: String,
     currentUserId: String
 ): Boolean =
-    expectedUserId.isNotBlank() &&
+    expectedAllianceId.isNotBlank() &&
+        expectedUserId.isNotBlank() &&
         expectedAllianceId == currentAllianceId &&
         expectedUserId == currentUserId
