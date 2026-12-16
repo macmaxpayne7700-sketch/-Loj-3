@@ -1066,4 +1066,52 @@ class ProgressionPlayerProfileTest {
         assertEquals(110L, merged.single { it.itemId == "warehouse" }.updatedAtEpochMillis)
     }
 
+    @Test
+    fun localizedResourceSuffixInImportedObservationResolvesToCanonicalStock() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:stock:Bois",
+                    value = "875",
+                    source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    updatedAtEpochMillis = 250L,
+                    confidence = 0.95f,
+                    manualOverride = false
+                )
+            )
+        )
+
+        assertEquals(875L, profile.confirmedStock("wood"))
+        assertEquals(875L, profile.confirmedStock("Bois"))
+        assertEquals(
+            PlayerResourceStock("wood", 875L, true, 250L),
+            profile.calculatorResourceStocks().single()
+        )
+    }
+
+    @Test
+    fun calculatorStockExportIndexesLargeObservationHistoryAndKeepsCanonicalResources() {
+        val observations = (0 until 2_000).map { index ->
+            CalculatorFieldObservation(
+                fieldKey = "progression:stock:custom-resource-$index",
+                value = (index + 10L).toString(),
+                source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                updatedAtEpochMillis = index.toLong(),
+                confidence = 0.95f,
+                manualOverride = false
+            )
+        }
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-main",
+            calculatorObservations = observations
+        )
+
+        val stocks = profile.calculatorResourceStocks()
+
+        assertEquals(2_000, stocks.size)
+        assertEquals(PlayerResourceStock("custom-resource-0", 10L, true, 0L), stocks.first())
+        assertEquals(PlayerResourceStock("custom-resource-1999", 2_009L, true, 1_999L), stocks.last())
+    }
+
 }
