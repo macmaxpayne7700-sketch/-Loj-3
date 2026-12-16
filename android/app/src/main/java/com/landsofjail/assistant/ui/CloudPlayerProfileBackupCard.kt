@@ -90,21 +90,18 @@ internal fun CloudPlayerProfileBackupCard(
                     localSyncStatuses = emptyMap()
                     break
                 }
-                val activeProfileId = prefs.getString("active_profile_id", null)
                 val staleBeforeMs = System.currentTimeMillis() - 15L * 60L * 1000L
-                var recoveredSecondarySync = false
+                var recoveredSync = false
                 val statuses = localProfiles.mapNotNull { profile ->
-                    // Compose owns the active profile. Only recover stale markers for
-                    // inactive profiles, which are exclusively handled by WorkManager.
-                    if (profile.id != activeProfileId &&
-                        statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs)
-                    ) {
-                        recoveredSecondarySync = true
+                    // WorkManager owns automatic sync for active and secondary profiles.
+                    // Recover any abandoned marker so a stopped worker can be queued again.
+                    if (statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs)) {
+                        recoveredSync = true
                     }
                     statusStore.read(profile.id, accountId)?.let { profile.id to it }
                 }.toMap()
                 localSyncStatuses = statuses
-                if (recoveredSecondarySync && auth.currentSession()?.user_id == accountId) {
+                if (recoveredSync && auth.currentSession()?.user_id == accountId) {
                     CloudProfileAutoSyncWorker.enqueue(context, accountId)
                 }
                 delay(2_000L)
