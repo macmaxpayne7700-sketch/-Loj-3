@@ -230,7 +230,10 @@ fun canonicalProgressionBuildingId(rawId: String): String {
         "robot center", "centre robot", "centro robot", "roboterzentrum", "robot merkezi", "центр роботов", "机器人中心" -> "robot_center"
         "yard", "cour", "cortile", "hof", "avlu", "двор", "院子" -> "yard"
         "warden office", "wardens office", "bureau du directeur", "bureau directeur", "hq", "qg" -> "warden_office"
-        else -> key.replace(' ', '_')
+        else -> key.replace(' ', '_').ifBlank {
+            // Preserve a non-empty custom label made only of punctuation; blank IDs stay blank.
+            rawId.trim().lowercase()
+        }
     }
 }
 
