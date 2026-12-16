@@ -6,6 +6,9 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.FileNotFoundException
+import java.nio.channels.FileChannel
+import java.nio.file.StandardOpenOption
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
@@ -115,7 +118,7 @@ internal class CloudProfilePendingSnapshotStore(
      * recreation; an in-memory counter reset must never make a new snapshot look older.
      */
     fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? =
-        synchronized(lockFor(profileId, accountId)) {
+        withStoreLock(profileId, accountId) {
         val persisted = readGeneration(profileId, accountId) ?: return null
         val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return null
         val existing = read(profileId, accountId)
@@ -224,15 +227,38 @@ internal class CloudProfilePendingSnapshotStore(
     fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean =
         acknowledgeIfGeneration(profileId, accountId, generation)
 
-    private fun lockFor(profileId: String, accountId: String): Any {
+    private fun lockFor(profileId: String, accountId: String): ReentrantLock {
         val key = "${directory.absolutePath}/${baseName(profileId, accountId)}"
-        return synchronized(processLocks) { processLocks.getOrPut(key) { Any() } }
+        return synchronized(processLocks) { processLocks.getOrPut(key) { ReentrantLock(true) } }
+    }
+
+    /** Serialize local callers and coordinate other processes using an OS file lock. */
+    private inline fun <T> withStoreLock(
+        profileId: String,
+        accountId: String,
+        block: () -> T
+    ): T {
+        val processLock = lockFor(profileId, accountId)
+        processLock.lock()
+        try {
+            // Nested store calls reuse the outer file lock; FileChannel.lock() is not re-entered.
+            if (processLock.holdCount > 1) return block()
+            val lockFile = File(directory, "${baseName(profileId, accountId)}.lock")
+            FileChannel.open(
+                lockFile.toPath(),
+                StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE
+            ).use { channel ->
+                channel.lock().use { return block() }
+            }
+        } finally {
+            processLock.unlock()
+        }
     }
 
     companion object {
-        // Shared by all store instances in this process; JVM monitors are reentrant,
-        // so writeNext/read/write and acknowledge/read can safely call one another.
-        private val processLocks = mutableMapOf<String, Any>()
+        // Fair, shared in-process locks avoid overlapping JVM FileLock attempts.
+        private val processLocks = mutableMapOf<String, ReentrantLock>()
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
         const val MAX_PAYLOAD_BYTES = 750_000
     }
