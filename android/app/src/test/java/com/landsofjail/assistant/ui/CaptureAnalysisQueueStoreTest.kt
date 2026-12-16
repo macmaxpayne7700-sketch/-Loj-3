@@ -249,6 +249,38 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun oversizedPersistedQueueIsRejectedBeforeJsonParsingAndOriginalIsPreserved() {
+        val oversized = " ".repeat(1_048_577)
+        preferences.edit().putString("queue_profile-main", oversized).commit()
+
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertTrue(restored.isEmpty())
+        assertEquals(oversized, preferences.getString("queue_profile-main", null))
+        val quarantine = org.json.JSONObject(
+            preferences.getString("queue_corrupt_backup_profile-main", null)!!
+        )
+        assertEquals("oversized_capture_queue", quarantine.getString("reason"))
+        assertEquals(1_048_577, quarantine.getInt("original_length_chars"))
+    }
+
+    @Test
+    fun oversizedQueueDoesNotOverwriteAnEarlierQuarantineCopy() {
+        val firstQuarantine = "{first-corrupt-copy"
+        preferences.edit()
+            .putString("queue_corrupt_backup_profile-main", firstQuarantine)
+            .putString("queue_profile-main", " ".repeat(1_048_577))
+            .commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(
+            firstQuarantine,
+            preferences.getString("queue_corrupt_backup_profile-main", null)
+        )
+        assertEquals(1_048_577, preferences.getString("queue_profile-main", null)!!.length)
+    }
+
+    @Test
     fun unsupportedQueueStatusIsQuarantinedInsteadOfSilentlyResumed() {
         val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
         val image = File(captureDir, "unsupported-status.jpg").apply { writeBytes(byteArrayOf(7, 8, 9)) }
