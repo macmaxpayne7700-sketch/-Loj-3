@@ -42,6 +42,26 @@ class AllianceRequestIdentityTest {
     }
 
     @Test
+    fun rejectsResponseWhenAllianceIdentityIsBlank() {
+        assertFalse(
+            isAllianceRequestIdentityCurrent(
+                expectedAllianceId = "",
+                expectedUserId = "user-x",
+                currentAllianceId = "",
+                currentUserId = "user-x"
+            )
+        )
+        assertFalse(
+            isAllianceRequestIdentityCurrent(
+                expectedAllianceId = "   ",
+                expectedUserId = "user-x",
+                currentAllianceId = "   ",
+                currentUserId = "user-x"
+            )
+        )
+    }
+
+    @Test
     fun rejectsUnauthenticatedRequestIdentity() {
         assertFalse(
             isAllianceRequestIdentityCurrent(
