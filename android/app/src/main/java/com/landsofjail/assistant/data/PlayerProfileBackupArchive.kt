@@ -78,8 +78,21 @@ internal fun copyImageStreamToFile(
                 while (true) {
                     val count = stream.read(buffer)
                     if (count < 0) break
+                    if (count == 0) {
+                        // Defend against custom streams that report no bulk-read progress.
+                        val single = stream.read()
+                        if (single < 0) break
+                        require(total < maxBytes) { "Une capture dépasse la limite autorisée." }
+                        val value = single.toByte()
+                        digest.update(value)
+                        output.write(single)
+                        total++
+                        continue
+                    }
+                    require(count.toLong() <= maxBytes - total) {
+                        "Une capture dépasse la limite autorisée."
+                    }
                     total += count
-                    require(total <= maxBytes) { "Une capture dépasse la limite autorisée." }
                     digest.update(buffer, 0, count)
                     output.write(buffer, 0, count)
                 }
