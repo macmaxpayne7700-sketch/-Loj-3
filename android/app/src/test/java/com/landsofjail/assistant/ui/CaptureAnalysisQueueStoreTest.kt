@@ -325,4 +325,28 @@ class CaptureAnalysisQueueStoreTest {
         assertEquals(raw, preferences.getString("queue_profile-main", null))
     }
 
+    @Test
+    fun invalidProfileIdsCannotReadOrWriteCaptureQueues() {
+        val existing = """[{"id":"keep","uri":"file:///data/keep.jpg","status":"waiting"}]"""
+        preferences.edit().putString("queue_profile-main", existing).commit()
+
+        assertTrue(!persistAnalysisQueue(preferences, "", emptyList()))
+        assertTrue(!persistAnalysisQueue(preferences, "short", emptyList()))
+        assertTrue(!persistAnalysisQueue(preferences, "corrupt_backup_profile-main", emptyList()))
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "").isEmpty())
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "short").isEmpty())
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "corrupt_backup_profile-main").isEmpty())
+        assertEquals(existing, preferences.getString("queue_profile-main", null))
+        assertTrue(!preferences.contains("queue_"))
+        assertTrue(!preferences.contains("queue_short"))
+        assertTrue(!preferences.contains("queue_corrupt_backup_profile-main"))
+    }
+
+    @Test
+    fun captureQueueProfileIdsAcceptNormalStableIds() {
+        assertTrue(isValidCaptureQueueProfileId("profile-main"))
+        assertTrue(isValidCaptureQueueProfileId("12345678"))
+        assertTrue(!isValidCaptureQueueProfileId("corrupt_backup_profile-main"))
+    }
+
 }
