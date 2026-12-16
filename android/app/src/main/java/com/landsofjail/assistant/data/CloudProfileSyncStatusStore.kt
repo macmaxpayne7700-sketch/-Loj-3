@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.SharedPreferences
 import org.json.JSONObject
+import java.math.BigDecimal
 
 /**
  * Durable, account-scoped UI state for a profile cloud sync.
@@ -40,6 +41,12 @@ internal class CloudProfileSyncStatusStore(
         return profileKey(profileId) + ACCOUNT_SEPARATOR + accountId
     }
 
+    private fun JSONObject.getExactLong(name: String): Long {
+        val value = get(name)
+        require(value is Number) { "Champ numérique invalide : $name" }
+        return BigDecimal(value.toString()).longValueExact()
+    }
+
     private fun parse(raw: String, expectedProfileId: String): Status? = runCatching {
         val json = JSONObject(raw)
         val storedProfileId = json.getString("profileId")
@@ -48,7 +55,7 @@ internal class CloudProfileSyncStatusStore(
         }
         val accountId = json.getString("accountId")
         val state = State.valueOf(json.getString("state"))
-        val updatedAt = json.getLong("updatedAtMs")
+        val updatedAt = json.getExactLong("updatedAtMs")
         val message = json.optString("message", "")
         require(isValidSupabaseUserId(accountId))
         require(updatedAt >= 0L && message.length <= MAX_MESSAGE_LENGTH)
