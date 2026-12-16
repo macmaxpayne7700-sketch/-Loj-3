@@ -941,7 +941,9 @@ fun LandsOfJailAssistantApp(
         runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+            LegacyProfileMigration.validateProfileCollection(current)
             val migrated = LegacyProfileMigration.migrateIfNeeded(context, current, gorillaJson)
+            LegacyProfileMigration.validateProfileCollection(migrated)
             val activeId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
             check(migrated.isEmpty() || migrated.any { it.id == activeId }) {
                 "Le profil actif enregistré ne correspond à aucun profil disponible."
@@ -1249,7 +1251,9 @@ fun LandsOfJailAssistantApp(
     fun reloadProfilesAfterBackupRestore() {
         val restoredFromArchive = runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
-            gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+            gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw).also {
+                LegacyProfileMigration.validateProfileCollection(it)
+            }
         }.getOrElse { failure ->
             rethrowFatalAppStorageFailure(failure)
             throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", failure)
