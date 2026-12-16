@@ -403,3 +403,11 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **RACCORDEMENT NON EFFECTUÉ** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme pas. Aucun comportement réseau n'a changé.
 - **POINT DE CONCURRENCE À TRAITER AVANT BASCULE** — `@Synchronized` protège les appels sur une instance du store ; cela ne constitue pas un verrou global entre plusieurs instances du store. Le futur raccordement doit garantir un seul consommateur et un seul producteur effectif, ou introduire une primitive de verrouillage inter-instance/processus.
 - Aucun profil, compte, session ou donnée Supabase modifié ; aucun build, lint, Actions ou APK ; `main` inchangée.
+
+## Groupe 2153–2172 — sérialisation entre instances du store (16/12/2026)
+
+- **CORRECTION** — les opérations publiques du `CloudProfilePendingSnapshotStore` utilisent désormais un verrou partagé par chemin de fichier et profil/compte. Deux instances distinctes dans le même processus se coordonnent donc sur le même verrou ; les appels imbriqués restent possibles grâce au moniteur JVM réentrant.
+- **TEST AJOUTÉ** — deux instances allouent simultanément une génération ; le test attend deux générations distinctes et monotones (2 puis 3), sans écrasement par collision.
+- **LIMITE EXPLICITE** — ce verrou est inter-instance dans un même processus Android, pas inter-processus. Aucun `FileLock` n'est ajouté ici. Avant d'activer plusieurs processus applicatifs ou plusieurs consommateurs hors du processus unique, il faudra un verrou OS/inter-processus ou garantir formellement l'unicité du consommateur.
+- **NON RACCORDE** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas ; aucun changement de synchronisation réseau.
+- Tests écrits mais non exécutés. Aucun profil, compte, session ou donnée Supabase modifié. Aucun build, lint, Actions ou APK. `main` inchangée.
