@@ -34,6 +34,7 @@ import com.landsofjail.assistant.data.decodeCloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
+import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.isCloudArchiveHistoryVerified
 import com.landsofjail.assistant.model.AppLanguage
@@ -89,9 +90,23 @@ internal fun CloudPlayerProfileBackupCard(
                     localSyncStatuses = emptyMap()
                     break
                 }
-                localSyncStatuses = localProfiles.mapNotNull { profile ->
+                val activeProfileId = prefs.getString("active_profile_id", null)
+                val staleBeforeMs = System.currentTimeMillis() - 15L * 60L * 1000L
+                var recoveredSecondarySync = false
+                val statuses = localProfiles.mapNotNull { profile ->
+                    // Compose owns the active profile. Only recover stale markers for
+                    // inactive profiles, which are exclusively handled by WorkManager.
+                    if (profile.id != activeProfileId &&
+                        statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs)
+                    ) {
+                        recoveredSecondarySync = true
+                    }
                     statusStore.read(profile.id, accountId)?.let { profile.id to it }
                 }.toMap()
+                localSyncStatuses = statuses
+                if (recoveredSecondarySync && auth.currentSession()?.user_id == accountId) {
+                    CloudProfileAutoSyncWorker.enqueue(context, accountId)
+                }
                 delay(2_000L)
             }
         }
