@@ -628,4 +628,34 @@ class LegacyProfileMigrationTest {
     }
 
 
+
+    @Test
+    fun completedLegacyProfileMigrationDoesNotResurrectUserClearedFields() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+        val oldHeroes = listOf(HeroRecord(nom = "Héros historique", niveauTexte = "80"))
+        legacyPrefs.edit().putString("heroes", Json.encodeToString(oldHeroes)).commit()
+        val original = SavedPlayerProfile(id = "profile-main", name = "Compte principal")
+
+        val first = LegacyProfileMigration.migrateIfNeeded(context, listOf(original), Json { ignoreUnknownKeys = true })
+        assertEquals(oldHeroes, first.single().heroes)
+        assertTrue(profilePrefs.getBoolean("legacy_profile_migration_complete_v1", false))
+        assertEquals(first, Json.decodeFromString<List<SavedPlayerProfile>>(
+            profilePrefs.getString("player_profiles_v1", "[]")!!
+        ))
+
+        val userEdited = first.single().copy(heroes = emptyList())
+        profilePrefs.edit().putString("player_profiles_v1", Json.encodeToString(listOf(userEdited))).commit()
+        val second = LegacyProfileMigration.migrateIfNeeded(context, listOf(userEdited), Json { ignoreUnknownKeys = true })
+
+        assertTrue(second.single().heroes.isEmpty())
+        assertEquals(userEdited, Json.decodeFromString<List<SavedPlayerProfile>>(
+            profilePrefs.getString("player_profiles_v1", "[]")!!
+        ).single())
+        assertEquals(Json.encodeToString(oldHeroes), legacyPrefs.getString("heroes", null))
+    }
+
 }
