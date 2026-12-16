@@ -1,6 +1,7 @@
 package com.landsofjail.assistant.model
 
 import kotlinx.serialization.Serializable
+import java.net.URI
 
 /**
  * Offline-first progression calculator. Verified in-game and sourced community-reference
@@ -160,7 +161,7 @@ object ProgressionCoach {
                 ownedConfirmed = owned,
                 missing = owned?.let { (required - it).coerceAtLeast(0L) },
                 confidence = costs.maxByOrNull { it.confidence.ordinal }!!.confidence,
-                sources = costs.mapNotNull { it.sourceUrl }.distinct()
+                sources = costs.mapNotNull { it.sourceUrl?.takeIf(::isSafeProgressionSourceUrl) }.distinct()
             )
         }.sortedByDescending { it.missing ?: it.required }
 
@@ -201,3 +202,17 @@ fun shouldResetProgressionTargetInputs(
     previousDomain: ProgressionDomain,
     nextDomain: ProgressionDomain
 ): Boolean = previousDomain != nextDomain
+
+
+/**
+ * Progression source references are untrusted imported/community data.
+ * Only absolute HTTP(S) links with a host and without embedded credentials
+ * may be exposed as clickable sources by the UI.
+ */
+internal fun isSafeProgressionSourceUrl(value: String): Boolean {
+    val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
+    return (uri.scheme.equals("https", ignoreCase = true) ||
+        uri.scheme.equals("http", ignoreCase = true)) &&
+        !uri.host.isNullOrBlank() &&
+        uri.rawUserInfo == null
+}
