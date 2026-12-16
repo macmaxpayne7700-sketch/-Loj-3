@@ -38,6 +38,24 @@ class ScreenCaptureSourceCleanupTest {
     }
 
     @Test
+    fun refusesFileUrisWithRemoteAuthorityQueryOrFragment() {
+        val captureDirectory = File(context.filesDir, "captures").apply { mkdirs() }
+        val source = File(captureDirectory, "ambiguous.jpg").apply { writeBytes(byteArrayOf(7, 8, 9)) }
+        val path = source.absolutePath
+        val ambiguousUris = listOf(
+            "file://remote-host$path",
+            "file:$path?download=1",
+            "file:$path#preview"
+        )
+
+        ambiguousUris.forEach { uri ->
+            assertFalse("Must refuse ambiguous URI: $uri",
+                ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, uri))
+        }
+        assertTrue("Ambiguous URIs must never delete the local source", source.exists())
+    }
+
+    @Test
     fun refusesNonFileUris() {
         assertFalse(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, "content://picker/capture.jpg"))
     }
