@@ -596,3 +596,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - TESTS — correction de la structure du fichier de test du Coach (le test Trial Cage était hors de la classe) et ajout d'un test de sélection des sept langues, dont l'italien. Tests écrits mais non exécutés.
 - PÉRIMÈTRE — libellés de l'écran Coach tactique uniquement ; aucune règle de combat, donnée de joueur, profil, compte, session ou donnée Supabase modifiée.
 - NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés. main inchangée.
+
+
+## Groupe 2813–2832 — cohérence régionale du Coach de progression (16/12/2026)
+
+- CORRECTION — les quantités de ressources et coûts affichées par le Coach de progression utilisent désormais le format numérique de la langue sélectionnée (FR, EN, DE, TR, RU, ZH ou IT), et non la locale système du téléphone.
+- ERREUR DE CHARGEMENT — le message de repli qui était toujours en français est remplacé par un message générique localisé dans les sept langues. Le détail brut de l'exception n'est plus affiché à l'utilisateur.
+- TESTS AJOUTÉS — vérification du formatage pour les sept locales et du message d'échec de chargement dans les sept langues. Tests écrits, non exécutés.
+- PÉRIMÈTRE — présentation et messages d'état du Coach de progression ; aucun calcul de coûts, donnée de profil, capture ou synchronisation cloud modifié.
+- NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés. main inchangée.
