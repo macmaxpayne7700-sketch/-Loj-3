@@ -1,9 +1,20 @@
-package com.landsofjail.assistant.ui
+/** Normalize user-provided dashboard names across ASCII and Unicode spacing characters. */
+internal fun normalizeDashboardSingleLineText(value: String): String = buildString {
+    var pendingSpace = false
+    value.forEach { character ->
+        if (character.isWhitespace() || character.isSpaceChar()) {
+            if (isNotEmpty()) pendingSpace = true
+        } else {
+            if (pendingSpace) append(' ')
+            append(character)
+            pendingSpace = false
+        }
+    }
+}
 
 /** Uses the alliance selected for the active profile; never hard-codes an alliance tag. */
 internal fun dashboardCoachTitle(allianceName: String, coachLabel: String = "Coach"): String {
-    // Alliance names are user-entered; collapse line breaks and repeated whitespace
-    // so the Coach heading always remains a single, predictable label.
-    val normalized = allianceName.trim().split(Regex("\\s+")).filter(String::isNotEmpty).joinToString(" ")
-    return if (normalized.isEmpty()) coachLabel.trim().ifEmpty { "Coach" } else "$normalized Coach"
+    val normalized = normalizeDashboardSingleLineText(allianceName)
+    val fallbackLabel = normalizeDashboardSingleLineText(coachLabel).ifEmpty { "Coach" }
+    return if (normalized.isEmpty()) fallbackLabel else "$normalized Coach"
 }
