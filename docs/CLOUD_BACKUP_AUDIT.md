@@ -767,3 +767,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — lecture locale et validation stricte uniquement. Aucun statut enregistré n'est migré, réécrit ou effacé par ce correctif.
 - **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucune donnée joueur, profil, capture, archive, compte, session, jeton ou donnée Supabase modifiée ou supprimée. `main` et les branches historiques restent intactes.
+
+## Groupe 3213–3232 — rejet des propriétés JSON dupliquées dans les enveloppes cloud (16/12/2026)
+
+- **VÉRIFICATION** — les magasins utilisent org.json.JSONObject pour lire les statuts et enveloppes de snapshot. Le parseur rejette les clés dupliquées au lieu de choisir silencieusement la première ou la dernière valeur.
+- **TEST AJOUTÉ — statuts** — duplicateStatusJsonPropertiesAreRejectedAndPreserved() injecte deux propriétés state contradictoires ; la lecture doit échouer et le statut brut doit rester dans les préférences.
+- **TEST AJOUTÉ — outbox** — duplicateSnapshotEnvelopePropertiesAreRejectedAndPreserved() injecte deux identifiants profileId contradictoires ; la lecture doit échouer et le fichier brut doit rester intact.
+- **PÉRIMÈTRE** — couverture de non-régression du parseur JSON local ; aucun code de production ni format de sauvegarde valide modifié.
+- **NON EXÉCUTÉ** — tests, compilation, lint, build, GitHub Actions et APK non lancés, conformément à l'ordre de validation convenu.
+- **DONNÉES** — uniquement des données synthétiques dans les tests ; aucune sauvegarde réelle, capture, donnée de profil, compte, session ou donnée Supabase modifiée. main reste intacte.
+
