@@ -411,3 +411,12 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **LIMITE EXPLICITE** — ce verrou est inter-instance dans un même processus Android, pas inter-processus. Aucun `FileLock` n'est ajouté ici. Avant d'activer plusieurs processus applicatifs ou plusieurs consommateurs hors du processus unique, il faudra un verrou OS/inter-processus ou garantir formellement l'unicité du consommateur.
 - **NON RACCORDE** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas ; aucun changement de synchronisation réseau.
 - Tests écrits mais non exécutés. Aucun profil, compte, session ou donnée Supabase modifié. Aucun build, lint, Actions ou APK. `main` inchangée.
+
+## Groupe 2173–2192 — verrou OS inter-processus (16/12/2026)
+
+- **CORRECTION** — le verrou partagé en mémoire est maintenant un `ReentrantLock` équitable par chemin/compte/profil ; il sérialise les instances du même processus.
+- **PROTECTION INTER-PROCESSUS** — chaque opération extérieure acquiert également un `FileChannel.lock()` sur un fichier `.lock` stable, dans le répertoire privé `noBackupFilesDir`. Les appels imbriqués réutilisent le verrou OS extérieur et ne tentent pas de le réacquérir.
+- **TEST AJOUTÉ** — vérifie la création et la stabilité du fichier de verrouillage, ainsi que l'isolation du nom entre comptes. Le test concurrent multi-instance précédent reste en place.
+- **LIMITES** — les tests ne lancent pas deux processus Android réels ; ils ne prouvent donc pas encore le comportement du verrou OS sous contention inter-processus. Le fichier `.lock` ne doit pas être supprimé pendant que des opérations peuvent être actives, car recréer l'inode pourrait scinder la coordination.
+- **NON RACCORDE** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas. Aucun changement de réseau ni de données.
+- Tests écrits mais non exécutés. Aucun profil, compte, session ou donnée Supabase modifié. Aucun build, lint, Actions ou APK. `main` inchangée.
