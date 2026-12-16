@@ -18,16 +18,23 @@ internal fun screenshotDecodeSampleSize(
     require(width > 0 && height > 0) { "Dimensions d'image invalides." }
     require(maxPixels > 0L && maxDimension > 0)
     var sample = 1
-    val pixels = width.toLong() * height.toLong()
-    while (
-        width / sample > maxDimension ||
-        height / sample > maxDimension ||
-        pixels / (sample.toLong() * sample.toLong()) > maxPixels
-    ) {
+    while (true) {
+        val divisor = sample.toLong()
+        // BitmapFactory may round sampled dimensions up, so floor division can
+        // underestimate both the decoded side lengths and total pixel count.
+        val sampledWidth = (width.toLong() + divisor - 1L) / divisor
+        val sampledHeight = (height.toLong() + divisor - 1L) / divisor
+        val exceedsPixelLimit = sampledWidth > maxPixels / sampledHeight
+        if (
+            sampledWidth <= maxDimension.toLong() &&
+            sampledHeight <= maxDimension.toLong() &&
+            !exceedsPixelLimit
+        ) {
+            return sample
+        }
         check(sample <= (1 shl 29)) { "Dimensions d'image trop importantes." }
         sample *= 2
     }
-    return sample
 }
 
 /** Uses a bounds-only pass first, preventing oversized images from exhausting app memory. */
