@@ -48,6 +48,29 @@ import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
+internal fun progressionLocale(language: AppLanguage): java.util.Locale = when (language) {
+    AppLanguage.FR -> java.util.Locale.FRANCE
+    AppLanguage.EN -> java.util.Locale.US
+    AppLanguage.DE -> java.util.Locale.GERMANY
+    AppLanguage.TR -> java.util.Locale.forLanguageTag("tr-TR")
+    AppLanguage.RU -> java.util.Locale.forLanguageTag("ru-RU")
+    AppLanguage.ZH -> java.util.Locale.SIMPLIFIED_CHINESE
+    AppLanguage.IT -> java.util.Locale.ITALY
+}
+
+internal fun progressionNumberFormat(language: AppLanguage): NumberFormat =
+    NumberFormat.getIntegerInstance(progressionLocale(language))
+
+internal fun progressionLoadFailureMessage(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Impossible de charger les données du Coach. Les anciennes données sont conservées."
+    AppLanguage.EN -> "Unable to load Coach data. Previous data has been preserved."
+    AppLanguage.DE -> "Coach-Daten konnten nicht geladen werden. Die bisherigen Daten bleiben erhalten."
+    AppLanguage.TR -> "Koç verileri yüklenemedi. Önceki veriler korundu."
+    AppLanguage.RU -> "Не удалось загрузить данные тренера. Прежние данные сохранены."
+    AppLanguage.ZH -> "无法加载教练数据。原有数据已保留。"
+    AppLanguage.IT -> "Impossibile caricare i dati del Coach. I dati precedenti sono stati conservati."
+}
+
 private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
     require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
     require(profile.updatedAtEpochMillis >= 0L) { "Date de profil invalide." }
@@ -152,7 +175,7 @@ fun ProgressionCoachScreen(
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            statusMessage = error.message ?: "Impossible de charger les données du Coach. Les anciennes données sont conservées."
+            statusMessage = progressionLoadFailureMessage(language)
         }
     }
     val supportedBuildingGoals = profile.objectives.filter {
@@ -512,7 +535,7 @@ fun ProgressionCoachScreen(
                                         "diamonds" -> text("Diamants", "Diamonds", "Diamanten", "Elmas", "Алмазы", "钻石", "Diamanti")
                                         else -> cost.resourceId
                                     }
-                                    "$resourceLabel ${NumberFormat.getIntegerInstance().format(cost.quantity)}"
+                                    "$resourceLabel ${progressionNumberFormat(language).format(cost.quantity)}"
                                 }
                                 Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : $stepCosts",
                                     en = "Lv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
@@ -557,9 +580,9 @@ fun ProgressionCoachScreen(
                                     "gasoline" -> text("Essence", "Gasoline", "Benzin", "Benzin", "Бензин", "汽油", "Benzina")
                                     else -> requirement.resourceId
                                 }
-                                val required = NumberFormat.getIntegerInstance().format(requirement.required)
-                                val owned = requirement.ownedConfirmed?.let { NumberFormat.getIntegerInstance().format(it) }
-                                val missing = requirement.missing?.let { NumberFormat.getIntegerInstance().format(it) }
+                                val required = progressionNumberFormat(language).format(requirement.required)
+                                val owned = requirement.ownedConfirmed?.let { progressionNumberFormat(language).format(it) }
+                                val missing = requirement.missing?.let { progressionNumberFormat(language).format(it) }
                                 Text(if (owned == null) "$label : $required · " +
                                     text("stock inconnu", "stock unknown", "Bestand unbekannt", "stok bilinmiyor", "запас неизвестен", "库存未知", "scorta sconosciuta")
                                     else "$label : $required · " +
