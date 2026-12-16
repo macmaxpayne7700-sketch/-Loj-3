@@ -622,20 +622,21 @@ fun constrainAdviceTargetsToOwnedRoster(
             .trim()
             .replace(Regex("\\s+"), " ")
 
-    val owned = heroes
-        .filter { it.nom.isNotBlank() }
-        .associateBy { identity(it.nom) }
+    // Canonical names may collide after normalization; never choose one silently.
+    val owned = heroes.filter { it.nom.isNotBlank() }.groupBy { identity(it.nom) }
     var removedUnownedTarget = false
+    var ambiguousTarget = false
     var targetNeedsReview = false
 
     val recommendations = advice.recommandations.map { recommendation ->
         var recommendationNeedsReview = false
         val allowedTargets = recommendation.herosCibles.filter { target ->
-            val hero = owned[identity(target)]
-            if (hero == null) {
-                removedUnownedTarget = true
+            val matches = owned[identity(target)].orEmpty()
+            if (matches.size != 1) {
+                if (matches.size > 1) ambiguousTarget = true else removedUnownedTarget = true
                 false
             } else {
+                val hero = matches.single()
                 val skillsNeedReview = hero.competences.isEmpty() ||
                     hero.competences.any { it.incertain || it.niveau.isBlank() }
                 if (hero.incertain || skillsNeedReview) {
@@ -668,18 +669,18 @@ fun constrainAdviceTargetsToOwnedRoster(
         }
     }
 
-    if (!removedUnownedTarget && !targetNeedsReview) {
+    if (!removedUnownedTarget && !ambiguousTarget && !targetNeedsReview) {
         return advice.copy(recommandations = recommendations)
     }
 
     val warning = when (language) {
-        AppLanguage.FR -> "Contrôle du profil : les héros absents ont été exclus des cibles ; les compétences manquantes ou incertaines restent à vérifier."
-        AppLanguage.IT -> "Controllo del profilo: gli eroi assenti sono stati esclusi; le abilità mancanti o incerte devono essere verificate."
-        AppLanguage.DE -> "Profilprüfung: fehlende Helden wurden als Ziele ausgeschlossen; fehlende oder unsichere Fähigkeiten müssen geprüft werden."
+        AppLanguage.FR -> "Contrôle du profil : les héros absents ou ambigus ont été exclus des cibles ; les compétences manquantes ou incertaines restent à vérifier."
+        AppLanguage.IT -> "Controllo del profilo: gli eroi assenti o ambigui sono stati esclusi; le abilità mancanti o incerte devono essere verificate."
+        AppLanguage.DE -> "Profilprüfung: fehlende oder mehrdeutige Helden wurden als Ziele ausgeschlossen; fehlende oder unsichere Fähigkeiten müssen geprüft werden."
         AppLanguage.TR -> "Profil kontrolü: profilde olmayan kahramanlar hedeflerden çıkarıldı; eksik veya belirsiz beceriler doğrulanmalı."
-        AppLanguage.RU -> "Проверка профиля: отсутствующие герои исключены из целей; отсутствующие или сомнительные навыки требуют проверки."
-        AppLanguage.ZH -> "档案检查：已排除档案中不存在的英雄；缺失或不确定的技能仍需核实。"
-        AppLanguage.EN -> "Profile check: heroes absent from the roster were excluded; missing or uncertain skills still need verification."
+        AppLanguage.RU -> "Проверка профиля: отсутствующие или неоднозначные герои исключены из целей; отсутствующие или сомнительные навыки требуют проверки."
+        AppLanguage.ZH -> "档案检查：已排除档案中不存在或名称有歧义的英雄；缺失或不确定的技能仍需核实。"
+        AppLanguage.EN -> "Profile check: heroes absent from the roster or with ambiguous names were excluded; missing or uncertain skills still need verification."
     }
     return advice.copy(
         recommandations = recommendations,
