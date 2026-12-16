@@ -101,6 +101,21 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun staleSyncingStatusIsRequeuedOnlyAfterThresholdAndOnlyForItsAccount() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 50_000L }
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        assertFalse(store.requeueStaleSyncing(profileId, accountB, 10_000L))
+        assertFalse(store.requeueStaleSyncing(profileId, accountA, 49_999L))
+        assertTrue(store.requeueStaleSyncing(profileId, accountA, 50_000L))
+        val recovered = store.read(profileId, accountA)
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, recovered?.state)
+        assertEquals(50_000L, recovered?.updatedAtMs)
+        assertTrue(recovered?.message.orEmpty().contains("interrompue"))
+        assertFalse(store.requeueStaleSyncing(profileId, accountA, 50_000L))
+    }
+
+    @Test
     fun clearRemovesOnlySelectedAccountAndProfileStatus() {
         val prefs = preferences()
         val store = CloudProfileSyncStatusStore(prefs)
