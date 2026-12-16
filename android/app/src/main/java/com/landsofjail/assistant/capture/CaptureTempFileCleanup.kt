@@ -23,7 +23,12 @@ internal object CaptureTempFileCleanup {
             rethrowFatalCaptureTempCleanupFailure(error)
             return 0
         }
-        val cutoff = nowMillis - maxAgeMillis
+        // Saturate instead of overflowing when callers provide an extreme clock value.
+        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) {
+            Long.MIN_VALUE
+        } else {
+            nowMillis - maxAgeMillis
+        }
         return directory.listFiles()
             ?.asSequence()
             ?.filter { file ->
