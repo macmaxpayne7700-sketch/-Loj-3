@@ -351,6 +351,9 @@ class SupabaseAuthRepository(context: Context) {
                             "La réponse d'authentification ne contient pas un identifiant de compte valide."
                         }
                         saveSession(authenticated)
+                        // Queue an account-scoped cloud sync after successful signup/sign-in.
+                        // WorkManager stores only the UUID, never authentication tokens.
+                        CloudProfileAutoSyncWorker.enqueue(appContext, authenticated.user_id)
                     }
                     AuthOutcome(
                         session = session,
