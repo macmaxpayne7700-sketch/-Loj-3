@@ -125,6 +125,27 @@ class CalculatorDataPolicyTest {
     }
 
     @Test
+    fun upsertCollapsesLegacyExactDuplicatesAndKeepsBestConfidence() {
+        val observation = CalculatorFieldObservation(
+            "player.power", "100", CalculatorValueSource.AUTOMATIC_VALIDATED,
+            100L, confidence = 0.6f, manualOverride = false
+        )
+        val duplicate = observation.copy(confidence = 0.8f)
+        val unrelated = CalculatorFieldObservation(
+            "player.level", "20", CalculatorValueSource.MANUAL_ENTRY, 90L
+        )
+
+        val result = CalculatorObservationHistory.upsert(
+            listOf(observation, unrelated, duplicate),
+            observation.copy(confidence = 0.7f)
+        )
+
+        assertEquals(2, result.size)
+        assertEquals(0.8f, result.single { it.fieldKey == "player.power" }.confidence!!, 0f)
+        assertEquals(unrelated, result.single { it.fieldKey == "player.level" })
+    }
+
+    @Test
     fun observationHistoryIsIdempotentButRetainsDistinctProvenance() {
         val first = CalculatorFieldObservation(
             "player.power", "100", CalculatorValueSource.MANUAL_ENTRY, 100L
