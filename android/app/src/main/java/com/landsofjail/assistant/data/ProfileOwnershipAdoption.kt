@@ -3,6 +3,7 @@ package com.landsofjail.assistant.data
 import android.content.Context
 import android.net.Uri
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
@@ -85,6 +86,9 @@ object ProfileOwnershipAdoption {
         if (!committed) {
             AdoptionResult.Blocked(AdoptionBlock.STORAGE_WRITE_FAILED)
         } else {
+            // Queue account-owned profiles after the explicit adoption commit. The worker
+            // re-reads ownership and session before sending; it never claims another profile.
+            CloudProfileAutoSyncWorker.enqueue(app, userId)
             decision
         }
     }
