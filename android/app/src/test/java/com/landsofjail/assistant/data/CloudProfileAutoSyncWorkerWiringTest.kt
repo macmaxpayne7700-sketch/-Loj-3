@@ -36,7 +36,13 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(app.contains("CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)"))
         assertTrue(app.contains("CloudProfileSyncStatusStore.State.QUEUED"))
         assertTrue(!app.contains("authRepository.syncGameAccountProfile("))
-        assertTrue(worker.contains("profiles\\n                        // Legacy and guest profiles"))
+        val autosaveStart = app.indexOf("LaunchedEffect(currentLang,")
+        val localCommit = app.indexOf(".commit()", autosaveStart)
+        val queuedMarker = app.indexOf("CloudProfileSyncStatusStore.State.QUEUED", localCommit)
+        val enqueue = app.indexOf("CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)", queuedMarker)
+        assertTrue(autosaveStart >= 0 && localCommit > autosaveStart)
+        assertTrue(queuedMarker > localCommit && enqueue > queuedMarker)
+        assertTrue(worker.contains("WorkManager is the sole sender for every account-owned profile"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
     }
     @Test
@@ -60,7 +66,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("putString(KEY_ACCOUNT_ID, accountId)"))
         assertTrue(!worker.contains("access_token"))
         assertTrue(!worker.contains("refresh_token"))
-        assertTrue(worker.contains("profiles\\n                        // Legacy and guest profiles"))
+        assertTrue(worker.contains("WorkManager is the sole sender for every account-owned profile"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
         assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
     }
@@ -211,12 +217,13 @@ class CloudProfileAutoSyncWorkerWiringTest {
 
 
     @Test
-    fun foregroundAutosaveUsesSharedWrappedConflictClassification() {
-        val app = readProjectFile(
-            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+    fun workerOwnsConflictClassificationForForegroundAndSecondaryProfiles() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
         )
-        assertTrue(app.contains("isCloudSyncConflict(failure)"))
-        assertTrue(!app.contains("\"concurrent\" in failureText.lowercase()"))
+        assertTrue(worker.contains("if (isCloudSyncConflict(error)) return false"))
+        assertTrue(worker.contains("CloudProfileSyncStatusStore.State.CONFLICT"))
+        assertTrue(worker.contains("CloudProfileSyncStatusStore.State.QUEUED"))
     }
 
     @Test
