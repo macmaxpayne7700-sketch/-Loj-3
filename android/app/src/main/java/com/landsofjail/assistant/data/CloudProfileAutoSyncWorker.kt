@@ -101,10 +101,10 @@ class CloudProfileAutoSyncWorker(
                     require(profiles.map { it.id }.distinct().size == profiles.size) {
                         "Identifiants de profils dupliqués : synchronisation automatique bloquée."
                     }
-                    val activeProfileId = prefs.getString("active_profile_id", null)
-                    // The foreground autosave already synchronizes the active profile.
-                    // Background work handles only the other account-owned profiles.
-                    profiles.filterNot { it.id == activeProfileId }
+                    // WorkManager is the sole sender for every account-owned profile,
+                    // including the active profile. Foreground autosave only enqueues
+                    // this account-pinned worker after its local commit.
+                    profiles
                         // Legacy and guest profiles are intentionally left untouched.
                         .filter { ownership.canSync(it.id, expectedUserId) }
                         .map { profile ->
