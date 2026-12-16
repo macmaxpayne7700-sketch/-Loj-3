@@ -23,6 +23,16 @@ import java.util.concurrent.TimeUnit
  * Account-pinned background sync. It reads a durable local snapshot and never
  * adopts unclaimed profiles or overwrites local data.
  */
+/**
+ * Do not turn process/runtime failures into an ordinary WorkManager result.
+ * Cancellation is handled separately by the worker so coroutine cancellation propagates.
+ */
+internal fun rethrowFatalCloudSyncFailure(error: Throwable) {
+    when (error) {
+        is VirtualMachineError, is ThreadDeath, is LinkageError -> throw error
+    }
+}
+
 internal fun isCloudSyncConflict(error: Throwable): Boolean {
     // Keep conflict classification consistent for retry policy and persisted UI state.
     return generateSequence(error) { it.cause }.take(8).any { failure ->
@@ -172,6 +182,7 @@ class CloudProfileAutoSyncWorker(
             Result.success()
         } catch (error: Throwable) {
             if (error is kotlinx.coroutines.CancellationException) throw error
+            rethrowFatalCloudSyncFailure(error)
             if (isRetryableCloudSyncFailure(error)) Result.retry() else Result.failure()
         }
     }
