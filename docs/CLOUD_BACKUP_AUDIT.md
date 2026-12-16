@@ -814,3 +814,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **TESTS AJOUTÉS, NON EXÉCUTÉS** — copie et empreinte SHA-256 correctes après lecture en bloc nulle ; dépassement après lecture de secours rejeté et fichier partiel supprimé.
 - **PORTÉE** — uniquement le traitement local des images de sauvegarde ; aucune archive existante, capture utilisateur, profil, compte, session, jeton ou donnée Supabase modifié.
 - **VALIDATION RESTANTE** — tests ciblés et validation globale à la fin du chantier ; aucun build ni test exécuté dans ce groupe.
+
+
+## Groupe 3433–3452 — taille UTF-8 du journal de quarantaine (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — le contrôle du journal existant utilisait `toByteArray(UTF_8)` avant le contrôle des 256 Kio, créant une copie mémoire complète d'une valeur potentiellement très volumineuse.
+- **CORRECTION** — comptage UTF-8 progressif, sans allocation d'une copie encodée, avec arrêt dès dépassement de la limite.
+- **PRÉSERVATION** — si le journal est trop grand, il reste intact et la valeur de l'inbox n'est pas retirée.
+- **TEST AJOUTÉ** — journal multioctet de 90 000 caractères chinois (270 000 octets UTF-8), refusé sans mutation des deux clés. Test écrit mais non exécuté.
+- **PÉRIMÈTRE** — contrôle local du journal de quarantaine ; aucun transfert cloud ou traitement OCR modifié.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés.
+- **DONNÉES** — aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ou supprimée ; `main` reste intacte.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433_3452.md).
