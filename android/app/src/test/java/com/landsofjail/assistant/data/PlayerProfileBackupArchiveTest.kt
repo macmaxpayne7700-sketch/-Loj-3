@@ -295,6 +295,24 @@ class PlayerProfileBackupArchiveTest {
 
         val legacyCoach = ProgressionPlayerProfile(
             profileId = profileId,
+            objectives = listOf(
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    id = "legacy-primary-goal",
+                    domain = com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    targetId = "wardens_office",
+                    targetLevel = 12,
+                    isPrimary = true,
+                    createdAtEpochMillis = 123000L
+                ),
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    id = "legacy-secondary-goal",
+                    domain = com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                    targetId = "main_lab",
+                    targetLevel = 9,
+                    isPrimary = false,
+                    createdAtEpochMillis = 123100L
+                )
+            ),
             levels = listOf(
                 com.landsofjail.assistant.model.ProgressionLevelRecord(
                     itemId = "wardens_office",
@@ -332,6 +350,8 @@ class PlayerProfileBackupArchiveTest {
         }
         assertNotNull(exportedDecoded)
         assertEquals(legacyCoach.profileId, exportedDecoded!!.profileId)
+        assertEquals(legacyCoach.objectives, exportedDecoded.objectives)
+        assertEquals(legacyCoach.primaryObjective, exportedDecoded.primaryObjective)
         assertEquals(legacyCoach.levels, exportedDecoded.levels)
         assertEquals(
             legacyCoach.confirmedLevel("wardens_office"),
@@ -354,6 +374,8 @@ class PlayerProfileBackupArchiveTest {
         }
         assertNotNull(restoredDecoded)
         assertEquals(legacyCoach.profileId, restoredDecoded!!.profileId)
+        assertEquals(legacyCoach.objectives, restoredDecoded.objectives)
+        assertEquals(legacyCoach.primaryObjective, restoredDecoded.primaryObjective)
         assertEquals(legacyCoach.levels, restoredDecoded.levels)
         assertEquals(
             legacyCoach.confirmedLevel("wardens_office"),
