@@ -29,10 +29,23 @@ private fun translatedIdeaUiText(
     AppLanguage.IT -> it
 }
 
-private data class IdeaTranslationState(
+internal data class IdeaTranslationState(
     val text: String,
-    val failed: Boolean
+    val failed: Boolean,
+    val originalText: String,
+    val sourceLanguage: String,
+    val targetLanguage: String
 )
+
+internal fun isIdeaTranslationStateCurrent(
+    state: IdeaTranslationState,
+    originalText: String,
+    sourceLanguage: String,
+    targetLanguage: String
+): Boolean =
+    state.originalText == originalText &&
+        state.sourceLanguage == sourceLanguage &&
+        state.targetLanguage == targetLanguage
 
 /**
  * Displays an idea in the recipient's selected app language while retaining
@@ -48,26 +61,29 @@ internal fun TranslatedIdeaText(
 ) {
     val targetCode = targetLanguage.code
     val translation by produceState(
-        initialValue = IdeaTranslationState(originalText, false),
+        initialValue = IdeaTranslationState(originalText, false, originalText, sourceLanguage, targetCode),
         originalText,
         sourceLanguage,
         targetCode
     ) {
         // Never keep a previous proposal's translated text while a new
         // source/target pair is being translated.
-        value = IdeaTranslationState(originalText, false)
+        value = IdeaTranslationState(originalText, false, originalText, sourceLanguage, targetCode)
         value = if (OnDeviceIdeaTranslator.areSameLanguage(sourceLanguage, targetCode)) {
-            IdeaTranslationState(originalText, false)
+            IdeaTranslationState(originalText, false, originalText, sourceLanguage, targetCode)
         } else {
             try {
                 IdeaTranslationState(
                     OnDeviceIdeaTranslator.translate(originalText, sourceLanguage, targetCode),
-                    false
+                    false,
+                    originalText,
+                    sourceLanguage,
+                    targetCode
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                IdeaTranslationState(originalText, true)
+                IdeaTranslationState(originalText, true, originalText, sourceLanguage, targetCode)
             }
         }
     }
@@ -75,9 +91,16 @@ internal fun TranslatedIdeaText(
         mutableStateOf(false)
     }
 
+    val translationIsCurrent = isIdeaTranslationStateCurrent(
+        translation,
+        originalText,
+        sourceLanguage,
+        targetCode
+    )
+
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = if (showOriginal) originalText else translation.text,
+            text = if (showOriginal || !translationIsCurrent) originalText else translation.text,
             style = style
         )
         if (!OnDeviceIdeaTranslator.areSameLanguage(sourceLanguage, targetCode)) {
@@ -92,7 +115,7 @@ internal fun TranslatedIdeaText(
                 )
             }
         }
-        if (translation.failed) {
+        if (translationIsCurrent && translation.failed) {
             Text(
                 text = translatedIdeaUiText(
                     targetLanguage,
