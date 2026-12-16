@@ -24,19 +24,35 @@ import java.util.concurrent.TimeUnit
  * adopts unclaimed profiles or overwrites local data.
  */
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
+    // Inspect wrapped causes too: repositories and HTTP clients may wrap the original
+    // network or compare-and-swap failure in another exception.
+    val failures = generateSequence(error) { it.cause }.take(8).toList()
+    val messages = failures.map { it.message.orEmpty() }
     // A revision/account conflict is terminal even when wrapped in IOException:
     // retrying it cannot make the stale snapshot safe to write.
-    val message = error.message.orEmpty()
-    if (message.contains("conflit", ignoreCase = true) ||
-        message.contains("conflict", ignoreCase = true) ||
-        message.contains("compte a changé", ignoreCase = true) ||
-        message.contains("account changed", ignoreCase = true)
+    if (messages.any { message ->
+            message.contains("conflit", ignoreCase = true) ||
+                message.contains("conflict", ignoreCase = true) ||
+                message.contains("compte a changé", ignoreCase = true) ||
+                message.contains("account changed", ignoreCase = true)
+        }
     ) return false
-    if (error is IOException) return true
-    return Regex("HTTP 5[0-9]{2}", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
-        listOf("timeout", "timed out", "unable to resolve host", "failed to connect",
-            "connection reset", "network unavailable", "temporary failure")
-            .any { message.contains(it, ignoreCase = true) }
+
+    val knownNetworkFailure = failures.any {
+        it is java.net.SocketTimeoutException ||
+            it is java.net.UnknownHostException ||
+            it is java.net.ConnectException ||
+            it is java.net.SocketException
+    }
+    val transientNetworkMessage = messages.any { message ->
+        Regex("HTTP 5[0-9]{2}", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
+            listOf("timeout", "timed out", "unable to resolve host", "failed to connect",
+                "connection reset", "network unavailable", "temporary failure")
+                .any { message.contains(it, ignoreCase = true) }
+    }
+    // IOException alone is not proof of a transient network failure: local file,
+    // serialization and permission errors must not enter an endless WorkManager retry.
+    return knownNetworkFailure || transientNetworkMessage
 }
 
 class CloudProfileAutoSyncWorker(
