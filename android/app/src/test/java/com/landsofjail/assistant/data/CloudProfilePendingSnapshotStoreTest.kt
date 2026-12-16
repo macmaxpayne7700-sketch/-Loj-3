@@ -354,4 +354,33 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
 
+
+    @Test
+    fun malformedUtf8EnvelopeIsRejectedAndPreservedForDiagnosis() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        assertTrue(directory.mkdirs() || directory.isDirectory)
+
+        val envelope = org.json.JSONObject()
+            .put("profileId", profileId)
+            .put("accountId", accountA)
+            .put("generation", 1L)
+            .put("savedAtMs", 1L)
+            .put("payloadJson", """{"note":"x§y"}""")
+            .toString()
+        val validBytes = envelope.toByteArray(Charsets.UTF_8)
+        val marker = validBytes.indexOf('§'.code.toByte())
+        assertTrue("The marker must be present in the encoded envelope", marker >= 0)
+        validBytes[marker] = 0xC3.toByte() // Incomplete two-byte UTF-8 sequence.
+
+        snapshotFile.writeBytes(validBytes)
+        val reopened = CloudProfilePendingSnapshotStore(context)
+
+        assertNull(reopened.read(profileId, accountA))
+        assertTrue("Malformed bytes must remain available for diagnosis", snapshotFile.exists())
+        assertEquals(validBytes.size.toLong(), snapshotFile.length())
+    }
+
 }
