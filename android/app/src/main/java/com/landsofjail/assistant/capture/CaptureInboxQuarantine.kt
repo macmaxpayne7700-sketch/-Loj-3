@@ -66,11 +66,35 @@ internal object CaptureInboxQuarantine {
     private fun wouldExceedJsonLimit(value: String): Boolean =
         value.length.toLong() * 6L + 1024L > MAX_QUARANTINE_BYTES.toLong()
 
+    private fun exceedsUtf8ByteLimit(value: String, limit: Int): Boolean {
+        var bytes = 0
+        var index = 0
+        while (index < value.length) {
+            val current = value[index]
+            val increment = when {
+                current.code <= 0x7f -> 1
+                current.code <= 0x7ff -> 2
+                current.code in 0xD800..0xDBFF && index + 1 < value.length &&
+                    value[index + 1].code in 0xDC00..0xDFFF -> {
+                    index++
+                    4
+                }
+                current.code in 0xD800..0xDFFF -> 1
+                else -> 3
+            }
+            if (bytes > limit - increment) return true
+            bytes += increment
+            index++
+        }
+        return false
+    }
+
     private fun decodeExisting(existing: Any?): JSONArray? {
         if (existing == null) return JSONArray()
         if (existing !is String) return null
-        // Reject oversized legacy/corrupt journals before allocating a JSON tree.
-        if (existing.toByteArray(Charsets.UTF_8).size > MAX_QUARANTINE_BYTES) return null
+        // Count encoded bytes without allocating a second copy of an attacker-sized
+        // SharedPreferences value before the journal bound has been established.
+        if (exceedsUtf8ByteLimit(existing, MAX_QUARANTINE_BYTES)) return null
 
         return try {
             val parsed = JSONObject(existing)
