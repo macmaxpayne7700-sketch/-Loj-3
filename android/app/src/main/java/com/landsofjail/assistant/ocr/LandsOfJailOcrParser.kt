@@ -158,6 +158,14 @@ object LandsOfJailOcrParser {
             }
         }
 
+    private fun containsKnownRobotIdentity(line: String): Boolean =
+        KNOWN_ROBOTS.any { robotName ->
+            Regex(
+                """(?<![\\p{L}\\p{N}])${Regex.escape(robotName)}(?![\\p{L}\\p{N}])""",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(line)
+        }
+
     /**
      * Analyse OCR locale complète (puissance, QG/Prison, héros, ressources, type d'écran)
      * permettant un affichage immédiat dans l'appli même hors-ligne ou sans backend.
@@ -198,7 +206,10 @@ object LandsOfJailOcrParser {
                 }
             }
 
-            powerRegex.find(line)?.let { powerMatch ->
+            // Une ligne identifiée comme fiche robot ne peut pas alimenter
+            // la puissance du joueur : « Power » y désigne la statistique du robot.
+            if (!containsKnownRobotIdentity(line)) {
+                powerRegex.find(line)?.let { powerMatch ->
                 if (power == null) {
                     val valueText = powerMatch.groupValues[1].trim()
                     val numeric = parseCompactNumeric(valueText)
@@ -210,6 +221,7 @@ object LandsOfJailOcrParser {
                         incertain = isAmbiguous,
                         raisonIncertitude = if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null
                     )
+                }
                 }
             }
 
@@ -313,7 +325,8 @@ object LandsOfJailOcrParser {
         }
         if (power == null && resources.isEmpty() && !hasEliminationCounter) {
             val topPowerLine = lines.take(6).firstOrNull { l ->
-                Regex("""\b\d{1,3}(?:[.,\s]\d{3}){2,}\b|\b\d+(?:[.,]\d+)?\s*[MB]\b""").containsMatchIn(l)
+                !containsKnownRobotIdentity(l) &&
+                    Regex("""\b\d{1,3}(?:[.,\s]\d{3}){2,}\b|\b\d+(?:[.,]\d+)?\s*[MB]\b""").containsMatchIn(l)
             }
             if (topPowerLine != null) {
                 val valueText = Regex("""\d{1,3}(?:[.,\s]\d{3}){2,}|\d+(?:[.,]\d+)?\s*[MB]""")
