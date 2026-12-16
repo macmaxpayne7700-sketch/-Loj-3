@@ -467,3 +467,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2213_2232.md](PARALLEL_AUDIT_LOTS_2213
 - **BRANCHES** : modifications limitées à `android/rebuild-from-main` ; `main` reste inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2253_2272.md](PARALLEL_AUDIT_LOTS_2253_2272.md).
+
+## Groupe 2273–2292 — validation avant nettoyage de l'outbox (16/12/2026)
+
+- **CORRIGÉ** — `CloudProfilePendingSnapshotStore.read()` valide désormais l'identité profil/compte, la génération, l'horodatage et le payload JSON avant de consulter le journal d'acquittement et de supprimer un snapshot acquitté.
+- **RISQUE ÉCARTÉ** — un fichier falsifié avec un identifiant de profil étranger et une génération artificiellement basse ne peut plus être supprimé par le chemin de nettoyage des acquittements.
+- **TEST AJOUTÉ** — `tamperedEnvelopeIsNotDeletedByAcknowledgementCleanup()` place un journal d'acquittement avancé, forge une enveloppe de profil étranger et vérifie que la lecture la refuse sans effacer le fichier.
+- **GARDE-FOU CONSERVÉ** — les enveloppes valides déjà acquittées sont toujours nettoyées après interruption, puis la génération suivante reste supérieure au journal durable.
+- **PÉRIMÈTRE** — un correctif de production et un test Robolectric. Aucun changement de producteur Compose, aucun consommateur Worker ajouté.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés.
+- **DONNÉES** — aucune donnée de compte, profil, session, sauvegarde ou Supabase modifiée ou supprimée.
+- **BRANCHES** — branche de travail uniquement ; `main` reste inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2273_2292.md](PARALLEL_AUDIT_LOTS_2273_2292.md).
