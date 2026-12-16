@@ -8,6 +8,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -110,6 +113,33 @@ class CloudProfilePendingSnapshotStoreTest {
         assertNull(reopened.read(profileId, accountA))
         assertNull(reopened.writeNext(profileId, accountA, """{"version":42}"""))
         assertTrue(File(directory, "$accountA-$profileId.json").exists())
+    }
+
+    @Test
+    fun separateStoreInstancesSerializeGenerationAllocation() {
+        val context = context()
+        val firstStore = CloudProfilePendingSnapshotStore(context)
+        val secondStore = CloudProfilePendingSnapshotStore(context)
+        assertTrue(firstStore.write(profileId, accountA, 1L, """{"version":1}"""))
+
+        val ready = CountDownLatch(2)
+        val start = CountDownLatch(1)
+        val executor = Executors.newFixedThreadPool(2)
+        try {
+            val first = executor.submit<CloudProfilePendingSnapshotStore.Snapshot?> {
+                ready.countDown(); start.await(); firstStore.writeNext(profileId, accountA, """{"writer":"first"}""")
+            }
+            val second = executor.submit<CloudProfilePendingSnapshotStore.Snapshot?> {
+                ready.countDown(); start.await(); secondStore.writeNext(profileId, accountA, """{"writer":"second"}""")
+            }
+            assertTrue(ready.await(5, TimeUnit.SECONDS))
+            start.countDown()
+            val generations = listOf(first.get(5, TimeUnit.SECONDS)?.generation, second.get(5, TimeUnit.SECONDS)?.generation)
+            assertEquals(listOf(2L, 3L), generations.filterNotNull().sorted())
+            assertEquals(3L, firstStore.read(profileId, accountA)?.generation)
+        } finally {
+            executor.shutdownNow()
+        }
     }
 
     @Test
