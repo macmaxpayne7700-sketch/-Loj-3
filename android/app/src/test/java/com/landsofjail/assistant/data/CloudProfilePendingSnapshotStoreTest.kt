@@ -199,6 +199,30 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun oversizedGenerationAndAcknowledgementSidecarsFailClosed() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 101L, """{"version":101}"""))
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        val generationFile = File(directory, "$accountA-$profileId.generation")
+        val acknowledgementFile = File(directory, "$accountA-$profileId.acknowledged")
+
+        generationFile.writeText("9".repeat(20))
+        val reopenedWithBadGeneration = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopenedWithBadGeneration.writeNext(profileId, accountA, """{"version":102}"""))
+        assertTrue(snapshotFile.exists())
+        assertEquals(101L, reopenedWithBadGeneration.read(profileId, accountA)?.generation)
+
+        generationFile.writeText("101")
+        acknowledgementFile.writeText("8".repeat(100_000))
+        val reopenedWithBadAcknowledgement = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopenedWithBadAcknowledgement.writeNext(profileId, accountA, """{"version":103}"""))
+        assertTrue(snapshotFile.exists())
+        assertEquals(101L, reopenedWithBadAcknowledgement.read(profileId, accountA)?.generation)
+    }
+
+    @Test
     fun invalidGenerationAndOversizedPayloadAreRejected() {
         val store = CloudProfilePendingSnapshotStore(context())
         try {
