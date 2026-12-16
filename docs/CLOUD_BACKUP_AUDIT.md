@@ -276,3 +276,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1953_1972.md](PARALLEL_AUDIT_LOTS_1953
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée locale joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1973_1992.md](PARALLEL_AUDIT_LOTS_1973_1992.md).
+
+
+## Lots 1993–2012 — reprise des erreurs transitoires du profil actif (16/12/2026)
+
+- **CORRIGÉ** — le flux autosave Compose du profil actif classait auparavant toute erreur non-conflit en ERROR. Les erreurs reconnues comme temporaires (IOException réseau, timeout, HTTP 5xx, etc.) sont maintenant enregistrées en QUEUED ; les conflits restent CONFLICT et les autres erreurs restent ERROR.
+- **CORRIGÉ** — l'interface distingue désormais l'échec de persistance du statut local de l'échec réseau initial, au lieu de laisser croire que le statut a bien été enregistré.
+- **TESTS** — ajout d'un contrôle source-level pour le classement QUEUED et le signalement d'un échec d'écriture. Le test de durabilité Worker du groupe précédent a aussi été replacé à l'intérieur de la classe JUnit, où le runner peut le découvrir.
+- **LIMITE CONSERVÉE** — le profil actif reste synchronisé par Compose ; le Worker ne l'envoie pas en parallèle. Le statut QUEUED n'est pas encore une garantie de reprise persistante du profil actif après fermeture forcée ; ce chantier reste ouvert.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1993_2012.md](PARALLEL_AUDIT_LOTS_1993_2012.md).
