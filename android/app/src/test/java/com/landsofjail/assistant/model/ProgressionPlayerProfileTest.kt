@@ -1011,4 +1011,21 @@ class ProgressionPlayerProfileTest {
         assertEquals("", canonicalProgressionBuildingId("   "))
     }
 
+    @Test
+    fun blankBuildingOcrLabelsAreIgnoredWithoutDiscardingValidObservations() {
+        val existing = listOf(ProgressionLevelRecord("gate", 8, true, 50L))
+        val observed = listOf(
+            ProgressionLevelRecord("   ", 99, true, 100L),
+            ProgressionLevelRecord("warehouse", 12, true, 110L)
+        )
+
+        val merged = mergeProgressionLevelObservations(existing, observed)
+
+        assertEquals(2, merged.size)
+        assertEquals(8, merged.single { it.itemId == "gate" }.level)
+        assertEquals(false, merged.single { it.itemId == "warehouse" }.confirmed)
+        assertEquals(12, merged.single { it.itemId == "warehouse" }.level)
+        assertEquals(110L, merged.single { it.itemId == "warehouse" }.updatedAtEpochMillis)
+    }
+
 }
