@@ -54,6 +54,10 @@ internal class CloudProfilePendingSnapshotStore(
     private fun generationFile(profileId: String, accountId: String): AtomicFile =
         AtomicFile(File(directory, "${baseName(profileId, accountId)}.generation"))
 
+    // Durable acknowledgement ledger closes the crash window before payload deletion.
+    private fun acknowledgedFile(profileId: String, accountId: String): AtomicFile =
+        AtomicFile(File(directory, "${baseName(profileId, accountId)}.acknowledged"))
+
     private fun readGeneration(profileId: String, accountId: String): Long? {
         return try {
             generationFile(profileId, accountId).openRead().use { input ->
@@ -63,6 +67,32 @@ internal class CloudProfilePendingSnapshotStore(
             0L
         } catch (_: Exception) {
             null
+        }
+    }
+
+    private fun readAcknowledgedGeneration(profileId: String, accountId: String): Long? {
+        return try {
+            acknowledgedFile(profileId, accountId).openRead().use { input ->
+                input.readBytes().toString(Charsets.UTF_8).toLong().takeIf { it > 0L }
+            }
+        } catch (_: FileNotFoundException) {
+            0L
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun persistAcknowledgedGeneration(profileId: String, accountId: String, generation: Long): Boolean {
+        val atomic = acknowledgedFile(profileId, accountId)
+        var stream: java.io.FileOutputStream? = null
+        return try {
+            stream = atomic.startWrite()
+            stream.write(generation.toString().toByteArray(Charsets.UTF_8))
+            atomic.finishWrite(stream)
+            true
+        } catch (_: IOException) {
+            stream?.let(atomic::failWrite)
+            false
         }
     }
 
@@ -87,10 +117,11 @@ internal class CloudProfilePendingSnapshotStore(
     @Synchronized
     fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? {
         val persisted = readGeneration(profileId, accountId) ?: return null
+        val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return null
         val existing = read(profileId, accountId)
         if (hasSnapshotArtifact(profileId, accountId) && existing == null) return null
         val pending = existing?.generation ?: 0L
-        val previous = maxOf(persisted, pending)
+        val previous = maxOf(persisted, acknowledged, pending)
         val next = try { Math.addExact(previous, 1L) } catch (_: ArithmeticException) { return null }
         return if (write(profileId, accountId, next, payloadJson)) read(profileId, accountId) else null
     }
@@ -107,9 +138,10 @@ internal class CloudProfilePendingSnapshotStore(
         // Reject stale or duplicate generations, including callers that survived a
         // process restart with a reset in-memory counter.
         val persistedGeneration = readGeneration(profileId, accountId) ?: return false
+        val acknowledgedGeneration = readAcknowledgedGeneration(profileId, accountId) ?: return false
         val existing = read(profileId, accountId)
         if (hasSnapshotArtifact(profileId, accountId) && existing == null) return false
-        val currentGeneration = maxOf(persistedGeneration, existing?.generation ?: 0L)
+        val currentGeneration = maxOf(persistedGeneration, acknowledgedGeneration, existing?.generation ?: 0L)
         if (generation <= currentGeneration) return false
         // Advance the durable counter first. A failed payload write may skip a number,
         // but can never permit reuse of a generation after process death.
