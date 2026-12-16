@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +33,7 @@ import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.data.decodeCloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
+import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.isCloudArchiveHistoryVerified
 import com.landsofjail.assistant.model.AppLanguage
@@ -68,6 +70,22 @@ internal fun CloudPlayerProfileBackupCard(
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+    var localSyncStatuses by remember { mutableStateOf<Map<String, CloudProfileSyncStatusStore.Status>>(emptyMap()) }
+    val signedInUserId = auth.currentSession()?.user_id
+
+    LaunchedEffect(signedInUserId, localProfiles.map { it.id }) {
+        val accountId = signedInUserId?.takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }
+        if (accountId == null) {
+            localSyncStatuses = emptyMap()
+        } else {
+            val statusStore = CloudProfileSyncStatusStore(
+                context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
+            )
+            localSyncStatuses = localProfiles.mapNotNull { profile ->
+                statusStore.read(profile.id, accountId)?.let { profile.id to it }
+            }.toMap()
+        }
+    }
 
     fun say(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
         when (language) {
@@ -319,6 +337,26 @@ internal fun CloudPlayerProfileBackupCard(
                     }
                 ) {
                     Text(say("Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna"))
+                }
+            }
+            if (signedInUserId != null && localProfiles.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        say("État de synchronisation automatique", "Automatic sync status", "Status der automatischen Synchronisierung", "Otomatik eşitleme durumu", "Состояние автосинхронизации", "自动同步状态", "Stato sincronizzazione automatica"),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    localProfiles.forEach { profile ->
+                        val status = localSyncStatuses[profile.id]
+                        val label = when (status?.state) {
+                            CloudProfileSyncStatusStore.State.QUEUED -> say("En attente", "Queued", "Warteschlange", "Sırada", "В очереди", "排队中", "In coda")
+                            CloudProfileSyncStatusStore.State.SYNCING -> say("Synchronisation…", "Syncing…", "Synchronisierung…", "Eşitleniyor…", "Синхронизация…", "同步中…", "Sincronizzazione…")
+                            CloudProfileSyncStatusStore.State.SYNCED -> say("Synchronisé", "Synced", "Synchronisiert", "Eşitlendi", "Синхронизирован", "已同步", "Sincronizzato")
+                            CloudProfileSyncStatusStore.State.CONFLICT -> say("Conflit à résoudre", "Conflict to resolve", "Konflikt zu lösen", "Çözülmesi gereken çakışma", "Требуется решить конфликт", "存在待解决冲突", "Conflitto da risolvere")
+                            CloudProfileSyncStatusStore.State.ERROR -> say("Erreur", "Error", "Fehler", "Hata", "Ошибка", "错误", "Errore")
+                            null -> say("En attente du premier envoi", "Waiting for first upload", "Wartet auf ersten Upload", "İlk yükleme bekleniyor", "Ожидание первой отправки", "等待首次上传", "In attesa del primo invio")
+                        }
+                        Text("${profile.name} — $label", style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8C3D1))
+                    }
                 }
             }
             Text(
