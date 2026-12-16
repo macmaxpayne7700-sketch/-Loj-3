@@ -734,3 +734,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — validation locale de l'identité de lot uniquement ; aucun changement de jeton, session, requête réseau, payload, statut, outbox ou donnée distante.
 - **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucun profil, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. `main` et les branches historiques restent intactes.
+
+
+## Groupe 3153–3172 — bornes et intégrité des statuts cloud (16/12/2026)
+
+- **3153–3156 — longueur du message** : couverture de la limite maximale de 240 caractères ; la valeur à la limite doit être acceptée et la valeur supérieure refusée avant persistance.
+- **3157–3160 — horodatage** : couverture d'un horodatage négatif ; le statut invalide ne doit pas être exposé comme valide ni effacé des préférences.
+- **3161–3164 — identité du profil** : couverture des identifiants vides, trop courts, trop longs, avec espaces ou séparateurs interdits ; aucun statut ne doit être écrit.
+- **3165–3168 — diagnostic** : vérification que les entrées mal formées restent disponibles dans le stockage local pour analyse.
+- **3169–3172 — non-régression** : maintien de l'isolation compte/profil et du comportement existant de migration legacy ; tests ajoutés uniquement, aucune migration exécutée.
+- **TESTS AJOUTÉS / NON EXÉCUTÉS** — limites du message, horodatage négatif et identifiants de profil invalides dans CloudProfileSyncStatusStoreTest.kt.
+- **PÉRIMÈTRE** — renforcement de la couverture de tests ; aucune modification du code de production, du format de stockage, des statuts réels ou des données distantes.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucune donnée joueur, profil, compte, capture, session, jeton ou donnée Supabase modifiée ou supprimée. main et les branches historiques restent intactes.
