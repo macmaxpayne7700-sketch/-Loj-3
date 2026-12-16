@@ -77,6 +77,17 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun backupUiRecoversOnlyStaleSecondaryProfileSyncMarkers() {
+        val ui = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        assertTrue(ui.contains("profile.id != activeProfileId"))
+        assertTrue(ui.contains("requeueStaleSyncing(profile.id, accountId, staleBeforeMs)"))
+        assertTrue(ui.contains("15L * 60L * 1000L"))
+        assertTrue(ui.contains("CloudProfileAutoSyncWorker.enqueue(context, accountId)"))
+    }
+
+    @Test
     fun backupUiShowsSevenLanguageAccountScopedSyncStates() {
         val ui = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
