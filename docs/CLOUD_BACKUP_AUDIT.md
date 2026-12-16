@@ -516,3 +516,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2313_2332.md](PARALLEL_AUDIT_LOTS_2313
 - **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2333_2352.md](PARALLEL_AUDIT_LOTS_2333_2352.md).
+
+
+## Groupe 2573–2592 — validation exacte des champs du manifeste ZIP (16/12/2026)
+
+- **CORRIGÉ** — la version et le nombre d'images du manifeste ne passent plus par `JSONObject.optInt`, qui pouvait convertir des chaînes numériques ou tronquer des fractions.
+- **VALIDATION STRICTE** — `version` doit être l'entier exact `1`; `image_count` doit être un entier non négatif exactement égal au nombre d'entrées image réellement lues. Les chaînes, fractions, valeurs négatives et dépassements de `Long` sont rejetés.
+- **TEST AJOUTÉ** — `zipManifestVersionAndImageCountRequireExactNonNegativeIntegers()` couvre les cas valides, chaînes, fractions, négatifs, dépassements et désaccord du nombre d'images.
+- **GARDE-FOUS CONSERVÉS** — contrôles du répertoire central ZIP, des noms d'entrées, des limites physiques/décompressées, des SHA-256 et de l'identité des profils.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés avant la fin des groupes.
+- **DONNÉES** — aucun profil, capture locale, compte, session ou contenu Supabase modifié.
+- **BRANCHES** — travail sur `android/rebuild-from-main`, `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2573_2592.md](PARALLEL_AUDIT_LOTS_2573_2592.md).
