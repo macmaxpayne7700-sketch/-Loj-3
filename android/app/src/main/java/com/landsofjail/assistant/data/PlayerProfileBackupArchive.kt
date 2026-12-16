@@ -38,14 +38,16 @@ internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
 }
 
 /** Reject coercive JSON number/string conversions in the ZIP manifest header. */
-internal fun validateBackupManifestHeader(manifest: JSONObject, imageCount: Int) {
+internal fun validateBackupManifestHeader(manifest: JSONObject, imageCount: Int? = null) {
     require(manifest.opt("version")?.let(::parseBackupNonNegativeLong) == 1L) {
         "Version de sauvegarde non compatible ou mal typée."
     }
-    require(imageCount >= 0 &&
-        manifest.opt("image_count")?.let(::parseBackupNonNegativeLong) == imageCount.toLong()
-    ) {
-        "Le nombre d'images du manifeste est invalide ou mal typé."
+    if (imageCount != null) {
+        require(imageCount >= 0 &&
+            manifest.opt("image_count")?.let(::parseBackupNonNegativeLong) == imageCount.toLong()
+        ) {
+            "Le nombre d'images du manifeste est invalide ou mal typé."
+        }
     }
 }
 
@@ -701,7 +703,7 @@ private data class StagedArchiveEntries(
             ?: error("Manifeste absent : sauvegarde invalide.")
         val manifest = JSONObject(String(manifestBytes, Charsets.UTF_8))
         require(manifest.optString("format") == FORMAT) { "Format de sauvegarde non reconnu." }
-        validateBackupManifestHeader(manifest, -1) // image count is checked after ZIP entries are staged.
+        validateBackupManifestHeader(manifest) // image count is checked after ZIP entries are staged.
 
         val checksums = manifest.optJSONObject("checksums_sha256")
             ?: error("Contrôles d'intégrité absents.")
