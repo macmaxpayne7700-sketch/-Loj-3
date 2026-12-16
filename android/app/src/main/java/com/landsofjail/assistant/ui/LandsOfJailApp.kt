@@ -716,6 +716,22 @@ internal fun persistAnalysisQueue(
     profileId: String,
     queue: List<AndroidQueuedUri>
 ): Boolean {
+    // Preflight a conservative JSON-escaping upper bound before constructing
+    // JSONArray, so callers cannot persist a queue that startup will reject.
+    val estimatedSerializedChars = queue.fold(2L) { total, item ->
+        val rawChars = listOf(
+            item.id,
+            item.uri.toString(),
+            item.label,
+            item.status,
+            item.summary.orEmpty(),
+            item.sourceUriString.orEmpty()
+        ).fold(0L) { sum, value -> sum + value.length.toLong() }
+        total + rawChars * 6L + 256L
+    }
+    if (estimatedSerializedChars > MAX_PERSISTED_CAPTURE_QUEUE_CHARS.toLong()) {
+        return false
+    }
     val json = JSONArray()
     queue.forEach { item ->
         json.put(
