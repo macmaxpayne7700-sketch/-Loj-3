@@ -50,4 +50,27 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Le compte a changé pendant la synchronisation.")))
     }
 
+    @Test
+    fun explicitOwnershipAdoptionQueuesSyncOnlyAfterDurableCommit() {
+        val adoption = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/ProfileOwnershipAdoption.kt"
+        )
+        val commit = adoption.indexOf("if (!committed)")
+        val enqueue = adoption.indexOf("CloudProfileAutoSyncWorker.enqueue(app, userId)")
+        assertTrue(commit >= 0)
+        assertTrue(enqueue > commit)
+        assertTrue(adoption.contains("explicitlyConfirmed = true"))
+    }
+
+    @Test
+    fun backupUiShowsSevenLanguageAccountScopedSyncStates() {
+        val ui = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        assertTrue(ui.contains("CloudProfileSyncStatusStore(context.getSharedPreferences"))
+        assertTrue(ui.contains("CloudProfileSyncStatusStore.State.CONFLICT"))
+        assertTrue(ui.contains("Conflitto da risolvere"))
+        assertTrue(ui.contains("En attente du premier envoi"))
+    }
+
 }
