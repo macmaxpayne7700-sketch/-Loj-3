@@ -99,6 +99,20 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun corruptAcknowledgementLedgerFailsClosed() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 41L, """{"version":41}"""))
+        File(directory, "$accountA-$profileId.acknowledged").writeText("not-a-generation")
+
+        val reopened = CloudProfilePendingSnapshotStore(context)
+        assertNull(reopened.read(profileId, accountA))
+        assertNull(reopened.writeNext(profileId, accountA, """{"version":42}"""))
+        assertTrue(File(directory, "$accountA-$profileId.json").exists())
+    }
+
+    @Test
     fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
