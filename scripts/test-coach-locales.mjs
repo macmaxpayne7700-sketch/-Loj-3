@@ -5,15 +5,15 @@ import test from 'node:test';
 const source = readFileSync(new URL('../server.ts', import.meta.url), 'utf8');
 
 function typedMap(name) {
-  const declaration = \`const \${name}: Record<TargetLang\`;
+  const declaration = 'const ' + name + ': Record<TargetLang';
   const startAt = source.indexOf(declaration);
-  assert.notEqual(startAt, -1, \`Missing typed language map: \${name}\`);
+  assert.notEqual(startAt, -1, 'Missing typed language map: ' + name);
   const open = source.indexOf('{', startAt);
-  assert.notEqual(open, -1, \`Missing map body: \${name}\`);
+  assert.notEqual(open, -1, 'Missing map body: ' + name);
   const lineStart = source.lastIndexOf('\n', startAt) + 1;
   const indent = source.slice(lineStart, startAt).match(/^\s*/)?.[0] ?? '';
-  const close = source.indexOf(\`\n\${indent}};\`, open);
-  assert.notEqual(close, -1, \`Unclosed language map: \${name}\`);
+  const close = source.indexOf('\n' + indent + '};', open);
+  assert.notEqual(close, -1, 'Unclosed language map: ' + name);
   return source.slice(open + 1, close);
 }
 
@@ -38,12 +38,13 @@ test('all typed Coach language maps provide Italian', () => {
     'robotComparisonUnavailableByLang',
     'ratioUnavailableByLang',
     'map',
-  ].forEach((name) => assert.ok(typedMap(name).includes('it:'), \`\${name} has no Italian entry\`));
+  ].forEach((name) => assert.ok(typedMap(name).includes('it:'), name + ' has no Italian entry'));
 });
 
 test('Italian response fallbacks are not replaced with French copy', () => {
-  assert.ok(source.includes('it: \`\${modeName} · Ruolo:'));
-  assert.ok(source.includes('it: \`Formazione principale'));
+  const tick = String.fromCharCode(96);
+  assert.ok(source.includes('it: ' + tick + '$' + '{modeName} · Ruolo:'));
+  assert.ok(source.includes('it: ' + tick + 'Formazione principale'));
   assert.ok(source.includes('robotComparisonUnavailableByLang[targetLang]'));
   assert.ok(source.includes('robotUnavailableByLang[targetLang]'));
   assert.ok(source.includes('ratioUnavailableByLang[targetLang]'));
