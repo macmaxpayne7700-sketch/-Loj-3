@@ -90,6 +90,12 @@ internal class CloudProfilePendingSnapshotStore(
             .toString()
     }
 
+    private fun JSONObject.getExactString(name: String): String {
+        val value = get(name)
+        require(value is String) { "Champ texte invalide : $name" }
+        return value
+    }
+
     private fun JSONObject.getExactLong(name: String): Long {
         val value = get(name)
         require(value is Number) { "Champ numérique invalide : $name" }
@@ -228,11 +234,11 @@ internal class CloudProfilePendingSnapshotStore(
             val raw = atomic.openRead().use { input -> readBoundedText(input, MAX_SNAPSHOT_FILE_BYTES) } ?: return null
             val json = JSONObject(raw)
             val snapshot = Snapshot(
-                profileId = json.getString("profileId"),
-                accountId = json.getString("accountId"),
+                profileId = json.getExactString("profileId"),
+                accountId = json.getExactString("accountId"),
                 generation = json.getExactLong("generation"),
                 savedAtMs = json.getExactLong("savedAtMs"),
-                payloadJson = json.getString("payloadJson")
+                payloadJson = json.getExactString("payloadJson")
             )
             // Validate the envelope before any cleanup decision. A tampered file must
             // never be deleted merely because its forged generation is below the ack ledger.
