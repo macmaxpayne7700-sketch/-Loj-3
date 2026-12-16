@@ -83,6 +83,11 @@ class CloudProfileAutoSyncWorkerWiringTest {
     @Test
     fun retryPolicyRetriesTransientFailuresButNotAccountOrRevisionConflicts() {
         assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 503")))
+        assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 408: request timeout")))
+        assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 425: too early")))
+        assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 429: rate limit exceeded")))
+        assertFalse(isRetryableCloudSyncFailure(IllegalStateException("HTTP 400: invalid payload")))
+        assertFalse(isRetryableCloudSyncFailure(IllegalStateException("HTTP 409: duplicate request")))
         assertTrue(isRetryableCloudSyncFailure(IllegalStateException("Connection reset")))
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Conflit de sauvegarde : révision modifiée")))
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Le compte a changé pendant la synchronisation.")))
@@ -95,6 +100,21 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(!isRetryableCloudSyncFailure(
             IOException("Request failed", IllegalStateException("Revision conflict"))
         ))
+    }
+
+
+    @Test
+    fun profileSyncPreservesHttpStatusForRetryClassification() {
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val start = repository.indexOf("suspend fun syncGameAccountProfile(")
+        val end = repository.indexOf("\n    /** Metadata for one immutable", start)
+        assertTrue(start >= 0 && end > start)
+        val sync = repository.substring(start, end)
+        assertTrue(sync.contains("HTTP ${response.code}: ${extractApiError(body, response.code)}"))
+        assertTrue(sync.contains("HTTP ${response.code}: ${extractApiError(body, response.code)}"))
+        assertFalse(sync.contains("error(extractApiError(body, response.code))"))
     }
 
     @Test
