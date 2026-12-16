@@ -325,6 +325,16 @@ internal fun CloudPlayerProfileBackupCard(
                             refreshResult
                                 .onSuccess {
                                     cloudProfiles = it
+                                    val currentAccount = auth.currentSession()?.user_id
+                                        ?.takeIf { id -> com.landsofjail.assistant.data.isValidSupabaseUserId(id) }
+                                    localSyncStatuses = if (currentAccount == null) emptyMap() else {
+                                        val store = CloudProfileSyncStatusStore(
+                                            context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
+                                        )
+                                        localProfiles.mapNotNull { profile ->
+                                            store.read(profile.id, currentAccount)?.let { profile.id to it }
+                                        }.toMap()
+                                    }
                                     message = say("${it.size} profil(s) trouvé(s) dans le cloud.", "${it.size} cloud profile(s) found.", "${it.size} Cloud-Profile gefunden.", "Bulutta ${it.size} profil bulundu.", "В облаке найдено профилей: ${it.size}.", "云端找到 ${it.size} 个档案。", "Trovati ${it.size} profili cloud.")
                                     isError = false
                                 }
