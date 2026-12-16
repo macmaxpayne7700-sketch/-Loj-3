@@ -23,6 +23,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -2638,6 +2639,43 @@ class PlayerProfileBackupArchiveTest {
         } finally {
             archive.delete()
         }
+    }
+
+
+    @Test
+    fun zipManifestVersionAndImageCountRequireExactNonNegativeIntegers() {
+        val valid = JSONObject("""{"version":1,"image_count":2}""")
+        PlayerProfileBackupArchive.validateBackupManifestHeader(valid)
+        PlayerProfileBackupArchive.validateBackupManifestHeader(valid, 2)
+
+        val invalidVersions = listOf(
+            """{"version":"1","image_count":2}""",
+            """{"version":1.5,"image_count":2}""",
+            """{"version":-1,"image_count":2}""",
+            """{"version":9223372036854775808,"image_count":2}"""
+        )
+        invalidVersions.forEach { raw ->
+            val manifest = JSONObject(raw)
+            assertTrue(runCatching {
+                PlayerProfileBackupArchive.validateBackupManifestHeader(manifest)
+            }.isFailure)
+        }
+
+        val invalidImageCounts = listOf(
+            """{"version":1,"image_count":"2"}""",
+            """{"version":1,"image_count":2.5}""",
+            """{"version":1,"image_count":-1}""",
+            """{"version":1,"image_count":9223372036854775808}"""
+        )
+        invalidImageCounts.forEach { raw ->
+            val manifest = JSONObject(raw)
+            assertTrue(runCatching {
+                PlayerProfileBackupArchive.validateBackupManifestHeader(manifest, 2)
+            }.isFailure)
+        }
+        assertTrue(runCatching {
+            PlayerProfileBackupArchive.validateBackupManifestHeader(valid, 1)
+        }.isFailure)
     }
 
 }
