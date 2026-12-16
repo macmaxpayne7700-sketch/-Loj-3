@@ -334,8 +334,9 @@ private data class StagedArchiveEntries(
             val staleBefore = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
             var deleted = 0
             directory.listFiles()?.forEach { file ->
+                val modifiedAt = file.lastModified()
                 if (!file.isFile || !file.name.startsWith("loj-profile-backup-cloud-") ||
-                    !file.name.endsWith(".zip") || file.lastModified() >= staleBefore
+                    !file.name.endsWith(".zip") || modifiedAt <= 0L || modifiedAt >= staleBefore
                 ) return@forEach
                 val canonical = runCatching { file.canonicalFile }
                     .onFailure(::rethrowFatalBackupFailure)
