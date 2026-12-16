@@ -210,18 +210,18 @@ object LandsOfJailOcrParser {
             // la puissance du joueur : « Power » y désigne la statistique du robot.
             if (!containsKnownRobotIdentity(line)) {
                 powerRegex.find(line)?.let { powerMatch ->
-                if (power == null) {
-                    val valueText = powerMatch.groupValues[1].trim()
-                    val numeric = parseCompactNumeric(valueText)
-                    val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) || numeric == null
-                    power = PowerMetric(
-                        puissanceTotaleTexte = valueText,
-                        puissanceTotaleNumerique = numeric.toNonNegativeWholeLongOrNull(),
-                        niveauPrisonOuQG = wardenLevel,
-                        incertain = isAmbiguous,
-                        raisonIncertitude = if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null
-                    )
-                }
+                    if (power == null) {
+                        val valueText = powerMatch.groupValues[1].trim()
+                        val numeric = parseCompactNumeric(valueText)
+                        val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) || numeric == null
+                        power = PowerMetric(
+                            puissanceTotaleTexte = valueText,
+                            puissanceTotaleNumerique = numeric.toNonNegativeWholeLongOrNull(),
+                            niveauPrisonOuQG = wardenLevel,
+                            incertain = isAmbiguous,
+                            raisonIncertitude = if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null
+                        )
+                    }
                 }
             }
 
