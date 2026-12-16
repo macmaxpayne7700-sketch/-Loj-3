@@ -91,3 +91,20 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(activity.contains("takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }"))
     }
 }
+
+
+    @Test
+    fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val syncingWrite = worker.indexOf("CloudProfileSyncStatusStore.State.SYNCING")
+        val networkWrite = worker.indexOf("auth.syncGameAccountProfile(")
+        val syncedWrite = worker.indexOf("CloudProfileSyncStatusStore.State.SYNCED")
+        assertTrue(syncingWrite >= 0)
+        assertTrue(networkWrite > syncingWrite)
+        assertTrue(syncedWrite > networkWrite)
+        assertTrue(worker.contains("if (!statusStore.write("))
+        assertTrue(worker.contains("Impossible d'enregistrer le statut local de synchronisation."))
+        assertTrue(worker.contains("return Result.failure()"))
+    }
