@@ -777,3 +777,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **NON EXÉCUTÉ** — tests, compilation, lint, build, GitHub Actions et APK non lancés, conformément à l'ordre de validation convenu.
 - **DONNÉES** — uniquement des données synthétiques dans les tests ; aucune sauvegarde réelle, capture, donnée de profil, compte, session ou donnée Supabase modifiée. main reste intacte.
 
+
+
+## Groupe 3233–3252 — nettoyage conservateur des archives cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — le nettoyage des ZIP cloud abandonnés comparait directement lastModified() à la limite de 24 heures. Une valeur indisponible (horodatage égal à zéro) pouvait donc être interprétée comme une archive extrêmement ancienne et entraîner sa suppression.
+- **CORRECTION** — l’âge est maintenant considéré comme inconnu lorsque lastModified() est inférieur ou égal à zéro. Dans ce cas, le fichier est conservé. Seules les archives ayant un horodatage positif et strictement antérieur au seuil de 24 heures peuvent être nettoyées.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — cleanupPreservesCloudArchiveWhenModificationTimeIsUnknown() crée un ZIP portant le préfixe exact du générateur, force un horodatage à zéro, puis vérifie que le nettoyage ne le supprime pas.
+- **GARANTIES CONSERVÉES** — nettoyage limité au répertoire privé noBackupFilesDir, au préfixe et suffixe des archives cloud générées ; les fichiers récents et les fichiers sans rapport restent préservés. Le verrou BackupStorageCoordinator reste inchangé.
+- **PÉRIMÈTRE** — uniquement la décision locale de nettoyage des archives temporaires ; aucun changement du protocole TUS, du contenu ZIP, de la restauration ou des données cloud.
+- **NON EXÉCUTÉ** — test ajouté mais non exécuté ; aucun test global, compilation, lint, build, workflow GitHub Actions ou APK lancé.
+- **DONNÉES** — aucun profil, archive utilisateur, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. main reste intacte.
