@@ -30,13 +30,14 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
-    fun activeProfileRemainsSingleWriterUntilDurableOutboxHandoffIsImplemented() {
+    fun activeProfileAutosaveHandsOffToPersistentWorkerInsteadOfSendingInCompose() {
         val app = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val worker = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt")
-        assertTrue(app.contains("authRepository.syncGameAccountProfile("))
-        assertTrue(app.contains("kotlinx.coroutines.delay(900)"))
-        assertTrue(worker.contains("profiles.filterNot { it.id == activeProfileId }"))
-        assertTrue(!worker.contains("CloudProfilePendingSnapshotStore("))
+        assertTrue(app.contains("CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)"))
+        assertTrue(app.contains("CloudProfileSyncStatusStore.State.QUEUED"))
+        assertTrue(!app.contains("authRepository.syncGameAccountProfile("))
+        assertTrue(worker.contains("profiles\\n                        // Legacy and guest profiles"))
+        assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
     }
     @Test
     fun workerIsAccountPinnedAndWaitsForNetwork() {
@@ -52,14 +53,15 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
-    fun workerNeverStoresTokensAndSkipsForegroundActiveProfile() {
+    fun workerNeverStoresTokensAndProcessesActiveAndSecondaryOwnedProfiles() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
         )
         assertTrue(worker.contains("putString(KEY_ACCOUNT_ID, accountId)"))
         assertTrue(!worker.contains("access_token"))
         assertTrue(!worker.contains("refresh_token"))
-        assertTrue(worker.contains("profiles.filterNot { it.id == activeProfileId }"))
+        assertTrue(worker.contains("profiles\\n                        // Legacy and guest profiles"))
+        assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
         assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
     }
 
@@ -218,13 +220,14 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
-    fun foregroundAutosaveKeepsTransientFailuresQueuedAndReportsStatusWriteFailure() {
+    fun foregroundAutosaveLeavesQueuedStateForWorkerAndReportsEnqueueFailure() {
         val app = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
         )
-        assertTrue(app.contains("isRetryableCloudSyncFailure(failure)"))
         assertTrue(app.contains("CloudProfileSyncStatusStore.State.QUEUED"))
-        assertTrue(app.contains("val statusPersisted = cloudStatusStore.write("))
-        assertTrue(app.contains("le statut Cloud n'a pas pu être sauvegardé"))
+        assertTrue(app.contains("val enqueueResult = runCatching"))
+        assertTrue(app.contains("CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)"))
+        assertTrue(app.contains("reprise Cloud en attente"))
+        assertTrue(!app.contains("CloudProfileSyncStatusStore.State.SYNCING"))
     }
 }
