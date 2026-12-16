@@ -616,11 +616,11 @@ fun constrainAdviceTargetsToOwnedRoster(
 ): TacticalAdviceResult {
     fun identity(value: String): String =
         java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFD)
-            .replace(Regex("\\\\p{Mn}+"), "")
+            .replace(Regex("\\p{Mn}+"), "")
             .lowercase()
-            .replace(Regex("[^\\\\p{L}\\\\p{N}]+"), " ")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             .trim()
-            .replace(Regex("\\\\s+"), " ")
+            .replace(Regex("\\s+"), " ")
 
     val owned = heroes
         .filter { it.nom.isNotBlank() }
@@ -629,6 +629,7 @@ fun constrainAdviceTargetsToOwnedRoster(
     var targetNeedsReview = false
 
     val recommendations = advice.recommandations.map { recommendation ->
+        var recommendationNeedsReview = false
         val allowedTargets = recommendation.herosCibles.filter { target ->
             val hero = owned[identity(target)]
             if (hero == null) {
@@ -637,12 +638,15 @@ fun constrainAdviceTargetsToOwnedRoster(
             } else {
                 val skillsNeedReview = hero.competences.isEmpty() ||
                     hero.competences.any { it.incertain || it.niveau.isBlank() }
-                if (hero.incertain || skillsNeedReview) targetNeedsReview = true
+                if (hero.incertain || skillsNeedReview) {
+                    targetNeedsReview = true
+                    recommendationNeedsReview = true
+                }
                 true
             }
         }
         val targetWasRemoved = allowedTargets.size != recommendation.herosCibles.size
-        if (targetWasRemoved || (allowedTargets.isNotEmpty() && targetNeedsReview)) {
+        if (targetWasRemoved || recommendationNeedsReview) {
             val reason = when (language) {
                 AppLanguage.FR -> if (targetWasRemoved) "Cible retirée : héros absent du profil sélectionné." else "Compétences ou niveaux du héros à vérifier dans le profil."
                 AppLanguage.IT -> if (targetWasRemoved) "Obiettivo rimosso: eroe assente dal profilo selezionato." else "Verificare abilità o livelli dell'eroe nel profilo."
