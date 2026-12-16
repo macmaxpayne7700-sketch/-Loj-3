@@ -1,0 +1,111 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import android.util.AtomicFile
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
+
+/**
+ * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
+ *
+ * The outbox contains profile data only (never credentials). It is deliberately separate
+ * from the small status preferences and uses AtomicFile so a process death cannot expose
+ * a half-written JSON document.
+ */
+internal class CloudProfilePendingSnapshotStore(
+    context: Context,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    data class Snapshot(
+        val profileId: String,
+        val accountId: String,
+        val generation: Long,
+        val savedAtMs: Long,
+        val payloadJson: String
+    )
+
+    private val directory = File(context.noBackupFilesDir, DIRECTORY_NAME).apply {
+        if (!exists()) mkdirs()
+    }
+
+    private fun file(profileId: String, accountId: String): AtomicFile {
+        require(profileId.matches(Regex("^[A-Za-z0-9_-]{8,80}$"))) {
+            "Identifiant de profil invalide pour la file cloud."
+        }
+        require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
+        return AtomicFile(File(directory, "$accountId-$profileId.json"))
+    }
+
+    @Synchronized
+    fun write(profileId: String, accountId: String, generation: Long, payloadJson: String): Boolean {
+        require(generation > 0L) { "Génération de snapshot invalide." }
+        require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
+            "Snapshot cloud hors limite."
+        }
+        val snapshot = JSONObject()
+            .put("profileId", profileId)
+            .put("accountId", accountId)
+            .put("generation", generation)
+            .put("savedAtMs", clock().coerceAtLeast(0L))
+            .put("payloadJson", payloadJson)
+            .toString()
+        val atomic = file(profileId, accountId)
+        var stream: java.io.FileOutputStream? = null
+        return try {
+            stream = atomic.startWrite()
+            stream.write(snapshot.toByteArray(Charsets.UTF_8))
+            atomic.finishWrite(stream)
+            true
+        } catch (_: IOException) {
+            stream?.let(atomic::failWrite)
+            false
+        }
+    }
+
+    @Synchronized
+    fun read(profileId: String, accountId: String): Snapshot? {
+        val atomic = file(profileId, accountId)
+        return try {
+            val raw = atomic.openRead().use { input -> input.readBytes().toString(Charsets.UTF_8) }
+            val json = JSONObject(raw)
+            val snapshot = Snapshot(
+                profileId = json.getString("profileId"),
+                accountId = json.getString("accountId"),
+                generation = json.getLong("generation"),
+                savedAtMs = json.getLong("savedAtMs"),
+                payloadJson = json.getString("payloadJson")
+            )
+            snapshot.takeIf {
+                it.profileId == profileId &&
+                    it.accountId == accountId &&
+                    isValidSupabaseUserId(it.accountId) &&
+                    it.generation > 0L &&
+                    it.savedAtMs >= 0L &&
+                    it.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** Delete only the exact generation acknowledged by the caller. */
+    @Synchronized
+    fun clearIfGeneration(profileId: String, accountId: String, generation: Long): Boolean {
+        val atomic = file(profileId, accountId)
+        val current = read(profileId, accountId) ?: return false
+        if (current.generation != generation) return false
+        return try {
+            atomic.delete()
+            true
+        } catch (_: RuntimeException) {
+            false
+        }
+    }
+
+    companion object {
+        private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
+        const val MAX_PAYLOAD_BYTES = 750_000
+    }
+}
