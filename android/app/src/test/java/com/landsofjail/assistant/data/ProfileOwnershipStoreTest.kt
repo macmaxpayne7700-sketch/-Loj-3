@@ -50,6 +50,28 @@ class ProfileOwnershipStoreTest {
     }
 
     @Test
+    fun malformedAccountMarkersMakeTheWholePersistedRegistryCorrupt() {
+        listOf(
+            "account:not-a-uuid",
+            "account:",
+            "account:$accountId "
+        ).forEach { malformedMarker ->
+            val preferences = freshPreferences()
+            preferences.edit()
+                .putString(
+                    ProfileOwnershipStore.KEY,
+                    """{"$profileId":"$malformedMarker"}"""
+                )
+                .commit()
+
+            val store = ProfileOwnershipStore(preferences)
+            assertTrue("Marker must be rejected: $malformedMarker", store.read().corrupt)
+            assertFalse(store.canSync(profileId, accountId))
+            assertFalse(store.registerNewGuest("profile_87654321"))
+        }
+    }
+
+    @Test
     fun persistedAccountMarkerAllowsOnlyMatchingAccount() {
         val preferences = freshPreferences()
         val registry = ProfileOwnershipRegistry(mapOf(profileId to "account:$accountId"))
