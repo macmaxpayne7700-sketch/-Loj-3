@@ -10,6 +10,7 @@ import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**
@@ -27,6 +28,13 @@ object LegacyProfileMigration {
         // A ZIP restore is authoritative for the destination device. Never merge its
         // pre-existing flat legacy preferences into the restored source profiles.
         val profilePreferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val migrationCompleteKey = "legacy_profile_migration_complete_v1"
+        val migrationCompleteValue = profilePreferences.all[migrationCompleteKey]
+        if (profilePreferences.contains(migrationCompleteKey) && migrationCompleteValue !is Boolean) {
+            error("Marqueur de migration historique invalide ; aucune donnée ne sera fusionnée.")
+        }
+        if (migrationCompleteValue == true) return currentProfiles
+
         val migrationBlockedKey = "legacy_profile_migration_blocked_v1"
         val migrationBlockedValue = profilePreferences.all[migrationBlockedKey]
         if (profilePreferences.contains(migrationBlockedKey) && migrationBlockedValue !is Boolean) {
@@ -122,7 +130,17 @@ object LegacyProfileMigration {
             gorillaRuns = existing?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: gorillaRuns,
             allianceWorkspace = targetWorkspace
         )
-        return listOf(migrated) + profilesWithWorkspace.drop(1)
+        val result = listOf(migrated) + profilesWithWorkspace.drop(1)
+        // Persist the migrated profile and its one-time checkpoint together. If the
+        // process dies before this commit, the old source remains available and the
+        // migration can safely retry; after it succeeds, cleared fields stay cleared.
+        check(profilePreferences.edit()
+            .putString("player_profiles_v1", json.encodeToString(result))
+            .putBoolean(migrationCompleteKey, true)
+            .commit()) {
+            "Impossible d'enregistrer atomiquement les profils historiques migrés."
+        }
+        return result
     }
 
     private fun safeGetString(
