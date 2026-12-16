@@ -798,3 +798,11 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — état local de synchronisation uniquement ; aucun changement du payload, des identifiants de compte, de la file outbox ou du protocole réseau.
 - **NON EXÉCUTÉ** — aucun test, compilation, lint, build, workflow Actions ou APK lancé.
 - **DONNÉES** — aucune donnée utilisateur réelle, archive, capture, compte, session, jeton ou donnée Supabase modifiée ou supprimée. main reste intacte.
+
+## Groupe 3273–3292 — lecture bornée de l'outbox (16/12/2026)
+
+- **CORRIGÉ** — `CloudProfilePendingSnapshotStore.readBoundedText()` ne boucle plus indéfiniment si un flux d'entrée renvoie temporairement `0` pour une lecture en bloc non vide. Le lecteur tente alors une lecture unitaire pour progresser ou détecter la fin du flux.
+- **GARDE-FOUS CONSERVÉS** — la limite maximale d'octets reste appliquée, y compris au chemin de lecture unitaire ; le décodage UTF-8 strict continue de rejeter les séquences mal formées.
+- **TESTS AJOUTÉS, NON EXÉCUTÉS** — flux qui renvoie zéro sur la première lecture en bloc puis fournit les données ; même scénario avec dépassement de la limite.
+- **PORTÉE** — correction défensive du lecteur de snapshot ; aucun fichier de sauvegarde existant, compte, profil, capture, session, jeton ou donnée Supabase n'a été modifié.
+- **VALIDATION RESTANTE** — exécuter les tests ciblés et la suite globale uniquement à la fin du chantier, conformément au gel actuel des builds/tests.
