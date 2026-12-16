@@ -78,6 +78,12 @@ class CloudArchivePaginationTest {
     }
 
     @Test
+    fun excessivelyLongCloudArchiveSizeMetadataIsRejectedBeforeNumericParsing() {
+        val result = runCatching { parseCloudProfileArchiveSize("9".repeat(100_000)) }
+        org.junit.Assert.assertTrue(result.isFailure)
+    }
+
+    @Test
     fun cloudArchiveSizeOverflowIsRejected() {
         val result = runCatching { parseCloudProfileArchiveSize("999999999999999999999999999") }
         org.junit.Assert.assertTrue(result.isFailure)
