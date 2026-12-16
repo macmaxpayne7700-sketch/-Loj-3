@@ -20,7 +20,8 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("auth.currentSession()?.user_id != expectedUserId"))
         assertTrue(worker.contains("NetworkType.CONNECTED"))
         assertTrue(worker.contains("BackoffPolicy.EXPONENTIAL"))
-        assertTrue(worker.contains("ExistingWorkPolicy.KEEP"))
+        assertTrue(worker.contains("ExistingWorkPolicy.APPEND_OR_REPLACE"))
+        assertTrue(worker.contains("Preserve a follow-up run"))
     }
 
     @Test
