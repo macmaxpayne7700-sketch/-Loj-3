@@ -129,4 +129,24 @@ class CloudProfileSyncStatusStoreTest {
         assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(profileId, accountB)?.state)
         assertEquals(CloudProfileSyncStatusStore.State.SYNCED, store.read(secondProfile, accountA)?.state)
     }
+
+    @Test
+    fun statusTimestampRejectsStringsFractionsAndOverflow() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val store = CloudProfileSyncStatusStore(prefs)
+        val invalid = listOf(
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":"12","message":""}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12.5,"message":""}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":9223372036854775808,"message":""}"""
+        )
+
+        invalid.forEach { raw ->
+            prefs.edit().putString(key, raw).commit()
+            assertNull("Malformed timestamp must not be surfaced as a valid status", store.read(profileId, accountA))
+            assertEquals("Invalid status remains available for diagnosis", raw, prefs.getString(key, null))
+        }
+    }
+
+
 }
