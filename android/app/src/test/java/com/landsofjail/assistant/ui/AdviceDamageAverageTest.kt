@@ -36,3 +36,13 @@ class AdviceDamageAverageTest {
         }
     }
 }
+
+    @Test
+    fun trialCageAcceptsOnlyLeaderAndJoinerPositions() {
+        assertTrue(isTrialCagePositionSupported("leader"))
+        assertTrue(isTrialCagePositionSupported("joiner"))
+        assertFalse(isTrialCagePositionSupported("solo"))
+        assertFalse(isTrialCagePositionSupported(""))
+        assertFalse(isTrialCagePositionSupported("garrison"))
+    }
+
