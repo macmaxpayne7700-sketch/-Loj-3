@@ -98,6 +98,24 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun wrappedCloudConflictsKeepTheConflictStatusClassification() {
+        val wrappedRevisionConflict = IOException(
+            "Remote request failed",
+            IllegalStateException("Revision conflict: expected revision changed")
+        )
+        val wrappedAccountChange = IOException(
+            "Sync failed",
+            IllegalStateException("The account changed during synchronization")
+        )
+
+        assertTrue(isCloudSyncConflict(wrappedRevisionConflict))
+        assertTrue(isCloudSyncConflict(wrappedAccountChange))
+        assertTrue(!isRetryableCloudSyncFailure(wrappedRevisionConflict))
+        assertTrue(!isRetryableCloudSyncFailure(wrappedAccountChange))
+        assertTrue(!isCloudSyncConflict(IOException("Local snapshot file is not readable")))
+    }
+
+    @Test
     fun explicitOwnershipAdoptionQueuesSyncOnlyAfterDurableCommit() {
         val adoption = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/ProfileOwnershipAdoption.kt"
