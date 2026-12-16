@@ -139,6 +139,15 @@ internal class MaxBytesInputStream(
         } }
         val allowed = minOf(length.toLong(), maxBytes - bytesRead).toInt()
         val count = `in`.read(buffer, offset, allowed)
+        if (count == 0) {
+            // Some custom streams can report no bulk-read progress. Force one-byte
+            // progress so ZIP consumers cannot spin indefinitely on this bounded wrapper.
+            val single = `in`.read()
+            if (single == -1) return -1
+            buffer[offset] = single.toByte()
+            bytesRead++
+            return 1
+        }
         if (count > 0) bytesRead += count
         return count
     }
