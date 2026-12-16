@@ -15,7 +15,7 @@ internal object CaptureInboxValueParser {
     fun isValidFileUri(candidate: String): Boolean =
         candidate.isNotBlank() && runCatching {
             val uri = URI(candidate)
-            uri.isAbsolute && !uri.isOpaque && uri.scheme == "file" &&
+            uri.isAbsolute && !uri.isOpaque && uri.scheme.equals("file", ignoreCase = true) &&
                 uri.rawAuthority == null && uri.rawQuery == null && uri.rawFragment == null &&
                 !uri.path.isNullOrBlank() && uri.path.startsWith("/") &&
                 uri.path.none { it.code < 0x20 || it.code == 0x7f }
