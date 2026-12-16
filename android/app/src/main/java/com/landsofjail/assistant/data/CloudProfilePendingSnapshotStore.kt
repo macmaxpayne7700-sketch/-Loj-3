@@ -6,6 +6,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CodingErrorAction
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.math.BigDecimal
@@ -81,7 +83,11 @@ internal class CloudProfilePendingSnapshotStore(
             output.write(buffer, 0, count)
             total += count
         }
-        return output.toByteArray().toString(Charsets.UTF_8)
+        return Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+            .decode(ByteBuffer.wrap(output.toByteArray()))
+            .toString()
     }
 
     private fun JSONObject.getExactLong(name: String): Long {
