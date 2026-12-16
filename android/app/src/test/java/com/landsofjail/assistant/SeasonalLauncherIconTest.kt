@@ -39,4 +39,35 @@ class SeasonalLauncherIconTest {
         }
     }
 
+    @Test
+    fun everyMonthEnablesExactlyOneKnownLauncherAlias() {
+        val knownAliases = setOf(
+            "MainActivityWinter",
+            "MainActivitySpring",
+            "MainActivitySummer",
+            "MainActivityAutumn"
+        )
+
+        for (month in 1..12) {
+            val enabled = SeasonalLauncherIcon.enabledAliasesForMonth(month)
+            assertEquals("Month $month must enable one launcher alias", 1, enabled.size)
+            assertEquals(
+                "Month $month must enable the alias for its season",
+                setOf(SeasonalLauncherIcon.aliasForMonth(month)),
+                enabled
+            )
+            assertEquals("Month $month must not return unknown aliases", true, knownAliases.containsAll(enabled))
+        }
+    }
+
+    @Test
+    fun enabledAliasSelectionRejectsInvalidMonths() {
+        assertThrows(IllegalArgumentException::class.java) {
+            SeasonalLauncherIcon.enabledAliasesForMonth(0)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            SeasonalLauncherIcon.enabledAliasesForMonth(13)
+        }
+    }
+
 }
