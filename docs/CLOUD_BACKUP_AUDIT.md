@@ -674,3 +674,27 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — classification des erreurs uniquement ; aucune modification de requête, compare-and-swap, outbox, profil ou donnée distante.
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucune donnée joueur, profil, capture, compte, session ou donnée Supabase modifiée. `main` reste intacte.
+
+
+## Groupe 3093–3112 — validation stricte des statuts cloud (16/12/2026)
+
+### Lots couverts
+- **3093–3096 — parsing du statut** : contrôle du type JSON des champs persistés et cohérence avec les types attendus.
+- **3097–3100 — compatibilité** : maintien du message absent comme valeur vide pour les anciens statuts ; aucune migration de données n'est déclenchée par le correctif.
+- **3101–3104 — diagnostic** : vérification que les statuts mal formés restent dans les préférences et ne sont pas supprimés silencieusement.
+- **3105–3108 — périmètre compte/profil** : relecture des clés account-scoped, de la migration legacy et du rejet d'identifiants étrangers.
+- **3109–3112 — synchronisation** : revue statique des interactions Worker/outbox, des générations, de l'accusé durable et des limites de reprise ; aucun raccordement automatique de l'outbox au profil actif n'a été activé.
+
+### Défaut corrigé
+- **CORRIGÉ** — `CloudProfileSyncStatusStore.parse()` utilisait `JSONObject.optString()` pour le champ `message`. Cette API convertit aussi des nombres, tableaux et objets JSON en chaînes ; un enregistrement mal formé pouvait donc être accepté comme un statut valide.
+- **CORRIGÉ** — si le champ `message` est absent, il reste compatible avec les anciens statuts et devient une chaîne vide. S'il est présent, il doit maintenant être une vraie chaîne JSON ; `null`, nombre, tableau et objet sont rejetés.
+- **PROTECTION** — le parseur échoue fermé sans effacer le contenu invalide, afin de préserver les éléments pour diagnostic.
+
+### Tests
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — `malformedStatusMessageTypesFailClosedAndRemainAvailableForDiagnosis()` couvre les quatre types invalides et vérifie que les données stockées restent disponibles.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, workflow GitHub Actions ou APK n'a été lancé conformément à la consigne de différer la validation globale.
+
+### État et limites
+- Le correctif ne modifie aucun profil, statut cloud réel, archive, capture, compte, session, jeton ou donnée Supabase.
+- Le comportement de migration legacy et la portée par compte restent inchangés.
+- La remise durable de l'autosauvegarde du profil actif à l'outbox demeure un chantier distinct ; elle n'est pas activée par ce groupe.
