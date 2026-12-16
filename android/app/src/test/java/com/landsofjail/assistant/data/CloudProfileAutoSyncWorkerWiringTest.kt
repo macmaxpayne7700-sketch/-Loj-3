@@ -112,8 +112,9 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val end = repository.indexOf("\n    /** Metadata for one immutable", start)
         assertTrue(start >= 0 && end > start)
         val sync = repository.substring(start, end)
-        assertTrue(sync.contains("HTTP ${response.code}: ${extractApiError(body, response.code)}"))
-        assertTrue(sync.contains("HTTP ${response.code}: ${extractApiError(body, response.code)}"))
+        val statusMarker = "HTTP \${response.code}: \${extractApiError(body, response.code)}"
+        assertTrue(sync.indexOf(statusMarker) >= 0)
+        assertTrue(sync.indexOf(statusMarker) != sync.lastIndexOf(statusMarker))
         assertFalse(sync.contains("error(extractApiError(body, response.code))"))
     }
 
