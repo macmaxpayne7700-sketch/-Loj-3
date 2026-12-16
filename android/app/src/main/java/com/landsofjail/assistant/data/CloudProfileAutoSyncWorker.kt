@@ -1,0 +1,151 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.BackoffPolicy
+import androidx.work.Data
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/**
+ * Account-pinned background sync. It reads a durable local snapshot and never
+ * adopts unclaimed profiles or overwrites local data.
+ */
+class CloudProfileAutoSyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+    override suspend fun doWork(): Result {
+        val expectedUserId = inputData.getString(KEY_ACCOUNT_ID)
+            ?.takeIf(::isValidSupabaseUserId) ?: return Result.failure()
+        val auth = SupabaseAuthRepository(applicationContext)
+        if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
+
+        val prefs = applicationContext.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val ownership = ProfileOwnershipStore(prefs)
+        val codec = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+        val statusStore = CloudProfileSyncStatusStore(
+            applicationContext.getSharedPreferences(
+                CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                Context.MODE_PRIVATE
+            )
+        )
+
+        return try {
+            val snapshot = withContext(Dispatchers.IO) {
+                BackupStorageCoordinator.withExclusive {
+                    val profiles = codec.decodeFromString<List<com.landsofjail.assistant.model.SavedPlayerProfile>>(
+                        prefs.getString("player_profiles_v1", "[]") ?: "[]"
+                    )
+                    require(profiles.size <= 100) { "Trop de profils pour la synchronisation automatique." }
+                    require(profiles.map { it.id }.distinct().size == profiles.size) {
+                        "Identifiants de profils dupliqués : synchronisation automatique bloquée."
+                    }
+                    profiles.map { profile ->
+                        require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
+                        require(ownership.canSync(profile.id, expectedUserId)) {
+                            "Le profil « ${profile.name} » n'est pas rattaché à ce compte. Aucun envoi automatique."
+                        }
+                        val progression = runBlocking(Dispatchers.IO) {
+                            ProgressionProfileMigration.loadForBackup(applicationContext, profile.id)
+                        }
+                        require(progression.profileId == profile.id)
+                        val cloudSafe = profile.copy(
+                            analyses = profile.analyses.map { it.copy(imageUriString = "") }
+                        )
+                        require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                            "Le profil « ${profile.name} » contient des données cloud invalides."
+                        }
+                        require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
+                            "La progression du profil « ${profile.name} » est invalide."
+                        }
+                        val state = codec.encodeToString(
+                            CloudGameAccountProfilePayload(
+                                playerProfile = cloudSafe,
+                                progressionProfile = progression
+                            )
+                        )
+                        require(state.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                            "Le profil « ${profile.name} » dépasse la limite cloud."
+                        }
+                        Triple(cloudSafe.id, cloudSafe.name.trim(), state)
+                    }
+                }
+            }
+
+            for ((profileId, profileName, stateJson) in snapshot) {
+                if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
+                statusStore.write(
+                    profileId, expectedUserId,
+                    CloudProfileSyncStatusStore.State.SYNCING
+                )
+                val sync = auth.syncGameAccountProfile(
+                    profileId = profileId,
+                    profileName = profileName,
+                    stateJson = stateJson,
+                    expectedUserId = expectedUserId
+                )
+                sync.fold(
+                    onSuccess = {
+                        statusStore.write(
+                            profileId, expectedUserId,
+                            CloudProfileSyncStatusStore.State.SYNCED
+                        )
+                    },
+                    onFailure = { error ->
+                        val state = if (error.message.orEmpty().contains("conflit", ignoreCase = true)) {
+                            CloudProfileSyncStatusStore.State.CONFLICT
+                        } else if (error is IOException) {
+                            CloudProfileSyncStatusStore.State.QUEUED
+                        } else {
+                            CloudProfileSyncStatusStore.State.ERROR
+                        }
+                        statusStore.write(profileId, expectedUserId, state, error.message.orEmpty().take(240))
+                        throw error
+                    }
+                )
+            }
+            Result.success()
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            if (error is IOException) Result.retry() else Result.failure()
+        }
+    }
+
+    companion object {
+        const val KEY_ACCOUNT_ID = "expected_account_id"
+        private const val UNIQUE_PREFIX = "cloud-profile-auto-sync:"
+
+        /** Enqueue only an account ID; never persist access/refresh tokens in WorkManager input. */
+        fun enqueue(context: Context, accountId: String): Boolean {
+            if (!isValidSupabaseUserId(accountId)) return false
+            val request = OneTimeWorkRequestBuilder<CloudProfileAutoSyncWorker>()
+                .setInputData(Data.Builder().putString(KEY_ACCOUNT_ID, accountId).build())
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .build()
+                )
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                UNIQUE_PREFIX + accountId,
+                ExistingWorkPolicy.KEEP,
+                request
+            )
+            return true
+        }
+    }
+}
