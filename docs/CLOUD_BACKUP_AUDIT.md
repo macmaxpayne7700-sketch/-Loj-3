@@ -420,3 +420,13 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **LIMITES** — les tests ne lancent pas deux processus Android réels ; ils ne prouvent donc pas encore le comportement du verrou OS sous contention inter-processus. Le fichier `.lock` ne doit pas être supprimé pendant que des opérations peuvent être actives, car recréer l'inode pourrait scinder la coordination.
 - **NON RACCORDE** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas. Aucun changement de réseau ni de données.
 - Tests écrits mais non exécutés. Aucun profil, compte, session ou donnée Supabase modifié. Aucun build, lint, Actions ou APK. `main` inchangée.
+## Groupe 2193–2212 — verrou OS appliqué à toutes les opérations publiques (16/12/2026)
+
+- **CORRECTION** — l'audit du code a révélé que `writeNext()` utilisait bien `withStoreLock()`, mais que les appels directs à `write()`, `read()` et `acknowledgeIfGeneration()` n'acquéraient que le verrou JVM. Ces chemins pouvaient donc contourner le `FileChannel.lock()` inter-processus.
+- **CORRIGÉ** — les quatre points d'entrée publics passent maintenant par le même `withStoreLock()`. Les appels imbriqués réutilisent le verrou extérieur via le compteur de réentrance et n'ouvrent pas un second `FileLock`.
+- **TEST AJOUTÉ** — un test de non-régression appelle directement `write()`, `read()` et `acknowledgeIfGeneration()` et vérifie que le fichier de verrouillage OS stable est créé et conservé. Test écrit mais non exécuté.
+- **LIMITE** — ce test ne lance toujours pas deux processus Android réels ; la contention OS inter-processus reste à valider lors de la phase de tests globaux/appareil.
+- **RACCORDEMENT NON EFFECTUÉ** — Compose n'écrit toujours pas dans l'outbox et WorkManager ne la consomme toujours pas. Aucun changement de réseau, d'ownership ou de données.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, profil ou sauvegarde joueur modifiée. `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2193_2212.md](PARALLEL_AUDIT_LOTS_2193_2212.md).
