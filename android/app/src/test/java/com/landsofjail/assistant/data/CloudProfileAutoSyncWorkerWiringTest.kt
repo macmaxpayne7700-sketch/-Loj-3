@@ -49,6 +49,8 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(isRetryableCloudSyncFailure(IllegalStateException("Connection reset")))
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Conflit de sauvegarde : révision modifiée")))
         assertTrue(!isRetryableCloudSyncFailure(IllegalStateException("Le compte a changé pendant la synchronisation.")))
+        assertTrue(!isRetryableCloudSyncFailure(IOException("HTTP conflict: revision changed")))
+        assertTrue(isRetryableCloudSyncFailure(IOException("Connection reset")))
     }
 
     @Test
