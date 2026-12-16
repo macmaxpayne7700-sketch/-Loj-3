@@ -430,3 +430,15 @@ Aucun basculement automatique vers WorkManager n'est activé dans ce groupe. Le 
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, profil ou sauvegarde joueur modifiée. `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2193_2212.md](PARALLEL_AUDIT_LOTS_2193_2212.md).
+
+## Groupe 2213–2232 — verrouillage des invariants avant bascule du profil actif (16/12/2026)
+
+- **AUDIT CONFIRMÉ** — `LandsOfJailApp` conserve actuellement l'appel réseau direct `syncGameAccountProfile()` après l'autosave local et le délai de 900 ms. `CloudProfileAutoSyncWorker` exclut explicitement le profil actif et ne consomme pas `CloudProfilePendingSnapshotStore`.
+- **DÉCISION DE SÉCURITÉ** — aucune bascule vers WorkManager dans ce groupe. Tant que l'écrivain Compose n'est pas désactivé de façon atomique, ajouter le Worker sur le profil actif créerait un risque de double envoi/CAS concurrent et de rejeu d'un snapshot ancien.
+- **TEST RENFORCÉ** — le test de câblage vérifie que `writeNext`, `write`, `read` et `acknowledgeIfGeneration` entrent tous par `withStoreLock()` et qu'aucun ne revient au verrou JVM seul.
+- **TEST DE GARDE-FOU AJOUTÉ** — vérifie que Compose reste l'écrivain réseau du profil actif, que le Worker l'exclut et que le Worker ne consomme pas prématurément l'outbox. Le test empêche une activation partielle dangereuse.
+- **CLARIFICATION DU TEST PRÉCÉDENT** — le test de stabilité du fichier `.lock` est renommé pour ne revendiquer que la création/stabilité du fichier par `writeNext`; il ne prétend pas prouver que chaque méthode acquiert le verrou OS. La vérification des points d'entrée est désormais un contrôle source-level distinct.
+- **PROCHAIN CONTRAT DE BASCULE** — sérialiser le snapshot cloud complet (profil + progression) après commit local; écrire l'outbox sous l'identité de compte vérifiée; désactiver l'appel réseau Compose avant d'autoriser le Worker à consommer; acquitter uniquement après succès CAS distant; garder conflits terminaux et revalider session/ownership avant et après envoi.
+- **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucun profil, compte, session ou contenu Supabase modifié. `main` inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2213_2232.md](PARALLEL_AUDIT_LOTS_2213_2232.md).
