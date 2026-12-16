@@ -79,5 +79,11 @@ class CloudProfilePendingSnapshotStoreTest {
         } catch (_: IllegalArgumentException) {
             // Expected.
         }
+        try {
+            store.write(profileId, accountA, 1L, "not-json")
+            fail("Payload must be valid JSON")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
     }
 }
