@@ -53,7 +53,10 @@ class CloudProfileAutoSyncWorker(
                     require(profiles.map { it.id }.distinct().size == profiles.size) {
                         "Identifiants de profils dupliqués : synchronisation automatique bloquée."
                     }
-                    profiles.map { profile ->
+                    val activeProfileId = prefs.getString("active_profile_id", null)
+                    // The foreground autosave already synchronizes the active profile.
+                    // Background work handles only the other account-owned profiles.
+                    profiles.filterNot { it.id == activeProfileId }.map { profile ->
                         require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
                         require(ownership.canSync(profile.id, expectedUserId)) {
                             "Le profil « ${profile.name} » n'est pas rattaché à ce compte. Aucun envoi automatique."
