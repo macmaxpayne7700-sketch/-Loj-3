@@ -461,4 +461,30 @@ class ProgressionCoachTest {
         assertEquals(listOf("https://example.test/valid"), requirement.sources)
     }
 
+    @Test
+    fun largeAcyclicDependencyChainIsOrderedWithoutRepeatedWholePlanScans() {
+        val steps = (0 until 12_000).map { index ->
+            ProgressionStep(
+                id = "chain-$index",
+                domain = ProgressionDomain.BUILDING,
+                itemName = "Building $index",
+                fromLevel = 1,
+                toLevel = 2,
+                costs = emptyList(),
+                prerequisites = if (index == 0) emptyList() else listOf("chain-${index - 1}"),
+                durationSeconds = 1L
+            )
+        }
+
+        val plan = ProgressionCoach.calculate(steps.reversed(), emptyList())
+
+        assertEquals(12_000, plan.steps.size)
+        assertEquals("chain-0", plan.steps.first().id)
+        assertEquals("chain-11999", plan.steps.last().id)
+        assertTrue(plan.cyclicStepIds.isEmpty())
+        assertTrue(plan.blockedStepIds.isEmpty())
+        assertTrue(plan.unknownStepIds.isEmpty())
+        assertEquals(12_000L, plan.totalKnownDurationSeconds)
+    }
+
 }
