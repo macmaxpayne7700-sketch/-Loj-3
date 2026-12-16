@@ -169,4 +169,50 @@ class CloudProfileSyncStatusStoreTest {
     }
 
 
+
+    @Test
+    fun statusMessageAcceptsMaximumLengthAndRejectsOneCharacterBeyondIt() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 123L }
+        val maximum = "x".repeat(240)
+
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.ERROR, maximum))
+        assertEquals(maximum, store.read(profileId, accountA)?.message)
+
+        try {
+            store.write(profileId, accountB, CloudProfileSyncStatusStore.State.ERROR, "x".repeat(241))
+            fail("A status message beyond the persisted limit must be rejected")
+        } catch (_: IllegalArgumentException) {
+            // Expected: reject before writing an oversized status.
+        }
+        assertNull(store.read(profileId, accountB))
+    }
+
+    @Test
+    fun negativeStatusTimestampFailsClosedAndRemainsAvailableForDiagnosis() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val raw = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":-1,"message":""}"""
+        prefs.edit().putString(key, raw).commit()
+
+        assertNull(CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
+        assertEquals(raw, prefs.getString(key, null))
+    }
+
+    @Test
+    fun invalidProfileIdentifiersAreRejectedBeforeStatusPersistence() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs)
+        listOf("", "short", "profile with spaces", "profile/12345678", "x".repeat(81))
+            .forEach { invalidProfileId ->
+                assertFalse(
+                    "Expected invalid profile ID to be rejected: $invalidProfileId",
+                    runCatching {
+                        store.write(invalidProfileId, accountA, CloudProfileSyncStatusStore.State.QUEUED)
+                    }.isSuccess
+                )
+            }
+        assertTrue(prefs.all.keys.none { it.startsWith("profile:") })
+    }
+
 }
