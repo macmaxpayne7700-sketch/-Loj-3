@@ -1699,65 +1699,26 @@ fun LandsOfJailAssistantApp(
                     if (authRepository.currentSession()?.user_id == expectedUserId &&
                         !pauseProfileAutosave && !isBackupImporting && !isBackupExporting
                     ) {
-                        check(cloudStatusStore.write(
-                            profileIdToSave, expectedUserId, CloudProfileSyncStatusStore.State.SYNCING
-                        )) { "Impossible d'enregistrer l'état de synchronisation cloud." }
-                        val cloudSyncResult = runCatching {
-                            val cloudSafe = snapshot.copy(
-                                analyses = snapshot.analyses.map { it.copy(imageUriString = "") }
-                            )
-                            require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
-                                CloudProfilePayloadValidator.validate(cloudSafe)
-                                    ?: "Profil invalide pour la sauvegarde cloud."
-                            }
-                            val progression = withContext(Dispatchers.IO) {
-                                ProgressionProfileMigration.loadForBackup(context, profileIdToSave)
-                            }
-                            require(progression.profileId == cloudSafe.id) {
-                                "Les données Coach ne correspondent pas au profil actif."
-                            }
-                            require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
-                                CloudProfilePayloadValidator.validateProgression(progression)
-                                    ?: "Données Coach invalides pour la sauvegarde cloud."
-                            }
-                            val cloudJson = gorillaJson.encodeToString(
-                                CloudGameAccountProfilePayload(
-                                    playerProfile = cloudSafe,
-                                    progressionProfile = progression
-                                )
-                            )
-                            require(cloudJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
-                                "Le profil dépasse la limite cloud de 750 Ko."
-                            }
-                            authRepository.syncGameAccountProfile(
-                                profileId = cloudSafe.id,
-                                profileName = cloudSafe.name.trim(),
-                                stateJson = cloudJson,
-                                expectedUserId = expectedUserId
-                            ).getOrThrow()
+                        // WorkManager is the only sender for the active profile too.
+                        // The local profile commit and QUEUED marker are already durable;
+                        // APPEND_OR_REPLACE preserves a follow-up run for newer edits.
+                        val enqueueResult = runCatching {
+                            CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)
                         }
-                        cloudSyncResult.onSuccess {
-                            // Only the repository's successful CAS response can produce SYNCED.
-                            check(cloudStatusStore.write(
-                                profileIdToSave, expectedUserId, CloudProfileSyncStatusStore.State.SYNCED
-                            )) { "Synchronisation confirmée, mais impossible d'enregistrer son statut local." }
-                        }
-                        cloudSyncResult.onFailure { failure ->
-                            rethrowCancellationOrFatalAppStorageFailure(failure)
-                            val failureText = failure.message.orEmpty()
-                            val state = if (com.landsofjail.assistant.data.isCloudSyncConflict(failure)) {
-                                CloudProfileSyncStatusStore.State.CONFLICT
-                            }
-                            else if (com.landsofjail.assistant.data.isRetryableCloudSyncFailure(failure)) {
-                                CloudProfileSyncStatusStore.State.QUEUED
-                            } else CloudProfileSyncStatusStore.State.ERROR
+                        enqueueResult.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                        if (enqueueResult.getOrNull() != true) {
+                            val message = enqueueResult.exceptionOrNull()?.message
+                                ?: "Impossible de planifier la synchronisation Cloud persistante."
                             val statusPersisted = cloudStatusStore.write(
-                                profileIdToSave, expectedUserId, state, failureText.take(240)
+                                profileIdToSave,
+                                expectedUserId,
+                                CloudProfileSyncStatusStore.State.QUEUED,
+                                message.take(240)
                             )
                             errorMessage = if (statusPersisted) {
-                                "Profil enregistré localement ; synchronisation Cloud à vérifier : ${failure.message}"
+                                "Profil enregistré localement ; reprise Cloud en attente : $message"
                             } else {
-                                "Profil enregistré localement, mais le statut Cloud n'a pas pu être sauvegardé. Vérifie la synchronisation : ${failure.message}"
+                                "Profil enregistré localement, mais la reprise Cloud et son statut n'ont pas pu être enregistrés."
                             }
                         }
                     }
