@@ -2717,4 +2717,53 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun imageStreamCopyMakesProgressWhenBulkReadReturnsZero() {
+        val bytes = byteArrayOf(11, 22, 33, 44)
+        val input = object : ByteArrayInputStream(bytes) {
+            private var firstBulkRead = true
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                return super.read(buffer, offset, length)
+            }
+        }
+        val destination = File.createTempFile("loj-image-zero-progress-", ".tmp", context.cacheDir)
+        try {
+            val (length, hash) = copyImageStreamToFile(input, destination, bytes.size.toLong())
+            val expectedHash = MessageDigest.getInstance("SHA-256")
+                .digest(bytes)
+                .joinToString("") { byte -> "%02x".format(byte) }
+
+            assertEquals(bytes.size.toLong(), length)
+            assertEquals(expectedHash, hash)
+            assertArrayEquals(bytes, destination.readBytes())
+        } finally {
+            destination.delete()
+        }
+    }
+
+    @Test
+    fun imageStreamCopyRejectsOverflowAfterZeroProgressAndDeletesPartialFile() {
+        val input = object : ByteArrayInputStream(byteArrayOf(1, 2, 3)) {
+            private var firstBulkRead = true
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                return super.read(buffer, offset, length)
+            }
+        }
+        val destination = File.createTempFile("loj-image-zero-limit-", ".tmp", context.cacheDir)
+
+        val failure = runCatching { copyImageStreamToFile(input, destination, 2L) }
+
+        assertTrue(failure.isFailure)
+        assertFalse(destination.exists())
+    }
+
 }
