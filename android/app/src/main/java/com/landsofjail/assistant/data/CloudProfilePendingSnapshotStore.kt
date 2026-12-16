@@ -182,21 +182,24 @@ internal class CloudProfilePendingSnapshotStore(
                 savedAtMs = json.getLong("savedAtMs"),
                 payloadJson = json.getString("payloadJson")
             )
+            // Validate the envelope before any cleanup decision. A tampered file must
+            // never be deleted merely because its forged generation is below the ack ledger.
+            val valid = snapshot.profileId == profileId &&
+                snapshot.accountId == accountId &&
+                isValidSupabaseUserId(snapshot.accountId) &&
+                snapshot.generation > 0L &&
+                snapshot.savedAtMs >= 0L &&
+                snapshot.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES &&
+                runCatching { JSONObject(snapshot.payloadJson) }.isSuccess
+            if (!valid) return null
+
             val acknowledged = readAcknowledgedGeneration(profileId, accountId) ?: return null
             if (snapshot.generation <= acknowledged) {
                 // Ack is committed before deletion; finish cleanup after a process death.
                 runCatching { atomic.delete() }
                 return null
             }
-            snapshot.takeIf {
-                it.profileId == profileId &&
-                    it.accountId == accountId &&
-                    isValidSupabaseUserId(it.accountId) &&
-                    it.generation > 0L &&
-                    it.savedAtMs >= 0L &&
-                    it.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES &&
-                    runCatching { JSONObject(it.payloadJson) }.isSuccess
-            }
+            snapshot
         } catch (_: Exception) {
             null
         }
