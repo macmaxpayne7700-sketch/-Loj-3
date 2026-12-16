@@ -4,7 +4,7 @@ import com.landsofjail.assistant.model.AppLanguage
 
 /** Builds a clean, localized dashboard greeting without exposing an empty profile name. */
 internal fun dashboardWelcomeLabel(language: AppLanguage, profileName: String): String {
-    val cleanName = profileName.trim().replace(Regex("\\s+"), " ")
+    val cleanName = normalizeDashboardSingleLineText(profileName)
     if (cleanName.isEmpty()) {
         return when (language) {
             AppLanguage.FR -> "Bienvenue !"
