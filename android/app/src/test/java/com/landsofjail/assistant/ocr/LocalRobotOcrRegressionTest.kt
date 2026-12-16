@@ -51,7 +51,7 @@ class LocalRobotOcrRegressionTest {
     @Test
     fun explicitPlayerPowerOnSeparateLineRemainsAvailableBesideRobotCard() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
-            "Yokozuna Level 10 Power 900000\\nPlayer Power 12M"
+            "Yokozuna Level 10 Power 900000\nPlayer Power 12M"
         )
 
         assertEquals("12M", result.power?.puissanceTotaleTexte)
