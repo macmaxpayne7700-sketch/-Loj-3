@@ -36,6 +36,18 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun removesTargetWhenMultipleRosterRowsNormalizeToSameHeroName() {
+        val heroes = listOf(
+            HeroRecord(nom = "Émilie", niveauTexte = "50", competences = listOf(HeroSkill(nom = "Skill", niveau = "5"))),
+            HeroRecord(nom = "Emilie", niveauTexte = "60", competences = listOf(HeroSkill(nom = "Skill", niveau = "6")))
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(advice("EMILIE"), heroes, AppLanguage.FR)
+        assertTrue(result.recommandations.single().herosCibles.isEmpty())
+        assertTrue(result.recommandations.single().incertain)
+        assertTrue(result.informationsIncertaines.any { it.contains("ambigus") })
+    }
+
+    @Test
     fun marksOwnedHeroTargetUncertainWhenSkillsAreMissing() {
         val owned = HeroRecord(nom = "ADA", niveauTexte = "80")
 
