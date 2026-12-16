@@ -85,6 +85,31 @@ internal class CloudProfileSyncStatusStore(
         return legacy.takeIf { migrated }
     }
 
+    /**
+     * Recover an abandoned secondary-profile sync marker after a process death.
+     * The caller must exclude the active foreground profile and verify the live account.
+     * Returns true only when a stale SYNCING marker was durably changed to QUEUED.
+     */
+    @Synchronized
+    fun requeueStaleSyncing(
+        profileId: String,
+        accountId: String,
+        staleBeforeMs: Long
+    ): Boolean {
+        require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
+        require(staleBeforeMs >= 0L)
+        val scopedKey = key(profileId, accountId)
+        val raw = preferences.getString(scopedKey, null) ?: return false
+        val current = parse(raw, profileId)?.takeIf { it.accountId == accountId } ?: return false
+        if (current.state != State.SYNCING || current.updatedAtMs > staleBeforeMs) return false
+        val recovered = current.copy(
+            state = State.QUEUED,
+            updatedAtMs = clock().coerceAtLeast(0L),
+            message = "Synchronisation interrompue ; reprise planifiée."
+        )
+        return preferences.edit().putString(scopedKey, encode(recovered)).commit()
+    }
+
     @Synchronized
     fun write(
         profileId: String,
