@@ -5,6 +5,7 @@ import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.io.FileNotFoundException
 
 /**
  * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
@@ -29,12 +30,46 @@ internal class CloudProfilePendingSnapshotStore(
         if (!exists()) mkdirs()
     }
 
-    private fun file(profileId: String, accountId: String): AtomicFile {
+    private fun baseName(profileId: String, accountId: String): String {
         require(profileId.matches(Regex("^[A-Za-z0-9_-]{8,80}$"))) {
             "Identifiant de profil invalide pour la file cloud."
         }
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
-        return AtomicFile(File(directory, "$accountId-$profileId.json"))
+        return "$accountId-$profileId"
+    }
+
+    private fun file(profileId: String, accountId: String): AtomicFile =
+        AtomicFile(File(directory, "${baseName(profileId, accountId)}.json"))
+
+    // Keep the generation counter after acknowledging/deleting a pending snapshot.
+    // Otherwise an old in-flight acknowledgement could match a later reused number.
+    private fun generationFile(profileId: String, accountId: String): AtomicFile =
+        AtomicFile(File(directory, "${baseName(profileId, accountId)}.generation"))
+
+    private fun readGeneration(profileId: String, accountId: String): Long? {
+        return try {
+            generationFile(profileId, accountId).openRead().use { input ->
+                input.readBytes().toString(Charsets.UTF_8).toLong().takeIf { it > 0L }
+            }
+        } catch (_: FileNotFoundException) {
+            0L
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun persistGeneration(profileId: String, accountId: String, generation: Long): Boolean {
+        val atomic = generationFile(profileId, accountId)
+        var stream: java.io.FileOutputStream? = null
+        return try {
+            stream = atomic.startWrite()
+            stream.write(generation.toString().toByteArray(Charsets.UTF_8))
+            atomic.finishWrite(stream)
+            true
+        } catch (_: IOException) {
+            stream?.let(atomic::failWrite)
+            false
+        }
     }
 
     /**
@@ -43,7 +78,9 @@ internal class CloudProfilePendingSnapshotStore(
      */
     @Synchronized
     fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? {
-        val previous = read(profileId, accountId)?.generation ?: 0L
+        val persisted = readGeneration(profileId, accountId) ?: return null
+        val pending = read(profileId, accountId)?.generation ?: 0L
+        val previous = maxOf(persisted, pending)
         val next = try { Math.addExact(previous, 1L) } catch (_: ArithmeticException) { return null }
         return if (write(profileId, accountId, next, payloadJson)) read(profileId, accountId) else null
     }
@@ -56,8 +93,15 @@ internal class CloudProfilePendingSnapshotStore(
         }
         // Reject stale or duplicate generations, including callers that survived a
         // process restart with a reset in-memory counter.
-        val currentGeneration = read(profileId, accountId)?.generation ?: 0L
+        val persistedGeneration = readGeneration(profileId, accountId) ?: return false
+        val currentGeneration = maxOf(
+            persistedGeneration,
+            read(profileId, accountId)?.generation ?: 0L
+        )
         if (generation <= currentGeneration) return false
+        // Advance the durable counter first. A failed payload write may skip a number,
+        // but can never permit reuse of a generation after process death.
+        if (!persistGeneration(profileId, accountId, generation)) return false
         val snapshot = JSONObject()
             .put("profileId", profileId)
             .put("accountId", accountId)
