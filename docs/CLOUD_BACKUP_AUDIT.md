@@ -442,3 +442,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2193_2212.md](PARALLEL_AUDIT_LOTS_2193
 - **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucun profil, compte, session ou contenu Supabase modifié. `main` inchangée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2213_2232.md](PARALLEL_AUDIT_LOTS_2213_2232.md).
+
+
+## Groupe 2233–2252 — intégrité du compteur de générations outbox (16/12/2026)
+
+- TEST AJOUTÉ — un compteur .generation illisible doit faire échouer writeNext() et write() de façon fermée ; le snapshot déjà en attente reste intact et lisible.
+- TEST AJOUTÉ — une génération égale à Long.MAX_VALUE ne doit jamais reboucler vers une petite valeur ni permettre la réutilisation d'une ancienne génération ; Math.addExact doit conduire à un refus propre.
+- PÉRIMÈTRE — tests Robolectric uniquement. Aucun changement de comportement de production, aucun branchement du Worker sur l'outbox et aucun basculement du writer actif Compose.
+- GARDE-FOU CONSERVÉ — ne pas autoriser le Worker à consommer l'outbox tant que le writer réseau Compose du profil actif n'a pas été retiré dans un transfert coordonné à écrivain unique.
+- NON EXÉCUTÉ — tests, build, lint, Actions et APK non lancés conformément à l'ordre de travail demandé.
+- DONNÉES — aucun profil, compte, session, sauvegarde locale ou donnée Supabase modifié ou supprimé.
+- BRANCHES — main reste inchangée ; travail limité à android/rebuild-from-main.
+- À SUIVRE — intégrer le producteur outbox et le consommateur Worker dans une migration atomique, puis valider le scénario multi-processus avant toute activation.
