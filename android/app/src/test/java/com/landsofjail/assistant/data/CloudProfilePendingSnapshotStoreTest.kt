@@ -1,0 +1,72 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CloudProfilePendingSnapshotStoreTest {
+    private val profileId = "profile_12345678"
+    private val accountA = "11111111-1111-4111-8111-111111111111"
+    private val accountB = "22222222-2222-4222-8222-222222222222"
+
+    private fun context(): Context = RuntimeEnvironment.getApplication().also {
+        File(it.noBackupFilesDir, "cloud_profile_outbox_v1").deleteRecursively()
+    }
+
+    @Test
+    fun immutableSnapshotSurvivesStoreRecreation() {
+        val context = context()
+        val first = CloudProfilePendingSnapshotStore(context) { 1234L }
+        assertTrue(first.write(profileId, accountA, 7L, """{"profile":"snapshot"}"""))
+
+        val reopened = CloudProfilePendingSnapshotStore(context) { 9999L }
+        val snapshot = reopened.read(profileId, accountA)
+        assertEquals(7L, snapshot?.generation)
+        assertEquals(1234L, snapshot?.savedAtMs)
+        assertEquals("""{"profile":"snapshot"}""", snapshot?.payloadJson)
+    }
+
+    @Test
+    fun snapshotIsScopedToBothProfileAndAccount() {
+        val store = CloudProfilePendingSnapshotStore(context())
+        assertTrue(store.write(profileId, accountA, 1L, """{"owner":"A"}"""))
+        assertNull(store.read(profileId, accountB))
+        assertNull(store.read("profile_87654321", accountA))
+    }
+
+    @Test
+    fun olderGenerationCannotClearNewerPendingSnapshot() {
+        val store = CloudProfilePendingSnapshotStore(context())
+        assertTrue(store.write(profileId, accountA, 10L, """{"version":10}"""))
+        assertTrue(store.write(profileId, accountA, 11L, """{"version":11}"""))
+
+        assertFalse(store.clearIfGeneration(profileId, accountA, 10L))
+        assertEquals(11L, store.read(profileId, accountA)?.generation)
+        assertTrue(store.clearIfGeneration(profileId, accountA, 11L))
+        assertNull(store.read(profileId, accountA))
+    }
+
+    @Test
+    fun invalidGenerationAndOversizedPayloadAreRejected() {
+        val store = CloudProfilePendingSnapshotStore(context())
+        try {
+            store.write(profileId, accountA, 0L, "{}")
+            fail("Generation must be positive")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
+        try {
+            store.write(profileId, accountA, 1L, "x".repeat(750_001))
+            fail("Payload must respect the cloud profile limit")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
+    }
+}
