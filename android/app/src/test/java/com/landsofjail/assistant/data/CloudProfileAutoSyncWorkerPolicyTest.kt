@@ -45,4 +45,38 @@ class CloudProfileAutoSyncWorkerPolicyTest {
     fun ordinaryApplicationFailuresAreLeftForRetryClassification() {
         rethrowFatalCloudSyncFailure(IllegalStateException("ordinary failure"))
     }
+
+    @Test
+    fun wrappedCompareAndSwapConflictIsTerminalEvenWhenWrappedInIoException() {
+        val failure = java.io.IOException(
+            "remote request failed",
+            IllegalStateException("Conflit de sauvegarde : révision modifiée sur un autre appareil")
+        )
+        assertSame(false, isRetryableCloudSyncFailure(failure))
+        assertSame(true, isCloudSyncConflict(failure))
+    }
+
+    @Test
+    fun wrappedTransientHttpFailureIsRetryable() {
+        val failure = IllegalStateException(
+            "repository failure",
+            java.io.IOException("HTTP 503: service unavailable")
+        )
+        assertSame(true, isRetryableCloudSyncFailure(failure))
+        assertSame(false, isCloudSyncConflict(failure))
+    }
+
+    @Test
+    fun ordinaryLocalIoFailureIsNotRetriedAsNetworkFailure() {
+        assertSame(false, isRetryableCloudSyncFailure(java.io.IOException("local snapshot is corrupt")))
+    }
+
+    @Test
+    fun wrappedSocketTimeoutIsRetryable() {
+        val failure = IllegalStateException(
+            "repository failure",
+            java.net.SocketTimeoutException("read timed out")
+        )
+        assertSame(true, isRetryableCloudSyncFailure(failure))
+    }
 }
