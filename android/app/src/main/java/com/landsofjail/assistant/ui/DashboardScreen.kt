@@ -438,6 +438,23 @@ internal fun DashboardScreenExtracted(
                                 )
                             )
                     )
+                    // Liseré saisonnier discret : reprend l'accent du thème
+                    // sans masquer l'illustration de la prison ni réduire le contraste du titre.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                                        MaterialTheme.colorScheme.tertiary,
+                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                                    )
+                                )
+                            )
+                    )
                     Text(
                         dashboardBannerTitle(currentLang),
                         modifier = Modifier
