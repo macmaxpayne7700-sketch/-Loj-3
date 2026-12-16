@@ -142,7 +142,7 @@ class ProgressionPlayerProfileTest {
         // Schema 1 predates both the schema marker and provenance/data-mode fields.
         val schemaOneJson = ProgressionProfileCodec.encode(legacyProfile)
             .replace("\"schemaVersion\":2,", "")
-            .replace("\\"calculatorDataMode\\":\\"MIXED\\",", "")
+            .replace("\"calculatorDataMode\":\"MIXED\",", "")
 
         val restored = ProgressionProfileCodec.decodeOrNull(schemaOneJson, "main")
 
