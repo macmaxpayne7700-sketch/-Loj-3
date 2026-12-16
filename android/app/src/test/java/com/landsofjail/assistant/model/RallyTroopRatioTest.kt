@@ -52,6 +52,24 @@ class RallyTroopRatioTest {
         assertEquals(Long.MAX_VALUE, allocation.total())
     }
 
+    @Test(expected = IllegalArgumentException::class)
+    fun allocationConstructorRejectsOverflowingTroopTotal() {
+        RallyTroopAllocation(
+            shield = Long.MAX_VALUE,
+            bomber = 1L,
+            shooter = 0L
+        )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun allocationConstructorRejectsOverflowInFinalAddition() {
+        RallyTroopAllocation(
+            shield = Long.MAX_VALUE - 1L,
+            bomber = 0L,
+            shooter = 2L
+        )
+    }
+
     @Test
     fun zeroCapacityProducesZeroCounts() {
         val allocation = calculateRallyTroopAllocation(
