@@ -264,3 +264,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1933_1952.md](PARALLEL_AUDIT_LOTS_1933
 - **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucune donnée Supabase ni donnée locale modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1953_1972.md](PARALLEL_AUDIT_LOTS_1953_1972.md).
+
+
+## Lots 1973–1992 — cohérence durable des statuts cloud (16/12/2026)
+
+- **CORRIGÉ** — le Worker vérifie maintenant le retour booléen du commit SharedPreferences avant de lancer une écriture réseau. Si le statut SYNCING ne peut pas être enregistré durablement, le transfert du profil ne démarre pas.
+- **CORRIGÉ** — après une réponse distante réussie, le Worker vérifie également le commit du statut SYNCED. En cas d'échec local, le travail s'arrête en échec au lieu de présenter un succès local qui n'a pas été enregistré ; la prochaine exécution pourra réconcilier le snapshot distant.
+- **PROTECTION** — une erreur de persistance du statut d'échec ne masque pas l'erreur réseau/conflit initiale. Les statuts restent séparés par profil et UUID de compte.
+- **TEST AJOUTÉ** — vérifie l'ordre statut durable SYNCING → appel réseau → statut SYNCED et les branches d'échec ; test écrit mais non exécuté.
+- **LIMITE CONSERVÉE** — le profil actif reste synchronisé par l'autosave Compose, et les profils invités/non adoptés restent exclus du Worker.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée locale joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_1973_1992.md](PARALLEL_AUDIT_LOTS_1973_1992.md).
