@@ -643,3 +643,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - Une `IOException` générique n'est plus considérée automatiquement comme temporaire : les erreurs locales permanentes ne sont plus relancées indéfiniment par WorkManager.
 - Tests de régression ajoutés dans `CloudProfileAutoSyncWorkerWiringTest.kt` pour les erreurs réseau encapsulées, les erreurs locales permanentes et les conflits encapsulés. Tests non exécutés dans le cadre de la règle de report des validations globales.
 - Aucun profil, capture, compte, session ou donnée Supabase n'a été modifié.
+
+
+## Groupe 3033–3052 — classification cohérente des conflits cloud encapsulés (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — le Worker reconnaissait déjà un conflit de révision ou un changement de compte encapsulé comme non réessayable, mais le statut persistant était déterminé uniquement à partir du message de l'exception externe. Un conflit encapsulé pouvait donc être affiché comme une erreur générique au lieu de **CONFLICT**.
+- **CORRECTION** — extraction de `isCloudSyncConflict(Throwable)`, avec parcours borné à huit causes. Le résolveur est maintenant partagé par la politique de reprise et par la sélection du statut durable.
+- **GARANTIE** — les conflits de révision et changements de compte restent terminaux et sont enregistrés avec l'état `CONFLICT`, même lorsque l'exception métier est enveloppée dans une `IOException`. Les erreurs locales ordinaires ne sont pas classées comme conflits.
+- **TEST AJOUTÉ** — `wrappedCloudConflictsKeepTheConflictStatusClassification()` couvre conflit de révision encapsulé, changement de compte encapsulé et erreur locale non conflictuelle.
+- **NON EXÉCUTÉ** — test ajouté mais non exécuté ; aucun build, compilation, lint, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucune donnée joueur, profil, capture, compte, session ou donnée Supabase modifiée. Aucun protocole réseau ni écriture cloud modifié.
+- **BRANCHES** — travail limité à `android/rebuild-from-main` ; `main` laissée intacte.
