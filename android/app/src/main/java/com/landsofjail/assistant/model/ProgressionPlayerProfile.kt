@@ -101,8 +101,22 @@ data class ProgressionPlayerProfile(
                     manualOverride = record.confirmed
                 )
             }
+        // Imported profiles can retain a localized building suffix, e.g.
+        // progression:level:Bureau du directeur. Normalize it before resolving
+        // so aliases share conflict detection and manual-override precedence.
+        val matchingObservations = calculatorObservations.asSequence()
+            .filter { it.fieldKey.startsWith("progression:level:") }
+            .mapNotNull { observation ->
+                val buildingId = canonicalProgressionBuildingId(
+                    observation.fieldKey.removePrefix("progression:level:")
+                ).takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                if (buildingId != canonicalProgressionBuildingId(itemId)) return@mapNotNull null
+                val canonicalKey = "progression:level:$buildingId"
+                if (observation.fieldKey == canonicalKey) observation
+                else observation.copy(fieldKey = canonicalKey)
+            }.toList()
         return CalculatorDataResolver.resolve(
-            key, calculatorObservations + legacy, calculatorDataMode
+            key, matchingObservations + legacy, calculatorDataMode
         ).value?.toIntOrNull()?.takeIf { it >= 0 }
     }
 
@@ -147,6 +161,12 @@ data class ProgressionPlayerProfile(
     }
 
     fun recordCalculatorObservation(observation: CalculatorFieldObservation): ProgressionPlayerProfile {
+        if (observation.fieldKey.startsWith("progression:level:")) {
+            val itemId = observation.fieldKey.removePrefix("progression:level:")
+            require(canonicalProgressionBuildingId(itemId).isNotBlank()) {
+                "L'observation de niveau doit identifier un bâtiment valide."
+            }
+        }
         if (observation.fieldKey.startsWith("progression:stock:")) {
             val resourceId = observation.fieldKey.removePrefix("progression:stock:")
             require(canonicalProgressionResourceId(resourceId).isNotBlank()) {
