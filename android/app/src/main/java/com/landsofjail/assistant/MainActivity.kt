@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
+import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
@@ -112,6 +114,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         SeasonalLauncherIcon.refresh(this)
+        // Requeue after returning to the app (including after a network outage or process restart).
+        SupabaseAuthRepository(this).currentSession()?.user_id
+            ?.takeIf { it.isNotBlank() }
+            ?.let { CloudProfileAutoSyncWorker.enqueue(this, it) }
         // Register or refresh this installation after notification permission/account changes.
         FcmPushManager.syncToken(this)
     }
