@@ -610,11 +610,17 @@ internal fun isRestorableQueuedCaptureFile(file: File, captureDirectory: File): 
     }.onFailure(::rethrowFatalAppStorageFailure).getOrDefault(false)
 }
 
+/** Queue keys share a flat preference namespace with quarantine records. */
+internal fun isValidCaptureQueueProfileId(profileId: String): Boolean =
+    profileId.matches(Regex("[A-Za-z0-9_-]{8,80}")) &&
+        !profileId.startsWith("corrupt_backup_")
+
 internal fun loadPersistedAnalysisQueue(
     context: android.content.Context,
     preferences: android.content.SharedPreferences,
     profileId: String
 ): List<AndroidQueuedUri> {
+    if (!isValidCaptureQueueProfileId(profileId)) return emptyList()
     val queueKey = "queue_$profileId"
     val storedQueue = preferences.all[queueKey]
     val captureDir = File(context.filesDir, "analysis-captures").canonicalFile
@@ -716,6 +722,7 @@ internal fun persistAnalysisQueue(
     profileId: String,
     queue: List<AndroidQueuedUri>
 ): Boolean {
+    if (!isValidCaptureQueueProfileId(profileId)) return false
     // Preflight a conservative JSON-escaping upper bound before constructing
     // JSONArray, so callers cannot persist a queue that startup will reject.
     val estimatedSerializedChars = queue.fold(2L) { total, item ->
