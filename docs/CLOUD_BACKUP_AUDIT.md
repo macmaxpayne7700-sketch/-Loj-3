@@ -454,3 +454,16 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2213_2232.md](PARALLEL_AUDIT_LOTS_2213
 - DONNÉES — aucun profil, compte, session, sauvegarde locale ou donnée Supabase modifié ou supprimé.
 - BRANCHES — main reste inchangée ; travail limité à android/rebuild-from-main.
 - À SUIVRE — intégrer le producteur outbox et le consommateur Worker dans une migration atomique, puis valider le scénario multi-processus avant toute activation.
+
+## Groupe 2253–2272 — intégrité de l'enveloppe des snapshots en attente (16/12/2026)
+
+- **TEST AJOUTÉ — identité de l'enveloppe** : un fichier dont le `profileId` ou le `accountId` interne ne correspond plus au couple attendu est refusé à la lecture. Le fichier rejeté reste présent pour éviter une suppression silencieuse d'une donnée à diagnostiquer.
+- **TEST AJOUTÉ — métadonnées invalides** : un horodatage négatif rend l'enveloppe illisible ; le snapshot n'est pas accepté et le fichier reste disponible.
+- **TEST AJOUTÉ — acquittement en avance** : si le journal durable indique une génération déjà acquittée supérieure à celle du payload resté sur disque, la lecture masque et nettoie ce payload obsolète ; la génération suivante repart strictement au-dessus du journal.
+- **PÉRIMÈTRE** : trois tests Robolectric ajoutés dans `CloudProfilePendingSnapshotStoreTest.kt`. Aucun changement du code de production et aucun raccordement du Worker à l'outbox dans ce groupe.
+- **GARDE-FOU** : le profil actif reste synchronisé par Compose ; le Worker continue d'exclure ce profil. Aucun double écrivain n'a été activé.
+- **NON EXÉCUTÉ** : tests, compilation, build, lint, GitHub Actions et APK non lancés, conformément à l'ordre de travail.
+- **DONNÉES** : aucun profil, compte, session, sauvegarde utilisateur ou donnée Supabase modifié ou supprimé.
+- **BRANCHES** : modifications limitées à `android/rebuild-from-main` ; `main` reste inchangée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2253_2272.md](PARALLEL_AUDIT_LOTS_2253_2272.md).
