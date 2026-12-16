@@ -179,6 +179,16 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("return Result.failure()"))
     }
 
+
+    @Test
+    fun foregroundAutosaveUsesSharedWrappedConflictClassification() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        assertTrue(app.contains("isCloudSyncConflict(failure)"))
+        assertTrue(!app.contains("\"concurrent\" in failureText.lowercase()"))
+    }
+
     @Test
     fun foregroundAutosaveKeepsTransientFailuresQueuedAndReportsStatusWriteFailure() {
         val app = readProjectFile(
