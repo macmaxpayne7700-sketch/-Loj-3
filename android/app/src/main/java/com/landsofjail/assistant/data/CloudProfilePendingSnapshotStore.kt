@@ -38,8 +38,16 @@ internal class CloudProfilePendingSnapshotStore(
         return "$accountId-$profileId"
     }
 
+    private fun snapshotBaseFile(profileId: String, accountId: String): File =
+        File(directory, "${baseName(profileId, accountId)}.json")
+
     private fun file(profileId: String, accountId: String): AtomicFile =
-        AtomicFile(File(directory, "${baseName(profileId, accountId)}.json"))
+        AtomicFile(snapshotBaseFile(profileId, accountId))
+
+    private fun hasSnapshotArtifact(profileId: String, accountId: String): Boolean {
+        val base = snapshotBaseFile(profileId, accountId)
+        return base.exists() || File(base.path + ".bak").exists()
+    }
 
     // Keep the generation counter after acknowledging/deleting a pending snapshot.
     // Otherwise an old in-flight acknowledgement could match a later reused number.
@@ -79,7 +87,9 @@ internal class CloudProfilePendingSnapshotStore(
     @Synchronized
     fun writeNext(profileId: String, accountId: String, payloadJson: String): Snapshot? {
         val persisted = readGeneration(profileId, accountId) ?: return null
-        val pending = read(profileId, accountId)?.generation ?: 0L
+        val existing = read(profileId, accountId)
+        if (hasSnapshotArtifact(profileId, accountId) && existing == null) return null
+        val pending = existing?.generation ?: 0L
         val previous = maxOf(persisted, pending)
         val next = try { Math.addExact(previous, 1L) } catch (_: ArithmeticException) { return null }
         return if (write(profileId, accountId, next, payloadJson)) read(profileId, accountId) else null
@@ -97,10 +107,9 @@ internal class CloudProfilePendingSnapshotStore(
         // Reject stale or duplicate generations, including callers that survived a
         // process restart with a reset in-memory counter.
         val persistedGeneration = readGeneration(profileId, accountId) ?: return false
-        val currentGeneration = maxOf(
-            persistedGeneration,
-            read(profileId, accountId)?.generation ?: 0L
-        )
+        val existing = read(profileId, accountId)
+        if (hasSnapshotArtifact(profileId, accountId) && existing == null) return false
+        val currentGeneration = maxOf(persistedGeneration, existing?.generation ?: 0L)
         if (generation <= currentGeneration) return false
         // Advance the durable counter first. A failed payload write may skip a number,
         // but can never permit reuse of a generation after process death.
