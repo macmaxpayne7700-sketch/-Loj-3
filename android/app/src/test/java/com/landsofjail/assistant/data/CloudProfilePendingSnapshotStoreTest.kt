@@ -383,4 +383,30 @@ class CloudProfilePendingSnapshotStoreTest {
         assertEquals(validBytes.size.toLong(), snapshotFile.length())
     }
 
+
+    @Test
+    fun nonStringEnvelopeIdentityAndPayloadFieldsAreRejectedAndPreserved() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 92L, """{"valid":true}"""))
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+
+        val invalidEnvelopes = listOf(
+            """{"profileId":123,"accountId":"$accountA","generation":92,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":[],"accountId":"$accountA","generation":92,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":{},"generation":92,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":123,"generation":92,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":92,"savedAtMs":1,"payloadJson":{}}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":92,"savedAtMs":1,"payloadJson":[]}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":92,"savedAtMs":1,"payloadJson":false}"""
+        )
+
+        invalidEnvelopes.forEach { raw ->
+            snapshotFile.writeText(raw)
+            assertNull("Non-string envelope fields must be rejected", store.read(profileId, accountA))
+            assertTrue("Rejected envelope must be retained for diagnosis", snapshotFile.exists())
+        }
+    }
+
 }
