@@ -43,4 +43,25 @@ class CaptureInboxValueParserTest {
         assertTrue(result.uris.isEmpty())
         assertFalse(result.isCorrupt)
     }
+
+    @Test
+    fun rejectsRelativeRemoteAndDecoratedFileUris() {
+        listOf(
+            "file:relative.jpg",
+            "file://remote-host/data/capture.jpg",
+            "file:///data/capture.jpg?download=1",
+            "file:///data/capture.jpg#fragment"
+        ).forEach { candidate ->
+            assertTrue("$candidate must be rejected", CaptureInboxValueParser.parse(candidate).isCorrupt)
+        }
+    }
+
+    @Test
+    fun rejectsOversizedPersistedInboxBeforeParsing() {
+        val oversized = "[" + "\"x\"".repeat(300_000) + "]"
+        val result = CaptureInboxValueParser.parse(oversized)
+
+        assertTrue(result.isCorrupt)
+        assertTrue(result.uris.isEmpty())
+    }
 }
