@@ -576,3 +576,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2713_2732.md](PARALLEL_AUDIT_LOTS_2713
 - **NON EXÉCUTÉ** — tests, compilation, build, lint, GitHub Actions et APK non lancés.
 - **PÉRIMÈTRE** — sérialisation locale uniquement ; aucun raccordement du Worker à l'outbox et aucun changement réseau.
 - Aucune capture réelle, file utilisateur, profil, compte, session ou donnée Supabase modifiée ; `main` reste inchangée.
+
+
+## Groupe 2773–2792 — isolation des clés de file de captures par profil (16/12/2026)
+
+- CORRECTION — validation de l'identifiant de profil avant toute lecture ou écriture de queue_<profileId>. La règle reprend le format stable déjà appliqué au registre d'ownership : 8 à 80 caractères ASCII alphanumériques, tiret ou soulignement.
+- COLLISION ÉVITÉE — les identifiants commençant par corrupt_backup_ sont refusés pour les files normales, car leur clé queue_corrupt_backup_… appartient à l'espace réservé aux journaux de quarantaine et est exclue des files actives par les parcours de nettoyage/export.
+- ÉCHEC SÛR — une lecture avec identifiant invalide renvoie une file vide sans toucher aux préférences ; une écriture est refusée avant sérialisation et conserve toute file existante.
+- TESTS AJOUTÉS — identifiants vides, trop courts et préfixe réservé refusés ; identifiants stables ordinaires acceptés ; vérification que les préférences existantes ne sont ni remplacées ni créées sous des clés ambiguës.
+- PÉRIMÈTRE — clés locales de files de captures uniquement. Aucun fichier image, profil, compte, session ou contenu Supabase modifié.
+- NON EXÉCUTÉ — tests, compilation, build, lint, GitHub Actions et APK non lancés, conformément à l'ordre de travail.
+- main reste inchangée.
