@@ -298,3 +298,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1993_2012.md](PARALLEL_AUDIT_LOTS_1993
 - **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_2013_2032.md](PARALLEL_AUDIT_LOTS_2013_2032.md).
+
+
+## Lots 2033–2052 — récupération des synchronisations secondaires interrompues (16/12/2026)
+
+- **CORRIGÉ** — ajout de `CloudProfileSyncStatusStore.requeueStaleSyncing()`, atomique et limitée au statut du couple profil/compte demandé. Elle ne modifie que les états `SYNCING` dont l'horodatage est antérieur au seuil transmis ; un statut récent, un autre compte, un autre état ou un statut malformé reste inchangé.
+- **CORRIGÉ** — l'écran de sauvegarde détecte les états `SYNCING` de plus de 15 minutes pour les profils secondaires uniquement. Après commit local réussi, il les repasse en `QUEUED` et programme le Worker du compte connecté.
+- **PROTECTION** — le profil actif est explicitement exclu de cette récupération : il reste géré par l'autosave Compose et ne doit pas recevoir un second écrivain WorkManager. Le contrôle de session est revérifié avant l'enqueue.
+- **TESTS AJOUTÉS** — seuil temporel, identité de compte, état non éligible et absence de récupération répétée ; contrôle du câblage UI et de l'exclusion du profil actif. Tests écrits, non exécutés.
+- **LIMITE** — la récupération concerne uniquement les profils secondaires. La reprise durable du profil actif après fermeture forcée exige encore une file/outbox dédiée et une stratégie de propriété d'écriture ; elle n'est pas déclarée résolue.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2033_2052.md](PARALLEL_AUDIT_LOTS_2033_2052.md).
