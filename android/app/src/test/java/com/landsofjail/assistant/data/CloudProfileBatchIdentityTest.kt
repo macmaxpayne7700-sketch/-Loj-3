@@ -5,37 +5,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CloudProfileBatchIdentityTest {
+    private val userA = "123e4567-e89b-12d3-a456-426614174000"
+    private val userB = "123e4567-e89b-12d3-a456-426614174001"
+
     @Test
     fun acceptsTokenRefreshForTheSameAccount() {
-        val batch = CloudProfileBatchIdentity("user-a")
-        val result = runCatching { batch.requireSameAccount("user-a") }
+        val batch = CloudProfileBatchIdentity(userA)
+        val result = runCatching { batch.requireSameAccount(userA) }
         assertTrue(result.isSuccess)
     }
 
     @Test
     fun rejectsAccountSwitchBeforeTheNextProfileUpload() {
-        val batch = CloudProfileBatchIdentity("user-a")
-        val result = runCatching { batch.requireSameAccount("user-b") }
+        val batch = CloudProfileBatchIdentity(userA)
+        val result = runCatching { batch.requireSameAccount(userB) }
         assertFalse(result.isSuccess)
     }
 
     @Test
-    fun rejectsStartingAccountWithSurroundingWhitespaceOrControlCharacters() {
-        assertFalse(runCatching { CloudProfileBatchIdentity(" user-a") }.isSuccess)
-        assertFalse(runCatching { CloudProfileBatchIdentity("user-a\n") }.isSuccess)
+    fun rejectsStartingAccountThatIsNotACanonicalSupabaseUuid() {
+        listOf("", " ", "user-a", " user-a", "user-a\\n",
+            "123e4567-e89b-12d3-a456", "123e4567-e89b-12d3-a456-42661417400Z")
+            .forEach { invalid ->
+                assertFalse("Expected rejection for $invalid", runCatching {
+                    CloudProfileBatchIdentity(invalid)
+                }.isSuccess)
+            }
     }
 
     @Test
     fun rejectsMalformedActiveIdentityEvenIfItCouldBeNormalized() {
-        val batch = CloudProfileBatchIdentity("user-a")
-        assertFalse(runCatching { batch.requireSameAccount(" user-a") }.isSuccess)
-        assertFalse(runCatching { batch.requireSameAccount("user-a\n") }.isSuccess)
-        assertFalse(runCatching { batch.requireSameAccount("") }.isSuccess)
+        val batch = CloudProfileBatchIdentity(userA)
+        listOf("", " ", " $userA", "$userA\\n", "user-a",
+            "123e4567-e89b-12d3-a456").forEach { invalid ->
+            assertFalse("Expected rejection for $invalid", runCatching {
+                batch.requireSameAccount(invalid)
+            }.isSuccess)
+        }
     }
 
     @Test
     fun rejectsMissingStartingAccount() {
-        val result = runCatching { CloudProfileBatchIdentity(" ") }
-        assertFalse(result.isSuccess)
+        assertFalse(runCatching { CloudProfileBatchIdentity("") }.isSuccess)
     }
 }
