@@ -20,6 +20,20 @@ class CloudProfileBatchIdentityTest {
     }
 
     @Test
+    fun rejectsStartingAccountWithSurroundingWhitespaceOrControlCharacters() {
+        assertFalse(runCatching { CloudProfileBatchIdentity(" user-a") }.isSuccess)
+        assertFalse(runCatching { CloudProfileBatchIdentity("user-a\n") }.isSuccess)
+    }
+
+    @Test
+    fun rejectsMalformedActiveIdentityEvenIfItCouldBeNormalized() {
+        val batch = CloudProfileBatchIdentity("user-a")
+        assertFalse(runCatching { batch.requireSameAccount(" user-a") }.isSuccess)
+        assertFalse(runCatching { batch.requireSameAccount("user-a\n") }.isSuccess)
+        assertFalse(runCatching { batch.requireSameAccount("") }.isSuccess)
+    }
+
+    @Test
     fun rejectsMissingStartingAccount() {
         val result = runCatching { CloudProfileBatchIdentity(" ") }
         assertFalse(result.isSuccess)
