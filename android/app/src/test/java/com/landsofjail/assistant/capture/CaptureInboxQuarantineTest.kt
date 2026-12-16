@@ -176,4 +176,16 @@ class CaptureInboxQuarantineTest {
         assertEquals(emptyJournal, prefs.getString("quarantine", null))
     }
 
+
+    @Test
+    fun refusesUnsupportedSharedPreferenceTypesWithoutStringifyingOrRemovingSource() {
+        val prefs = preferences()
+        val unsupported = setOf("large-value".repeat(10_000))
+        prefs.edit().putString("quarantine", """{"version":1,"entries":[]}""")
+            .putStringSet("inbox", unsupported).commit()
+
+        assertFalse(CaptureInboxQuarantine.preserveAndRemove(prefs, "inbox", "quarantine", unsupported))
+        assertEquals(unsupported, prefs.getStringSet("inbox", null))
+        assertEquals("""{"version":1,"entries":[]}""", prefs.getString("quarantine", null))
+    }
 }
