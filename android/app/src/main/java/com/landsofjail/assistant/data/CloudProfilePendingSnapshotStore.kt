@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.io.FileNotFoundException
+import java.math.BigDecimal
 import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.locks.ReentrantLock
@@ -60,6 +61,12 @@ internal class CloudProfilePendingSnapshotStore(
     // Durable acknowledgement ledger closes the crash window before payload deletion.
     private fun acknowledgedFile(profileId: String, accountId: String): AtomicFile =
         AtomicFile(File(directory, "${baseName(profileId, accountId)}.acknowledged"))
+
+    private fun JSONObject.getExactLong(name: String): Long {
+        val value = get(name)
+        require(value is Number) { "Champ numérique invalide : $name" }
+        return BigDecimal(value.toString()).longValueExact()
+    }
 
     private fun readGeneration(profileId: String, accountId: String): Long? {
         return try {
@@ -178,8 +185,8 @@ internal class CloudProfilePendingSnapshotStore(
             val snapshot = Snapshot(
                 profileId = json.getString("profileId"),
                 accountId = json.getString("accountId"),
-                generation = json.getLong("generation"),
-                savedAtMs = json.getLong("savedAtMs"),
+                generation = json.getExactLong("generation"),
+                savedAtMs = json.getExactLong("savedAtMs"),
                 payloadJson = json.getString("payloadJson")
             )
             // Validate the envelope before any cleanup decision. A tampered file must
