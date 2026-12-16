@@ -993,4 +993,22 @@ class ProgressionPlayerProfileTest {
         assertEquals(1_000L, stock.updatedAtEpochMillis)
     }
 
+    @Test
+    fun punctuationOnlyBuildingLabelsRemainNonBlankWhenMergingLevelObservations() {
+        val rawId = "!!!"
+        assertEquals("!!!", canonicalProgressionBuildingId(rawId))
+
+        val merged = mergeProgressionLevelObservations(
+            emptyList(),
+            listOf(ProgressionLevelRecord(rawId, 7, true, 100L))
+        )
+
+        assertEquals(1, merged.size)
+        assertEquals("!!!", merged.single().itemId)
+        assertEquals(7, merged.single().level)
+        assertEquals(false, merged.single().confirmed)
+        assertEquals(100L, merged.single().updatedAtEpochMillis)
+        assertEquals("", canonicalProgressionBuildingId("   "))
+    }
+
 }
