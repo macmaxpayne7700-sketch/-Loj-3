@@ -45,6 +45,16 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(repository.contains("CloudProfileAutoSyncWorker.enqueue(appContext, authenticated.user_id)"))
     }
     @Test
+    fun successfulRemoteCasIsNotBlindlyRetriedWhenLocalSyncedStatusCommitFails() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val syncedCommit = worker.substringAfter("CloudProfileSyncStatusStore.State.SYNCED")
+        assertTrue(syncedCommit.contains("return Result.success()"))
+        assertTrue(syncedCommit.contains("Do not replay this"))
+    }
+
+    @Test
     fun retryPolicyRetriesTransientFailuresButNotAccountOrRevisionConflicts() {
         assertTrue(isRetryableCloudSyncFailure(IllegalStateException("HTTP 503")))
         assertTrue(isRetryableCloudSyncFailure(IllegalStateException("Connection reset")))
