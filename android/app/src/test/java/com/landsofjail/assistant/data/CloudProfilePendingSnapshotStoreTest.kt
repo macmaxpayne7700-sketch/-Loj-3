@@ -56,6 +56,12 @@ class CloudProfilePendingSnapshotStoreTest {
         assertEquals(11L, store.read(profileId, accountA)?.generation)
         assertTrue(store.clearIfGeneration(profileId, accountA, 11L))
         assertNull(store.read(profileId, accountA))
+
+        // Acknowledgement removes the payload but must not reset the durable sequence.
+        val next = store.writeNext(profileId, accountA, """{"version":12}""")
+        assertEquals(12L, next?.generation)
+        assertFalse(store.clearIfGeneration(profileId, accountA, 11L))
+        assertEquals(12L, store.read(profileId, accountA)?.generation)
     }
 
     @Test
