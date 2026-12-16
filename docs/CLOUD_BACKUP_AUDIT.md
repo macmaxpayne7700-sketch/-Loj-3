@@ -287,3 +287,14 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_1973_1992.md](PARALLEL_AUDIT_LOTS_1973
 - **NON EXÉCUTÉ** — tests, compilation, build, lint, Actions et APK non lancés. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
 
 Rapport détaillé : [PARALLEL_AUDIT_LOTS_1993_2012.md](PARALLEL_AUDIT_LOTS_1993_2012.md).
+
+
+## Lots 2013–2032 — sécurité après écriture distante réussie (16/12/2026)
+
+- **AUDIT DU PROTOCOLE** — `syncGameAccountProfile()` effectue une création sans écrasement ou une mise à jour compare-and-swap fondée sur la révision `updated_at` lue juste avant l'envoi. Une révision concurrente entraîne un conflit explicite.
+- **CORRECTION DE SÛRETÉ** — si l'écriture distante a réussi mais que le commit local du statut `SYNCED` échoue, le Worker ne relance plus aveuglément le même snapshot périmé. Une nouvelle tentative relirait la révision distante actuelle et pourrait remplacer une modification arrivée entre-temps. Le Worker termine donc sans rejouer ce payload ; le statut local peut rester `SYNCING` jusqu'à une prochaine actualisation/réconciliation.
+- **TEST AJOUTÉ** — contrôle source-level de cette branche post-CAS afin d'empêcher une régression vers un retry aveugle. Test écrit, non exécuté.
+- **LIMITE CONFIRMÉE** — cela ne résout pas encore la reprise persistante du profil actif après fermeture forcée. Le profil actif reste synchronisé par Compose et exclu du Worker pour éviter deux écrivains concurrents.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, workflow Actions ou APK. Aucune donnée Supabase, session, sauvegarde ou donnée joueur modifiée.
+
+Rapport détaillé : [PARALLEL_AUDIT_LOTS_2013_2032.md](PARALLEL_AUDIT_LOTS_2013_2032.md).
