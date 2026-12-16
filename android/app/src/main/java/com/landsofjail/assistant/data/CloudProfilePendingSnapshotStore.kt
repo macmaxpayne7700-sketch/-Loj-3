@@ -68,11 +68,30 @@ internal class CloudProfilePendingSnapshotStore(
         return BigDecimal(value.toString()).longValueExact()
     }
 
+    /**
+     * Counter sidecars contain only a positive decimal Long. Read at most 20 bytes
+     * (one beyond Long.MAX_VALUE's 19 digits) so a corrupt oversized file cannot
+     * force an unbounded allocation in the outbox recovery path.
+     */
+    private fun readCounterFile(atomic: AtomicFile): Long? =
+        atomic.openRead().use { input ->
+            val bytes = ByteArray(MAX_COUNTER_DIGITS + 1)
+            var count = 0
+            while (count < bytes.size) {
+                val next = input.read()
+                if (next == -1) break
+                bytes[count++] = next.toByte()
+            }
+            if (count !in 1..MAX_COUNTER_DIGITS) return@use null
+            if (input.read() != -1) return@use null
+            val raw = String(bytes, 0, count, Charsets.US_ASCII)
+            if (raw.any { it !in '0'..'9' }) return@use null
+            raw.toLongOrNull()?.takeIf { it > 0L }
+        }
+
     private fun readGeneration(profileId: String, accountId: String): Long? {
         return try {
-            generationFile(profileId, accountId).openRead().use { input ->
-                input.readBytes().toString(Charsets.UTF_8).toLong().takeIf { it > 0L }
-            }
+            readCounterFile(generationFile(profileId, accountId))
         } catch (_: FileNotFoundException) {
             0L
         } catch (_: Exception) {
@@ -82,9 +101,7 @@ internal class CloudProfilePendingSnapshotStore(
 
     private fun readAcknowledgedGeneration(profileId: String, accountId: String): Long? {
         return try {
-            acknowledgedFile(profileId, accountId).openRead().use { input ->
-                input.readBytes().toString(Charsets.UTF_8).toLong().takeIf { it > 0L }
-            }
+            readCounterFile(acknowledgedFile(profileId, accountId))
         } catch (_: FileNotFoundException) {
             0L
         } catch (_: Exception) {
@@ -270,6 +287,7 @@ internal class CloudProfilePendingSnapshotStore(
         // Fair, shared in-process locks avoid overlapping JVM FileLock attempts.
         private val processLocks = mutableMapOf<String, ReentrantLock>()
         private const val DIRECTORY_NAME = "cloud_profile_outbox_v1"
+        private const val MAX_COUNTER_DIGITS = 19
         const val MAX_PAYLOAD_BYTES = 750_000
     }
 }
