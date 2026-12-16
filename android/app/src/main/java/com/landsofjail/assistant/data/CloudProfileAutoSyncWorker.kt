@@ -24,13 +24,15 @@ import java.util.concurrent.TimeUnit
  * adopts unclaimed profiles or overwrites local data.
  */
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
-    if (error is IOException) return true
+    // A revision/account conflict is terminal even when wrapped in IOException:
+    // retrying it cannot make the stale snapshot safe to write.
     val message = error.message.orEmpty()
     if (message.contains("conflit", ignoreCase = true) ||
         message.contains("conflict", ignoreCase = true) ||
         message.contains("compte a changé", ignoreCase = true) ||
         message.contains("account changed", ignoreCase = true)
     ) return false
+    if (error is IOException) return true
     return Regex("HTTP 5[0-9]{2}", RegexOption.IGNORE_CASE).containsMatchIn(message) ||
         listOf("timeout", "timed out", "unable to resolve host", "failed to connect",
             "connection reset", "network unavailable", "temporary failure")
