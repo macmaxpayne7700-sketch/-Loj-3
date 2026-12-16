@@ -29,6 +29,36 @@ class LocalRobotOcrRegressionTest {
     }
 
     @Test
+    fun robotPowerLabelIsNeverPromotedToPlayerPower() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10 Power 900000"
+        )
+
+        assertEquals(null, result.power)
+        assertEquals("900000", result.robots.single().puissance)
+    }
+
+    @Test
+    fun compactRobotPowerIsExcludedFromPlayerPowerFallback() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10 Power 900M"
+        )
+
+        assertEquals(null, result.power)
+        assertEquals("900M", result.robots.single().puissance)
+    }
+
+    @Test
+    fun explicitPlayerPowerOnSeparateLineRemainsAvailableBesideRobotCard() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Yokozuna Level 10 Power 900000\\nPlayer Power 12M"
+        )
+
+        assertEquals("12M", result.power?.puissanceTotaleTexte)
+        assertEquals("900000", result.robots.single().puissance)
+    }
+
+    @Test
     fun doesNotCreateRobotFromGenericBuildingOrUnknownName() {
         val building = LandsOfJailOcrParser.parseLocalOcrText("Robot Center Level 12")
         val unknown = LandsOfJailOcrParser.parseLocalOcrText("Unknown Bot Level 30")
