@@ -424,4 +424,41 @@ class CloudProfilePendingSnapshotStoreTest {
         assertEquals(raw, snapshotFile.readText())
     }
 
+
+    @Test
+    fun boundedSnapshotReaderMakesProgressWhenBulkReadReturnsZero() {
+        val store = CloudProfilePendingSnapshotStore(context())
+        val bytes = """{"safe":true}""".toByteArray(Charsets.UTF_8)
+        val input = object : java.io.ByteArrayInputStream(bytes) {
+            private var firstBulkRead = true
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                return super.read(buffer, offset, length)
+            }
+        }
+
+        assertEquals("""{"safe":true}""", store.readBoundedText(input, 64))
+    }
+
+    @Test
+    fun boundedSnapshotReaderStillRejectsBytesBeyondLimitAfterZeroProgress() {
+        val store = CloudProfilePendingSnapshotStore(context())
+        val bytes = "12345".toByteArray(Charsets.UTF_8)
+        val input = object : java.io.ByteArrayInputStream(bytes) {
+            private var firstBulkRead = true
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                return super.read(buffer, offset, length)
+            }
+        }
+
+        assertNull(store.readBoundedText(input, 4))
+    }
+
 }
