@@ -56,6 +56,26 @@ class CaptureTempFileCleanupTest {
         assertEquals(0, CaptureTempFileCleanup.deleteAbandoned(directory, now))
         assertTrue(recent.exists())
     }
+    @Test
+    fun clockUnderflowDoesNotTurnIntoAnAggressiveCleanupCutoff() {
+        val directory = File(RuntimeEnvironment.getApplication().cacheDir, "capture-cleanup-underflow").apply {
+            mkdirs()
+        }
+        val file = File(directory, "capture_preserve.tmp").apply {
+            writeText("keep")
+            setLastModified(1L)
+        }
+
+        val deleted = CaptureTempFileCleanup.deleteAbandoned(
+            directory = directory,
+            nowMillis = Long.MIN_VALUE + 1_000L,
+            maxAgeMillis = 2_000L
+        )
+
+        assertEquals(0, deleted)
+        assertTrue("A clock underflow must not make a recent file eligible for deletion", file.exists())
+    }
+
     @Test(expected = OutOfMemoryError::class)
     fun fatalMemoryFailuresAreRethrownByCaptureCleanup() {
         rethrowFatalCaptureTempCleanupFailure(OutOfMemoryError("test"))
