@@ -427,6 +427,35 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun boundedArchiveStreamForcesProgressAfterZeroLengthBulkRead() {
+        val source = object : InputStream() {
+            private val bytes = byteArrayOf(7, 8, 9)
+            private var position = 0
+            private var firstBulkRead = true
+
+            override fun read(): Int =
+                if (position >= bytes.size) -1 else bytes[position++].toInt() and 0xff
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (firstBulkRead) {
+                    firstBulkRead = false
+                    return 0
+                }
+                if (position >= bytes.size) return -1
+                val count = minOf(length, bytes.size - position)
+                System.arraycopy(bytes, position, buffer, offset, count)
+                position += count
+                return count
+            }
+        }
+        val bounded = MaxBytesInputStream(source, 3)
+        val output = ByteArrayOutputStream()
+        bounded.copyTo(output)
+        assertArrayEquals(byteArrayOf(7, 8, 9), output.toByteArray())
+        assertEquals(-1, bounded.read())
+    }
+
+    @Test
     fun boundedArchiveStreamRejectsInvalidBufferRanges() {
         val limited = MaxBytesInputStream(ByteArrayInputStream(byteArrayOf(1, 2, 3)), 3)
         val buffer = ByteArray(3)
