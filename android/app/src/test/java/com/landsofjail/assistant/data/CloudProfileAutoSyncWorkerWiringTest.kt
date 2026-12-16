@@ -90,7 +90,6 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val activity = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/MainActivity.kt")
         assertTrue(activity.contains("takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }"))
     }
-}
 
     @Test
     fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
