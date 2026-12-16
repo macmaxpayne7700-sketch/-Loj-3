@@ -829,7 +829,7 @@ Règles strictes :
         return;
       }
 
-      const validLangs: TargetLang[] = ['fr', 'tr', 'ru', 'zh', 'de', 'en'];
+      const validLangs: TargetLang[] = ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'];
       const targetLang: TargetLang =
         language && validLangs.includes(language) ? language : 'fr';
 
@@ -1304,6 +1304,34 @@ Consignes :
         };
       });
 
+      const robotUnavailableByLang: Record<TargetLang, string> = {
+        fr: 'Données du robot non disponibles : capture du robot nécessaire.',
+        en: 'Robot data is unavailable: a robot screenshot is required.',
+        de: 'Keine Roboterdaten verfügbar: Ein Roboter-Screenshot ist erforderlich.',
+        tr: 'Robot verisi mevcut değil: robot ekran görüntüsü gerekli.',
+        ru: 'Данные робота недоступны: нужен снимок экрана робота.',
+        zh: '机器人数据不可用：需要机器人界面的截图。',
+        it: 'Dati del robot non disponibili: è necessaria una schermata del robot.',
+      };
+      const robotComparisonUnavailableByLang: Record<TargetLang, string> = {
+        fr: 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.',
+        en: 'Compare the detected robots; no reliable selection was returned.',
+        de: 'Vergleiche die erkannten Roboter; es wurde keine verlässliche Auswahl zurückgegeben.',
+        tr: 'Algılanan robotları karşılaştır; güvenilir bir seçim döndürülmedi.',
+        ru: 'Сравни обнаруженных роботов; достоверный выбор не получен.',
+        zh: '请比较已检测到的机器人；未返回可靠的选择。',
+        it: 'Confronta i robot rilevati; non è stata restituita una selezione affidabile.',
+      };
+      const ratioUnavailableByLang: Record<TargetLang, string> = {
+        fr: 'Ratio non déterminable avec les captures actuelles.',
+        en: 'A ratio cannot be determined from the current screenshots.',
+        de: 'Aus den aktuellen Screenshots lässt sich kein Verhältnis bestimmen.',
+        tr: 'Mevcut ekran görüntülerinden bir oran belirlenemiyor.',
+        ru: 'По текущим снимкам экрана невозможно определить соотношение.',
+        zh: '根据当前截图无法确定比例。',
+        it: 'Non è possibile determinare un rapporto dalle schermate attuali.',
+      };
+
       res.json({
         advice: {
           mode,
@@ -1330,14 +1358,14 @@ Consignes :
                 it: `Formazione principale (eroi confermati nel roster): ${validatedComposition.join(', ')}.`,
               } as Record<TargetLang, string>)[targetLang]
             : compTextByLang[targetLang],
-          robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? 'Comparer les robots détectés ; aucune sélection fiable n’a été retournée.' : 'Données du robot non disponibles : capture du robot nécessaire.'),
+          robotRecommande: personalized.robotRecommande || ((robots ?? []).length > 0 ? robotComparisonUnavailableByLang[targetLang] : robotUnavailableByLang[targetLang]),
           ratioTroupes: mode === 'turmoil_surge'
             ? turmoilRatioNoticeByLang[targetLang]
             : mode === 'trial_cage'
               ? validatedTroopRatio
                 ? validatedRatioTextByLang[targetLang](validatedTroopRatio)
                 : ratioNotValidatedByLang[targetLang]
-              : personalized.ratioTroupes || 'Ratio non déterminable avec les captures actuelles.',
+              : personalized.ratioTroupes || ratioUnavailableByLang[targetLang],
           ratioTroupesStructure: validatedTroopRatio,
           recommandations: validatedRecommendations,
           informationsIncertaines: [
@@ -1632,7 +1660,7 @@ Consignes :
 
   app.get('/api/heroes/catalog', async (req, res) => {
     const langRaw = String(req.query.lang || 'fr') as TargetLang;
-    const targetLang: TargetLang = ['fr', 'tr', 'ru', 'zh', 'de', 'en'].includes(langRaw) ? langRaw : 'fr';
+    const targetLang: TargetLang = ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(langRaw) ? langRaw : 'fr';
     const items = await fetchLocalizedHeroCatalog(targetLang);
     res.json({ language: targetLang, heroes: items });
   });
@@ -1641,7 +1669,7 @@ Consignes :
     try {
       const { names, language } = req.body as { names?: string[]; language?: TargetLang };
       const targetLang: TargetLang =
-        language && ['fr', 'tr', 'ru', 'zh', 'de', 'en'].includes(language) ? language : 'fr';
+        language && ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(language) ? language : 'fr';
       const list = Array.isArray(names) ? names.slice(0, 30) : [];
       const enriched = await Promise.all(
         list.map((name) => fetchHeroWikiDetailsByName(name, targetLang))
