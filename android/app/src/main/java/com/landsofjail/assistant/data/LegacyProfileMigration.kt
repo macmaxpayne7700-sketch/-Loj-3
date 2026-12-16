@@ -20,6 +20,21 @@ import kotlinx.serialization.json.Json
 object LegacyProfileMigration {
     private const val LEGACY_PREFS = "lands_of_jail_account_v1"
 
+    fun validateProfileCollection(profiles: List<SavedPlayerProfile>) {
+        require(profiles.size <= 100) {
+            "Le registre local contient trop de profils ; aucune donnée ne sera fusionnée."
+        }
+        val ids = HashSet<String>(profiles.size)
+        profiles.forEach { profile ->
+            require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}"))) {
+                "Un profil possède un identifiant invalide ; aucune donnée ne sera fusionnée."
+            }
+            require(ids.add(profile.id)) {
+                "Plusieurs profils partagent le même identifiant ; aucune donnée ne sera fusionnée."
+            }
+        }
+    }
+
     fun migrateIfNeeded(
         context: Context,
         currentProfiles: List<SavedPlayerProfile>,
