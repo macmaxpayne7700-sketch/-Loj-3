@@ -143,6 +143,22 @@ class CloudProfilePendingSnapshotStoreTest {
     }
 
     @Test
+    fun storeUsesStablePerAccountProfileLockFile() {
+        val context = context()
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.writeNext(profileId, accountA, """{"locked":true}""") != null)
+
+        val lockFile = File(directory, "$accountA-$profileId.lock")
+        assertTrue("An OS lock file must be created", lockFile.isFile)
+        val firstLength = lockFile.length()
+        assertTrue(store.read(profileId, accountA) != null)
+        assertTrue("The lock file must remain stable after release", lockFile.isFile)
+        assertEquals(firstLength, lockFile.length())
+        assertFalse(File(directory, "$accountB-$profileId.lock").exists())
+    }
+
+    @Test
     fun corruptPendingSnapshotIsNotSilentlyOverwritten() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
