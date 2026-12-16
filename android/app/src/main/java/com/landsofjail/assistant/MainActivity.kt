@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         SeasonalLauncherIcon.refresh(this)
         // Requeue after returning to the app (including after a network outage or process restart).
         SupabaseAuthRepository(this).currentSession()?.user_id
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }
             ?.let { CloudProfileAutoSyncWorker.enqueue(this, it) }
         // Register or refresh this installation after notification permission/account changes.
         FcmPushManager.syncToken(this)
