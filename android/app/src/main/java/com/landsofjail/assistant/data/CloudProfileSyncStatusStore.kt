@@ -41,6 +41,12 @@ internal class CloudProfileSyncStatusStore(
         return profileKey(profileId) + ACCOUNT_SEPARATOR + accountId
     }
 
+    private fun JSONObject.getExactString(name: String): String {
+        val value = get(name)
+        require(value is String) { "Champ texte invalide : $name" }
+        return value
+    }
+
     private fun JSONObject.getExactLong(name: String): Long {
         val value = get(name)
         require(value is Number) { "Champ numérique invalide : $name" }
@@ -49,12 +55,12 @@ internal class CloudProfileSyncStatusStore(
 
     private fun parse(raw: String, expectedProfileId: String): Status? = runCatching {
         val json = JSONObject(raw)
-        val storedProfileId = json.getString("profileId")
+        val storedProfileId = json.getExactString("profileId")
         require(storedProfileId == expectedProfileId) {
             "Le statut cloud ne correspond pas au profil demandé."
         }
-        val accountId = json.getString("accountId")
-        val state = State.valueOf(json.getString("state"))
+        val accountId = json.getExactString("accountId")
+        val state = State.valueOf(json.getExactString("state"))
         val updatedAt = json.getExactLong("updatedAtMs")
         // A missing message is valid for older status records; a present value must
         // be a JSON string. JSONObject.optString() coerces numbers/arrays/objects,
