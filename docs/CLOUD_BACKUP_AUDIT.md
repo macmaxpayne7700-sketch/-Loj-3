@@ -757,3 +757,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **PÉRIMÈTRE** — lecture et validation locale de l'enveloppe ; aucun changement du format valide, du payload métier, des générations, de l'accusé de réception ou du réseau.
 - **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucun profil, archive, capture, compte, session, jeton ou contenu Supabase modifié ou supprimé. `main` et les branches historiques restent intactes.
+
+
+## Groupe 3193–3212 — validation stricte des champs texte des statuts cloud (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — le parseur des statuts persistés lisait `profileId`, `accountId` et `state` avec `JSONObject.getString()`, alors que les autres champs texte et numériques sont validés par type exact. Le contrat JSON exige une chaîne réelle pour ces trois propriétés.
+- **CORRECTION** — ajout de `getExactString()` et utilisation pour l'identifiant de profil, l'identifiant de compte et l'état du statut. Une valeur d'un autre type fait échouer la lecture sans exposer un faux statut valide.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — nombres, tableaux, objets et booléens injectés dans les champs d'identité ou d'état ; chaque enregistrement invalide doit rester intact dans les préférences pour diagnostic.
+- **PÉRIMÈTRE** — lecture locale et validation stricte uniquement. Aucun statut enregistré n'est migré, réécrit ou effacé par ce correctif.
+- **NON EXÉCUTÉ** — aucun test, compilation, lint, build, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucune donnée joueur, profil, capture, archive, compte, session, jeton ou donnée Supabase modifiée ou supprimée. `main` et les branches historiques restent intactes.
