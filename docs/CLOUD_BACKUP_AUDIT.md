@@ -654,3 +654,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_2913_2932.md](PARALLEL_AUDIT_LOTS_2913
 - **NON EXÉCUTÉ** — test ajouté mais non exécuté ; aucun build, compilation, lint, GitHub Actions ou APK lancé.
 - **DONNÉES** — aucune donnée joueur, profil, capture, compte, session ou donnée Supabase modifiée. Aucun protocole réseau ni écriture cloud modifié.
 - **BRANCHES** — travail limité à `android/rebuild-from-main` ; `main` laissée intacte.
+
+
+## Groupe 3053–3072 — classification uniforme des conflits cloud au premier plan (16/12/2026)
+
+- **DÉFAUT CORRIGÉ** — l'enregistrement automatique du profil actif utilisait sa propre détection textuelle des conflits. Elle ne reconnaissait pas les changements de compte et les causes imbriquées de manière identique au Worker des profils secondaires.
+- **CORRECTION** — le parcours de sauvegarde au premier plan appelle maintenant le même résolveur borné `isCloudSyncConflict(Throwable)` que le Worker. Les statuts persistés `CONFLICT` sont donc cohérents pour les sauvegardes actives et secondaires.
+- **TEST AJOUTÉ** — vérifie que le parcours de sauvegarde du profil actif délègue au résolveur partagé et n'utilise plus l'ancien test local de chaîne. Test écrit mais non exécuté.
+- **LIMITES** — le raccordement de l'outbox durable au Worker reste un chantier distinct ; ce groupe ne modifie ni l'ordre des écritures réseau, ni les générations, ni les accusés de réception.
+- **NON EXÉCUTÉ** — aucun test, compilation, build, lint, GitHub Actions ou APK lancé.
+- **DONNÉES** — aucun profil, capture, compte, session ou contenu Supabase modifié. Travail limité à `android/rebuild-from-main` ; `main` reste intacte.
