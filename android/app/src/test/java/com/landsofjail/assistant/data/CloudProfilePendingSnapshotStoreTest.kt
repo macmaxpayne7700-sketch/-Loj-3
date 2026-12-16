@@ -31,6 +31,10 @@ class CloudProfilePendingSnapshotStoreTest {
         assertEquals(7L, snapshot?.generation)
         assertEquals(1234L, snapshot?.savedAtMs)
         assertEquals("""{"profile":"snapshot"}""", snapshot?.payloadJson)
+
+        val next = reopened.writeNext(profileId, accountA, """{"profile":"newer"}""")
+        assertEquals(8L, next?.generation)
+        assertEquals("""{"profile":"newer"}""", reopened.read(profileId, accountA)?.payloadJson)
     }
 
     @Test
@@ -46,6 +50,7 @@ class CloudProfilePendingSnapshotStoreTest {
         val store = CloudProfilePendingSnapshotStore(context())
         assertTrue(store.write(profileId, accountA, 10L, """{"version":10}"""))
         assertTrue(store.write(profileId, accountA, 11L, """{"version":11}"""))
+        assertFalse(store.write(profileId, accountA, 10L, """{"version":10-stale}"""))
 
         assertFalse(store.clearIfGeneration(profileId, accountA, 10L))
         assertEquals(11L, store.read(profileId, accountA)?.generation)
