@@ -79,4 +79,17 @@ class CaptureInboxValueParserTest {
         assertTrue(result.isCorrupt)
         assertTrue(result.uris.isEmpty())
     }
+
+    @Test
+    fun enforcesUtf8ByteLimitEvenWhenCharacterCountIsBelowLimit() {
+        val validUri = "\"file:///data/user/0/app/files/captures/keep.jpg\""
+        val oversizedMultibyteRow = "\"界\"".repeat(350_000)
+        val inbox = "[$validUri,$oversizedMultibyteRow]"
+
+        assertTrue(inbox.length < 1024 * 1024)
+        val result = CaptureInboxValueParser.parse(inbox)
+
+        assertTrue(result.isCorrupt)
+        assertTrue("An oversized UTF-8 inbox must be rejected before retaining partial rows", result.uris.isEmpty())
+    }
 }
