@@ -413,6 +413,24 @@ class ProgressionCoachTest {
 
 
     @Test
+    @Test
+    fun largeDependencyCycleIsDetectedWithoutRecursiveTraversal() {
+        val count = 12_000
+        val steps = (0 until count).map { index ->
+            val next = (index + 1) % count
+            ProgressionStep(
+                "large-cycle-$index", ProgressionDomain.RESEARCH, "Step $index", 1, 2,
+                emptyList(), prerequisites = listOf("large-cycle-$next")
+            )
+        }
+
+        val plan = ProgressionCoach.calculate(steps, emptyList())
+
+        assertEquals(count, plan.cyclicStepIds.size)
+        assertTrue(plan.blockedStepIds.isEmpty())
+        assertNull(plan.totalKnownDurationSeconds)
+    }
+
     fun progressionSourceLinksRejectUnsafeOrMalformedSchemes() {
         assertTrue(isSafeProgressionSourceUrl("https://guideloj.com/fr/events"))
         assertTrue(isSafeProgressionSourceUrl("HTTP://example.test/reference"))
