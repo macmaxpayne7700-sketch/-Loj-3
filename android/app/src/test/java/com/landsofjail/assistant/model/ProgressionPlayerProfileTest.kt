@@ -211,6 +211,55 @@ class ProgressionPlayerProfileTest {
         assertEquals("warden_office", updated.primaryObjective?.targetId)
     }
     @Test
+    fun localizedImportedBuildingLevelObservationResolvesToCanonicalId() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    "progression:level:Bureau du directeur",
+                    "16",
+                    CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    250L,
+                    0.95f,
+                    false
+                )
+            )
+        )
+
+        assertEquals(16, profile.confirmedLevel("warden_office"))
+        assertEquals(16, profile.confirmedLevel("Bureau du directeur"))
+    }
+
+    @Test
+    fun conflictingLocalizedBuildingLevelAliasesRemainUnknown() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    "progression:level:warden_office", "16",
+                    CalculatorValueSource.AUTOMATIC_VALIDATED, 250L, 0.95f, false
+                ),
+                CalculatorFieldObservation(
+                    "progression:level:Bureau du directeur", "17",
+                    CalculatorValueSource.AUTOMATIC_VALIDATED, 250L, 0.95f, false
+                )
+            )
+        )
+
+        assertNull(profile.confirmedLevel("warden_office"))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun blankBuildingLevelObservationIsRejectedAtModelBoundary() {
+        ProgressionPlayerProfile(profileId = "main").recordCalculatorObservation(
+            CalculatorFieldObservation(
+                "progression:level:   ", "12",
+                CalculatorValueSource.MANUAL_ENTRY, 100L
+            )
+        )
+    }
+
+    @Test
     fun confirmedLevelPrefersNewestConfirmedRecordAndIgnoresUncertainUpdates() {
         val profile = ProgressionPlayerProfile(
             profileId = "main",
