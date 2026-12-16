@@ -31,7 +31,11 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
                     marker.startsWith("account:"))
                 markers[profileId] = marker
             }
-            ProfileOwnershipRegistry(markers)
+            val registry = ProfileOwnershipRegistry(markers)
+            require(markers.keys.all { profileId ->
+                registry.ownerOf(profileId, hasLocalData = false) != PlayerProfileOwnership.Invalid
+            }) { "Invalid ownership marker." }
+            registry
         }.getOrElse { error ->
             rethrowFatalOwnershipFailure(error)
             ProfileOwnershipRegistry(corrupt = true)
