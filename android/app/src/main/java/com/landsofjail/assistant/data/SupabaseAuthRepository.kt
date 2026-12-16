@@ -92,16 +92,23 @@ internal fun nextCloudArchivePageOffset(
 
 /** Parse and bound Storage's archive size metadata; never turn malformed metadata into zero. */
 internal fun parseCloudProfileArchiveSize(raw: String?): Long {
-    require(!raw.isNullOrBlank() && raw.matches(Regex("^[0-9]+$"))) {
+    // 160 MiB is 167772160 (nine decimal digits). Bound the untrusted metadata
+    // before regex scanning or numeric conversion so oversized values are rejected
+    // in constant time with respect to their length.
+    require(!raw.isNullOrBlank() && raw.length <= MAX_CLOUD_ARCHIVE_SIZE_DIGITS &&
+        raw.matches(Regex("^[0-9]+$"))) {
         "Métadonnée de taille d'archive cloud absente ou invalide."
     }
     val size = raw.toLongOrNull()
         ?: error("Métadonnée de taille d'archive cloud hors limites.")
-    require(size in 1L..(160L * 1024L * 1024L)) {
+    require(size in 1L..MAX_CLOUD_ARCHIVE_SIZE_BYTES) {
         "Taille d'archive cloud hors limites."
     }
     return size
 }
+
+private const val MAX_CLOUD_ARCHIVE_SIZE_DIGITS = 9
+private const val MAX_CLOUD_ARCHIVE_SIZE_BYTES = 160L * 1024L * 1024L
 
 /** Confirms that the exact immutable archive uploaded is present in the refreshed listing. */
 internal fun isCloudArchiveHistoryVerified(
