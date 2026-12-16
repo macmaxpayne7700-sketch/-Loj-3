@@ -108,6 +108,13 @@ class CloudProfileAutoSyncWorkerWiringTest {
             IllegalStateException("The account changed during synchronization")
         )
 
+        val wrappedConcurrentWrite = IOException(
+            "Remote request failed",
+            IllegalStateException("Concurrent update detected while saving profile")
+        )
+
+        assertTrue(isCloudSyncConflict(wrappedConcurrentWrite))
+        assertFalse(isRetryableCloudSyncFailure(wrappedConcurrentWrite))
         assertTrue(isCloudSyncConflict(wrappedRevisionConflict))
         assertTrue(isCloudSyncConflict(wrappedAccountChange))
         assertTrue(!isRetryableCloudSyncFailure(wrappedRevisionConflict))
