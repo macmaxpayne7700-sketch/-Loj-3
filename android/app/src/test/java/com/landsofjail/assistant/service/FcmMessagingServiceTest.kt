@@ -59,7 +59,10 @@ class FcmMessagingServiceTest {
             "ru" to FcmFallbackLabels("Новое объявление альянса", "Объявления альянса", "Откройте приложение, чтобы посмотреть объявление."),
             "zh-CN" to FcmFallbackLabels("新的联盟公告", "联盟公告", "打开应用查看公告。"),
             "de" to FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen", "Öffne die App, um die Ankündigung zu sehen."),
-            "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement.")
+            "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement."),
+            "it" to FcmFallbackLabels("Nuovo annuncio dell'alleanza", "Annunci dell'alleanza", "Apri l'app per visualizzare l'annuncio."),
+            "ja" to FcmFallbackLabels("同盟の新しいお知らせ", "同盟のお知らせ", "アプリを開いてお知らせを確認してください。"),
+            "ko" to FcmFallbackLabels("새 연맹 공지", "연맹 공지", "앱을 열어 공지를 확인하세요。")
         )
         expected.forEach { (language, labels) ->
             val profiles = """[{"id":"active","languageCode":"$language"}]"""
@@ -73,7 +76,7 @@ class FcmMessagingServiceTest {
         assertEquals(french, resolveFcmFallbackLabels(null, "active"))
         assertEquals(french, resolveFcmFallbackLabels("not-json", "active"))
         assertEquals(french, resolveFcmFallbackLabels("""[{"id":"other","languageCode":"de"}]""", "active"))
-        assertEquals(french, resolveFcmFallbackLabels("""[{"id":"active","languageCode":"it"}]""", "active"))
+        assertEquals(french, resolveFcmFallbackLabels("""[{"id":"active","languageCode":"es"}]""", "active"))
         assertEquals(french, resolveFcmFallbackLabels("x".repeat(1_048_577), "active"))
     }
 
