@@ -17,9 +17,9 @@ function entry(base64, createdAt = 1_000) {
 test('relay rejects entries after its maximum count', () => {
   const relay = new Map();
   for (let i = 0; i < SHARED_CAPTURE_MAX_ENTRIES; i++) {
-    assert.equal(storeSharedCapture(relay, String(i), entry('YQ==')), true);
+    assert.equal(storeSharedCapture(relay, String(i), entry('YQ=='), 1_000), true);
   }
-  assert.equal(storeSharedCapture(relay, 'overflow', entry('Yg==')), false);
+  assert.equal(storeSharedCapture(relay, 'overflow', entry('Yg=='), 1_000), false);
   assert.equal(relay.size, SHARED_CAPTURE_MAX_ENTRIES);
 });
 
@@ -27,7 +27,7 @@ test('relay rejects entries exceeding aggregate encoded byte budget', () => {
   const relay = new Map();
   const almostFull = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES - 3);
   relay.set('existing', entry(almostFull));
-  assert.equal(storeSharedCapture(relay, 'overflow', entry('YQ==')), false);
+  assert.equal(storeSharedCapture(relay, 'overflow', entry('YQ=='), 1_000), false);
   assert.equal(relay.size, 1);
 });
 
@@ -56,6 +56,6 @@ test('image validation rejects invalid base64, unsupported MIME and oversized im
 test('relay budget is measured in encoded bytes and never exceeds its cap', () => {
   const relay = new Map();
   const payload = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES + 1);
-  assert.equal(storeSharedCapture(relay, 'too-large', entry(payload)), false);
+  assert.equal(storeSharedCapture(relay, 'too-large', entry(payload), 1_000), false);
   assert.equal(relay.size, 0);
 });
