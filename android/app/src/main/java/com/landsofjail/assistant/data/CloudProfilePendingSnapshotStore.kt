@@ -35,11 +35,11 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
                     if (index >= raw.length) return null
                     when (val escaped = raw[index++]) {
                         '"', '\\', '/' -> result.append(escaped)
-                        'b' -> result.append('\\b')
+                        'b' -> result.append('\b')
                         'f' -> result.append('\\u000c')
-                        'n' -> result.append('\\n')
-                        'r' -> result.append('\\r')
-                        't' -> result.append('\\t')
+                        'n' -> result.append('\n')
+                        'r' -> result.append('\r')
+                        't' -> result.append('\t')
                         'u' -> {
                             if (index + 4 > raw.length) return null
                             val code = raw.substring(index, index + 4).toIntOrNull(16) ?: return null
@@ -110,7 +110,7 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
             }
             else -> {
                 val start = index
-                while (index < raw.length && raw[index] !in charArrayOf(',', '}', ']', ' ', '\\n', '\\r', '\\t')) index++
+                while (index < raw.length && raw[index] !in charArrayOf(',', '}', ']', ']', ' ', '\n', '\\r', '\\t')) index++
                 index > start
             }
         }
