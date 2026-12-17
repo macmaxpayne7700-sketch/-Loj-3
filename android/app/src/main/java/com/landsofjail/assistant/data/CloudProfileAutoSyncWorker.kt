@@ -138,6 +138,9 @@ class CloudProfileAutoSyncWorker(
 
             for ((profileId, profileName, stateJson) in snapshot) {
                 if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
+                // Carry forward the last cloud revision acknowledged by this device.
+                // A missing baseline is safe only for a first upload to an empty cloud slot.
+                val expectedRemoteUpdatedAt = statusStore.read(profileId, expectedUserId)?.remoteRevision
                 // Do not start a remote write if the durable local status cannot record
                 // that this profile entered the syncing state.
                 if (!statusStore.write(
@@ -150,7 +153,8 @@ class CloudProfileAutoSyncWorker(
                     profileId = profileId,
                     profileName = profileName,
                     stateJson = stateJson,
-                    expectedUserId = expectedUserId
+                    expectedUserId = expectedUserId,
+                    expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
                 )
                 val syncError = sync.exceptionOrNull()
                 if (syncError != null) {
@@ -168,13 +172,13 @@ class CloudProfileAutoSyncWorker(
                     )
                     throw syncError
                 }
-                // The remote compare-and-swap has already succeeded. Do not replay this
-                // stale payload automatically if the local status commit fails: a blind
-                // retry would read the newer remote revision and could overwrite it.
-                // A later foreground refresh can rebuild a fresh snapshot safely.
+                // Persist the exact remote revision committed by this upload. Future
+                // writes must compare against it rather than adopting an unseen revision.
+                val committedRevision = sync.getOrThrow()
                 if (!statusStore.write(
                     profileId, expectedUserId,
-                    CloudProfileSyncStatusStore.State.SYNCED
+                    CloudProfileSyncStatusStore.State.SYNCED,
+                    remoteRevision = committedRevision
                 )) {
                     return Result.success()
                 }
