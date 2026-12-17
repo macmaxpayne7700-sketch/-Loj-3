@@ -81,8 +81,13 @@ class CloudProfileAutoSyncWorkerPolicyTest {
     fun cloudRevisionMustMatchLastAcknowledgedValueBeforeOverwrite() {
         requireMatchingCloudRevision(null, null)
         requireMatchingCloudRevision("rev-1", "rev-1")
-        assertSame(true, runCatching { requireMatchingCloudRevision(null, "rev-1") }.isFailure)
-        assertSame(true, runCatching { requireMatchingCloudRevision("rev-1", null) }.isFailure)
-        assertSame(true, runCatching { requireMatchingCloudRevision("rev-1", "rev-2") }.isFailure)
+        listOf(
+            runCatching { requireMatchingCloudRevision(null, "rev-1") }.exceptionOrNull(),
+            runCatching { requireMatchingCloudRevision("rev-1", null) }.exceptionOrNull(),
+            runCatching { requireMatchingCloudRevision("rev-1", "rev-2") }.exceptionOrNull()
+        ).forEach { conflict ->
+            assertSame(true, conflict != null && isCloudSyncConflict(conflict))
+            assertSame(false, conflict?.let(::isRetryableCloudSyncFailure) ?: true)
+        }
     }
 }
