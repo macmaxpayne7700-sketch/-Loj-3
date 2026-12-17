@@ -202,6 +202,17 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun workerUsesLastAcknowledgedCloudRevisionAndPersistsReturnedRevision() {
+        val worker = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt")
+        val repository = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt")
+        assertTrue(worker.contains("statusStore.read(profileId, expectedUserId)?.remoteRevision"))
+        assertTrue(worker.contains("expectedRemoteUpdatedAt = expectedRemoteUpdatedAt"))
+        assertTrue(worker.contains("remoteRevision = committedRevision"))
+        assertTrue(repository.contains("requireMatchingCloudRevision(expectedRemoteUpdatedAt, existingUpdatedAt)"))
+        assertTrue(repository.contains("changedRows.single().jsonObject[\"updated_at\"]"))
+    }
+
+    @Test
     fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
