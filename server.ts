@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { cleanupRelay, isValidImagePayload, storeSharedCapture } from './src/utils/shareRelay.mjs';
 import { fetchWithBodyLimit } from './src/utils/boundedFetch.mjs';
+import { mapWithConcurrencyLimit } from './src/utils/asyncBatch.mjs';
 
 
 dotenv.config();
@@ -439,8 +440,10 @@ Règles strictes :
           language && ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(language)
             ? language
             : 'fr';
-        await Promise.all(
-          parsed.heros.map(async (h: Record<string, unknown>) => {
+        await mapWithConcurrencyLimit(
+          parsed.heros,
+          3,
+          async (h: Record<string, unknown>) => {
             const heroName = typeof h.nom === 'string' ? h.nom : '';
             if (!heroName) return;
             const wikiInfo = await fetchHeroWikiDetailsByName(heroName, targetLang);
@@ -475,7 +478,7 @@ Règles strictes :
                 };
               });
             }
-          })
+          }
         );
       }
 
@@ -1714,8 +1717,10 @@ Consignes :
       }
       const targetLang: TargetLang = language ?? 'fr';
       const list = names ?? [];
-      const enriched = await Promise.all(
-        list.map((name) => fetchHeroWikiDetailsByName(name, targetLang))
+      const enriched = await mapWithConcurrencyLimit(
+        list,
+        3,
+        (name) => fetchHeroWikiDetailsByName(name, targetLang)
       );
       res.json({
         language: targetLang,
