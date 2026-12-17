@@ -1,8 +1,10 @@
+package com.landsofjail.assistant.ui
+
 /** Normalize user-provided dashboard names across ASCII and Unicode spacing characters. */
 internal fun normalizeDashboardSingleLineText(value: String): String = buildString {
     var pendingSpace = false
     value.forEach { character ->
-        if (character.isWhitespace() || character.isSpaceChar()) {
+        if (character.isWhitespace() || Character.isSpaceChar(character)) {
             if (isNotEmpty()) pendingSpace = true
         } else {
             if (pendingSpace) append(' ')
