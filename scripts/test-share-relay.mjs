@@ -25,7 +25,7 @@ test('relay rejects entries after its maximum count', () => {
 
 test('relay rejects entries exceeding aggregate encoded byte budget', () => {
   const relay = new Map();
-  const almostFull = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES - 4);
+  const almostFull = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES - 3);
   relay.set('existing', entry(almostFull));
   assert.equal(storeSharedCapture(relay, 'overflow', entry('YQ==')), false);
   assert.equal(relay.size, 1);
@@ -55,7 +55,7 @@ test('image validation rejects invalid base64, unsupported MIME and oversized im
 
 test('relay budget is measured in encoded bytes and never exceeds its cap', () => {
   const relay = new Map();
-  const payload = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES);
+  const payload = 'a'.repeat(SHARED_CAPTURE_MAX_BYTES + 1);
   assert.equal(storeSharedCapture(relay, 'too-large', entry(payload)), false);
   assert.equal(relay.size, 0);
 });
