@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.math.BigDecimal
 
 /** Detect duplicate object keys before JSONObject can silently keep the last value. */
-private fun hasDuplicateJsonKeys(raw: String): Boolean {
+private fun isValidStatusJsonWithoutDuplicateKeys(raw: String): Boolean {
     var index = 0
 
     fun skipWhitespace() {
@@ -62,7 +62,7 @@ private fun hasDuplicateJsonKeys(raw: String): Boolean {
                     while (true) {
                         skipWhitespace()
                         val key = readString() ?: return false
-                        if (!keys.add(key)) return true
+                        if (!keys.add(key)) return false
                         skipWhitespace()
                         if (index >= raw.length || raw[index++] != ':') return false
                         if (!parseValue(depth + 1)) return false
@@ -107,7 +107,9 @@ private fun hasDuplicateJsonKeys(raw: String): Boolean {
 
     return runCatching {
         skipWhitespace()
-        parseValue(0)
+        val valid = parseValue(0)
+        skipWhitespace()
+        valid && index == raw.length
     }.getOrDefault(false)
 }
 
@@ -162,7 +164,7 @@ internal class CloudProfileSyncStatusStore(
     }
 
     private fun parse(raw: String, expectedProfileId: String): Status? = runCatching {
-        require(!hasDuplicateJsonKeys(raw)) { "Le statut cloud contient des clés JSON dupliquées." }
+        require(isValidStatusJsonWithoutDuplicateKeys(raw)) { "Le statut cloud est mal formé ou contient des clés JSON dupliquées." }
         val json = JSONObject(raw)
         val storedProfileId = json.getExactString("profileId")
         require(storedProfileId == expectedProfileId) {
