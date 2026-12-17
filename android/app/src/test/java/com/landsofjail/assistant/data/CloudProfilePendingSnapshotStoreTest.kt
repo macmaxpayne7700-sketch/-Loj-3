@@ -413,17 +413,23 @@ class CloudProfilePendingSnapshotStoreTest {
 
 
     @Test
-    fun duplicateSnapshotEnvelopePropertiesAreRejectedAndPreserved() {
+    fun duplicateSnapshotEnvelopePropertiesAreRejectedAndPreservedAtEveryObjectDepth() {
         val context = context()
         val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
         assertTrue(directory.mkdirs() || directory.isDirectory)
         val snapshotFile = File(directory, "$accountA-$profileId.json")
-        val raw = """{"profileId":"$profileId","profileId":"profile_87654321","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}"}"""
-        snapshotFile.writeText(raw)
+        val invalid = listOf(
+            """{"profileId":"$profileId","profileId":"profile_87654321","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}","metadata":{"origin":"local","origin":"cloud"}}""",
+            """{"profileId":"$profileId","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}","metadata":{"state":"local","st\\u0061te":"cloud"}}"""
+        )
 
-        assertNull(CloudProfilePendingSnapshotStore(context).read(profileId, accountA))
-        assertTrue("Duplicate-key envelope must remain available for diagnosis", snapshotFile.exists())
-        assertEquals(raw, snapshotFile.readText())
+        invalid.forEach { raw ->
+            snapshotFile.writeText(raw)
+            assertNull("Duplicate-key envelope must be rejected", CloudProfilePendingSnapshotStore(context).read(profileId, accountA))
+            assertTrue("Rejected envelope must remain available for diagnosis", snapshotFile.exists())
+            assertEquals(raw, snapshotFile.readText())
+        }
     }
 
 
