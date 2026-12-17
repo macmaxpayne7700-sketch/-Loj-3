@@ -32,6 +32,7 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
     companion object {
         private val _pendingCapture = MutableStateFlow<CapturedScreenPayload?>(null)
         val pendingCapture = _pendingCapture.asStateFlow()
+        private const val STATE_REQUESTED_PROFILE_ID = "screen_capture_requested_profile_id"
 
         fun publishCapture(payload: CapturedScreenPayload) {
             _pendingCapture.value = payload
@@ -73,9 +74,6 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
     private var requestedProfileId: String = "profile-main"
     private lateinit var projectionManager: MediaProjectionManager
 
-    private companion object {
-        private const val STATE_REQUESTED_PROFILE_ID = "screen_capture_requested_profile_id"
-    }
 
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
