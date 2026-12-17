@@ -91,7 +91,7 @@ class CaptureInboxValueParserTest {
     @Test
     fun enforcesUtf8ByteLimitEvenWhenCharacterCountIsBelowLimit() {
         val validUri = "\"file:///data/user/0/app/files/captures/keep.jpg\""
-        val oversizedMultibyteRow = "\"界\"".repeat(300_000)
+        val oversizedMultibyteRow = "\"界\"".repeat(350_000)
         val inbox = "[$validUri,$oversizedMultibyteRow]"
 
         assertTrue(inbox.length < 1024 * 1024)
