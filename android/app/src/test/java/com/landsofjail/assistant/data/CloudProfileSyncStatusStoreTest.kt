@@ -320,7 +320,7 @@ class CloudProfileSyncStatusStoreTest {
         assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
         // Simulate a status written by a device whose clock is ahead of this device.
         val key = "profile:$profileId:account:$accountA"
-        val future = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCING","updatedAtMs":90_000,"message":""}"""
+        val future = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCING","updatedAtMs":90000,"message":""}"""
         assertTrue(prefs.edit().putString(key, future).commit())
 
         assertFalse(store.requeueStaleSyncing(profileId, accountA, 40_000L))
