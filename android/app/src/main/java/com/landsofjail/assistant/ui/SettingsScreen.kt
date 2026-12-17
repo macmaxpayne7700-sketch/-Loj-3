@@ -48,7 +48,7 @@ internal fun SettingsScreenExtracted(
     hasUsagePermission: Boolean,
     onOpenUsageSettings: () -> Unit,
     cloudProfiles: List<SavedPlayerProfile>,
-    onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreCloudProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?, String) -> Unit,
     onRestoreMissingCloudProfiles: (List<SupabaseAuthRepository.GameAccountProfileCloud>) -> Unit,
     onRestoreCloudArchive: (File) -> Boolean,
     onExportLocalZip: () -> Unit,
