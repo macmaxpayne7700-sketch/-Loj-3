@@ -156,4 +156,18 @@ class CloudGameAccountProfileRestorePlanTest {
         assertEquals(1, plan.skippedCount)
     }
 
+
+    @Test
+    fun skipsCloudRowsWithoutAUsableRemoteRevision() {
+        val invalidRevision = row("profile-cloud-08", "user-A", "Missing revision").copy(updatedAt = "")
+        val plan = planCloudProfileRestore(
+            cloudRows = listOf(invalidRevision),
+            localProfiles = emptyList(),
+            expectedUserId = "user-A",
+            json = json
+        )
+        assertTrue(plan.profilesToAdd.isEmpty())
+        assertEquals(1, plan.skippedCount)
+    }
+
 }
