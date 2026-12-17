@@ -10,6 +10,8 @@ test('admits requests up to the configured concurrent limit', () => {
   assert.equal(typeof releaseB, 'function');
   assert.equal(gate.activeCount, 2);
   assert.equal(gate.tryAcquire(), null);
+  releaseA();
+  releaseB();
 });
 
 test('reopens capacity after a request releases its slot', () => {
@@ -17,7 +19,9 @@ test('reopens capacity after a request releases its slot', () => {
   const release = gate.tryAcquire();
   assert.equal(gate.tryAcquire(), null);
   release();
-  assert.equal(typeof gate.tryAcquire(), 'function');
+  const nextRelease = gate.tryAcquire();
+  assert.equal(typeof nextRelease, 'function');
+  nextRelease();
 });
 
 test('release is idempotent and cannot underflow the active count', () => {
@@ -26,7 +30,9 @@ test('release is idempotent and cannot underflow the active count', () => {
   release();
   release();
   assert.equal(gate.activeCount, 0);
-  assert.equal(typeof gate.tryAcquire(), 'function');
+  const nextRelease = gate.tryAcquire();
+  assert.equal(typeof nextRelease, 'function');
+  nextRelease();
 });
 
 test('rejects invalid concurrency limits', () => {
