@@ -2923,7 +2923,7 @@ fun LandsOfJailAssistantApp(
                         onLinkedAllianceIdChange = { cloudAllianceId = it },
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
-                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses)
+                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses, currentLang)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
