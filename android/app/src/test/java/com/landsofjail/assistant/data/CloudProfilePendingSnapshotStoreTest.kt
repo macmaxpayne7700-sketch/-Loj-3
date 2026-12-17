@@ -219,7 +219,9 @@ class CloudProfilePendingSnapshotStoreTest {
         val reopenedWithBadAcknowledgement = CloudProfilePendingSnapshotStore(context)
         assertNull(reopenedWithBadAcknowledgement.writeNext(profileId, accountA, """{"version":103}"""))
         assertTrue(snapshotFile.exists())
-        assertEquals(101L, reopenedWithBadAcknowledgement.read(profileId, accountA)?.generation)
+        // An unreadable acknowledgement ledger makes the outbox fail closed:
+        // retain the file, but do not expose it for replay or cleanup.
+        assertNull(reopenedWithBadAcknowledgement.read(profileId, accountA))
     }
 
     @Test
