@@ -17,13 +17,13 @@ internal fun supplementScreenshotAnalysis(
         val normalized = Normalizer.normalize(raw.lowercase(), Normalizer.Form.NFD)
             .replace(Regex("\\p{Mn}+"), "")
             .replace(Regex("\\([^)]*\\)"), "")
-            .replace(Regex("[^a-z0-9]+"), "")
+            .replace(Regex("[^\\p{L}\\p{N}]+"), "")
         return when {
-            "nourriture" in normalized || "food" in normalized || "vivres" in normalized -> "food"
-            "bois" in normalized || "wood" in normalized -> "wood"
-            "acier" in normalized || "steel" in normalized -> "steel"
-            "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
-            "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
+            "nourriture" in normalized || "food" in normalized || "vivres" in normalized || "食物" in normalized -> "food"
+            "bois" in normalized || "wood" in normalized || "木材" in normalized -> "wood"
+            "acier" in normalized || "steel" in normalized || "钢材" in normalized || "鋼材" in normalized -> "steel"
+            "essence" in normalized || "gasoline" in normalized || "fuel" in normalized || "汽油" in normalized -> "fuel"
+            "diamant" in normalized || "diamond" in normalized || "gem" in normalized || "钻石" in normalized || "鑽石" in normalized || "宝石" in normalized || "寶石" in normalized -> "gems"
             else -> normalized
         }
     }
