@@ -1665,12 +1665,13 @@ fun LandsOfJailAssistantApp(
                                         android.content.Context.MODE_PRIVATE
                                     )
                                 )
-                                val syncBaselinesSaved = plan.profilesToAdd.all { payload ->
+                                var syncBaselinesSaved = true
+                                plan.profilesToAdd.forEach { payload ->
                                     val cloudRow = cloudRows.singleOrNull {
                                         it.profileId == payload.playerProfile.id &&
                                             it.ownerUserId == expectedUserId
                                     }
-                                    cloudRow != null &&
+                                    val saved = cloudRow != null &&
                                         cloudRow.updatedAt.isNotBlank() &&
                                         cloudRow.updatedAt.length <= 80 &&
                                         syncStatusStore.write(
@@ -1679,6 +1680,7 @@ fun LandsOfJailAssistantApp(
                                             CloudProfileSyncStatusStore.State.SYNCED,
                                             remoteRevision = cloudRow.updatedAt
                                         )
+                                    if (!saved) syncBaselinesSaved = false
                                 }
                                 Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved)
                             }
