@@ -68,4 +68,31 @@ class MultilingualResourceOcrRegressionTest {
         assertEquals(null, result.power)
     }
 
+    @Test
+    fun recognizesSimplifiedAndTraditionalChineseResourceLabels() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "粮食: 101\\n木材: 202\\n钢材: 303\\n汽油: 404\\n钻石: 505\\n黄金: 606"
+        )
+
+        assertEquals(6, result.resources.size)
+        assertEquals(
+            listOf(101.0, 202.0, 303.0, 404.0, 505.0, 606.0),
+            result.resources.map { it.quantiteNumerique }
+        )
+        assertEquals(null, result.power)
+    }
+
+    @Test
+    fun recognizesTraditionalChineseResourceLabels() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "食物: 11\\n木材: 22\\n鋼材: 33\\n汽油: 44\\n鑽石: 55\\n黃金: 66"
+        )
+
+        assertEquals(6, result.resources.size)
+        assertEquals(
+            listOf(11.0, 22.0, 33.0, 44.0, 55.0, 66.0),
+            result.resources.map { it.quantiteNumerique }
+        )
+    }
+
 }
