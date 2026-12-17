@@ -490,9 +490,9 @@ Règles strictes :
         res.status(429).json({ code: 'GEMINI_QUOTA_EXCEEDED', error: quota.message, ...quota });
         return;
       }
-      const message = err instanceof Error ? err.message : 'Erreur inconnue lors de l’analyse.';
+      // Keep provider diagnostics in server logs; never expose internal error details to API clients.
       res.status(500).json({
-        error: `Impossible d'analyser la capture d'écran : ${message}`,
+        error: "Impossible d'analyser la capture d'écran pour le moment. Réessaie dans quelques instants.",
       });
     }
   });
@@ -1381,10 +1381,9 @@ Consignes :
         res.status(429).json({ code: 'GEMINI_QUOTA_EXCEEDED', error: quota.message, ...quota });
         return;
       }
-      const message =
-        err instanceof Error ? err.message : 'Erreur inconnue lors de la recherche de conseils.';
+      // Keep provider diagnostics in server logs; never expose internal error details to API clients.
       res.status(500).json({
-        error: `Impossible de récupérer les conseils pour ce mode : ${message}`,
+        error: "Impossible de récupérer les conseils pour ce mode pour le moment. Réessaie dans quelques instants.",
       });
     }
   });
