@@ -47,6 +47,19 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
     }
     @Test
+    fun enqueueSchedulingExceptionsAreContainedAndLeaveQueuedRecoveryAvailable() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val enqueue = worker.substringAfter("fun enqueue(context: Context, accountId: String): Boolean")
+        assertTrue(enqueue.contains("return try"))
+        assertTrue(enqueue.contains("catch (error: Exception)"))
+        assertTrue(enqueue.contains("The stale-QUEUED recovery path will retry scheduling"))
+        assertTrue(enqueue.contains("false"))
+        assertTrue(enqueue.contains("ExistingWorkPolicy.APPEND_OR_REPLACE"))
+    }
+
+    @Test
     fun workerIsAccountPinnedAndWaitsForNetwork() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
