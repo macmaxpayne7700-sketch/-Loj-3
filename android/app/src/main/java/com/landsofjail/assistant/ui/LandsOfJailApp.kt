@@ -49,6 +49,7 @@ import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.ProfileOwnershipStore
+import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
@@ -413,7 +414,7 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
 
 internal fun loadAndroidRoutineItems(context: android.content.Context): List<AndroidRoutineItem> =
     BackupStorageCoordinator.withExclusive {
-        val appPrefs = context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+        val appPrefs = context.getSharedPreferences("loj_assistant", android.content.android.content.Context.MODE_PRIVATE)
         val defaults = defaultAndroidRoutineItems()
         when (val storedRoutine = appPrefs.all[ROUTINE_STATE_KEY]) {
             is String -> {
@@ -450,7 +451,7 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         // Migration and its durable write share the same lock as backup import/export.
         // If an import is active, this waits; after it completes, the restored routine
         // snapshot is read instead of writing stale legacy values over it.
-        val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("offline_routine", android.content.android.content.Context.MODE_PRIVATE)
         val legacyStored = appPrefs.all["legacy_routine_preferences_v1"]
         val legacySnapshot = legacyStored as? String
         val legacyAll = legacyPrefs.all
@@ -934,7 +935,7 @@ fun LandsOfJailAssistantApp(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profilePreferences = remember {
-        context.getSharedPreferences("loj_assistant", android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences("loj_assistant", android.content.android.content.Context.MODE_PRIVATE)
     }
     val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
     val initialProfileLoad = remember {
@@ -984,7 +985,7 @@ fun LandsOfJailAssistantApp(
             val profilesWithCloudLink = if (
                 !profilePreferences.getBoolean(cloudMigrationKey, false) && profilesWithProgress.isNotEmpty()
             ) {
-                val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+                val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.android.content.Context.MODE_PRIVATE)
                 val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
                 val legacyCloudId = accountPrefs.getString("cloud_alliance_id", "").orEmpty().trim()
                 val cloudId = restoredCloudId.ifBlank { legacyCloudId }
@@ -1088,10 +1089,10 @@ fun LandsOfJailAssistantApp(
     var cloudAllianceId by remember { mutableStateOf(initialProfile?.cloudAllianceId.orEmpty()) }
 
     val analysisQueuePreferences = remember(context) {
-        context.getSharedPreferences("capture_analysis_queue_v1", android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences("capture_analysis_queue_v1", android.content.android.content.Context.MODE_PRIVATE)
     }
     val sharedScreenshotInboxPreferences = remember(context) {
-        context.getSharedPreferences("pending_shared_screenshot_inbox_v1", android.content.Context.MODE_PRIVATE)
+        context.getSharedPreferences("pending_shared_screenshot_inbox_v1", android.content.android.content.Context.MODE_PRIVATE)
     }
     var isAnalyzing by remember { mutableStateOf(false) }
     var singleAnalysisPercent by remember { mutableIntStateOf(0) }
@@ -1116,7 +1117,7 @@ fun LandsOfJailAssistantApp(
         analysisQueue = next
         return true
     }
-    val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.Context.MODE_PRIVATE) }
+    val giftCodePrefs = remember(context) { context.getSharedPreferences("gift_codes_cache_v1", android.content.android.content.Context.MODE_PRIVATE) }
     var giftCodeSnapshot by remember { mutableStateOf(
         runCatching { gorillaJson.decodeFromString<GiftCodeSnapshot>(giftCodePrefs.getString("snapshot", "") ?: "") }
             .onFailure(::rethrowFatalAppStorageFailure)
@@ -1263,7 +1264,7 @@ fun LandsOfJailAssistantApp(
             throw IllegalStateException("Les profils restaurés ne peuvent pas être relus.", failure)
         }
         val restoredActiveId = profilePreferences.getString("active_profile_id", "profile-main") ?: "profile-main"
-        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.Context.MODE_PRIVATE)
+        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", android.content.android.content.Context.MODE_PRIVATE)
         val restoredCloudId = profilePreferences.getString("restored_cloud_alliance_id", "").orEmpty().trim()
             .takeIf { it.matches(Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")) }
             .orEmpty()
@@ -1697,7 +1698,7 @@ fun LandsOfJailAssistantApp(
                     val cloudStatusStore = CloudProfileSyncStatusStore(
                         context.getSharedPreferences(
                             CloudProfileSyncStatusStore.PREFERENCES_NAME,
-                            android.content.Context.MODE_PRIVATE
+                            android.content.android.content.Context.MODE_PRIVATE
                         )
                     )
                     // Persist intent before debounce so a process death cannot make a
