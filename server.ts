@@ -1674,7 +1674,8 @@ Consignes :
         details: enriched.filter(Boolean),
       });
     } catch (err: unknown) {
-      res.status(500).json({ error: err instanceof Error ? err.message : 'Erreur enrichissement héros.' });
+      console.error('Erreur /api/heroes/enrich:', err);
+      res.status(500).json({ error: 'Impossible de charger les fiches héros pour le moment. Réessaie dans quelques instants.' });
     }
   });
 
