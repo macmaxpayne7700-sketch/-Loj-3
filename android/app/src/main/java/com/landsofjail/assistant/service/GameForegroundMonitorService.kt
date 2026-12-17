@@ -746,6 +746,7 @@ class GameForegroundMonitorService : Service() {
         releaseProjection()
 
         _isRunning.value = false
+        _detectedGameForeground.value = false
         serviceScope.cancel()
         super.onDestroy()
     }
