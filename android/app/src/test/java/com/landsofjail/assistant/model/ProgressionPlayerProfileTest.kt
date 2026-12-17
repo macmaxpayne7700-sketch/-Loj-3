@@ -1177,4 +1177,36 @@ class ProgressionPlayerProfileTest {
         assertEquals("gold", canonicalProgressionResourceId("黃金"))
     }
 
+    @Test
+    fun manualLevelEntryUpdatesCalculatorHistoryWithoutDiscardingOlderObservations() {
+        val initial = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:level:warden_office",
+                    value = "12",
+                    source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    updatedAtEpochMillis = 100L,
+                    confidence = 0.95f,
+                    manualOverride = false
+                )
+            )
+        )
+
+        val updated = initial.recordManualLevelValue("warden_office", 15, 200L)
+
+        assertEquals(15, updated.confirmedLevel("warden_office"))
+        assertEquals(15, updated.confirmedBuildingLevel("warden_office"))
+        assertTrue(updated.calculatorObservations.any {
+            it.value == "12" && it.updatedAtEpochMillis == 100L
+        })
+        assertTrue(updated.calculatorObservations.any {
+            it.fieldKey == "progression:level:warden_office" &&
+                it.value == "15" &&
+                it.source == CalculatorValueSource.MANUAL_CONFIRMATION &&
+                it.manualOverride
+        })
+        assertEquals(15, updated.levels.single { it.itemId == "warden_office" }.level)
+    }
+
 }
