@@ -42,6 +42,7 @@ internal fun HeroesScreenExtracted(
     var selectedDetails by remember { mutableStateOf<HeroWikiDetails?>(null) }
     var isLoadingDetails by remember { mutableStateOf(false) }
     var detailsError by remember { mutableStateOf<String?>(null) }
+    var heroDetailsRequestId by remember { mutableIntStateOf(0) }
     var editingHero by remember { mutableStateOf<HeroRecord?>(null) }
     var editingHeroIndex by remember { mutableStateOf<Int?>(null) }
     var editName by remember { mutableStateOf("") }
@@ -97,15 +98,22 @@ internal fun HeroesScreenExtracted(
     }
 
     fun openHero(entry: HeroCatalogEntry) {
+        val requestId = heroDetailsRequestId + 1
+        heroDetailsRequestId = requestId
         selectedHero = entry
         selectedDetails = null
         detailsError = null
         isLoadingDetails = true
         scope.launch {
-            repository.fetchHeroDetails(entry.nom, language)
-                .onSuccess { selectedDetails = it }
-                .onFailure { detailsError = it.message ?: "Détails non disponibles." }
-            isLoadingDetails = false
+            val result = repository.fetchHeroDetails(entry.nom, language)
+            // A slower response for a previously selected hero must not replace
+            // the details (or loading state) of the currently selected hero.
+            if (heroDetailsRequestId == requestId && selectedHero?.slug == entry.slug) {
+                result
+                    .onSuccess { selectedDetails = it }
+                    .onFailure { detailsError = it.message ?: "Détails non disponibles." }
+                isLoadingDetails = false
+            }
         }
     }
 
