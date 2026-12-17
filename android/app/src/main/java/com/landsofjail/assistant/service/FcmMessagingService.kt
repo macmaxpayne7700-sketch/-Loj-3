@@ -55,6 +55,9 @@ internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: Str
         "zh-cn", "zh" -> FcmFallbackLabels("新的联盟公告", "联盟公告", "打开应用查看公告。")
         "de" -> FcmFallbackLabels("Neue Allianzankündigung", "Allianzankündigungen", "Öffne die App, um die Ankündigung zu sehen.")
         "en" -> FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement.")
+        "it" -> FcmFallbackLabels("Nuovo annuncio dell'alleanza", "Annunci dell'alleanza", "Apri l'app per visualizzare l'annuncio.")
+        "ja" -> FcmFallbackLabels("同盟の新しいお知らせ", "同盟のお知らせ", "アプリを開いてお知らせを確認してください。")
+        "ko" -> FcmFallbackLabels("새 연맹 공지", "연맹 공지", "앱을 열어 공지를 확인하세요.")
         else -> FcmFallbackLabels("Nouvelle annonce de l'alliance", "Annonces de l'alliance", "Ouvre l’application pour consulter l’annonce.")
     }
 }
