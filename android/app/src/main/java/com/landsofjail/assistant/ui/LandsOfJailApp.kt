@@ -1478,14 +1478,20 @@ fun LandsOfJailAssistantApp(
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                     .putString("active_profile_id", restored.id)
                                     .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
-                                progressionProfile?.let { progression ->
-                                    require(progression.profileId == restored.id) {
+                                val progressionKey = "progression_profile_${restored.id}"
+                                val migrationKey = "progression_profile_migrated_${restored.id}"
+                                if (progressionProfile != null) {
+                                    require(progressionProfile.profileId == restored.id) {
                                         "Les données du Coach ne correspondent pas au profil restauré."
                                     }
                                     editor.putString(
-                                        "progression_profile_${restored.id}",
-                                        ProgressionProfileCodec.encode(progression)
-                                    ).putBoolean("progression_profile_migrated_${restored.id}", true)
+                                        progressionKey,
+                                        ProgressionProfileCodec.encode(progressionProfile)
+                                    ).putBoolean(migrationKey, true)
+                                } else {
+                                    // A legacy cloud row without Coach data must not inherit stale
+                                    // progression left on this device for the same profile ID.
+                                    editor.remove(progressionKey).putBoolean(migrationKey, true)
                                 }
                                 ownershipStore.writeTo(editor, acceptedOwnership.registry)
                                 check(editor.commit()) {
