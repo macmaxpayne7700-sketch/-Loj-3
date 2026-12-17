@@ -27,10 +27,11 @@ class DashboardWelcomeLabelTest {
         assertEquals("Welcome!", dashboardWelcomeLabel(AppLanguage.EN, ""))
         assertEquals("Benvenuto!", dashboardWelcomeLabel(AppLanguage.IT, "\n\t"))
     }
+
     @Test
     fun normalizesNonBreakingAndIdeographicSpacesInProfileNames() {
-        assertEquals("Bienvenue, Wolf Pack", dashboardWelcomeLabel(AppLanguage.FR, "Wolf\\u00A0Pack"))
-        assertEquals("欢迎，Wolf Pack", dashboardWelcomeLabel(AppLanguage.ZH, "Wolf\\u3000Pack"))
-        assertEquals("Benvenuto!", dashboardWelcomeLabel(AppLanguage.IT, "\\u00A0\\u3000"))
+        assertEquals("Bienvenue, Wolf Pack", dashboardWelcomeLabel(AppLanguage.FR, "Wolf\u00A0Pack"))
+        assertEquals("欢迎，Wolf Pack", dashboardWelcomeLabel(AppLanguage.ZH, "Wolf\u3000Pack"))
+        assertEquals("Benvenuto!", dashboardWelcomeLabel(AppLanguage.IT, "\u00A0\u3000"))
     }
 }
