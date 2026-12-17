@@ -35,4 +35,4 @@ Aucune modification Supabase, SQL, RLS ou production.
 ## Statut
 - Correctif de code : publié sur `android/rebuild-from-main`.
 - Tests : non exécutés, campagne globale différée.
-- Branche `main) : non modifiée.
+- Branche `main` : non modifiée.
