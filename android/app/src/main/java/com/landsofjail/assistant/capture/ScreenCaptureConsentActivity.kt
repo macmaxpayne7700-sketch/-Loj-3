@@ -73,6 +73,10 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
     private var requestedProfileId: String = "profile-main"
     private lateinit var projectionManager: MediaProjectionManager
 
+    private companion object {
+        private const val STATE_REQUESTED_PROFILE_ID = "screen_capture_requested_profile_id"
+    }
+
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -89,10 +93,24 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestedProfileId = getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-            .getString("active_profile_id", "profile-main")
-            ?.takeIf { it.isNotBlank() } ?: "profile-main"
+        requestedProfileId = savedInstanceState
+            ?.getString(STATE_REQUESTED_PROFILE_ID)
+            ?.takeIf { it.isNotBlank() }
+            ?: getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+                .getString("active_profile_id", "profile-main")
+                ?.takeIf { it.isNotBlank() }
+            ?: "profile-main"
         projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+
+        // ActivityResultRegistry restores an in-flight system result across activity
+        // recreation. Launch only on the original creation, never a second consent UI.
+        if (savedInstanceState == null) {
+            projectionLauncher.launch(projectionManager.createScreenCaptureIntent())
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString(STATE_REQUESTED_PROFILE_ID, requestedProfileId)
+        super.onSaveInstanceState(outState)
     }
 }
