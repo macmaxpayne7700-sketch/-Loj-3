@@ -1608,17 +1608,22 @@ fun LandsOfJailAssistantApp(
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                     .putString("active_profile_id", activeIdAtStart)
                                 plan.profilesToAdd.forEach { payload ->
-                                    payload.progressionProfile?.let { progression ->
+                                    val progressionKey = "progression_profile_${payload.playerProfile.id}"
+                                    val migrationKey = "progression_profile_migrated_${payload.playerProfile.id}"
+                                    val progression = payload.progressionProfile
+                                    if (progression != null) {
                                         require(progression.profileId == payload.playerProfile.id) {
                                             "La progression Coach ne correspond pas au profil cloud."
                                         }
                                         editor.putString(
-                                            "progression_profile_${payload.playerProfile.id}",
+                                            progressionKey,
                                             ProgressionProfileCodec.encode(progression)
-                                        ).putBoolean(
-                                            "progression_profile_migrated_${payload.playerProfile.id}",
-                                            true
-                                        )
+                                        ).putBoolean(migrationKey, true)
+                                    } else {
+                                        // Legacy cloud rows contain no Coach state. Clear any
+                                        // orphaned destination copy and mark migration complete so
+                                        // an old per-profile DataStore cannot resurrect stale goals.
+                                        editor.remove(progressionKey).putBoolean(migrationKey, true)
                                     }
                                 }
                                 ownershipStore.writeTo(editor, updatedRegistry)
