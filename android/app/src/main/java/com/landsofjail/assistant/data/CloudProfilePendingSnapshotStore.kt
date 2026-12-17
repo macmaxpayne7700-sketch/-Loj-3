@@ -16,7 +16,7 @@ import java.nio.file.StandardOpenOption
 import java.util.concurrent.locks.ReentrantLock
 
 /** Reject duplicate JSON object keys before JSONObject can silently keep the last value. */
-private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
+private fun isValidSnapshotJsonWithoutDuplicateKeys(raw: String): Boolean {
     var index = 0
 
     fun skipWhitespace() {
@@ -73,7 +73,7 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
                     while (true) {
                         skipWhitespace()
                         val key = readString() ?: return false
-                        if (!keys.add(key)) return true
+                        if (!keys.add(key)) return false
                         skipWhitespace()
                         if (index >= raw.length || raw[index++] != ':') return false
                         if (!parseValue(depth + 1)) return false
@@ -118,7 +118,9 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
 
     return runCatching {
         skipWhitespace()
-        parseValue(0)
+        val valid = parseValue(0)
+        skipWhitespace()
+        valid && index == raw.length
     }.getOrDefault(false)
 }
 
@@ -310,7 +312,7 @@ internal class CloudProfilePendingSnapshotStore(
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
         }
-        require(!hasDuplicateSnapshotJsonKeys(payloadJson) && runCatching { JSONObject(payloadJson) }.isSuccess) {
+        require(isValidSnapshotJsonWithoutDuplicateKeys(payloadJson) && runCatching { JSONObject(payloadJson) }.isSuccess) {
             "Le snapshot cloud doit être un objet JSON valide sans clés dupliquées."
         }
         // Reject stale or duplicate generations, including callers that survived a
@@ -349,7 +351,7 @@ internal class CloudProfilePendingSnapshotStore(
         val atomic = file(profileId, accountId)
         return try {
             val raw = atomic.openRead().use { input -> readBoundedText(input, MAX_SNAPSHOT_FILE_BYTES) } ?: return null
-            require(!hasDuplicateSnapshotJsonKeys(raw)) { "Le snapshot cloud contient des clés JSON dupliquées." }
+            require(isValidSnapshotJsonWithoutDuplicateKeys(raw)) { "Le snapshot cloud est mal formé ou contient des clés JSON dupliquées." }
             val json = JSONObject(raw)
             val snapshot = Snapshot(
                 profileId = json.getExactString("profileId"),
@@ -366,7 +368,7 @@ internal class CloudProfilePendingSnapshotStore(
                 snapshot.generation > 0L &&
                 snapshot.savedAtMs >= 0L &&
                 snapshot.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES &&
-                !hasDuplicateSnapshotJsonKeys(snapshot.payloadJson) &&
+                isValidSnapshotJsonWithoutDuplicateKeys(snapshot.payloadJson) &&
                 runCatching { JSONObject(snapshot.payloadJson) }.isSuccess
             if (!valid) return null
 
