@@ -838,19 +838,21 @@ Règles strictes :
       const isBoundedText = (value: unknown, maxLength: number) =>
         value === undefined || value === null ||
         (typeof value === 'string' && value.length <= maxLength);
+      const isRequiredText = (value: unknown, maxLength: number) =>
+        typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength;
       const isValidSkills = (value: unknown) =>
         value === undefined || (
           Array.isArray(value) && value.length <= 12 &&
           value.every((skill) => isRecord(skill) &&
-            isBoundedText(skill.nom, 120) &&
-            isBoundedText(skill.niveau, 80) &&
+            isRequiredText(skill.nom, 120) &&
+            isRequiredText(skill.niveau, 80) &&
             isBoundedText(skill.description, 300))
         );
       const validHeroes = heroes === undefined || (
         Array.isArray(heroes) && heroes.length <= 80 &&
         heroes.every((hero) => isRecord(hero) &&
-          isBoundedText(hero.nom, 120) &&
-          isBoundedText(hero.niveauTexte, 80) &&
+          isRequiredText(hero.nom, 120) &&
+          isRequiredText(hero.niveauTexte, 80) &&
           isBoundedText(hero.rarete, 80) &&
           isBoundedText(hero.etoiles, 80) &&
           isBoundedText(hero.roleHero, 100) &&
@@ -861,7 +863,7 @@ Règles strictes :
       const validRobots = robots === undefined || (
         Array.isArray(robots) && robots.length <= 30 &&
         robots.every((robot) => isRecord(robot) &&
-          isBoundedText(robot.nom, 120) &&
+          isRequiredText(robot.nom, 120) &&
           isBoundedText(robot.niveau, 80) &&
           isBoundedText(robot.puissance, 120) &&
           isBoundedText(robot.rarete, 80) &&
@@ -869,6 +871,7 @@ Règles strictes :
       );
       if (
         !validHeroes || !validRobots ||
+        JSON.stringify({ heroes: heroes ?? [], robots: robots ?? [] }).length > 60000 ||
         !isBoundedText(extraQuestion, 1000) ||
         !isBoundedText(playerRole, 80) ||
         !isBoundedText(playerRoleLabel, 80) ||
