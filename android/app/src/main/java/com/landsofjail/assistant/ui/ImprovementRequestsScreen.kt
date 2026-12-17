@@ -102,6 +102,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
     var selectedPhoto by remember { mutableStateOf<Uri?>(null) }
     var pendingPhotoRequestId by remember { mutableStateOf(prefs.getString("pending_idea_photo_request_id", null)) }
     var pendingPhotoMime by remember { mutableStateOf(prefs.getString("pending_idea_photo_mime", null)) }
+    var pendingPhotoOwnerId by remember { mutableStateOf(prefs.getString("pending_idea_photo_owner_id", null)) }
     var pendingPhotoBytes by remember { mutableStateOf<ByteArray?>(null) }
     var pendingPhotoLoading by remember { mutableStateOf(pendingPhotoRequestId != null) }
     var openingPhoto by remember { mutableStateOf(false) }
@@ -117,9 +118,27 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
         selectedPhoto = uri
     }
 
-    LaunchedEffect(pendingPhotoRequestId) {
+    LaunchedEffect(session?.user_id, pendingPhotoRequestId, pendingPhotoOwnerId) {
         val requestId = pendingPhotoRequestId
         if (requestId == null) {
+            pendingPhotoBytes = null
+            pendingPhotoLoading = false
+        } else if (session?.user_id == null || pendingPhotoOwnerId == null ||
+            pendingPhotoOwnerId != session.user_id
+        ) {
+            // A retry photo belongs to the account that created the request. Never expose
+            // or replay its bytes after sign-out or an account switch.
+            withContext(Dispatchers.IO) {
+                File(context.filesDir, "pending_idea_photo_$requestId.bin").delete()
+            }
+            prefs.edit()
+                .remove("pending_idea_photo_request_id")
+                .remove("pending_idea_photo_mime")
+                .remove("pending_idea_photo_owner_id")
+                .commit()
+            pendingPhotoRequestId = null
+            pendingPhotoMime = null
+            pendingPhotoOwnerId = null
             pendingPhotoBytes = null
             pendingPhotoLoading = false
         } else {
@@ -141,9 +160,11 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
             prefs.edit()
                 .remove("pending_idea_photo_request_id")
                 .remove("pending_idea_photo_mime")
+                .remove("pending_idea_photo_owner_id")
                 .apply()
             pendingPhotoRequestId = null
             pendingPhotoMime = null
+            pendingPhotoOwnerId = null
             message = localizedUiText(
                 currentLang,
                 "La photo à joindre n'est plus disponible sur cet appareil. Sélectionne-la à nouveau pour l'envoyer.",
@@ -321,12 +342,19 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                                 withContext(Dispatchers.IO) {
                                                     File(context.filesDir, "pending_idea_photo_$requestId.bin").writeBytes(bytes)
                                                 }
-                                                prefs.edit()
+                                                val submittingUserId = auth.currentSession()?.user_id
+                                                    ?: error("Reconnecte-toi au compte qui a envoyé la proposition.")
+                                                check(submittingUserId == session?.user_id) {
+                                                    "Le compte a changé pendant l'envoi de la proposition."
+                                                }
+                                                check(prefs.edit()
                                                     .putString("pending_idea_photo_request_id", requestId)
                                                     .putString("pending_idea_photo_mime", mime)
-                                                    .apply()
+                                                    .putString("pending_idea_photo_owner_id", submittingUserId)
+                                                    .commit()) { "Impossible de conserver la photo pour une nouvelle tentative." }
                                                 pendingPhotoRequestId = requestId
                                                 pendingPhotoMime = mime
+                                                pendingPhotoOwnerId = submittingUserId
                                                 pendingPhotoBytes = bytes
                                                 true
                                             }.getOrDefault(false)
@@ -336,9 +364,11 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                                     prefs.edit()
                                                         .remove("pending_idea_photo_request_id")
                                                         .remove("pending_idea_photo_mime")
+                                                        .remove("pending_idea_photo_owner_id")
                                                         .apply()
                                                     pendingPhotoRequestId = null
                                                     pendingPhotoMime = null
+                                                    pendingPhotoOwnerId = null
                                                     pendingPhotoBytes = null
                                                 }
                                                 .onFailure { failure ->
@@ -388,7 +418,10 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                                 val requestId = pendingPhotoRequestId
                                 val mime = pendingPhotoMime
                                 val bytes = pendingPhotoBytes
-                                if (requestId != null && mime != null && bytes != null) {
+                                if (requestId != null && mime != null && bytes != null &&
+                                    pendingPhotoOwnerId != null &&
+                                    auth.currentSession()?.user_id == pendingPhotoOwnerId
+                                ) {
                                     scope.launch {
                                         sending = true
                                         auth.uploadAppImprovementAttachment(requestId, mime, bytes)
