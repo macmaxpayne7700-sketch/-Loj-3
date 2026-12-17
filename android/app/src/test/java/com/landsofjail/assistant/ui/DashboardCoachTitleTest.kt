@@ -45,11 +45,10 @@ class DashboardCoachTitleTest {
         assertEquals("Wolf Coach", dashboardCoachTitle("Wolf", "Koç"))
     }
 
-
     @Test
     fun normalizesNonBreakingAndIdeographicSpacesInAllianceNames() {
-        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\\u00A0Pack"))
-        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\\u3000Pack"))
-        assertEquals("Koç", dashboardCoachTitle("\\u00A0", " Koç\\u00A0"))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\u00A0Pack"))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\u3000Pack"))
+        assertEquals("Koç", dashboardCoachTitle("\u00A0", " Koç\u00A0"))
     }
 }
