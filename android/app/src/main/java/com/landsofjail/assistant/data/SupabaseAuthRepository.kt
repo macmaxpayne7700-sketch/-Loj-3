@@ -2196,6 +2196,24 @@ class SupabaseAuthRepository(context: Context) {
                     ) {
                         error("Impossible d'effacer durablement la session locale.")
                     }
+                    // Pending proposal attachments are private to the account that created
+                    // them. Remove the retry bytes and metadata as part of local sign-out.
+                    val accountPrefs = appContext.getSharedPreferences(
+                        "lands_of_jail_account_v1",
+                        Context.MODE_PRIVATE
+                    )
+                    val pendingPhotoId = accountPrefs.getString("pending_idea_photo_request_id", null)
+                    if (pendingPhotoId != null && pendingPhotoId.matches(Regex("[A-Za-z0-9_-]{1,80}"))) {
+                        appContext.filesDir.resolve("pending_idea_photo_$pendingPhotoId.bin").delete()
+                    }
+                    if (!accountPrefs.edit()
+                        .remove("pending_idea_photo_request_id")
+                        .remove("pending_idea_photo_mime")
+                        .remove("pending_idea_photo_owner_id")
+                        .commit()
+                    ) {
+                        error("Impossible d'effacer les pièces jointes locales en attente.")
+                    }
                 }
                 Unit
                 }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
