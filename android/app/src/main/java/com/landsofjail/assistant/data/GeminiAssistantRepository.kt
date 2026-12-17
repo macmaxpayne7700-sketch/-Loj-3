@@ -45,7 +45,8 @@ import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-private const val MAX_SHARED_SCREENSHOT_BYTES = 32L * 1024L * 1024L
+// Must match the backend's 10 MiB decoded-image limit for /api/analyze-screenshot.
+private const val MAX_SHARED_SCREENSHOT_BYTES = 10L * 1024L * 1024L
 
 class GeminiAssistantRepository(
     private val backendBaseUrl: String
@@ -77,8 +78,8 @@ class GeminiAssistantRepository(
                     "avif" -> "image/avif"
                     else -> "image/jpeg"
                 }
-            // The picker/capture queue accepts images up to 32 MiB. Apply the
-            // same hard bound here because shared intents can bypass that queue.
+            // Shared intents can bypass the capture queue. Keep their byte limit
+            // aligned with the backend's 10 MiB decoded-image validation.
             val bytes = context.contentResolver.openInputStream(imageUri)?.use { input ->
                 val output = java.io.ByteArrayOutputStream()
                 val buffer = ByteArray(16 * 1024)
