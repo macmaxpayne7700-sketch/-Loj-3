@@ -96,6 +96,7 @@ function getAiClient(): GoogleGenAI {
 }
 
 // Temporary in-memory relay for PWA Web Share Target POSTs
+const sharedCaptureRelay = new Map<string, { mimeType: string; base64: string; fileName: string; createdAt: number }>();
 
 function parseMultipartScreenshot(
   rawBody: Buffer,
@@ -171,7 +172,7 @@ export async function createApp(serveFrontend = true) {
   });
 
   app.get('/api/shared-capture/:token', (req, res) => {
-    cleanupRelay();
+    cleanupRelay(sharedCaptureRelay);
     const entry = sharedCaptureRelay.get(req.params.token);
     if (!entry) {
       res.status(404).json({ error: 'Capture partagée expirée ou introuvable.' });
