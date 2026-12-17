@@ -309,7 +309,7 @@ class CloudProfileSyncStatusStoreTest {
         val invalid = listOf(
             """{"profileId":"$profileId","accountId":"$accountA","state":"ERROR","state":"SYNCED","updatedAtMs":12,"message":"duplicate"}""",
             """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","metadata":{"source":"local","source":"cloud"}}""",
-            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","metadata":{"state":"ERROR","st\\u0061te":"SYNCED"}}"""
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","metadata":{"state":"ERROR","st\u0061te":"SYNCED"}}"""
         )
 
         invalid.forEach { raw ->
