@@ -134,10 +134,13 @@ class CloudGameAccountProfileRestorePlanTest {
         // an invalid in-memory model.
         val validPayload = CloudGameAccountProfilePayload(
             playerProfile = profile,
-            progressionProfile = ProgressionPlayerProfile(profileId = profile.id)
+            progressionProfile = ProgressionPlayerProfile(
+                profileId = profile.id,
+                updatedAtEpochMillis = 1L
+            )
         )
         val invalidPayloadJson = json.encodeToString(validPayload)
-            .replace("\"updatedAtEpochMillis\":0", "\"updatedAtEpochMillis\":-1")
+            .replace("\"updatedAtEpochMillis\":1", "\"updatedAtEpochMillis\":-1")
         val cloudRow = SupabaseAuthRepository.GameAccountProfileCloud(
             profileId = profile.id,
             profileName = profile.name,
