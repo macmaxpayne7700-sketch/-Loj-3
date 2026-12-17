@@ -405,6 +405,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                                     if (!savedForRetry) {
                                                         pendingPhotoRequestId = null
                                                         pendingPhotoMime = null
+                                                        pendingPhotoOwnerId = null
                                                         pendingPhotoBytes = null
                                                     }
                                                     isError = true
