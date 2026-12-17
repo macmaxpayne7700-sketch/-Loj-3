@@ -146,7 +146,7 @@ export async function createApp(serveFrontend = true) {
         ? parseMultipartScreenshot(req.body, contentType)
         : null;
 
-      if (!parsed) {
+      if (!parsed || !isValidImagePayload(parsed.base64, parsed.mimeType)) {
         res.redirect('/?shareError=invalid');
         return;
       }
