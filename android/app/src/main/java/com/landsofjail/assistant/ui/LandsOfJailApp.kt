@@ -39,6 +39,9 @@ import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.GeminiAssistantRepository
+import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
+import com.landsofjail.assistant.data.ProfileOwnershipRegistry
+import com.landsofjail.assistant.data.PlayerProfileOwnership
 import com.landsofjail.assistant.data.GiftCodeRepository
 import com.landsofjail.assistant.data.GiftCodeSnapshot
 import com.landsofjail.assistant.data.SupabaseAuthRepository
