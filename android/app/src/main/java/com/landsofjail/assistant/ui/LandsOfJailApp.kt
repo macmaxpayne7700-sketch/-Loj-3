@@ -1411,7 +1411,8 @@ fun LandsOfJailAssistantApp(
     fun restoreCloudPlayerProfile(
         incoming: SavedPlayerProfile,
         cloudOwnerUserId: String,
-        progressionProfile: ProgressionPlayerProfile?
+        progressionProfile: ProgressionPlayerProfile?,
+        cloudUpdatedAt: String
     ) {
         if (profileStorageLoadFailed) {
             errorMessage = "Le stockage local est en erreur. Restauration cloud bloquée pour protéger les données."
@@ -1457,6 +1458,9 @@ fun LandsOfJailAssistantApp(
             pauseProfileAutosave = true
             try {
                 val restoredResult = runCatching {
+                    require(cloudUpdatedAt.isNotBlank() && cloudUpdatedAt.length <= 80) {
+                        "Révision cloud absente ou invalide : restauration refusée."
+                    }
                     val ownershipStore = ProfileOwnershipStore(profilePreferences)
                     // Lock order is session -> profile storage, matching explicit adoption.
                     // This prevents sign-out/account switch between owner verification and commit.
@@ -1501,6 +1505,18 @@ fun LandsOfJailAssistantApp(
                     }
                 }
                 restoredResult.onSuccess {
+                    val syncStatusStore = CloudProfileSyncStatusStore(
+                        context.getSharedPreferences(
+                            CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                            android.content.Context.MODE_PRIVATE
+                        )
+                    )
+                    val syncBaselineSaved = syncStatusStore.write(
+                        restored.id,
+                        cloudOwnerUserId,
+                        CloudProfileSyncStatusStore.State.SYNCED,
+                        remoteRevision = cloudUpdatedAt
+                    )
                     savedProfiles = nextProfiles
                     activeProfileId = restored.id
                     currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
@@ -1524,7 +1540,13 @@ fun LandsOfJailAssistantApp(
                     adviceResult = null
                     pendingReview = null
                     currentTab = AssistantTab.TABLEAU
-                    snackbarHostState.showSnackbar("Profil « ${restored.name} » restauré. Les autres profils locaux sont conservés.")
+                    snackbarHostState.showSnackbar(
+                        if (syncBaselineSaved) {
+                            "Profil « ${restored.name} » restauré et révision cloud enregistrée. Les autres profils locaux sont conservés."
+                        } else {
+                            "Profil « ${restored.name} » restauré, mais sa révision cloud n'a pas pu être enregistrée. La prochaine synchronisation sera bloquée par sécurité ; actualise les sauvegardes cloud."
+                        }
+                    )
                 }.onFailure { failure ->
                     rethrowCancellationOrFatalAppStorageFailure(failure)
                     errorMessage = failure.message ?: "Restauration cloud impossible."
@@ -1637,19 +1659,44 @@ fun LandsOfJailAssistantApp(
                                 check(editor.commit()) {
                                     "Impossible d'enregistrer atomiquement les profils cloud récupérés."
                                 }
-                                plan.profilesToAdd.size to plan.skippedCount
+                                val syncStatusStore = CloudProfileSyncStatusStore(
+                                    context.getSharedPreferences(
+                                        CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                                        android.content.Context.MODE_PRIVATE
+                                    )
+                                )
+                                val syncBaselinesSaved = plan.profilesToAdd.all { payload ->
+                                    val cloudRow = cloudRows.singleOrNull {
+                                        it.profileId == payload.playerProfile.id &&
+                                            it.ownerUserId == expectedUserId
+                                    }
+                                    cloudRow != null &&
+                                        cloudRow.updatedAt.isNotBlank() &&
+                                        cloudRow.updatedAt.length <= 80 &&
+                                        syncStatusStore.write(
+                                            payload.playerProfile.id,
+                                            expectedUserId,
+                                            CloudProfileSyncStatusStore.State.SYNCED,
+                                            remoteRevision = cloudRow.updatedAt
+                                        )
+                                }
+                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved)
                             }
                         }
                     }
                 }
-                result.onSuccess { (added, skipped) ->
+                result.onSuccess { (added, skipped, syncBaselinesSaved) ->
                     val refreshed = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
                         profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
                     )
                     savedProfiles = refreshed
                     activeProfileId = activeIdAtStart
                     snackbarHostState.showSnackbar(
-                        "$added profil(s) récupéré(s), progression Coach incluse. $skipped profil(s) ignoré(s). Aucun profil local existant n'a été remplacé."
+                        if (syncBaselinesSaved) {
+                            "$added profil(s) récupéré(s), progression Coach et révisions cloud enregistrées. $skipped profil(s) ignoré(s). Aucun profil local existant n'a été remplacé."
+                        } else {
+                            "$added profil(s) récupéré(s), mais une ou plusieurs révisions cloud n'ont pas pu être enregistrées. Les profils concernés seront bloqués en synchronisation par sécurité. $skipped profil(s) ignoré(s)."
+                        }
                     )
                 }.onFailure { failure ->
                     rethrowCancellationOrFatalAppStorageFailure(failure)
@@ -2887,7 +2934,9 @@ fun LandsOfJailAssistantApp(
                                     savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
                                 )
                         ),
-                        onRestoreCloudProfile = { profile, ownerUserId, progression -> restoreCloudPlayerProfile(profile, ownerUserId, progression) },
+                        onRestoreCloudProfile = { profile, ownerUserId, progression, updatedAt ->
+                            restoreCloudPlayerProfile(profile, ownerUserId, progression, updatedAt)
+                        },
                         onRestoreMissingCloudProfiles = ::restoreMissingCloudProfiles,
                         onRestoreCloudArchive = ::restoreCloudArchive,
                         onExportLocalZip = {
