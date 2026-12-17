@@ -25,26 +25,32 @@ type CalcSection = 'buildings' | 'forticlad' | 'forticladLab' | 'heroes';
 function findScannedResourceAmount(state: AccountState, keywords: string[]): number | null {
   for (const res of state.resources) {
     const lower = res.nom.toLowerCase();
-    if (keywords.some((kw) => lower.includes(kw))) {
-      if (typeof res.quantiteNumerique === 'number' && !Number.isNaN(res.quantiteNumerique)) {
-        return res.quantiteNumerique;
+    if (!keywords.some((kw) => lower.includes(kw))) continue;
+
+    if (typeof res.quantiteNumerique === 'number') {
+      const amount = res.quantiteNumerique;
+      if (Number.isFinite(amount) && amount >= 0 && amount <= Number.MAX_SAFE_INTEGER) {
+        return amount;
       }
-      // Tentative de parsing si texte type "12.5M" ou "450K"
-      const cleaned = res.quantiteTexte.replace(/\s+/g, '').replace(',', '.');
-      const match = cleaned.match(/^(\d+(?:\.\d+)?)([kmb])?$/i);
-      if (match) {
-        const val = parseFloat(match[1]);
-        const mult =
-          match[2]?.toLowerCase() === 'm'
-            ? 1_000_000
-            : match[2]?.toLowerCase() === 'k'
-            ? 1_000
-            : match[2]?.toLowerCase() === 'b'
+      continue;
+    }
+
+    // Tentative de parsing si texte type "12.5M" ou "450K".
+    const cleaned = res.quantiteTexte.replace(/\s+/g, '').replace(',', '.');
+    const match = cleaned.match(/^(\d+(?:\.\d+)?)([kmb])?$/i);
+    if (!match) continue;
+
+    const value = Number(match[1]);
+    const multiplier =
+      match[2]?.toLowerCase() === 'm'
+        ? 1_000_000
+        : match[2]?.toLowerCase() === 'k'
+          ? 1_000
+          : match[2]?.toLowerCase() === 'b'
             ? 1_000_000_000
             : 1;
-        return Math.round(val * mult);
-      }
-    }
+    const amount = Math.round(value * multiplier);
+    if (Number.isSafeInteger(amount) && amount >= 0) return amount;
   }
   return null;
 }
