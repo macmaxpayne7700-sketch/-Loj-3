@@ -15,3 +15,13 @@ internal data class CloudProfileBatchIdentity(val userId: String) {
         }
     }
 }
+
+/**
+ * A sync may create a cloud row only when no prior revision was observed.
+ * Existing rows must still match the last revision acknowledged locally.
+ */
+internal fun requireMatchingCloudRevision(expected: String?, actual: String?) {
+    require(expected == actual) {
+        "Conflit de sauvegarde : la version cloud a changé depuis la dernière synchronisation. Recharge-la avant de réessayer."
+    }
+}
