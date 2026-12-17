@@ -57,6 +57,27 @@ class OcrImagePreprocessorRegressionTest {
     }
 
     @Test
+    fun powerBadgeCropRejectsMalformedOrOutOfBoundsVipGeometry() {
+        val source = Bitmap.createBitmap(720, 400, Bitmap.Config.ARGB_8888)
+        try {
+            val invalidBoxes = listOf(
+                OcrTextBox("VIP", 800, 100, 850, 130),
+                OcrTextBox("VIP", -20, 100, 30, 130),
+                OcrTextBox("VIP", 330, -10, 380, 30),
+                OcrTextBox("VIP", 330, 100, 380, 450),
+                OcrTextBox("VIP", 330, 100, 320, 130),
+                OcrTextBox("VIP", 330, 130, 380, 100),
+                OcrTextBox("VIP", Int.MIN_VALUE, Int.MIN_VALUE, Int.MAX_VALUE, Int.MAX_VALUE)
+            )
+            invalidBoxes.forEach { box ->
+                assertEquals(null, OcrImagePreprocessor.createHomePowerBadgeCrop(source, box))
+            }
+        } finally {
+            source.recycle()
+        }
+    }
+
+    @Test
     fun powerCropKeepsPaleRightEdgeAndRejectsBlueBackgroundAsWhiteInk() {
         val source = Bitmap.createBitmap(720, 400, Bitmap.Config.ARGB_8888)
         try {
