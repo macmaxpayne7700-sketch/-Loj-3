@@ -238,7 +238,7 @@ object ProgressionCoach {
             requirements = requirements,
             unknownStepIds = unknownIds,
             missingPrerequisiteIds = missingPrerequisites,
-            cyclicStepIds = cyclicIds,
+            cyclicStepIds = cyclicIds.toList(),
             blockedStepIds = blockedIds.sorted(),
             totalKnownDurationSeconds = if (steps.all { it.dataComplete && it.durationSeconds != null } &&
                 missingPrerequisites.isEmpty() && cyclicIds.isEmpty() && blockedIds.isEmpty())
