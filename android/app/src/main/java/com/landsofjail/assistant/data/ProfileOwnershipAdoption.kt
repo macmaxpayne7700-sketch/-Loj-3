@@ -88,7 +88,11 @@ object ProfileOwnershipAdoption {
         } else {
             // Queue account-owned profiles after the explicit adoption commit. The worker
             // re-reads ownership and session before sending; it never claims another profile.
-            CloudProfileAutoSyncWorker.enqueue(app, userId)
+            // Ownership is already durably committed. WorkManager may be unavailable
+            // during process startup (or in a constrained test host); do not turn a
+            // successful ownership transfer into an exception or imply it was rolled back.
+            runCatching { CloudProfileAutoSyncWorker.enqueue(app, userId) }
+                .onFailure(::rethrowFatalOwnershipFailure)
             decision
         }
     }
