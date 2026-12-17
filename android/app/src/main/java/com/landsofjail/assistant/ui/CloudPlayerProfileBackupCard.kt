@@ -274,13 +274,59 @@ internal fun CloudPlayerProfileBackupCard(
                                     }
                                 }
                                 totalProfileCount = cloudPayloads.size
+                                val statusStore = CloudProfileSyncStatusStore(
+                                    context.getSharedPreferences(
+                                        CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                                        android.content.Context.MODE_PRIVATE
+                                    )
+                                )
                                 cloudPayloads.forEach { (profileId, profileName, stateJson) ->
-                                    auth.syncGameAccountProfile(
+                                    batchIdentity.requireSameAccount(auth.currentSession()?.user_id.orEmpty())
+                                    // Manual backup and WorkManager share the same last-acknowledged
+                                    // revision contract. Never adopt a revision merely because it is
+                                    // currently present in Supabase.
+                                    val expectedRemoteUpdatedAt =
+                                        statusStore.read(profileId, batchIdentity.userId)?.remoteRevision
+                                    if (!statusStore.write(
+                                        profileId, batchIdentity.userId,
+                                        CloudProfileSyncStatusStore.State.SYNCING
+                                    )) {
+                                        throw java.io.IOException(
+                                            "Impossible d'enregistrer le statut local de synchronisation."
+                                        )
+                                    }
+                                    val sync = auth.syncGameAccountProfile(
                                         profileId = profileId,
                                         profileName = profileName,
                                         stateJson = stateJson,
-                                        expectedUserId = batchIdentity.userId
-                                    ).getOrThrow()
+                                        expectedUserId = batchIdentity.userId,
+                                        expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                                    )
+                                    val syncError = sync.exceptionOrNull()
+                                    if (syncError != null) {
+                                        val nextState = if (com.landsofjail.assistant.data.isCloudSyncConflict(syncError)) {
+                                            CloudProfileSyncStatusStore.State.CONFLICT
+                                        } else if (com.landsofjail.assistant.data.isRetryableCloudSyncFailure(syncError)) {
+                                            CloudProfileSyncStatusStore.State.QUEUED
+                                        } else {
+                                            CloudProfileSyncStatusStore.State.ERROR
+                                        }
+                                        statusStore.write(
+                                            profileId, batchIdentity.userId, nextState,
+                                            syncError.message.orEmpty().take(240)
+                                        )
+                                        throw syncError
+                                    }
+                                    val committedRevision = sync.getOrThrow()
+                                    if (!statusStore.write(
+                                        profileId, batchIdentity.userId,
+                                        CloudProfileSyncStatusStore.State.SYNCED,
+                                        remoteRevision = committedRevision
+                                    )) {
+                                        throw java.io.IOException(
+                                            "Profil envoyé, mais impossible d'enregistrer sa révision cloud locale. Ne relance pas aveuglément l'envoi."
+                                        )
+                                    }
                                     uploadedCount += 1
                                 }
                                 allProfilesUploaded = true
