@@ -146,11 +146,12 @@ fun ProgressionCoachScreen(
     var targetLevel by remember(profileId) { mutableStateOf("") }
     var statusMessage by remember(context, profileId) { mutableStateOf("") }
 
-    fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String) {
+    fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String): Boolean {
         try {
             saveProgressionProfile(context, updatedProfile)
             profile = updatedProfile
             statusMessage = successMessage
+            true
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -163,6 +164,7 @@ fun ProgressionCoachScreen(
                 AppLanguage.ZH -> "保存失败，原有数据保持不变。"
                 AppLanguage.IT -> "Salvataggio non riuscito. I dati precedenti sono stati mantenuti."
             }
+            false
         }
     }
 
@@ -347,13 +349,15 @@ fun ProgressionCoachScreen(
                                     resourceStocks = stocks,
                                     updatedAtEpochMillis = now
                                 )
-                                persistProfileChange(
+                                val saved = persistProfileChange(
                                     updatedProfile,
                                     text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
                                         tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
                                 )
-                                currentLevel = ""
-                                targetLevel = ""
+                                if (saved) {
+                                    currentLevel = ""
+                                    targetLevel = ""
+                                }
                             } else {
                                 statusMessage = text(fr = "Indique un niveau cible supérieur au niveau actuel.",
                                     en = "Enter a target level higher than the current level.",
