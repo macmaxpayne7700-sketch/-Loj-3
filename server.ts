@@ -94,18 +94,45 @@ function getAiClient(): GoogleGenAI {
 }
 
 // Temporary in-memory relay for PWA Web Share Target POSTs
-const sharedCaptureRelay = new Map<
-  string,
-  { mimeType: string; base64: string; fileName: string; createdAt: number }
->();
+const SHARED_CAPTURE_TTL_MS = 5 * 60 * 1000;
+const SHARED_CAPTURE_MAX_ENTRIES = 4;
+const SHARED_CAPTURE_MAX_BYTES = 32 * 1024 * 1024;
+const ANALYSIS_MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
-function cleanupRelay() {
-  const now = Date.now();
+type SharedCapture = { mimeType: string; base64: string; fileName: string; createdAt: number };
+const sharedCaptureRelay = new Map<string, SharedCapture>();
+
+function cleanupRelay(now = Date.now()) {
   for (const [token, entry] of sharedCaptureRelay.entries()) {
-    if (now - entry.createdAt > 5 * 60 * 1000) {
-      sharedCaptureRelay.delete(token);
-    }
+    if (now - entry.createdAt >= SHARED_CAPTURE_TTL_MS) sharedCaptureRelay.delete(token);
   }
+}
+
+function relayEncodedBytes() {
+  let total = 0;
+  for (const entry of sharedCaptureRelay.values()) total += Buffer.byteLength(entry.base64, 'ascii');
+  return total;
+}
+
+function isValidImagePayload(imageBase64: unknown, mimeType: unknown): imageBase64 is string {
+  if (typeof imageBase64 !== 'string' || imageBase64.length === 0 ||
+      typeof mimeType !== 'string' || !ALLOWED_IMAGE_MIME_TYPES.has(mimeType.toLowerCase())) return false;
+  if (imageBase64.length > Math.ceil(ANALYSIS_MAX_IMAGE_BYTES / 3) * 4 + 4 ||
+      imageBase64.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(imageBase64)) return false;
+  const decoded = Buffer.from(imageBase64, 'base64');
+  return decoded.length > 0 && decoded.length <= ANALYSIS_MAX_IMAGE_BYTES &&
+    decoded.toString('base64') === imageBase64;
+}
+
+function storeSharedCapture(token: string, entry: SharedCapture): boolean {
+  cleanupRelay(entry.createdAt);
+  const bytes = Buffer.byteLength(entry.base64, 'ascii');
+  if (bytes <= 0 || bytes > SHARED_CAPTURE_MAX_BYTES ||
+      sharedCaptureRelay.size >= SHARED_CAPTURE_MAX_ENTRIES ||
+      relayEncodedBytes() + bytes > SHARED_CAPTURE_MAX_BYTES) return false;
+  sharedCaptureRelay.set(token, entry);
+  return true;
 }
 
 function parseMultipartScreenshot(
@@ -162,10 +189,14 @@ export async function createApp(serveFrontend = true) {
       }
 
       const token = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-      sharedCaptureRelay.set(token, {
+      const stored = storeSharedCapture(token, {
         ...parsed,
         createdAt: Date.now(),
       });
+      if (!stored) {
+        res.status(503).json({ error: 'Le relais de captures est temporairement saturé. Réessayez dans quelques instants.' });
+        return;
+      }
       res.redirect(`/?sharedToken=${encodeURIComponent(token)}`);
     }
   );
@@ -202,8 +233,10 @@ export async function createApp(serveFrontend = true) {
         language?: TargetLang;
       };
 
-      if (!imageBase64 || !mimeType) {
-        res.status(400).json({ error: 'Image manquante pour lancer l’analyse.' });
+      if (!isValidImagePayload(imageBase64, mimeType)) {
+        res.status(400).json({
+          error: 'Image invalide : format accepté PNG, JPEG ou WebP, taille maximale 10 Mio.',
+        });
         return;
       }
 
