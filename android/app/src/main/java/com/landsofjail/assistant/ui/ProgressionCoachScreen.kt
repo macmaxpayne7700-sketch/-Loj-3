@@ -48,6 +48,11 @@ import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
+internal fun shouldResetProgressionTargetInputs(
+    currentDomain: ProgressionDomain,
+    nextDomain: ProgressionDomain
+): Boolean = currentDomain != nextDomain
+
 internal fun progressionLocale(language: AppLanguage): java.util.Locale = when (language) {
     AppLanguage.FR -> java.util.Locale.FRANCE
     AppLanguage.EN -> java.util.Locale.US
@@ -147,7 +152,7 @@ fun ProgressionCoachScreen(
     var statusMessage by remember(context, profileId) { mutableStateOf("") }
 
     fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String): Boolean {
-        try {
+        return try {
             saveProgressionProfile(context, updatedProfile)
             profile = updatedProfile
             statusMessage = successMessage
