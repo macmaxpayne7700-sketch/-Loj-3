@@ -129,18 +129,19 @@ class CloudGameAccountProfileRestorePlanTest {
     @Test
     fun skipsCloudRowWhenCoachProgressionContainsInvalidTimestamp() {
         val profile = SavedPlayerProfile(id = "profile-cloud-07", name = "Invalid Coach")
-        val invalidProgression = ProgressionPlayerProfile(
-            profileId = profile.id,
-            updatedAtEpochMillis = -1L
-        )
-        val payload = CloudGameAccountProfilePayload(
+        // The model constructor correctly rejects negative timestamps. Simulate a
+        // corrupt cloud payload at the serialization boundary instead of constructing
+        // an invalid in-memory model.
+        val validPayload = CloudGameAccountProfilePayload(
             playerProfile = profile,
-            progressionProfile = invalidProgression
+            progressionProfile = ProgressionPlayerProfile(profileId = profile.id)
         )
+        val invalidPayloadJson = json.encodeToString(validPayload)
+            .replace("\"updatedAtEpochMillis\":0", "\"updatedAtEpochMillis\":-1")
         val cloudRow = SupabaseAuthRepository.GameAccountProfileCloud(
             profileId = profile.id,
             profileName = profile.name,
-            stateJson = json.encodeToString(payload),
+            stateJson = invalidPayloadJson,
             updatedAt = "2026-12-16T00:00:00Z",
             ownerUserId = "user-A"
         )
