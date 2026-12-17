@@ -481,8 +481,8 @@ class CloudProfilePendingSnapshotStoreTest {
         )
 
         duplicatePayloads.forEachIndexed { index, payload ->
-            assertFalse("Duplicate payload keys must be rejected before persistence", 
-                store.write(profileId, accountA, (100L + index), payload))
+            assertTrue("Duplicate payload keys must be rejected before persistence",
+                runCatching { store.write(profileId, accountA, (100L + index), payload) }.isFailure)
         }
 
         assertTrue(store.write(profileId, accountA, 200L, """{"profile":"valid"}"""))
