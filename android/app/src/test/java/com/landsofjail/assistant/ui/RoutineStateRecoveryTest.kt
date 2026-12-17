@@ -91,6 +91,7 @@ class RoutineStateRecoveryTest {
             """{"id":"g1","minutes":30,"enabled":true,"endsAtMs":9.223372036854776E18}""",
             """{"id":"g1","minutes":9.223372036854776E18,"enabled":true}""",
             """{"id":"g1","minutes":30,"enabled":false,"endsAtMs":1234,"pausedRemainingMs":500}""",
+            """{"id":"g1","minutes":30,"enabled":false,"pausedRemainingMs":604800001}""",
             """{"id":"g1","minutes":30,"enabled":true,"durationInput":"30min"}"""
         )
 
@@ -137,6 +138,7 @@ class RoutineStateRecoveryTest {
             .putFloat("minutes_g1", 30.5f)
             .putBoolean("enabled_g1", true)
             .putLong("end_g1", -1L)
+            .putLong("paused_g1", 604_800_001L)
             .putString("duration_g1", "30min")
             .commit()
         val rawLegacy = """{"minutes_g2":{"value":9.223372036854776E18}}"""
