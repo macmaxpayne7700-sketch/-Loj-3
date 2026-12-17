@@ -139,7 +139,16 @@ internal fun SettingsScreenExtracted(
                     }
                     Text(t("Acheter des Gold Cuffs sur le site GamerMall. Le paiement et la livraison sont gérés par le site externe.", "Buy Gold Cuffs on the GamerMall website. Payment and delivery are handled by the external site.", "Gold Cuffs auf der GamerMall-Website kaufen. Zahlung und Lieferung erfolgen über die externe Website.", "GamerMall web sitesinden Gold Cuffs satın alın. Ödeme ve teslimat harici site tarafından yönetilir.", "Покупайте Gold Cuffs на сайте GamerMall. Оплата и доставка выполняются на внешнем сайте.", "在 GamerMall 网站购买 Gold Cuffs。付款和发货由外部网站处理。", "Acquista Gold Cuffs sul sito GamerMall. Pagamento e consegna sono gestiti dal sito esterno."))
                     Button(onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gamermall.net/global/loj/recharge")))
+                        val rechargeUri = Uri.parse("https://www.gamermall.net/global/loj/recharge")
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, rechargeUri))
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            android.widget.Toast.makeText(
+                                context,
+                                t("Aucun navigateur disponible pour ouvrir la boutique.", "No browser is available to open the store.", "Kein Browser zum Öffnen des Shops verfügbar.", "Mağazayı açabilecek tarayıcı bulunamadı.", "Нет браузера для открытия магазина.", "没有可用于打开商店的浏览器。", "Nessun browser disponibile per aprire il negozio."),
+                                android.widget.Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(t("Ouvrir la boutique de recharge", "Open recharge store", "Auflade-Shop öffnen", "Yükleme mağazasını aç", "Открыть магазин пополнения", "打开充值商店", "Apri il negozio di ricarica"))
                     }
