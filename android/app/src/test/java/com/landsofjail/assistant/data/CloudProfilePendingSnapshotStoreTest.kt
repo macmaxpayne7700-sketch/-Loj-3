@@ -434,6 +434,25 @@ class CloudProfilePendingSnapshotStoreTest {
 
 
     @Test
+    fun validJsonIsAcceptedButTrailingGarbageIsRejectedAndPreserved() {
+        val context = context()
+        val store = CloudProfilePendingSnapshotStore(context)
+        assertTrue(store.write(profileId, accountA, 301L, """{"valid":{"nested":true}}"""))
+        assertEquals("""{"valid":{"nested":true}}""", store.read(profileId, accountA)?.payloadJson)
+
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        val validEnvelope = snapshotFile.readText()
+        snapshotFile.writeText("$validEnvelope trailing")
+
+        assertNull("Trailing non-JSON data must invalidate the envelope", store.read(profileId, accountA))
+        assertEquals("Rejected data must remain available for diagnosis", "$validEnvelope trailing", snapshotFile.readText())
+
+        assertTrue("A malformed payload with trailing data must be rejected",
+            runCatching { store.write(profileId, accountA, 302L, """{"safe":true} trailing""") }.isFailure)
+    }
+
+    @Test
     fun boundedSnapshotReaderMakesProgressWhenBulkReadReturnsZero() {
         val store = CloudProfilePendingSnapshotStore(context())
         val bytes = """{"safe":true}""".toByteArray(Charsets.UTF_8)
