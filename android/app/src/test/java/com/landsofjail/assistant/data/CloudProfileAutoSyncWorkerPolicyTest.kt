@@ -78,5 +78,34 @@ class CloudProfileAutoSyncWorkerPolicyTest {
             java.net.SocketTimeoutException("read timed out")
         )
         assertSame(true, isRetryableCloudSyncFailure(failure))
+    }    @Test
+    fun lastAcknowledgedRemoteRevisionSurvivesQueuedAndSyncingTransitions() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 50L }
+        assertTrue(store.write(
+            profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED,
+            remoteRevision = "2026-12-17T01:02:03.123Z"
+        ))
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        val reopened = CloudProfileSyncStatusStore(prefs)
+        assertEquals("2026-12-17T01:02:03.123Z", reopened.read(profileId, accountA)?.remoteRevision)
+        assertTrue(reopened.write(
+            profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED,
+            remoteRevision = "2026-12-17T01:05:03.456Z"
+        ))
+        assertEquals("2026-12-17T01:05:03.456Z", reopened.read(profileId, accountA)?.remoteRevision)
     }
+
+    @Test
+    fun malformedRemoteRevisionFailsClosedAndRemainsAvailableForDiagnosis() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val invalid = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","remoteRevision":123}"""
+        prefs.edit().putString(key, invalid).commit()
+        assertNull(CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
+        assertEquals(invalid, prefs.getString(key, null))
+    }
+
+
 }
