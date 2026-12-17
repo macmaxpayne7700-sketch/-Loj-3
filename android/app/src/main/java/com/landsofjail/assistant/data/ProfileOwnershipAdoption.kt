@@ -86,13 +86,38 @@ object ProfileOwnershipAdoption {
         if (!committed) {
             AdoptionResult.Blocked(AdoptionBlock.STORAGE_WRITE_FAILED)
         } else {
-            // Queue account-owned profiles after the explicit adoption commit. The worker
-            // re-reads ownership and session before sending; it never claims another profile.
-            // Ownership is already durably committed. WorkManager may be unavailable
-            // during process startup (or in a constrained test host); do not turn a
-            // successful ownership transfer into an exception or imply it was rolled back.
-            runCatching { CloudProfileAutoSyncWorker.enqueue(app, userId) }
-                .onFailure(::rethrowFatalOwnershipFailure)
+            // Persist QUEUED before enqueueing. This closes the crash window between the
+            // ownership commit and WorkManager accepting the request: the stale-queued
+            // recovery path can later schedule the account-pinned worker.
+            val statusStore = CloudProfileSyncStatusStore(
+                app.getSharedPreferences(
+                    CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                    Context.MODE_PRIVATE
+                )
+            )
+            val queued = runCatching {
+                statusStore.write(
+                    profileId,
+                    userId,
+                    CloudProfileSyncStatusStore.State.QUEUED,
+                    "Profil adopté ; synchronisation en attente."
+                )
+            }.getOrElse { error ->
+                rethrowFatalOwnershipFailure(error)
+                false
+            }
+
+            // WorkManager may be unavailable during process startup or in a constrained
+            // test host. Keep the durable QUEUED marker so a later recovery can retry.
+            val enqueued = runCatching { CloudProfileAutoSyncWorker.enqueue(app, userId) }
+                .getOrElse { error ->
+                    rethrowFatalOwnershipFailure(error)
+                    false
+                }
+            if (!queued && !enqueued) {
+                // Ownership remains committed. Do not report a rollback; the next normal
+                // autosave/login enqueue can still schedule this account's profiles.
+            }
             decision
         }
     }
