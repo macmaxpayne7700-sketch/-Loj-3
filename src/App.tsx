@@ -973,6 +973,7 @@ export default function App() {
         {activeTab === 'heros' && (
           <HeroesView
             heroes={state.heroes}
+            language={language}
             onVerifyHero={handleVerifyHero}
             onOpenShareModal={() => {
               setAnalyzeError(null);
