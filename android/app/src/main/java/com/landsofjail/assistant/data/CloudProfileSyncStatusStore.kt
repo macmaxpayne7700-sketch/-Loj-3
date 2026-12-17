@@ -26,7 +26,8 @@ internal class CloudProfileSyncStatusStore(
         val accountId: String,
         val state: State,
         val updatedAtMs: Long,
-        val message: String = ""
+        val message: String = "",
+        val remoteRevision: String? = null
     )
 
     private fun profileKey(profileId: String): String {
@@ -70,9 +71,16 @@ internal class CloudProfileSyncStatusStore(
         } else {
             ""
         }
+        val remoteRevision = if (json.has("remoteRevision")) {
+            json.get("remoteRevision").also {
+                require(it is String && (it as String).length in 1..MAX_REMOTE_REVISION_LENGTH)
+            } as String
+        } else {
+            null
+        }
         require(isValidSupabaseUserId(accountId))
         require(updatedAt >= 0L && message.length <= MAX_MESSAGE_LENGTH)
-        Status(expectedProfileId, accountId, state, updatedAt, message)
+        Status(expectedProfileId, accountId, state, updatedAt, message, remoteRevision)
     }.getOrNull()
 
     private fun encode(status: Status): String = JSONObject()
@@ -81,6 +89,7 @@ internal class CloudProfileSyncStatusStore(
         .put("state", status.state.name)
         .put("updatedAtMs", status.updatedAtMs)
         .put("message", status.message)
+        .apply { status.remoteRevision?.let { put("remoteRevision", it) } }
         .toString()
 
     @Synchronized
@@ -182,11 +191,17 @@ internal class CloudProfileSyncStatusStore(
         profileId: String,
         accountId: String,
         state: State,
-        message: String = ""
+        message: String = "",
+        remoteRevision: String? = null
     ): Boolean {
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(message.length <= MAX_MESSAGE_LENGTH) { "Message de statut trop long." }
-        val status = Status(profileId, accountId, state, clock().coerceAtLeast(0L), message)
+        require(remoteRevision == null || remoteRevision.length in 1..MAX_REMOTE_REVISION_LENGTH) {
+            "Révision cloud invalide."
+        }
+        // Non-success transitions retain the last acknowledged cloud revision.
+        val retainedRevision = remoteRevision ?: read(profileId, accountId)?.remoteRevision
+        val status = Status(profileId, accountId, state, clock().coerceAtLeast(0L), message, retainedRevision)
         return preferences.edit().putString(key(profileId, accountId), encode(status)).commit()
     }
 
@@ -199,5 +214,6 @@ internal class CloudProfileSyncStatusStore(
         private const val KEY_PREFIX = "profile:"
         private const val ACCOUNT_SEPARATOR = ":account:"
         private const val MAX_MESSAGE_LENGTH = 240
+        private const val MAX_REMOTE_REVISION_LENGTH = 80
     }
 }
