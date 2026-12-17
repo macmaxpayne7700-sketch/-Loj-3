@@ -48,6 +48,31 @@ class ScreenshotAnalysisSupplementTest {
     }
 
     @Test
+    fun chineseResourceNamesArePreservedAndCanonicalizedDuringMerge() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(ResourceRecord("Wood", "5M", 5_000_000.0, incertain = false))
+        )
+        val local = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("木材", "6M", 6_000_000.0, incertain = true),
+                ResourceRecord("钢材", "2M", 2_000_000.0, incertain = true),
+                ResourceRecord("食物", "8M", 8_000_000.0, incertain = true),
+                ResourceRecord("汽油", "1M", 1_000_000.0, incertain = true),
+                ResourceRecord("钻石", "3K", 3_000.0, incertain = true)
+            )
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(5, merged.ressources.size)
+        assertEquals("Wood", merged.ressources.first { it.nom == "Wood" }.nom)
+        assertTrue(merged.ressources.any { it.nom == "钢材" })
+        assertTrue(merged.ressources.any { it.nom == "食物" })
+        assertTrue(merged.ressources.any { it.nom == "汽油" })
+        assertTrue(merged.ressources.any { it.nom == "钻石" })
+    }
+
+    @Test
     fun localOnlyAnalysisRemainsReviewableAndUncertain() {
         val local = ScreenshotAnalysis(
             typeCapture = "heros",
