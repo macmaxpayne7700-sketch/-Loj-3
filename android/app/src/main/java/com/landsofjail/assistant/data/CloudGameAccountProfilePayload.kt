@@ -73,6 +73,9 @@ internal fun planCloudProfileRestore(
         }
         val candidate = runCatching {
             require(row.ownerUserId == expectedUserId) { "Propriétaire cloud différent." }
+            require(row.updatedAt.isNotBlank() && row.updatedAt.length <= 80) {
+                "Révision cloud absente ou invalide."
+            }
             require(row.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant cloud invalide." }
             require(row.stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
                 "Profil cloud trop volumineux."
