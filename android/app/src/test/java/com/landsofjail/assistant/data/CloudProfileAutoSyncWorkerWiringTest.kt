@@ -238,4 +238,17 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(app.contains("reprise Cloud en attente"))
         assertTrue(!app.contains("CloudProfileSyncStatusStore.State.SYNCING"))
     }
+    @Test
+    fun cloudRestoreClearsOrphanedCoachStateWhenLegacyRowHasNoProgression() {
+        val app = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("fun restoreMissingCloudProfiles(")
+        val end = app.indexOf("\n    }", start)
+        assertTrue(start >= 0 && end > start)
+        val restore = app.substring(start, end)
+        val legacyBranch = restore.substringAfter("if (progression != null)")
+        assertTrue(legacyBranch.contains("editor.remove(progressionKey).putBoolean(migrationKey, true)"))
+        assertTrue(legacyBranch.contains("Clear any"))
+        assertTrue(restore.contains("ProgressionProfileCodec.encode(progression)"))
+    }
+
 }
