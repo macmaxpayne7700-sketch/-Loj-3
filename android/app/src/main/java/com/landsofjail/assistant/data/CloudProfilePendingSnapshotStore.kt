@@ -36,7 +36,7 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
                     when (val escaped = raw[index++]) {
                         '"', '\\', '/' -> result.append(escaped)
                         'b' -> result.append('\b')
-                        'f' -> result.append('\\u000c')
+                        'f' -> result.append('\u000c')
                         'n' -> result.append('\n')
                         'r' -> result.append('\r')
                         't' -> result.append('\t')
