@@ -8,6 +8,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { cleanupRelay, isValidImagePayload, storeSharedCapture } from './src/utils/shareRelay.mjs';
 import { fetchWithBodyLimit } from './src/utils/boundedFetch.mjs';
 import { mapWithConcurrencyLimit } from './src/utils/asyncBatch.mjs';
+import { createRequestGate } from './src/utils/requestGate.mjs';
 
 
 dotenv.config();
@@ -20,6 +21,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const ANALYSIS_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const ANALYSIS_CACHE_MAX_ENTRIES = 100;
 const screenshotAnalysisCache = new Map<string, { analysis: unknown; analyzedAt: string; expiresAt: number }>();
+// Limite locale par instance : évite les rafales Gemini sans prétendre remplacer un quota distribué.
+const geminiRequestGate = createRequestGate(2);
 
 function getScreenshotCacheKey(input: {
   imageBase64: string;
@@ -95,6 +98,16 @@ function getAiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+async function withGeminiSlot<T>(operation: () => Promise<T>): Promise<T | null> {
+  const release = geminiRequestGate.tryAcquire();
+  if (!release) return null;
+  try {
+    return await operation();
+  } finally {
+    release();
+  }
 }
 
 // Temporary in-memory relay for PWA Web Share Target POSTs
@@ -248,7 +261,7 @@ Règles strictes :
 14. « Max » n'est accepté que si le libellé MAX / MAXIMUM est réellement visible. Un niveau absent doit être « Inconnu » et incertain=true.
 15. Ne transforme jamais une supposition en lecture certaine : en cas de doute, préfère un champ vide ou « Inconnu » avec une raison précise.`;
 
-      const response = await ai.models.generateContent({
+      const response = await withGeminiSlot(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: {
           parts: [
@@ -388,7 +401,12 @@ Règles strictes :
             ],
           },
         },
-      });
+      }));
+      if (!response) {
+        res.setHeader('Retry-After', '5');
+        res.status(503).json({ code: 'GEMINI_BUSY', error: 'Le service d’analyse est momentanément occupé. Réessaie dans quelques secondes.' });
+        return;
+      }
 
       const rawText = (response.text ?? '{}').trim();
       const parsed = JSON.parse(rawText);
@@ -1054,7 +1072,7 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
             : `Pour cet événement, distingue les objectifs réels (dégâts, contrôle, défense, occupation, collecte ou points) et sélectionne les héros/compétences en conséquence. Ne transpose pas automatiquement les critères de Trial Cage aux autres modes.`;
 
       const ai = getAiClient();
-      const tacticalResponse = await ai.models.generateContent({
+      const tacticalResponse = await withGeminiSlot(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: `Tu es un coach tactique expert de Lands of Jail. Construis une recommandation personnalisée pour l'événement ${modeName}.
 Rôle général du compte : ${roleLabel}.
@@ -1129,7 +1147,12 @@ Consignes :
             required: ['synthese', 'compositionRecommandee', 'herosComposition', 'robotRecommande', 'ratioTroupes', 'recommandations', 'informationsIncertaines'],
           },
         },
-      });
+      }));
+      if (!tacticalResponse) {
+        res.setHeader('Retry-After', '5');
+        res.status(503).json({ code: 'GEMINI_BUSY', error: 'Le service de conseils est momentanément occupé. Réessaie dans quelques secondes.' });
+        return;
+      }
       const tacticalText = (tacticalResponse.text ?? '').trim();
       if (!tacticalText) throw new Error('Le coach tactique n’a retourné aucune recommandation.');
       const personalized = JSON.parse(tacticalText) as {
