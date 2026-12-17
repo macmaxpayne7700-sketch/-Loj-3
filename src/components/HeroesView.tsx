@@ -9,7 +9,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { HeroRecord } from '../types/game';
+import { AppLanguage, HeroRecord } from '../types/game';
 import { formatFrenchDateTime, normalizeName } from '../utils/storage';
 import { HERO_SHARD_TIERS } from '../data/landsOfJailData';
 import { readApiJson } from '../utils/api';
@@ -49,6 +49,7 @@ interface EnrichedHeroDetails {
 
 interface HeroesViewProps {
   heroes: HeroRecord[];
+  language: AppLanguage;
   onVerifyHero: (heroId: string, updated: Partial<HeroRecord>) => void;
   onOpenShareModal: () => void;
 }
@@ -63,6 +64,7 @@ function parseStars(etoiles?: string): number | null {
 
 export const HeroesView: React.FC<HeroesViewProps> = ({
   heroes,
+  language,
   onVerifyHero,
   onOpenShareModal,
 }) => {
@@ -93,7 +95,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch('/api/heroes/catalog?lang=fr');
+        const res = await fetch(`/api/heroes/catalog?lang=${language}`);
         const data = await readApiJson<{ heroes?: CatalogHero[] }>(res, '/api/heroes/catalog');
         if (!cancelled && Array.isArray(data.heroes)) {
           setCatalog(data.heroes);
@@ -109,7 +111,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [language]);
 
   const closeDetails = () => {
     detailsRequestId.current += 1;
@@ -129,7 +131,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
         const res = await fetch('/api/heroes/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ names: [catalogHero?.nom || slug], language: 'fr' }),
+          body: JSON.stringify({ names: [catalogHero?.nom || slug], language }),
         });
         const data = await readApiJson<{ details?: EnrichedHeroDetails[]; error?: string }>(res, '/api/heroes/enrich');
         const first = data.details?.[0];
