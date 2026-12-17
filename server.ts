@@ -1721,9 +1721,18 @@ Consignes :
   app.post('/api/heroes/enrich', async (req, res) => {
     try {
       const { names, language } = req.body as { names?: string[]; language?: TargetLang };
-      const targetLang: TargetLang =
-        language && ['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(language) ? language : 'fr';
-      const list = Array.isArray(names) ? names.slice(0, 30) : [];
+      if (
+        (names !== undefined && (
+          !Array.isArray(names) || names.length > 30 ||
+          !names.every((name) => typeof name === 'string' && name.trim().length > 0 && name.length <= 120)
+        )) ||
+        (language !== undefined && !['fr', 'tr', 'ru', 'zh', 'de', 'en', 'it'].includes(language))
+      ) {
+        res.status(400).json({ error: 'Liste de héros invalide ou trop volumineuse.' });
+        return;
+      }
+      const targetLang: TargetLang = language ?? 'fr';
+      const list = names ?? [];
       const enriched = await Promise.all(
         list.map((name) => fetchHeroWikiDetailsByName(name, targetLang))
       );
