@@ -421,7 +421,7 @@ class CloudProfilePendingSnapshotStoreTest {
         val invalid = listOf(
             """{"profileId":"$profileId","profileId":"profile_87654321","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}"}""",
             """{"profileId":"$profileId","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}","metadata":{"origin":"local","origin":"cloud"}}""",
-            """{"profileId":"$profileId","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}","metadata":{"state":"local","st\\u0061te":"cloud"}}"""
+            """{"profileId":"$profileId","accountId":"$accountA","generation":1,"savedAtMs":1,"payloadJson":"{}","metadata":{"state":"local","st\u0061te":"cloud"}}"""
         )
 
         invalid.forEach { raw ->
