@@ -259,7 +259,6 @@ class GeminiAssistantRepository(
     ): TacticalAdviceResult {
         val collected = mutableListOf<DirectPost>()
         val seenLinks = mutableSetOf<String>()
-        val todayDate = Instant.now().toString().take(10)
 
         // 1. Sites natifs dans la langue choisie sur lojwiki.com (FR, TR, RU, ZH, DE, EN)
         for (slug in mode.wikiSlugs) {
@@ -291,7 +290,7 @@ class GeminiAssistantRepository(
                                     title = cleanHtml(title),
                                     excerpt = cleanHtml(desc),
                                     url = wikiUrl,
-                                    dateStr = todayDate,
+                                    dateStr = null,
                                     imageUrl = photo
                                 )
                             )
