@@ -46,7 +46,15 @@ object OcrImagePreprocessor {
      * enlarged and thresholded for a dedicated OCR pass.
      */
     fun createHomePowerBadgeCrop(source: Bitmap, vip: OcrTextBox): PowerBadgeOcrCrop? {
-        if (source.width <= 0 || source.height <= 0) return null
+        if (source.width <= 1 || source.height <= 1) return null
+        // OCR boxes can be malformed or partially outside the bitmap. Validate the
+        // complete VIP rectangle before arithmetic/coerceIn so invalid geometry
+        // skips this optional pass instead of throwing (or overflowing Int math).
+        if (vip.left !in 1 until source.width ||
+            vip.top !in 0 until source.height ||
+            vip.right <= vip.left || vip.right > source.width ||
+            vip.bottom <= vip.top || vip.bottom > source.height
+        ) return null
         val vipHeight = (vip.bottom - vip.top).coerceAtLeast(1)
         val top = (vip.top - vipHeight / 3).coerceIn(0, source.height - 1)
         val bottom = (vip.bottom + vipHeight / 3).coerceIn(top + 1, source.height)
