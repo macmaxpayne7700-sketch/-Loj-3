@@ -19,8 +19,10 @@ function relayEncodedBytes(relay) {
 export function isValidImagePayload(imageBase64, mimeType) {
   if (typeof imageBase64 !== 'string' || imageBase64.length === 0 ||
       typeof mimeType !== 'string' || !ALLOWED_IMAGE_MIME_TYPES.has(mimeType.toLowerCase())) return false;
-  if (imageBase64.length > Math.ceil(ANALYSIS_MAX_IMAGE_BYTES / 3) * 4 + 4 ||
-      imageBase64.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(imageBase64)) return false;
+  if (imageBase64.length > Math.ceil(ANALYSIS_MAX_IMAGE_BYTES / 3) * 4 ||
+      imageBase64.length % 4 !== 0) return false;
+  // Buffer's decoder is permissive; a canonical round-trip rejects invalid
+  // characters and malformed padding without a large-input regular expression.
   const decoded = Buffer.from(imageBase64, 'base64');
   return decoded.length > 0 && decoded.length <= ANALYSIS_MAX_IMAGE_BYTES &&
     decoded.toString('base64') === imageBase64;
