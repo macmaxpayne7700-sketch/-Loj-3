@@ -137,7 +137,7 @@ class CloudGameAccountProfileRestorePlanTest {
             progressionProfile = ProgressionPlayerProfile(profileId = profile.id)
         )
         val invalidPayloadJson = json.encodeToString(validPayload)
-            .replace("\"progressionProfile\":{", "\"progressionProfile\":{\"updatedAtEpochMillis\":-1,")
+            .replace("\"updatedAtEpochMillis\":0", "\"updatedAtEpochMillis\":-1")
         val cloudRow = SupabaseAuthRepository.GameAccountProfileCloud(
             profileId = profile.id,
             profileName = profile.name,
