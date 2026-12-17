@@ -333,8 +333,6 @@ fun ProgressionCoachScreen(
                                         createdAtEpochMillis = now
                                     )
                                 )
-                                val levels = profile.levels.filterNot { it.itemId == targetId.trim() } +
-                                    ProgressionLevelRecord(targetId.trim(), current, true, now)
                                 val observedStocks = resources.mapNotNull { resource ->
                                     val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
                                     if (quantity == null) null else PlayerResourceStock(
@@ -342,9 +340,10 @@ fun ProgressionCoachScreen(
                                     )
                                 }
                                 val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-                                val updatedProfile = profile.copy(
+                                val updatedProfile = profile.recordManualLevelValue(
+                                    targetId.trim(), current, now
+                                ).copy(
                                     objectives = objectives,
-                                    levels = levels,
                                     resourceStocks = stocks,
                                     updatedAtEpochMillis = now
                                 )
