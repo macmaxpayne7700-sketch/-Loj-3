@@ -321,6 +321,19 @@ class CloudProfileSyncStatusStoreTest {
 
 
     @Test
+    fun trailingGarbageInStatusJsonIsRejectedAndPreserved() {
+        val prefs = preferences()
+        val key = "profile:$profileId:account:$accountA"
+        val valid = """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":""}"""
+        val malformed = "$valid trailing"
+        assertTrue(prefs.edit().putString(key, malformed).commit())
+
+        assertNull("Trailing data must not be accepted as a valid status",
+            CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
+        assertEquals("Rejected status must remain available for diagnosis", malformed, prefs.getString(key, null))
+    }
+
+    @Test
     fun futureSyncingTimestampIsNotRequeuedWhenDeviceClockMovesBackwards() {
         val prefs = preferences()
         val store = CloudProfileSyncStatusStore(prefs) { 40_000L }
