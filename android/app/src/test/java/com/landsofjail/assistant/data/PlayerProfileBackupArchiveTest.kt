@@ -40,6 +40,7 @@ import java.math.BigDecimal
 import java.io.ByteArrayOutputStream
 import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
@@ -2713,8 +2714,8 @@ class PlayerProfileBackupArchiveTest {
     @Test
     fun zipManifestVersionAndImageCountRequireExactNonNegativeIntegers() {
         val valid = JSONObject("""{"version":1,"image_count":2}""")
-        PlayerProfileBackupArchive.validateBackupManifestHeader(valid)
-        PlayerProfileBackupArchive.validateBackupManifestHeader(valid, 2)
+        validateBackupManifestHeader(valid)
+        validateBackupManifestHeader(valid, 2)
 
         val invalidVersions = listOf(
             """{"version":"1","image_count":2}""",
@@ -2725,7 +2726,7 @@ class PlayerProfileBackupArchiveTest {
         invalidVersions.forEach { raw ->
             val manifest = JSONObject(raw)
             assertTrue(runCatching {
-                PlayerProfileBackupArchive.validateBackupManifestHeader(manifest)
+                validateBackupManifestHeader(manifest)
             }.isFailure)
         }
 
@@ -2738,11 +2739,11 @@ class PlayerProfileBackupArchiveTest {
         invalidImageCounts.forEach { raw ->
             val manifest = JSONObject(raw)
             assertTrue(runCatching {
-                PlayerProfileBackupArchive.validateBackupManifestHeader(manifest, 2)
+                validateBackupManifestHeader(manifest, 2)
             }.isFailure)
         }
         assertTrue(runCatching {
-            PlayerProfileBackupArchive.validateBackupManifestHeader(valid, 1)
+            validateBackupManifestHeader(valid, 1)
         }.isFailure)
     }
 
@@ -2752,7 +2753,7 @@ class PlayerProfileBackupArchiveTest {
         val valid = JSONObject(
             """{"profiles.json":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","images/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.bin":"CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC"}"""
         )
-        PlayerProfileBackupArchive.validateBackupChecksumValues(valid)
+        validateBackupChecksumValues(valid)
 
         val invalid = listOf(
             """{"profiles.json":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}""",
@@ -2763,7 +2764,7 @@ class PlayerProfileBackupArchiveTest {
         )
         invalid.forEach { raw ->
             assertTrue(runCatching {
-                PlayerProfileBackupArchive.validateBackupChecksumValues(JSONObject(raw))
+                validateBackupChecksumValues(JSONObject(raw))
             }.isFailure)
         }
     }
