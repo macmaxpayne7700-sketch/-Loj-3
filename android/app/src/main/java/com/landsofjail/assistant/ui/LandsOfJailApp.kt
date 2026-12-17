@@ -1005,7 +1005,25 @@ fun LandsOfJailAssistantApp(
                 }
                 withLink
             } else profilesWithProgress
-            Triple(profilesWithCloudLink, activeId, false)
+            val gorillaMigrationKey = "gorilla_history_profile_migrated_v1"
+            val profilesWithGorillaHistory = if (
+                !profilePreferences.getBoolean(gorillaMigrationKey, false) && profilesWithCloudLink.isNotEmpty()
+            ) {
+                val legacyRaw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
+                val legacyRuns = gorillaJson.decodeFromString<List<GorillaDamageRecord>>(legacyRaw)
+                val migratedProfiles = profilesWithCloudLink.map { profile ->
+                    if (profile.id == activeId && profile.gorillaRuns.isEmpty() && legacyRuns.isNotEmpty()) {
+                        profile.copy(gorillaRuns = legacyRuns)
+                    } else profile
+                }
+                check(profilePreferences.edit()
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
+                    .putBoolean(gorillaMigrationKey, true)
+                    .remove("gorilla_damage_log_v1")
+                    .commit()) { "Impossible de migrer l’ancien historique Gorille vers le profil actif." }
+                migratedProfiles
+            } else profilesWithCloudLink
+            Triple(profilesWithGorillaHistory, activeId, false)
         }.getOrElse { failure ->
             rethrowFatalAppStorageFailure(failure)
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
@@ -1013,21 +1031,7 @@ fun LandsOfJailAssistantApp(
     }
     var savedProfiles by remember { mutableStateOf(initialProfileLoad.first) }
     var activeProfileId by remember { mutableStateOf(initialProfileLoad.second) }
-    val initialGorillaLoad = remember {
-        runCatching {
-            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
-            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
-        }.fold(
-            onSuccess = { it to false },
-            onFailure = { failure ->
-                rethrowFatalAppStorageFailure(failure)
-                emptyList<GorillaDamageRecord>() to true
-            }
-        )
-    }
-    var profileStorageLoadFailed by remember {
-        mutableStateOf(initialProfileLoad.third || initialGorillaLoad.second)
-    }
+    var profileStorageLoadFailed by remember { mutableStateOf(initialProfileLoad.third) }
     val initialProfile = savedProfiles.firstOrNull { it.id == activeProfileId }
     var currentLang by remember {
         mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
@@ -1175,7 +1179,7 @@ fun LandsOfJailAssistantApp(
     var isFetchingAdvice by remember { mutableStateOf(false) }
     var gorillaRuns by remember {
         mutableStateOf(
-            initialProfile?.gorillaRuns?.takeIf { it.isNotEmpty() } ?: initialGorillaLoad.first
+            initialProfile?.gorillaRuns.orEmpty()
         )
     }
 
@@ -1321,14 +1325,7 @@ fun LandsOfJailAssistantApp(
         objectivePower = active.objectivePower
         objectiveTroops = active.objectiveTroops
         objectiveResources = active.objectiveResources
-        val restoredGorillaRuns = runCatching {
-            val raw = profilePreferences.getString("gorilla_damage_log_v1", "[]") ?: "[]"
-            gorillaJson.decodeFromString<List<GorillaDamageRecord>>(raw)
-        }.getOrElse { failure ->
-            rethrowFatalAppStorageFailure(failure)
-            throw IllegalStateException("L'historique Gorille restauré ne peut pas être relu.", failure)
-        }
-        gorillaRuns = restoredGorillaRuns.ifEmpty { active.gorillaRuns }
+        gorillaRuns = active.gorillaRuns
         allianceWorkspace = active.allianceWorkspace
         cloudAllianceId = active.cloudAllianceId
         profileStorageLoadFailed = false
@@ -1477,7 +1474,8 @@ fun LandsOfJailAssistantApp(
                                 val editor = profilePreferences.edit()
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                     .putString("active_profile_id", restored.id)
-                                    .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(restored.gorillaRuns))
+                                    .putBoolean("gorilla_history_profile_migrated_v1", true)
+                                    .remove("gorilla_damage_log_v1")
                                 val progressionKey = "progression_profile_${restored.id}"
                                 val migrationKey = "progression_profile_migrated_${restored.id}"
                                 if (progressionProfile != null) {
@@ -1613,6 +1611,8 @@ fun LandsOfJailAssistantApp(
                                 val editor = profilePreferences.edit()
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                     .putString("active_profile_id", activeIdAtStart)
+                                    .putBoolean("gorilla_history_profile_migrated_v1", true)
+                                    .remove("gorilla_damage_log_v1")
                                 plan.profilesToAdd.forEach { payload ->
                                     val progressionKey = "progression_profile_${payload.playerProfile.id}"
                                     val migrationKey = "progression_profile_migrated_${payload.playerProfile.id}"
@@ -1681,7 +1681,8 @@ fun LandsOfJailAssistantApp(
                         profilePreferences.edit()
                             .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
                             .putString("active_profile_id", profileIdToSave)
-                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(gorillaRuns))
+                            .putBoolean("gorilla_history_profile_migrated_v1", true)
+                            .remove("gorilla_damage_log_v1")
                             .commit()
                     }
                 }
@@ -3103,7 +3104,8 @@ fun LandsOfJailAssistantApp(
                                                         profilePreferences.edit()
                                                             .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                                             .putString("active_profile_id", profileIdToSave)
-                                                            .putString("gorilla_damage_log_v1", gorillaJson.encodeToString(updatedProfile.gorillaRuns))
+                                                            .putBoolean("gorilla_history_profile_migrated_v1", true)
+                                                            .remove("gorilla_damage_log_v1")
                                                             .commit()
                                                     }
                                                 }
