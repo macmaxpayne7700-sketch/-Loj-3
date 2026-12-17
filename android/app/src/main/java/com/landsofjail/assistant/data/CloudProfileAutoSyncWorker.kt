@@ -207,14 +207,20 @@ class CloudProfileAutoSyncWorker(
                 )
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
-                UNIQUE_PREFIX + accountId,
-                // Preserve a follow-up run when another enqueue arrives during an active sync.
-                // KEEP could silently discard that newer durable snapshot request.
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
-                request
-            )
-            return true
+            return try {
+                WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                    UNIQUE_PREFIX + accountId,
+                    // Preserve a follow-up run when another enqueue arrives during an active sync.
+                    // KEEP could silently discard that newer durable snapshot request.
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    request
+                )
+                true
+            } catch (error: Exception) {
+                // A failed enqueue must not crash a Compose effect or erase the durable
+                // QUEUED marker. The stale-QUEUED recovery path will retry scheduling.
+                false
+            }
         }
     }
 }
