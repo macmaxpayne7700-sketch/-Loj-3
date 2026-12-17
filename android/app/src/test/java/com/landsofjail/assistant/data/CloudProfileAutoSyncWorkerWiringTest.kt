@@ -169,6 +169,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
         )
         assertTrue(ui.contains("statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs)"))
+        assertTrue(ui.contains("statusStore.requeueStaleQueued(profile.id, accountId, staleBeforeMs)"))
         assertTrue(ui.contains("if (recoveredSync && auth.currentSession()?.user_id == accountId)"))
         assertTrue(ui.contains("15L * 60L * 1000L"))
         assertTrue(ui.contains("CloudProfileAutoSyncWorker.enqueue(context, accountId)"))
