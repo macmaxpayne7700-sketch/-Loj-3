@@ -469,4 +469,37 @@ class CloudProfilePendingSnapshotStoreTest {
         assertNull(store.readBoundedText(input, 4))
     }
 
+
+    @Test
+    fun duplicateKeysInsidePayloadAreRejectedOnWriteAndRead() {
+        val context = context()
+        val store = CloudProfilePendingSnapshotStore(context)
+        val duplicatePayloads = listOf(
+            """{"profile":"local","profile":"cloud"}""",
+            """{"metadata":{"owner":"local","owner":"cloud"}}""",
+            """{"metadata":{"state":"local","st\\u0061te":"cloud"}}"""
+        )
+
+        duplicatePayloads.forEachIndexed { index, payload ->
+            assertFalse("Duplicate payload keys must be rejected before persistence", 
+                store.write(profileId, accountA, (100L + index), payload))
+        }
+
+        assertTrue(store.write(profileId, accountA, 200L, """{"profile":"valid"}"""))
+        val directory = File(context.noBackupFilesDir, "cloud_profile_outbox_v1")
+        val snapshotFile = File(directory, "$accountA-$profileId.json")
+        val tamperedEnvelope = org.json.JSONObject()
+            .put("profileId", profileId)
+            .put("accountId", accountA)
+            .put("generation", 200L)
+            .put("savedAtMs", 1L)
+            .put("payloadJson", """{"metadata":{"state":"local","st\\u0061te":"cloud"}}""")
+            .toString()
+        snapshotFile.writeText(tamperedEnvelope)
+
+        assertNull("Duplicate payload keys must be rejected when reading a tampered outbox", 
+            CloudProfilePendingSnapshotStore(context).read(profileId, accountA))
+        assertTrue("Rejected snapshot must remain available for diagnosis", snapshotFile.exists())
+    }
+
 }
