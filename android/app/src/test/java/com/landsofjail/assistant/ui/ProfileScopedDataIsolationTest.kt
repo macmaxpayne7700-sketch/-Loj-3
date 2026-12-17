@@ -23,7 +23,8 @@ class ProfileScopedDataIsolationTest {
     fun screenCaptureKeepsTheProfileChosenBeforeSystemConsent() {
         val consent = source("android/app/src/main/java/com/landsofjail/assistant/capture/ScreenCaptureConsentActivity.kt")
         val service = source("android/app/src/main/java/com/landsofjail/assistant/service/GameForegroundMonitorService.kt")
-        assertTrue(consent.contains("requestedProfileId = getSharedPreferences"))
+        assertTrue(consent.contains("STATE_REQUESTED_PROFILE_ID"))
+        assertTrue(consent.contains("getString(\"active_profile_id\", \"profile-main\")"))
         assertTrue(consent.contains("profileId = requestedProfileId"))
         assertTrue(service.contains("resolveCaptureProfileId("))
         assertTrue(service.contains("val pendingKey = \"pending_screen_captures_\$activeProfileId\""))
