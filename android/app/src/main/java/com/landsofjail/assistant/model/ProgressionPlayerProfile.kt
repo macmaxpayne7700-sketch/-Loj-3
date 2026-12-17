@@ -356,12 +356,12 @@ fun ProgressionPlayerProfile.confirmedBuildingLevel(itemId: String): Int? {
 fun canonicalProgressionResourceId(rawId: String): String {
     // Preserve non-Latin labels before the ASCII fallback below removes them.
     when (rawId.trim().lowercase()) {
-        "еда", "食物", "食料", "식량" -> return "food"
+        "еда", "粮食", "食物", "食料", "식량" -> return "food"
         "дерево", "木材" -> return "wood"
         "сталь", "钢材", "鋼材", "강철" -> return "steel"
         "бензин", "汽油", "ガソリン", "휘발유" -> return "gasoline"
-        "наличные", "现金" -> return "gold"
-        "алмазы", "钻石" -> return "diamonds"
+        "наличные", "现金", "黄金", "黃金" -> return "gold"
+        "алмазы", "钻石", "鑽石" -> return "diamonds"
         "bargeld", "nakit" -> return "gold"
         "ядра forticlad" -> return "forticlad cores"
         "улучшенные ядра forticlad" -> return "advanced forticlad cores"
