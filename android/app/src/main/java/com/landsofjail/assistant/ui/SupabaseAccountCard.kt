@@ -264,7 +264,7 @@ internal fun SupabaseAccountCard(
                                     // Only an immediate, authenticated signup can offer guest-profile linking.
                                     // Email-confirmation-pending signups have no session and are deliberately deferred.
                                     if (createAccount && activeSession != null) {
-                                        onNewAccountSession(activeSession.user_id)
+                                        onAuthenticatedSession(activeSession.user_id)
                                     }
                                     val savedAlliance = runCatching {
                                         profileJson.decodeFromString<AllianceWorkspace>(
