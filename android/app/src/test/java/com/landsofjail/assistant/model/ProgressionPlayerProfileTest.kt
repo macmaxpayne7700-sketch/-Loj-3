@@ -1163,4 +1163,18 @@ class ProgressionPlayerProfileTest {
         assertEquals(PlayerResourceStock("custom-resource-1999", 2_009L, true, 1_999L), stocks.last())
     }
 
+    @Test
+    fun canonicalizesSimplifiedAndTraditionalChineseResourceAliases() {
+        assertEquals("food", canonicalProgressionResourceId("粮食"))
+        assertEquals("food", canonicalProgressionResourceId("食物"))
+        assertEquals("wood", canonicalProgressionResourceId("木材"))
+        assertEquals("steel", canonicalProgressionResourceId("钢材"))
+        assertEquals("steel", canonicalProgressionResourceId("鋼材"))
+        assertEquals("gasoline", canonicalProgressionResourceId("汽油"))
+        assertEquals("diamonds", canonicalProgressionResourceId("钻石"))
+        assertEquals("diamonds", canonicalProgressionResourceId("鑽石"))
+        assertEquals("gold", canonicalProgressionResourceId("黄金"))
+        assertEquals("gold", canonicalProgressionResourceId("黃金"))
+    }
+
 }
