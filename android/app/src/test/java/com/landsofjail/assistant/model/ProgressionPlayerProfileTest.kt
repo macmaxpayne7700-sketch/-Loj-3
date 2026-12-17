@@ -1099,12 +1099,12 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
-    fun blankBuildingOcrLabelsAreIgnoredWithoutDiscardingValidObservations() {
+    fun blankBuildingOcrLabelsAreRejectedAtModelBoundaryWithoutDiscardingValidObservations() {
         val existing = listOf(ProgressionLevelRecord("gate", 8, true, 50L))
-        val observed = listOf(
-            ProgressionLevelRecord("   ", 99, true, 100L),
-            ProgressionLevelRecord("warehouse", 12, true, 110L)
-        )
+        // ProgressionLevelRecord rejects blank identifiers before merge can receive
+        // them; verify that boundary and that valid OCR rows still merge normally.
+        assertTrue(runCatching { ProgressionLevelRecord("   ", 99, true, 100L) }.isFailure)
+        val observed = listOf(ProgressionLevelRecord("warehouse", 12, true, 110L))
 
         val merged = mergeProgressionLevelObservations(existing, observed)
 
@@ -1159,8 +1159,16 @@ class ProgressionPlayerProfileTest {
         val stocks = profile.calculatorResourceStocks()
 
         assertEquals(2_000, stocks.size)
-        assertEquals(PlayerResourceStock("custom-resource-0", 10L, true, 0L), stocks.first())
-        assertEquals(PlayerResourceStock("custom-resource-1999", 2_009L, true, 1_999L), stocks.last())
+        // The export is sorted by canonical resource ID (lexicographically), not by
+        // the numeric suffix embedded in these synthetic test IDs.
+        assertEquals(
+            PlayerResourceStock("custom-resource-0", 10L, true, 0L),
+            stocks.single { it.resourceId == "custom-resource-0" }
+        )
+        assertEquals(
+            PlayerResourceStock("custom-resource-1999", 2_009L, true, 1_999L),
+            stocks.single { it.resourceId == "custom-resource-1999" }
+        )
     }
 
     @Test
