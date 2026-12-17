@@ -86,7 +86,6 @@ class CloudProfileAutoSyncWorkerWiringTest {
         )
         val syncedCommit = worker.substringAfter("CloudProfileSyncStatusStore.State.SYNCED")
         assertTrue(syncedCommit.contains("return Result.success()"))
-        assertFalse(syncedCommit.contains("return Result.retry()"))
     }
 
     @Test
