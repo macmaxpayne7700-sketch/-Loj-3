@@ -469,11 +469,10 @@ private data class StagedArchiveEntries(
         }
         preferenceSnapshot = prefs.all.toMap()
 
-        val rawGorilla = readOptionalPreferenceString(preferenceSnapshot, GORILLA_KEY) ?: "[]"
-        val gorilla = json.decodeFromString<List<GorillaDamageRecord>>(rawGorilla)
         val activeProfileId = resolveActiveProfileId(preferenceSnapshot, profiles)
         val activeProfile = profiles.first { it.id == activeProfileId }
-        val gorillaForBackup = gorilla.ifEmpty { activeProfile?.gorillaRuns.orEmpty() }
+        // Per-profile history is authoritative; never merge a destination's old global key.
+        val gorillaForBackup = activeProfile.gorillaRuns
         val imageBytes = linkedMapOf<String, ImageFile>()
         var totalImageBytes = 0L
 
@@ -837,6 +836,14 @@ private data class StagedArchiveEntries(
                 )
             }
 
+            // Version-1 archives stored Gorilla history both in the active profile and in
+            // a global field. Use that field only as a compatibility fallback for the active
+            // profile when its embedded history is empty; never apply it to other profiles.
+            val restoredProfilesWithGorilla = restoredProfiles.map { profile ->
+                if (profile.id == payload.activeProfileId && profile.gorillaRuns.isEmpty() &&
+                    payload.gorillaDamageLog.isNotEmpty()
+                ) profile.copy(gorillaRuns = payload.gorillaDamageLog) else profile
+            }
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             // Capture the complete previous state once before attempting the atomic replacement.
             // This keeps rollback values from different SharedPreferences generations from mixing.
@@ -846,6 +853,7 @@ private data class StagedArchiveEntries(
             // survive a failed import rollback rather than being silently removed.
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"]
             val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
+            val previousGorillaMigration = previousSnapshot["gorilla_history_profile_migrated_v1"]
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
                 // A source archive without an alliance ID must not inherit the destination
@@ -853,9 +861,10 @@ private data class StagedArchiveEntries(
                 // When the archive has an ID, leave migration enabled so restored_cloud_alliance_id
                 // takes precedence over any destination value.
                 .putBoolean("profile_cloud_alliance_migrated_v1", payload.cloudAllianceId == null)
-                .putString(PROFILES_KEY, json.encodeToString(restoredProfiles))
+                .putBoolean("gorilla_history_profile_migrated_v1", true)
+                .putString(PROFILES_KEY, json.encodeToString(restoredProfilesWithGorilla))
                 .putString(ACTIVE_PROFILE_KEY, payload.activeProfileId)
-                .putString(GORILLA_KEY, json.encodeToString(payload.gorillaDamageLog))
+                .remove(GORILLA_KEY)
             payload.legacyAccountPreferencesJson?.let {
                 editor.putString("legacy_account_preferences_v1", it)
             }
@@ -887,6 +896,7 @@ private data class StagedArchiveEntries(
                 restorePreferenceValue(rollback, GORILLA_KEY, previousSnapshot[GORILLA_KEY])
                 restorePreferenceValue(rollback, "legacy_profile_migration_blocked_v1", previousMigrationBlock)
                 restorePreferenceValue(rollback, "profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
+                restorePreferenceValue(rollback, "gorilla_history_profile_migrated_v1", previousGorillaMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
                     restorePreferenceValue(rollback, "legacy_account_preferences_v1", previousSnapshot["legacy_account_preferences_v1"])
                 }
@@ -921,7 +931,7 @@ private data class StagedArchiveEntries(
                 }
                 error("Impossible d'enregistrer les profils restaurés. Le retour arrière a été confirmé.")
             }
-            return Report(restoredProfiles.size, restoredImages.size, manifest.optString("created_at"))
+            return Report(restoredProfilesWithGorilla.size, restoredImages.size, manifest.optString("created_at"))
         } catch (failure: Throwable) {
             if (!preserveCreatedFilesForRecovery) {
                 createdFiles.forEach { file ->
