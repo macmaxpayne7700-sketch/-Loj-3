@@ -62,7 +62,7 @@ class FcmMessagingServiceTest {
             "en" to FcmFallbackLabels("New alliance announcement", "Alliance announcements", "Open the app to view the announcement."),
             "it" to FcmFallbackLabels("Nuovo annuncio dell'alleanza", "Annunci dell'alleanza", "Apri l'app per visualizzare l'annuncio."),
             "ja" to FcmFallbackLabels("同盟の新しいお知らせ", "同盟のお知らせ", "アプリを開いてお知らせを確認してください。"),
-            "ko" to FcmFallbackLabels("새 연맹 공지", "연맹 공지", "앱을 열어 공지를 확인하세요。")
+            "ko" to FcmFallbackLabels("새 연맹 공지", "연맹 공지", "앱을 열어 공지를 확인하세요.")
         )
         expected.forEach { (language, labels) ->
             val profiles = """[{"id":"active","languageCode":"$language"}]"""
