@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -74,6 +74,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
   const [details, setDetails] = useState<EnrichedHeroDetails | null>(null);
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
+  const detailsRequestId = useRef(0);
   const [editingHeroId, setEditingHeroId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [draftLevel, setDraftLevel] = useState('');
@@ -110,7 +111,14 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
     };
   }, []);
 
+  const closeDetails = () => {
+    detailsRequestId.current += 1;
+    setSelectedSlug(null);
+    setIsLoadingDetails(false);
+  };
+
   const openDetails = (slug: string) => {
+    const requestId = ++detailsRequestId.current;
     setSelectedSlug(slug);
     setDetails(null);
     setDetailsError(null);
@@ -128,11 +136,13 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
         if (!res.ok || !first) {
           throw new Error(data.error || 'Fiche indisponible.');
         }
-        setDetails(first);
+        if (detailsRequestId.current === requestId) setDetails(first);
       } catch (e) {
-        setDetailsError(e instanceof Error ? e.message : 'Erreur de chargement de la fiche.');
+        if (detailsRequestId.current === requestId) {
+          setDetailsError(e instanceof Error ? e.message : 'Erreur de chargement de la fiche.');
+        }
       } finally {
-        setIsLoadingDetails(false);
+        if (detailsRequestId.current === requestId) setIsLoadingDetails(false);
       }
     })();
   };
@@ -317,7 +327,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
           className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 md:p-6 overflow-hidden"
           role="dialog"
           aria-modal="true"
-          onClick={() => setSelectedSlug(null)}
+          onClick={closeDetails}
         >
           <div
             className="w-full max-w-lg bg-[#121826] border border-slate-800 rounded-2xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden"
@@ -330,7 +340,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
               </h2>
               <button
                 type="button"
-                onClick={() => setSelectedSlug(null)}
+                onClick={closeDetails}
                 aria-label="Fermer"
                 className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 shrink-0"
               >
