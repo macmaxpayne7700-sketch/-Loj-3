@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "test:coach-locales": "node --test scripts/test-coach-locales.mjs",
     "test:share-relay": "node --test scripts/test-share-relay.mjs",
-    "test:bounded-fetch": "node --test scripts/test-bounded-fetch.mjs"
+    "test:bounded-fetch": "node --test scripts/test-bounded-fetch.mjs",
+    "test:async-batch": "node --test scripts/test-async-batch.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
