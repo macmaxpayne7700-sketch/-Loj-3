@@ -148,6 +148,35 @@ internal class CloudProfileSyncStatusStore(
         return preferences.edit().putString(scopedKey, encode(recovered)).commit()
     }
 
+    /**
+     * Recover the crash window after QUEUED was durably written but before WorkManager
+     * accepted the enqueue request. The timestamp acts as a throttle so a still-pending
+     * network-constrained job is not appended on every UI poll.
+     */
+    @Synchronized
+    fun requeueStaleQueued(
+        profileId: String,
+        accountId: String,
+        staleBeforeMs: Long
+    ): Boolean {
+        require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
+        require(staleBeforeMs >= 0L)
+        val scopedKey = key(profileId, accountId)
+        if (!preferences.contains(scopedKey)) return false
+        val raw = try {
+            preferences.getString(scopedKey, null)
+        } catch (_: ClassCastException) {
+            return false
+        } ?: return false
+        val current = parse(raw, profileId)?.takeIf { it.accountId == accountId } ?: return false
+        if (current.state != State.QUEUED || current.updatedAtMs > staleBeforeMs) return false
+        val recovered = current.copy(
+            updatedAtMs = clock().coerceAtLeast(0L),
+            message = "Reprise de la synchronisation planifiée."
+        )
+        return preferences.edit().putString(scopedKey, encode(recovered)).commit()
+    }
+
     @Synchronized
     fun write(
         profileId: String,
