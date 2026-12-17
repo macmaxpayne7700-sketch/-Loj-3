@@ -184,8 +184,13 @@ object LandsOfJailOcrParser {
                 if (heroPattern.containsMatchIn(line) && !seenHeroKeys.contains(heroName.lowercase())) {
                     val lvl = levelRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
                     seenHeroKeys.add(heroName.lowercase())
-                    heroes.add(HeroRecord(heroName, lvl, if (lvl != null) "Niv. $lvl" else "Niveau non lu",
-                        lvl == null, if (lvl == null) "Héros repéré par OCR mais niveau non lu" else null))
+                    heroes.add(HeroRecord(
+                        nom = heroName,
+                        niveau = lvl,
+                        niveauTexte = if (lvl != null) "Niv. $lvl" else "Niveau non lu",
+                        incertain = lvl == null,
+                        raisonIncertitude = if (lvl == null) "Héros repéré par OCR mais niveau non lu" else null
+                    ))
                 }
             }
             val robotMatches = KNOWN_ROBOTS.sortedByDescending { it.length }.mapNotNull { robotName ->
@@ -205,10 +210,16 @@ object LandsOfJailOcrParser {
                         """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость|seltenheit|rarità|nadirlik)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
                         RegexOption.IGNORE_CASE
                     ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
-                    robots.add(RobotRecord(if (identity == "phantom cat") "Phantom Cat" else robotName,
-                        robotLevel, robotPower, robotRarity, true,
-                        if (canAttributeLineStats) "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
-                        else "Plusieurs robots détectés sur la même ligne ; statistiques non attribuées sans géométrie"))
+                    robots.add(RobotRecord(
+                        nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
+                        niveau = robotLevel,
+                        puissance = robotPower,
+                        rarete = robotRarity,
+                        incertain = true,
+                        raisonIncertitude = if (canAttributeLineStats)
+                            "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
+                        else "Plusieurs robots détectés sur la même ligne ; statistiques non attribuées sans géométrie"
+                    ))
                 }
             }
         }
