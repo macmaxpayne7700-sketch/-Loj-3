@@ -110,7 +110,7 @@ private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
             }
             else -> {
                 val start = index
-                while (index < raw.length && raw[index] !in charArrayOf(',', '}', ']', ']', ' ', '\n', '\\r', '\\t')) index++
+                while (index < raw.length && raw[index] !in charArrayOf(',', '}', ']', ' ', '\n', '\r', '\t')) index++
                 index > start
             }
         }
