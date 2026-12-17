@@ -114,6 +114,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
     var reviewBusy by remember { mutableStateOf(false) }
     var deleteTarget by remember { mutableStateOf<SupabaseAuthRepository.ImprovementRequest?>(null) }
     var deleteBusy by remember { mutableStateOf(false) }
+    var refreshGeneration by remember { mutableLongStateOf(0L) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         selectedPhoto = uri
     }
@@ -180,12 +181,24 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
     }
 
     fun refresh() {
+        val expectedUserId = session?.user_id ?: return
+        val generation = ++refreshGeneration
         scope.launch {
             loading = true
             val developerAccess = auth.isAppDeveloper().getOrDefault(false)
+            val fetched = auth.fetchAppImprovementRequests(includeAuthorNames = developerAccess)
+            // Lifecycle refreshes can overlap. Only the newest request for the
+            // still-active account may publish data or emit status notifications.
+            if (generation != refreshGeneration) return@launch
+            if (auth.currentSession()?.user_id != expectedUserId) {
+                requests = emptyList()
+                isDeveloper = false
+                loading = false
+                return@launch
+            }
             isDeveloper = developerAccess
-            auth.fetchAppImprovementRequests(includeAuthorNames = developerAccess).onSuccess { updated ->
-                if (!isDeveloper) {
+            fetched.onSuccess { updated ->
+                if (!developerAccess) {
                     updated.forEach { request ->
                         val key = "improvement_status_${request.id}"
                         val previous = prefs.getString(key, null)
@@ -196,7 +209,10 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                     }
                 }
                 requests = updated
-            }.onFailure { message = localizedFailureMessage(currentLang, it, "Chargement des propositions impossible."); isError = true }
+            }.onFailure {
+                message = localizedFailureMessage(currentLang, it, "Chargement des propositions impossible.")
+                isError = true
+            }
             loading = false
         }
     }
