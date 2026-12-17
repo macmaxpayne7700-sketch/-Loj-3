@@ -302,14 +302,21 @@ class CloudProfileSyncStatusStoreTest {
 
 
     @Test
-    fun duplicateStatusJsonPropertiesAreRejectedAndPreserved() {
+    fun duplicateStatusJsonPropertiesAreRejectedAndPreservedAtEveryObjectDepth() {
         val prefs = preferences()
         val key = "profile:$profileId:account:$accountA"
-        val raw = """{"profileId":"$profileId","accountId":"$accountA","state":"ERROR","state":"SYNCED","updatedAtMs":12,"message":"duplicate"}"""
-        prefs.edit().putString(key, raw).commit()
+        val store = CloudProfileSyncStatusStore(prefs)
+        val invalid = listOf(
+            """{"profileId":"$profileId","accountId":"$accountA","state":"ERROR","state":"SYNCED","updatedAtMs":12,"message":"duplicate"}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","metadata":{"source":"local","source":"cloud"}}""",
+            """{"profileId":"$profileId","accountId":"$accountA","state":"SYNCED","updatedAtMs":12,"message":"","metadata":{"state":"ERROR","st\\u0061te":"SYNCED"}}"""
+        )
 
-        assertNull(CloudProfileSyncStatusStore(prefs).read(profileId, accountA))
-        assertEquals("Duplicate-key status must remain available for diagnosis", raw, prefs.getString(key, null))
+        invalid.forEach { raw ->
+            assertTrue(prefs.edit().putString(key, raw).commit())
+            assertNull("Duplicate JSON properties must never be surfaced as a valid status", store.read(profileId, accountA))
+            assertEquals("Rejected status must remain available for diagnosis", raw, prefs.getString(key, null))
+        }
     }
 
 
