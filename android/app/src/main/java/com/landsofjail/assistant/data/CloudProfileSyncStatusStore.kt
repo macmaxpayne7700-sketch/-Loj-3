@@ -118,8 +118,9 @@ internal class CloudProfileSyncStatusStore(
     }
 
     /**
-     * Recover an abandoned secondary-profile sync marker after a process death.
-     * The caller must exclude the active foreground profile and verify the live account.
+     * Recover an abandoned profile sync marker after process death.
+     * The caller must verify the live account before re-enqueueing WorkManager; this
+     * applies to active and secondary profiles because WorkManager owns both send paths.
      * Returns true only when a stale SYNCING marker was durably changed to QUEUED.
      */
     @Synchronized
