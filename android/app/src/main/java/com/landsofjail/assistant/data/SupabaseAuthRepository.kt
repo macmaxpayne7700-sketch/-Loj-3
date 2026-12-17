@@ -1441,12 +1441,16 @@ class SupabaseAuthRepository(context: Context) {
         profileId: String,
         profileName: String,
         stateJson: String,
-        expectedUserId: String
-    ): Result<Unit> = withContext(Dispatchers.IO) {
+        expectedUserId: String,
+        expectedRemoteUpdatedAt: String?
+    ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             require(profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
             require(profileName.trim().length in 1..32) { "Le nom du profil doit contenir de 1 à 32 caractères." }
             require(stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) { "Sauvegarde trop volumineuse pour une synchronisation fiable." }
+            require(expectedRemoteUpdatedAt == null ||
+                expectedRemoteUpdatedAt.isNotBlank() && expectedRemoteUpdatedAt.length <= 80
+            ) { "Révision cloud attendue invalide." }
             val state = json.parseToJsonElement(stateJson)
             require(state is kotlinx.serialization.json.JsonObject) { "Format de sauvegarde invalide." }
             val active = refreshSession().getOrThrow()
@@ -1472,6 +1476,10 @@ class SupabaseAuthRepository(context: Context) {
                 rows.singleOrNull()?.jsonObject?.get("updated_at")?.jsonPrimitive?.contentOrNull
                     ?: if (rows.isEmpty()) null else error("Date de sauvegarde cloud absente.")
             }
+
+            // A compare-and-swap against the last locally acknowledged revision prevents
+            // this device from silently replacing a newer edit made by another device.
+            requireMatchingCloudRevision(expectedRemoteUpdatedAt, existingUpdatedAt)
 
             val payload = buildJsonObject {
                 put("user_id", active.user_id)
@@ -1499,17 +1507,21 @@ class SupabaseAuthRepository(context: Context) {
                 .header("Content-Type", "application/json")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            val committedRevision = client.newCall(request).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error("HTTP ${response.code}: ${extractApiError(body, response.code)}")
                 val changedRows = json.parseToJsonElement(body).jsonArray
                 require(changedRows.size == 1) {
                     "Conflit de sauvegarde : ce profil a été modifié sur un autre appareil. Recharge la version cloud avant de réessayer."
                 }
+                changedRows.single().jsonObject["updated_at"]?.jsonPrimitive?.contentOrNull
+                    ?.takeIf { it.isNotBlank() && it.length <= 80 }
+                    ?: error("La nouvelle révision cloud est absente ou invalide.")
             }
             require(currentSession()?.user_id == active.user_id) {
                 "Le compte a changé pendant la synchronisation. Reconnecte-toi avant de continuer."
             }
+            committedRevision
         }.onFailure(::rethrowCancellationOrFatalSupabaseFailure)
     }
 
