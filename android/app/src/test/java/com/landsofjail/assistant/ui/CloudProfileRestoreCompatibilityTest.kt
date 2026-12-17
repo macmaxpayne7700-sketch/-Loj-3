@@ -22,7 +22,7 @@ class CloudProfileRestoreCompatibilityTest {
         assertTrue("Individual cloud restore function must exist", restoreStart >= 0)
         assertTrue("Restore function boundary must exist", restoreEnd > restoreStart)
         val restore = app.substring(restoreStart, restoreEnd)
-        assertTrue(restore.contains("val progressionKey = \"progression_profile_${restored.id}\""))
+        assertTrue(restore.contains("val progressionKey = \"progression_profile_\${restored.id}\""))
         assertTrue(restore.contains("if (progressionProfile != null)"))
         assertTrue(restore.contains("editor.remove(progressionKey).putBoolean(migrationKey, true)"))
         assertTrue(restore.contains("check(editor.commit())"))
