@@ -1681,8 +1681,6 @@ fun LandsOfJailAssistantApp(
                         profilePreferences.edit()
                             .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
                             .putString("active_profile_id", profileIdToSave)
-                            .putBoolean("gorilla_history_profile_migrated_v1", true)
-                            .remove("gorilla_damage_log_v1")
                             .commit()
                     }
                 }
@@ -3104,8 +3102,6 @@ fun LandsOfJailAssistantApp(
                                                         profilePreferences.edit()
                                                             .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
                                                             .putString("active_profile_id", profileIdToSave)
-                                                            .putBoolean("gorilla_history_profile_migrated_v1", true)
-                                                            .remove("gorilla_damage_log_v1")
                                                             .commit()
                                                     }
                                                 }
