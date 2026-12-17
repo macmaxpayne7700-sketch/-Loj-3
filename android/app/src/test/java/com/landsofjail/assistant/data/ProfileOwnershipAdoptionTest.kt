@@ -57,6 +57,16 @@ class ProfileOwnershipAdoptionTest {
             ProfileOwnershipStore(context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE))
                 .read().ownerOf(profile.id)
         )
+        assertEquals(
+            "Adoption must durably queue the first cloud sync before WorkManager runs.",
+            CloudProfileSyncStatusStore.State.QUEUED,
+            CloudProfileSyncStatusStore(
+                context.getSharedPreferences(
+                    CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                    Context.MODE_PRIVATE
+                )
+            ).read(profile.id, userId)?.state
+        )
     }
 
     @Test
