@@ -477,7 +477,7 @@ class CloudProfilePendingSnapshotStoreTest {
         val duplicatePayloads = listOf(
             """{"profile":"local","profile":"cloud"}""",
             """{"metadata":{"owner":"local","owner":"cloud"}}""",
-            """{"metadata":{"state":"local","st\\u0061te":"cloud"}}"""
+            """{"metadata":{"state":"local","st\u0061te":"cloud"}}"""
         )
 
         duplicatePayloads.forEachIndexed { index, payload ->
@@ -493,7 +493,7 @@ class CloudProfilePendingSnapshotStoreTest {
             .put("accountId", accountA)
             .put("generation", 200L)
             .put("savedAtMs", 1L)
-            .put("payloadJson", """{"metadata":{"state":"local","st\\u0061te":"cloud"}}""")
+            .put("payloadJson", """{"metadata":{"state":"local","st\u0061te":"cloud"}}""")
             .toString()
         snapshotFile.writeText(tamperedEnvelope)
 
