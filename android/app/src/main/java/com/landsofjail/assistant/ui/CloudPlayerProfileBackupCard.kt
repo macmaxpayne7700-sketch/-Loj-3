@@ -95,7 +95,9 @@ internal fun CloudPlayerProfileBackupCard(
                 val statuses = localProfiles.mapNotNull { profile ->
                     // WorkManager owns automatic sync for active and secondary profiles.
                     // Recover any abandoned marker so a stopped worker can be queued again.
-                    if (statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs)) {
+                    if (statusStore.requeueStaleSyncing(profile.id, accountId, staleBeforeMs) ||
+                        statusStore.requeueStaleQueued(profile.id, accountId, staleBeforeMs)
+                    ) {
                         recoveredSync = true
                     }
                     statusStore.read(profile.id, accountId)?.let { profile.id to it }
