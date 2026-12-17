@@ -213,6 +213,20 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun manualCloudBackupUsesAndPersistsTheSameAcknowledgedRevisionAsWorker() {
+        val ui = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        val manualLoop = ui.substringAfter("totalProfileCount = cloudPayloads.size")
+            .substringBefore("allProfilesUploaded = true")
+        assertTrue(manualLoop.contains("statusStore.read(profileId, batchIdentity.userId)?.remoteRevision"))
+        assertTrue(manualLoop.contains("expectedRemoteUpdatedAt = expectedRemoteUpdatedAt"))
+        assertTrue(manualLoop.contains("remoteRevision = committedRevision"))
+        assertTrue(manualLoop.contains("batchIdentity.requireSameAccount"))
+        assertTrue(manualLoop.contains("CloudProfileSyncStatusStore.State.CONFLICT"))
+    }
+
+    @Test
     fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
