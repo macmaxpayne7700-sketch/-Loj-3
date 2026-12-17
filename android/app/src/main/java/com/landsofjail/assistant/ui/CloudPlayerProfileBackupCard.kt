@@ -54,7 +54,7 @@ import java.io.File
 internal fun CloudPlayerProfileBackupCard(
     language: AppLanguage,
     localProfiles: List<SavedPlayerProfile>,
-    onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?) -> Unit,
+    onRestoreProfile: (SavedPlayerProfile, String, ProgressionPlayerProfile?, String) -> Unit,
     onRestoreMissingProfiles: (List<SupabaseAuthRepository.GameAccountProfileCloud>) -> Unit,
     onRestoreArchive: (File) -> Boolean
 ) {
@@ -812,7 +812,8 @@ internal fun CloudPlayerProfileBackupCard(
                             val progression = payload.progressionProfile
                             val payloadProblem = CloudProfilePayloadValidator.validate(profile)
                                 ?: progression?.let(CloudProfilePayloadValidator::validateProgression)
-                            if (profile.id != cloud.profileId ||
+                            if (cloud.updatedAt.isBlank() || cloud.updatedAt.length > 80 ||
+                                profile.id != cloud.profileId ||
                                 profile.name.trim() != cloud.profileName.trim() ||
                                 profile.id.isBlank() || payloadProblem != null ||
                                 (progression != null && progression.profileId != profile.id)
@@ -823,7 +824,8 @@ internal fun CloudPlayerProfileBackupCard(
                                 onRestoreProfile(
                                     profile.copy(analyses = profile.analyses.map { it.copy(imageUriString = "") }),
                                     cloud.ownerUserId,
-                                    progression
+                                    progression,
+                                    cloud.updatedAt
                                 )
                                 selected = null
                             }
