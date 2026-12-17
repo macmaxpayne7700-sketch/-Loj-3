@@ -10,7 +10,7 @@ package com.landsofjail.assistant.ui
 private fun normalizeDashboardAccessibilityText(value: String): String = buildString {
     var pendingSpace = false
     value.forEach { character ->
-        val isSpace = character.isWhitespace() || character.isSpaceChar()
+        val isSpace = character.isWhitespace() || Character.isSpaceChar(character)
         if (isSpace) {
             if (isNotEmpty()) pendingSpace = true
         } else {
