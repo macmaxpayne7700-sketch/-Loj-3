@@ -41,4 +41,31 @@ class CloudProfileRestoreCompatibilityTest {
         val restore = app.substring(restoreStart, restoreEnd)
         assertTrue(restore.contains("editor.remove(progressionKey).putBoolean(migrationKey, true)"))
     }
+
+    @Test
+    fun individualCloudRestorePersistsTheFetchedRemoteRevisionAfterLocalCommit() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        val restoreStart = app.indexOf("fun restoreCloudPlayerProfile(")
+        val restoreEnd = app.indexOf("fun restoreMissingCloudProfiles(", restoreStart)
+        val restore = app.substring(restoreStart, restoreEnd)
+        assertTrue(restore.contains("cloudUpdatedAt: String"))
+        assertTrue(restore.contains("remoteRevision = cloudUpdatedAt"))
+        assertTrue(restore.indexOf("check(editor.commit())") < restore.indexOf("remoteRevision = cloudUpdatedAt"))
+    }
+
+    @Test
+    fun groupedCloudRestorePersistsEachAddedRowsFetchedRevision() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        val restoreStart = app.indexOf("fun restoreMissingCloudProfiles(")
+        val restoreEnd = app.indexOf("LaunchedEffect(", restoreStart)
+        val restore = app.substring(restoreStart, restoreEnd)
+        assertTrue(restore.contains("cloudRows.singleOrNull"))
+        assertTrue(restore.contains("remoteRevision = cloudRow.updatedAt"))
+        assertTrue(restore.contains("syncBaselinesSaved"))
+    }
+
 }
