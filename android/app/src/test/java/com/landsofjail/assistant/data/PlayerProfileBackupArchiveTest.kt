@@ -664,10 +664,13 @@ class PlayerProfileBackupArchiveTest {
         assertEquals("900M", prefs.getString("goal_resources", null))
         assertTrue(prefs.getBoolean("svs_prep_check_0", false))
         assertTrue(prefs.getBoolean("svs_prep_check_4", false))
-        val restoredGorilla = json.decodeFromString<List<GorillaDamageRecord>>(
-            prefs.getString("gorilla_damage_log_v1", "[]")!!
+        val restoredProfiles = json.decodeFromString<List<SavedPlayerProfile>>(
+            prefs.getString("player_profiles_v1", "[]")!!
         )
-        assertEquals(123L, restoredGorilla.single().damage)
+        assertEquals(
+            123L,
+            restoredProfiles.single { it.id == "profile-alt" }.gorillaRuns.single().damage
+        )
         val legacyAccount = prefs.getString("legacy_account_preferences_v1", "").orEmpty()
         val legacyRoutine = prefs.getString("legacy_routine_preferences_v1", "").orEmpty()
         assertTrue(legacyAccount.contains("alliance_workspace"))
