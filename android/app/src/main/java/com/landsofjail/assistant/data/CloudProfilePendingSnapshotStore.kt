@@ -310,8 +310,8 @@ internal class CloudProfilePendingSnapshotStore(
         require(payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES) {
             "Snapshot cloud hors limite."
         }
-        require(runCatching { JSONObject(payloadJson) }.isSuccess) {
-            "Le snapshot cloud doit être un objet JSON valide."
+        require(!hasDuplicateSnapshotJsonKeys(payloadJson) && runCatching { JSONObject(payloadJson) }.isSuccess) {
+            "Le snapshot cloud doit être un objet JSON valide sans clés dupliquées."
         }
         // Reject stale or duplicate generations, including callers that survived a
         // process restart with a reset in-memory counter.
@@ -366,6 +366,7 @@ internal class CloudProfilePendingSnapshotStore(
                 snapshot.generation > 0L &&
                 snapshot.savedAtMs >= 0L &&
                 snapshot.payloadJson.toByteArray(Charsets.UTF_8).size in 1..MAX_PAYLOAD_BYTES &&
+                !hasDuplicateSnapshotJsonKeys(snapshot.payloadJson) &&
                 runCatching { JSONObject(snapshot.payloadJson) }.isSuccess
             if (!valid) return null
 
