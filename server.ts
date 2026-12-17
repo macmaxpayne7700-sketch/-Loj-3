@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
 import { cleanupRelay, isValidImagePayload, storeSharedCapture } from './src/utils/shareRelay.mjs';
+import { fetchWithBodyLimit } from './src/utils/boundedFetch.mjs';
 
 
 dotenv.config();
@@ -568,18 +569,14 @@ Règles strictes :
       slugs.map(async (slug) => {
         const pageUrl = `https://lojwiki.com${prefix}${slug}`;
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
-          const resp = await fetch(pageUrl, {
-            signal: controller.signal,
+          const resp = await fetchWithBodyLimit(pageUrl, {
             headers: {
               'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0',
               Accept: 'text/html',
             },
-          });
-          clearTimeout(timer);
+          }, 1_500_000, 7000);
           if (!resp.ok) return;
-          const html = await resp.text();
+          const html = resp.text;
           const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
           const descMatch =
             html.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i) ||
@@ -691,15 +688,11 @@ Règles strictes :
       : [];
     await Promise.all(guideLojUrls.map(async (pageUrl) => {
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
-        const resp = await fetch(pageUrl, {
-          signal: controller.signal,
+        const resp = await fetchWithBodyLimit(pageUrl, {
           headers: { Accept: 'text/html', 'User-Agent': 'LandsOfJailAssistant/1.5' },
-        });
-        clearTimeout(timer);
+        }, 1_500_000, 7000);
         if (!resp.ok) return;
-        const html = await resp.text();
+        const html = resp.text;
         const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
           || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
           || 'GuideLOJ';
@@ -724,15 +717,11 @@ Règles strictes :
     await Promise.all(
       lojxlabUrls.map(async (u) => {
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 7000);
-          const resp = await fetch(u, {
-            signal: controller.signal,
+          const resp = await fetchWithBodyLimit(u, {
             headers: { Accept: 'application/json', 'User-Agent': 'LandsOfJailAssistant/1.5' },
-          });
-          clearTimeout(timer);
+          }, 2_000_000, 7000);
           if (!resp.ok) return;
-          const posts = (await resp.json()) as Array<{
+          const posts = (resp.json()) as Array<{
             date?: string;
             modified?: string;
             link?: string;
@@ -1531,18 +1520,14 @@ Consignes :
     const prefix = prefixForLang(language);
     const catalogUrl = `https://lojwiki.com${prefix}/heroes/`;
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      const resp = await fetch(catalogUrl, {
-        signal: controller.signal,
+      const resp = await fetchWithBodyLimit(catalogUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml',
         },
-      });
-      clearTimeout(timer);
+      }, 2_000_000, 8000);
       if (!resp.ok) return cached?.items ?? [];
-      const html = await resp.text();
+      const html = resp.text;
       const matches = [...html.matchAll(/<a[^>]+href="([^"]*\/heroes\/([a-z0-9-]+)\/)"[^>]*>([\s\S]*?)<\/a>/gi)];
       const seen = new Set<string>();
       const items: EnrichedHeroCatalogEntry[] = [];
@@ -1617,18 +1602,14 @@ Consignes :
     const prefix = prefixForLang(language);
     const heroUrl = `https://lojwiki.com${prefix}/heroes/${slug}/`;
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      const resp = await fetch(heroUrl, {
-        signal: controller.signal,
+      const resp = await fetchWithBodyLimit(heroUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
           Accept: 'text/html,application/xhtml+xml',
         },
-      });
-      clearTimeout(timer);
+      }, 1_500_000, 8000);
       if (!resp.ok) return null;
-      const html = await resp.text();
+      const html = resp.text;
 
       const titleMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
       const nom = titleMatch ? decodeWikiEntities(titleMatch[1].replace(/<[^>]+>/g, '')) : heroName;
