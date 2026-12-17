@@ -25,13 +25,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 
 @Composable
-internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>) {
+internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>, currentLang: AppLanguage) {
     if (analyses.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Historique vide. Appuyez sur « Analyser l’écran » pour enregistrer votre première capture.")
+            Text(historyEmptyLabel(currentLang))
         }
         return
     }
@@ -69,7 +70,7 @@ internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>) {
                         Text(item.resumeCapture, style = MaterialTheme.typography.bodySmall)
                         if (item.champsIncertains.isNotEmpty()) {
                             Text(
-                                "${item.champsIncertains.size} champ(s) incertain(s)",
+                                historyUncertainFieldsLabel(currentLang, item.champsIncertains.size),
                                 color = Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -78,5 +79,29 @@ internal fun HistoryScreenExtracted(analyses: List<ScreenshotAnalysis>) {
                 }
             }
         }
+    }
+}
+
+
+internal fun historyEmptyLabel(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Historique vide. Appuyez sur « Analyser l’écran » pour enregistrer votre première capture."
+    AppLanguage.EN -> "History is empty. Tap “Analyze screen” to save your first capture."
+    AppLanguage.DE -> "Der Verlauf ist leer. Tippen Sie auf „Bildschirm analysieren“, um Ihren ersten Screenshot zu speichern."
+    AppLanguage.TR -> "Geçmiş boş. İlk ekran görüntünüzü kaydetmek için “Ekranı analiz et” seçeneğine dokunun."
+    AppLanguage.RU -> "История пуста. Нажмите «Анализировать экран», чтобы сохранить первый снимок."
+    AppLanguage.ZH -> "历史记录为空。点击“分析屏幕”以保存第一张截图。"
+    AppLanguage.IT -> "La cronologia è vuota. Tocca «Analizza schermata» per salvare la prima acquisizione."
+}
+
+internal fun historyUncertainFieldsLabel(language: AppLanguage, count: Int): String {
+    val safeCount = count.coerceAtLeast(0)
+    return when (language) {
+        AppLanguage.FR -> "$safeCount champ(s) incertain(s)"
+        AppLanguage.EN -> "$safeCount uncertain field(s)"
+        AppLanguage.DE -> "$safeCount unsichere(s) Feld(er)"
+        AppLanguage.TR -> "$safeCount belirsiz alan"
+        AppLanguage.RU -> "Неуверенно распознано полей: $safeCount"
+        AppLanguage.ZH -> "$safeCount 个不确定字段"
+        AppLanguage.IT -> "$safeCount campo/i incerto/i"
     }
 }
