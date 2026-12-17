@@ -339,13 +339,13 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                         var attachmentFailed = false
                                         photoData.getOrNull()?.let { (mime, bytes) ->
                                             val savedForRetry = runCatching {
-                                                withContext(Dispatchers.IO) {
-                                                    File(context.filesDir, "pending_idea_photo_$requestId.bin").writeBytes(bytes)
-                                                }
                                                 val submittingUserId = auth.currentSession()?.user_id
                                                     ?: error("Reconnecte-toi au compte qui a envoyé la proposition.")
                                                 check(submittingUserId == session?.user_id) {
                                                     "Le compte a changé pendant l'envoi de la proposition."
+                                                }
+                                                withContext(Dispatchers.IO) {
+                                                    File(context.filesDir, "pending_idea_photo_$requestId.bin").writeBytes(bytes)
                                                 }
                                                 check(prefs.edit()
                                                     .putString("pending_idea_photo_request_id", requestId)
@@ -358,8 +358,28 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                                 pendingPhotoBytes = bytes
                                                 true
                                             }.getOrDefault(false)
-                                            auth.uploadAppImprovementAttachment(requestId, mime, bytes)
-                                                .onSuccess {
+                                            val uploadResult = if (
+                                                savedForRetry && pendingPhotoOwnerId == auth.currentSession()?.user_id
+                                            ) {
+                                                auth.uploadAppImprovementAttachment(requestId, mime, bytes)
+                                            } else {
+                                                withContext(Dispatchers.IO) {
+                                                    File(context.filesDir, "pending_idea_photo_$requestId.bin").delete()
+                                                }
+                                                prefs.edit()
+                                                    .remove("pending_idea_photo_request_id")
+                                                    .remove("pending_idea_photo_mime")
+                                                    .remove("pending_idea_photo_owner_id")
+                                                    .commit()
+                                                pendingPhotoRequestId = null
+                                                pendingPhotoMime = null
+                                                pendingPhotoOwnerId = null
+                                                pendingPhotoBytes = null
+                                                Result.failure<Unit>(
+                                                    IllegalStateException("Le compte a changé ou la sauvegarde locale de la photo a échoué.")
+                                                )
+                                            }
+                                            uploadResult.onSuccess {
                                                     File(context.filesDir, "pending_idea_photo_$requestId.bin").delete()
                                                     prefs.edit()
                                                         .remove("pending_idea_photo_request_id")
@@ -430,9 +450,11 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                                                 prefs.edit()
                                                     .remove("pending_idea_photo_request_id")
                                                     .remove("pending_idea_photo_mime")
+                                                    .remove("pending_idea_photo_owner_id")
                                                     .apply()
                                                 pendingPhotoRequestId = null
                                                 pendingPhotoMime = null
+                                                pendingPhotoOwnerId = null
                                                 pendingPhotoBytes = null
                                                 message = localizedUiText(currentLang, "Photo jointe avec succès à ta proposition.", "Photo successfully attached to your suggestion.", "Foto erfolgreich an deinen Vorschlag angehängt.", "Fotoğraf önerine başarıyla eklendi.", "Фотография успешно прикреплена к предложению.", "照片已成功附加到建议。", "Foto allegata correttamente al suggerimento.")
                                                 isError = false
