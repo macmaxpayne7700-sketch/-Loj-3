@@ -15,6 +15,113 @@ import java.nio.channels.FileChannel
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.locks.ReentrantLock
 
+/** Reject duplicate JSON object keys before JSONObject can silently keep the last value. */
+private fun hasDuplicateSnapshotJsonKeys(raw: String): Boolean {
+    var index = 0
+
+    fun skipWhitespace() {
+        while (index < raw.length && raw[index].isWhitespace()) index++
+    }
+
+    fun readString(): String? {
+        if (index >= raw.length || raw[index] != '"') return null
+        index++
+        val result = StringBuilder()
+        while (index < raw.length) {
+            val character = raw[index++]
+            when {
+                character == '"' -> return result.toString()
+                character == '\\' -> {
+                    if (index >= raw.length) return null
+                    when (val escaped = raw[index++]) {
+                        '"', '\\', '/' -> result.append(escaped)
+                        'b' -> result.append('\\b')
+                        'f' -> result.append('\\u000c')
+                        'n' -> result.append('\\n')
+                        'r' -> result.append('\\r')
+                        't' -> result.append('\\t')
+                        'u' -> {
+                            if (index + 4 > raw.length) return null
+                            val code = raw.substring(index, index + 4).toIntOrNull(16) ?: return null
+                            result.append(code.toChar())
+                            index += 4
+                        }
+                        else -> return null
+                    }
+                }
+                character.code < 0x20 -> return null
+                else -> result.append(character)
+            }
+        }
+        return null
+    }
+
+    fun parseValue(depth: Int): Boolean {
+        if (depth > 64 || index >= raw.length) return false
+        skipWhitespace()
+        if (index >= raw.length) return false
+        return when (raw[index]) {
+            '"' -> readString() != null
+            '{' -> {
+                index++
+                skipWhitespace()
+                val keys = mutableSetOf<String>()
+                if (index < raw.length && raw[index] == '}') {
+                    index++
+                    true
+                } else {
+                    while (true) {
+                        skipWhitespace()
+                        val key = readString() ?: return false
+                        if (!keys.add(key)) return true
+                        skipWhitespace()
+                        if (index >= raw.length || raw[index++] != ':') return false
+                        if (!parseValue(depth + 1)) return false
+                        skipWhitespace()
+                        if (index >= raw.length) return false
+                        when (raw[index++]) {
+                            '}' -> return true
+                            ',' -> Unit
+                            else -> return false
+                        }
+                    }
+                    false
+                }
+            }
+            '[' -> {
+                index++
+                skipWhitespace()
+                if (index < raw.length && raw[index] == ']') {
+                    index++
+                    true
+                } else {
+                    while (true) {
+                        if (!parseValue(depth + 1)) return false
+                        skipWhitespace()
+                        if (index >= raw.length) return false
+                        when (raw[index++]) {
+                            ']' -> return true
+                            ',' -> Unit
+                            else -> return false
+                        }
+                    }
+                    false
+                }
+            }
+            else -> {
+                val start = index
+                while (index < raw.length && raw[index] !in charArrayOf(',', '}', ']', ' ', '\\n', '\\r', '\\t')) index++
+                index > start
+            }
+        }
+    }
+
+    return runCatching {
+        skipWhitespace()
+        parseValue(0)
+    }.getOrDefault(false)
+}
+
 /**
  * Durable, account-pinned immutable cloud snapshot waiting for a safe background handoff.
  *
@@ -242,6 +349,7 @@ internal class CloudProfilePendingSnapshotStore(
         val atomic = file(profileId, accountId)
         return try {
             val raw = atomic.openRead().use { input -> readBoundedText(input, MAX_SNAPSHOT_FILE_BYTES) } ?: return null
+            require(!hasDuplicateSnapshotJsonKeys(raw)) { "Le snapshot cloud contient des clés JSON dupliquées." }
             val json = JSONObject(raw)
             val snapshot = Snapshot(
                 profileId = json.getExactString("profileId"),
