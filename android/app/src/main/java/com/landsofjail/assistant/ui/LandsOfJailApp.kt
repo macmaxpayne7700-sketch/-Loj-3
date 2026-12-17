@@ -314,6 +314,7 @@ internal fun parseRoutineExactLong(value: Any?): Long? {
 
 
 internal const val ROUTINE_STATE_KEY = "routine_items_v1"
+internal const val MAX_ROUTINE_DURATION_MILLIS = 10080L * 60_000L
 
 internal fun defaultAndroidRoutineItems() = listOf(
     AndroidRoutineItem("g1", "Marche Récolte #1 (Vivres/Bois/Acier/Essence)", "Lancer avant de quitter le jeu", 120, true, null),
@@ -392,6 +393,9 @@ internal fun decodeRoutineItems(raw: String, defaults: List<AndroidRoutineItem>)
         }
         val endsAtMs = optionalLong("endsAtMs")
         val pausedRemainingMs = optionalLong("pausedRemainingMs")
+        require(pausedRemainingMs == null || pausedRemainingMs <= MAX_ROUTINE_DURATION_MILLIS) {
+            "Durée restante de pause invalide pour ${base.id}."
+        }
         require(endsAtMs == null || pausedRemainingMs == null) {
             "État de pause et échéance incompatibles pour ${base.id}."
         }
@@ -543,6 +547,9 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
                 } ?: base.enabled
                 val end = exactTimestamp("end_${base.id}")
                 val paused = exactTimestamp("paused_${base.id}")
+                require(paused == null || paused <= MAX_ROUTINE_DURATION_MILLIS) {
+                    "Durée de pause historique invalide : ${base.id}."
+                }
                 val pausedRemainingMs = paused
                 val endsAtMs = if (pausedRemainingMs == null) end else null
                 val duration = legacyValue("duration_${base.id}")?.let {
