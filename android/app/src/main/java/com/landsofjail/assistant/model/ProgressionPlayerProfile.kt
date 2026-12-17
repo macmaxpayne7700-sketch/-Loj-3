@@ -199,6 +199,33 @@ data class ProgressionPlayerProfile(
         ))
     }
 
+    /**
+     * Persist a player-confirmed level in both the legacy level list and the
+     * provenance-aware calculator history. Keeping these views in sync prevents
+     * an older observation from masking a newly entered level.
+     */
+    fun recordManualLevelValue(
+        itemId: String,
+        level: Int,
+        enteredAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        require(level >= 0) { "Le niveau ne peut pas être négatif." }
+        val canonicalId = canonicalProgressionBuildingId(itemId)
+        require(canonicalId.isNotBlank()) { "L'élément doit avoir un identifiant valide." }
+        val updatedLevels = levels.filterNot { it.itemId == itemId.trim() } +
+            ProgressionLevelRecord(itemId.trim(), level, true, enteredAtEpochMillis)
+        return copy(levels = updatedLevels).recordCalculatorObservation(
+            CalculatorFieldObservation(
+                fieldKey = "progression:level:$canonicalId",
+                value = level.toString(),
+                source = CalculatorValueSource.MANUAL_CONFIRMATION,
+                updatedAtEpochMillis = enteredAtEpochMillis,
+                confidence = 1f,
+                manualOverride = true
+            )
+        )
+    }
+
     fun recordResourceCapture(
         resourceId: String,
         quantity: Long,
