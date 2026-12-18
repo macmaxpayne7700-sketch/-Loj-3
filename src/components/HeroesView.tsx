@@ -12,7 +12,7 @@ import {
 import { AppLanguage, HeroRecord } from '../types/game';
 import { formatFrenchDateTime, normalizeName } from '../utils/storage';
 import { HERO_SHARD_TIERS } from '../data/landsOfJailData';
-import { readApiJson } from '../utils/api';
+import { apiFetch, readApiJson } from '../utils/api';
 
 interface CatalogHero {
   slug: string;
@@ -95,7 +95,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch(`/api/heroes/catalog?lang=${language}`);
+        const res = await apiFetch(`/api/heroes/catalog?lang=${language}`);
         const data = await readApiJson<{ heroes?: CatalogHero[] }>(res, '/api/heroes/catalog');
         if (!cancelled && Array.isArray(data.heroes)) {
           setCatalog(data.heroes);
@@ -128,7 +128,7 @@ export const HeroesView: React.FC<HeroesViewProps> = ({
     void (async () => {
       try {
         const catalogHero = catalog.find((c) => c.slug === slug);
-        const res = await fetch('/api/heroes/enrich', {
+        const res = await apiFetch('/api/heroes/enrich', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ names: [catalogHero?.nom || slug], language }),
