@@ -701,7 +701,12 @@ Règles strictes :
     return results;
   }
 
-  async function fetchLiveLojGuides(
+  const LIVE_GUIDES_CACHE_TTL_MS = 15 * 60 * 1000;
+  const LIVE_GUIDES_CACHE_MAX_ENTRIES = 60;
+  const liveGuidesCache = new Map<string, { at: number; items: LiveGuideItem[] }>();
+  const liveGuidesInFlight = new Map<string, Promise<LiveGuideItem[]>>();
+
+  async function fetchLiveLojGuidesUncached(
     mode: AdviceEventMode,
     heroNames: string[],
     language: TargetLang
@@ -861,6 +866,35 @@ Règles strictes :
     );
 
     return [...wikiGuides, ...guideLojCollected, ...lojxlabCollected].filter((item, index, all) => all.findIndex((candidate) => candidate.url === item.url) === index).slice(0, 12);
+  }
+
+  async function fetchLiveLojGuides(
+    mode: AdviceEventMode,
+    heroNames: string[],
+    language: TargetLang
+  ): Promise<LiveGuideItem[]> {
+    // Seul le premier héros est utilisé pour la recherche XLab : la clé reflète donc
+    // exactement les paramètres qui influencent les sources et évite les doublons.
+    const cacheKey = createHash('sha256').update(JSON.stringify({
+      mode, language, firstHero: heroNames[0] || '',
+    })).digest('hex');
+    const now = Date.now();
+    for (const [key, entry] of liveGuidesCache) {
+      if (now - entry.at >= LIVE_GUIDES_CACHE_TTL_MS) liveGuidesCache.delete(key);
+    }
+    const cached = liveGuidesCache.get(cacheKey);
+    if (cached) return cached.items;
+
+    return getOrCreateInFlight(liveGuidesInFlight, cacheKey, async () => {
+      const items = await fetchLiveLojGuidesUncached(mode, heroNames, language);
+      liveGuidesCache.set(cacheKey, { at: Date.now(), items });
+      while (liveGuidesCache.size > LIVE_GUIDES_CACHE_MAX_ENTRIES) {
+        const oldestKey = liveGuidesCache.keys().next().value;
+        if (!oldestKey) break;
+        liveGuidesCache.delete(oldestKey);
+      }
+      return items;
+    });
   }
 
   app.post('/api/advice', async (req, res) => {
