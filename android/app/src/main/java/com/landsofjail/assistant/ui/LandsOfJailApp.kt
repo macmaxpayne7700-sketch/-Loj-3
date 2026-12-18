@@ -1136,21 +1136,32 @@ fun LandsOfJailAssistantApp(
             .getOrElse { GiftCodeRepository.initialSnapshot() }
     ) }
     var giftCodesRefreshing by remember { mutableStateOf(false) }
+    val giftCodeRefreshMutex = remember { Mutex() }
     fun refreshGiftCodes() {
         if (giftCodesRefreshing) return
         scope.launch {
+            // The state flag updates on the coroutine dispatcher; the mutex also
+            // closes the rapid-tap window before that update is observable.
+            if (!giftCodeRefreshMutex.tryLock()) return@launch
             giftCodesRefreshing = true
             try {
-                val refreshed = withContext(Dispatchers.IO) { GiftCodeRepository.refresh(giftCodeSnapshot) }
+                val previous = giftCodeSnapshot
+                val refreshed = withContext(Dispatchers.IO) { GiftCodeRepository.refresh(previous) }
                 giftCodeSnapshot = refreshed
-                giftCodePrefs.edit()
+                val preferences = giftCodePrefs.edit()
                     .putString("snapshot", gorillaJson.encodeToString(refreshed))
-                    .putLong("last_check_at", System.currentTimeMillis())
-                    .apply()
+                // A total outage must not suppress the next automatic retry for six hours.
+                if (GiftCodeRepository.hasSuccessfulSourceRefresh(refreshed)) {
+                    preferences.putLong("last_check_at", System.currentTimeMillis())
+                }
+                preferences.apply()
             } catch (error: Exception) {
                 rethrowCancellationOrFatalAppStorageFailure(error)
                 errorMessage = error.message ?: "Actualisation des codes impossible."
-            } finally { giftCodesRefreshing = false }
+            } finally {
+                giftCodesRefreshing = false
+                giftCodeRefreshMutex.unlock()
+            }
         }
     }
     LaunchedEffect(Unit) {
