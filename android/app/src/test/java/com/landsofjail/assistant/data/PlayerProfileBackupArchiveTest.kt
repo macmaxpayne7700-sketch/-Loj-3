@@ -3406,4 +3406,33 @@ class PlayerProfileBackupArchiveTest {
         assertTrue("External image references must be rejected", externalReference.isFailure)
     }
 
+
+    @Test
+    fun zipImageReferenceValidationAllowsOneImageSharedAcrossProfilesAndAnalyses() {
+        val hash = "c".repeat(64)
+        val archivedUri = "lojbackup://images/$hash.bin"
+        val firstProfile = SavedPlayerProfile(
+            id = "profile01",
+            name = "Premier",
+            analyses = listOf(
+                ScreenshotAnalysis(id = "analysis-1", imageUriString = archivedUri),
+                ScreenshotAnalysis(id = "analysis-2", imageUriString = archivedUri)
+            )
+        )
+        val secondProfile = SavedPlayerProfile(
+            id = "profile02",
+            name = "Second",
+            analyses = listOf(
+                ScreenshotAnalysis(id = "analysis-3", imageUriString = archivedUri)
+            )
+        )
+
+        // The archive stores image bytes once by SHA-256 even when multiple
+        // analyses and profiles point to the same image.
+        PlayerProfileBackupArchive.validateBackupImageReferences(
+            profiles = listOf(firstProfile, secondProfile),
+            imageEntryNames = setOf("images/$hash.bin")
+        )
+    }
+
 }
