@@ -151,9 +151,18 @@ function parseMultipartScreenshot(
 export async function createApp(serveFrontend = true) {
   const app = express();
 
+  // Share Target uses express.raw before the global JSON parser, so it needs its own
+  // admission gate to bound concurrent multipart buffers before they enter memory.
+  const shareTargetGate = createRequestGate(1);
+  const admitShareTarget = createRequestAdmissionMiddleware(shareTargetGate, {
+    code: 'SHARE_TARGET_BUSY',
+    message: 'Le partage de capture est momentanément occupé. Réessaie dans quelques secondes.',
+  });
+
   // Web Share Target endpoint for PWA Android Chrome sharing
   app.post(
     '/api/share-target',
+    admitShareTarget,
     express.raw({ type: 'multipart/form-data', limit: '15mb' }),
     (req, res) => {
       cleanupRelay(sharedCaptureRelay);
