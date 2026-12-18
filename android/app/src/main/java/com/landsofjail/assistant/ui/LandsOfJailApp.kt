@@ -942,6 +942,8 @@ fun LandsOfJailAssistantApp(
     val backupExportMutex = remember { Mutex() }
     val analysisQueueStagingMutex = remember { Mutex() }
     val analysisQueueProcessingMutex = remember { Mutex() }
+    // One in-flight tactical advice request at a time, shared by manual and post-capture triggers.
+    val adviceGenerationMutex = remember { Mutex() }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val profilePreferences = remember {
@@ -2900,21 +2902,29 @@ fun LandsOfJailAssistantApp(
                         isLoading = isFetchingAdvice,
                         onGenerateAdvice = {
                             scope.launch {
+                                // The UI disables the button after recomposition; this mutex also
+                                // closes the rapid-double-tap window and shares the guard with
+                                // the automatic post-capture advice request.
+                                if (!adviceGenerationMutex.tryLock()) return@launch
                                 isFetchingAdvice = true
-                                errorMessage = null
-                                repository.fetchTacticalAdvice(
-                                    mode = selectedAdviceMode,
-                                    language = currentLang,
-                                    playerRole = playerRole,
-                                    heroes = heroes,
-                                    robots = robots,
-                                    powerText = currentPower?.puissanceTotaleTexte,
-                                    eventPosition = selectedEventPosition,
-                                    marchCapacity = marchCapacityInput.toLongOrNull(),
-                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
-                                ).onSuccess { adviceResult = it }
-                                    .onFailure { errorMessage = it.message }
-                                isFetchingAdvice = false
+                                try {
+                                    errorMessage = null
+                                    repository.fetchTacticalAdvice(
+                                        mode = selectedAdviceMode,
+                                        language = currentLang,
+                                        playerRole = playerRole,
+                                        heroes = heroes,
+                                        robots = robots,
+                                        powerText = currentPower?.puissanceTotaleTexte,
+                                        eventPosition = selectedEventPosition,
+                                        marchCapacity = marchCapacityInput.toLongOrNull(),
+                                        gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                    ).onSuccess { adviceResult = it }
+                                        .onFailure { errorMessage = it.message }
+                                } finally {
+                                    isFetchingAdvice = false
+                                    adviceGenerationMutex.unlock()
+                                }
                             }
                         }
                     )
@@ -3190,20 +3200,28 @@ fun LandsOfJailAssistantApp(
                                         pauseProfileAutosave = false
                                         completion.complete(true)
 
-                                        isFetchingAdvice = true
-                                        repository.fetchTacticalAdvice(
-                                            mode = selectedAdviceMode,
-                                            language = currentLang,
-                                            playerRole = playerRole,
-                                            heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
-                                            robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
-                                            powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte,
-                                            eventPosition = selectedEventPosition,
-                                            marchCapacity = marchCapacityInput.toLongOrNull(),
-                                            gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
-                                        ).onSuccess { adviceResult = it }
-                                            .onFailure { errorMessage = it.message }
-                                        isFetchingAdvice = false
+                                        // A capture may request a refresh automatically, but it must
+                                        // not overlap a manual request (or another capture refresh).
+                                        if (adviceGenerationMutex.tryLock()) {
+                                            isFetchingAdvice = true
+                                            try {
+                                                repository.fetchTacticalAdvice(
+                                                    mode = selectedAdviceMode,
+                                                    language = currentLang,
+                                                    playerRole = playerRole,
+                                                    heroes = (heroes + confirmed.heros).associateBy { it.nom.lowercase() }.values.toList(),
+                                                    robots = (robots + confirmed.robots).associateBy { it.nom.lowercase() }.values.toList(),
+                                                    powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte,
+                                                    eventPosition = selectedEventPosition,
+                                                    marchCapacity = marchCapacityInput.toLongOrNull(),
+                                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                                ).onSuccess { adviceResult = it }
+                                                    .onFailure { errorMessage = it.message }
+                                            } finally {
+                                                isFetchingAdvice = false
+                                                adviceGenerationMutex.unlock()
+                                            }
+                                        }
                                         snackbarHostState.showSnackbar("Capture vérifiée et enregistrée.")
                                     }
                                 }
