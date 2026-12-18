@@ -12,8 +12,8 @@ private fun normalizeDashboardAccessibilityText(value: String): String = buildSt
     value.forEach { character ->
         // Preserve ordinary ASCII word spacing, but discard typographic
         // separators embedded in CJK labels and non-breaking separators.
-        val isAsciiWhitespace = character == ' ' || character == '\\t' ||
-            character == '\\n' || character == '\\r' || character == '\\u000c'
+        val isAsciiWhitespace = character == ' ' || character == '\t' ||
+            character == '\n' || character == '\r' || character == '\u000c'
         val isUnicodeSeparator = character.isWhitespace() || Character.isSpaceChar(character)
         when {
             isAsciiWhitespace -> {
