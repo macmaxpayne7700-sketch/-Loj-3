@@ -3079,24 +3079,36 @@ class PlayerProfileBackupArchiveTest {
                 .commit())
             val before = prefs.all.toMap()
             var commitCalls = 0
-            val failBothCommits = BackupRestorePreferenceCommitter {
+            val failAfterAmbiguousFirstCommit = BackupRestorePreferenceCommitter { editor ->
                 commitCalls++
-                false
+                if (commitCalls == 1) {
+                    // Simulate commit() returning false even though the new snapshot reached disk.
+                    editor.commit()
+                    false
+                } else {
+                    // The rollback also fails, leaving the persisted state uncertain.
+                    false
+                }
             }
 
             val failure = runCatching {
                 PlayerProfileBackupArchive.importFromInputLocked(
                     context,
                     { archive.inputStream() },
-                    preferenceCommitter = failBothCommits
+                    preferenceCommitter = failAfterAmbiguousFirstCommit
                 )
             }
 
             assertTrue(failure.isFailure)
             assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("enregistrement et le retour arrière ont échoué"))
             assertEquals(2, commitCalls)
-            assertEquals(before, prefs.all.toMap())
-            assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
+            assertFalse("The test must exercise the ambiguous persisted replacement", prefs.all.toMap() == before)
+            assertEquals(sourceProfile.id, prefs.getString("active_profile_id", null))
+            val persistedProfiles = json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", null)!!
+            )
+            assertEquals(sourceProfile.id, persistedProfiles.single().id)
+            assertEquals(restoredImage.canonicalPath, Uri.parse(persistedProfiles.single().analyses.single().imageUriString).path)
             assertTrue("New image must be retained when rollback durability is uncertain", restoredImage.isFile)
             assertArrayEquals(sourceImageBytes, restoredImage.readBytes())
         } finally {
