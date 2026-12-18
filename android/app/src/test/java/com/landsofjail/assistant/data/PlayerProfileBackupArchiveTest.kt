@@ -105,6 +105,24 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun backupProfileJsonSizeGuardCountsUtf8WithoutAllocatingEncodedCopy() {
+        PlayerProfileBackupArchive.validateBackupProfileJsonSize("abc", maxBytes = 3L)
+        PlayerProfileBackupArchive.validateBackupProfileJsonSize("é", maxBytes = 2L)
+        PlayerProfileBackupArchive.validateBackupProfileJsonSize("€", maxBytes = 3L)
+        PlayerProfileBackupArchive.validateBackupProfileJsonSize("😀", maxBytes = 4L)
+
+        assertTrue(runCatching {
+            PlayerProfileBackupArchive.validateBackupProfileJsonSize("éé", maxBytes = 3L)
+        }.isFailure)
+        assertTrue(runCatching {
+            PlayerProfileBackupArchive.validateBackupProfileJsonSize("€", maxBytes = 2L)
+        }.isFailure)
+        assertTrue(runCatching {
+            PlayerProfileBackupArchive.validateBackupProfileJsonSize("😀", maxBytes = 3L)
+        }.isFailure)
+    }
+
+    @Test
     fun presentBackupPreferenceWithUnexpectedTypeIsRejectedInsteadOfOmitted() {
         val malformed = mapOf<String, Any>("gorilla_damage_log_v1" to 17)
 
