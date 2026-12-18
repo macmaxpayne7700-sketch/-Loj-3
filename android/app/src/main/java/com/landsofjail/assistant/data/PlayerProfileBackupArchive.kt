@@ -172,7 +172,7 @@ internal fun copyImageStreamToFile(
 
 internal interface BackupRestoreFileOps {
     fun copyAndSync(source: File, destination: File)
-    fun sha256(file: File): String
+    fun hashFile(file: File): String
     fun rename(source: File, destination: File): Boolean
 }
 
@@ -186,7 +186,7 @@ internal object DefaultBackupRestoreFileOps : BackupRestoreFileOps {
         }
     }
 
-    override fun sha256(file: File): String = sha256(file)
+    override fun hashFile(file: File): String = sha256(file)
     override fun rename(source: File, destination: File): Boolean = source.renameTo(destination)
 }
 
@@ -196,7 +196,7 @@ internal fun publishRestoredBackupImage(
 ) {
     try {
         fileOps.copyAndSync(staged, temporary)
-        require(fileOps.sha256(temporary) == expectedSha256) {
+        require(fileOps.hashFile(temporary) == expectedSha256) {
             "Vérification de la capture restaurée impossible."
         }
         if (!fileOps.rename(temporary, destination)) {
