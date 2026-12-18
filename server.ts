@@ -712,7 +712,14 @@ Règles strictes :
     const release = externalResearchRequestGate.tryAcquire();
     if (!release) return null;
     try {
-      return await fetchWithBodyLimit(url, { headers }, maxBytes, timeoutMs);
+      return await fetchWithBodyLimit(
+        url,
+        { headers },
+        maxBytes,
+        timeoutMs,
+        undefined,
+        ['lojwiki.com', 'guideloj.com', 'www.guideloj.com', 'lojxlab.com']
+      );
     } finally {
       release();
     }
@@ -1694,12 +1701,19 @@ Consignes :
     const release = heroWikiRequestGate.tryAcquire();
     if (!release) return null;
     try {
-      return await fetchWithBodyLimit(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml',
+      return await fetchWithBodyLimit(
+        url,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml',
+          },
         },
-      }, maxBytes, 8000);
+        maxBytes,
+        8000,
+        undefined,
+        ['lojwiki.com']
+      );
     } finally {
       release();
     }
