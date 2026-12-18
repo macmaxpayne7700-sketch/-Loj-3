@@ -295,6 +295,11 @@ internal fun CloudPlayerProfileBackupCard(
                                             "Impossible d'enregistrer le statut local de synchronisation."
                                         )
                                     }
+                                    val syncClaimedAt = statusStore.read(
+                                        profileId, batchIdentity.userId
+                                    )?.updatedAtMs ?: throw java.io.IOException(
+                                        "Impossible de confirmer le statut de synchronisation."
+                                    )
                                     val sync = auth.syncGameAccountProfile(
                                         profileId = profileId,
                                         profileName = profileName,
@@ -311,16 +316,16 @@ internal fun CloudPlayerProfileBackupCard(
                                         } else {
                                             CloudProfileSyncStatusStore.State.ERROR
                                         }
-                                        statusStore.write(
-                                            profileId, batchIdentity.userId, nextState,
+                                        statusStore.writeIfClaimUnchanged(
+                                            profileId, batchIdentity.userId, syncClaimedAt, nextState,
                                             syncError.message.orEmpty().take(240)
                                         )
                                         throw syncError
                                     }
                                     val committedRevision = sync.getOrThrow()
-                                    if (!statusStore.write(
+                                    if (!statusStore.writeSyncedIfClaimUnchanged(
                                         profileId, batchIdentity.userId,
-                                        CloudProfileSyncStatusStore.State.SYNCED,
+                                        claimedAtMs = syncClaimedAt,
                                         remoteRevision = committedRevision
                                     )) {
                                         throw java.io.IOException(
