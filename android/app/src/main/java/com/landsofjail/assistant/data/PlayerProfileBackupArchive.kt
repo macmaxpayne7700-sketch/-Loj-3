@@ -170,6 +170,44 @@ internal fun copyImageStreamToFile(
     }
 }
 
+internal interface BackupRestoreFileOps {
+    fun copyAndSync(source: File, destination: File)
+    fun sha256(file: File): String
+    fun rename(source: File, destination: File): Boolean
+}
+
+internal object DefaultBackupRestoreFileOps : BackupRestoreFileOps {
+    override fun copyAndSync(source: File, destination: File) {
+        FileInputStream(source).use { input ->
+            FileOutputStream(destination).use { output ->
+                input.copyTo(output, 8192)
+                output.fd.sync()
+            }
+        }
+    }
+
+    override fun sha256(file: File): String = sha256(file)
+    override fun rename(source: File, destination: File): Boolean = source.renameTo(destination)
+}
+
+internal fun publishRestoredBackupImage(
+    staged: File, temporary: File, destination: File, expectedSha256: String,
+    fileOps: BackupRestoreFileOps = DefaultBackupRestoreFileOps
+) {
+    try {
+        fileOps.copyAndSync(staged, temporary)
+        require(fileOps.sha256(temporary) == expectedSha256) {
+            "Vérification de la capture restaurée impossible."
+        }
+        if (!fileOps.rename(temporary, destination)) {
+            error("Impossible d'enregistrer une capture restaurée.")
+        }
+    } catch (failure: Throwable) {
+        temporary.delete()
+        throw failure
+    }
+}
+
 internal class MaxBytesInputStream(
     input: InputStream,
     private val maxBytes: Long
@@ -820,9 +858,10 @@ private data class StagedArchiveEntries(
         return FileInputStream(file)
     }
 
-    private fun importFromInputLocked(
+    internal fun importFromInputLocked(
         context: Context,
-        openSource: () -> InputStream
+        openSource: () -> InputStream,
+        fileOps: BackupRestoreFileOps = DefaultBackupRestoreFileOps
     ): Report {
         val app = context.applicationContext
         val entries = readArchive(app, openSource)
@@ -886,21 +925,10 @@ private data class StagedArchiveEntries(
                 if (!destinationFile.exists()) {
                     val temporary = File(imageFolder, "$digest.tmp")
                     createdFiles += temporary
-                    // Flush image contents to durable storage before publishing the file
-                    // reference in SharedPreferences. A process/device interruption must not
-                    // leave a committed profile pointing at an unwritten cache page.
-                    FileInputStream(stagedImage.file).use { input ->
-                        FileOutputStream(temporary).use { output ->
-                            input.copyTo(output, 8192)
-                            output.fd.sync()
-                        }
-                    }
-                    require(sha256(temporary) == digest) {
-                        "Vérification de la capture restaurée impossible."
-                    }
-                    if (!temporary.renameTo(destinationFile)) {
-                        error("Impossible d'enregistrer une capture restaurée.")
-                    }
+                    // Flush and verify image bytes before publishing the final path.
+                    publishRestoredBackupImage(
+                        stagedImage.file, temporary, destinationFile, digest, fileOps
+                    )
                     createdFiles.remove(temporary)
                     createdFiles += destinationFile
                 } else {
