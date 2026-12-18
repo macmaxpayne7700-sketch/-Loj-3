@@ -9,14 +9,18 @@ package com.landsofjail.assistant.ui
  */
 private fun normalizeDashboardAccessibilityText(value: String): String = buildString {
     var pendingSpace = false
-    value.forEach { character ->
+    value.forEachIndexed { index, character ->
         // Preserve ordinary ASCII word spacing, but discard typographic
-        // separators embedded in CJK labels and non-breaking separators.
+        // separators embedded in CJK labels. A Unicode separator between
+        // digits is retained as a grouping space (for example 1 200).
         val isAsciiWhitespace = character == ' ' || character == '\t' ||
             character == '\n' || character == '\r' || character == '\u000c'
         val isUnicodeSeparator = character.isWhitespace() || Character.isSpaceChar(character)
+        val isNumericGroupingSeparator = isUnicodeSeparator &&
+            index > 0 && index < value.lastIndex &&
+            value[index - 1].isDigit() && value[index + 1].isDigit()
         when {
-            isAsciiWhitespace -> {
+            isAsciiWhitespace || isNumericGroupingSeparator -> {
                 if (isNotEmpty()) pendingSpace = true
             }
             isUnicodeSeparator -> Unit
