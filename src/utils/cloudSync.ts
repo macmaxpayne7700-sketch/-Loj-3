@@ -6,11 +6,27 @@ const USER_KEY = 'loj_supabase_user_v1';
 const CLOUD_REQUEST_TIMEOUT_MS = 15_000;
 
 async function cloudFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
-  // Supabase calls must not leave the UI waiting indefinitely on a stalled connection.
-  return fetch(input, {
-    ...init,
-    signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
-  });
+  // Bound stalled Supabase calls without discarding a caller's cancellation signal.
+  const controller = new AbortController();
+  const callerSignal = init.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+
+  if (callerSignal?.aborted) {
+    abortFromCaller();
+  } else {
+    callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
+  }
+
+  const timeoutId = window.setTimeout(() => {
+    controller.abort(new DOMException('La requête cloud a dépassé le délai autorisé.', 'TimeoutError'));
+  }, CLOUD_REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
+  }
 }
 
 export interface CloudUser {
