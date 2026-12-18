@@ -43,7 +43,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val enqueue = app.indexOf("CloudProfileAutoSyncWorker.enqueue(context, expectedUserId)", queuedMarker)
         assertTrue(autosaveStart >= 0 && localCommit > autosaveStart)
         assertTrue(queuedMarker > localCommit && enqueue > queuedMarker)
-        assertTrue(worker.contains("WorkManager is the sole sender for every account-owned profile"))
+        assertTrue(worker.contains("WorkManager is the sole sender for account-owned profiles"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
     }
     @Test
@@ -80,9 +80,11 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("putString(KEY_ACCOUNT_ID, accountId)"))
         assertTrue(!worker.contains("access_token"))
         assertTrue(!worker.contains("refresh_token"))
-        assertTrue(worker.contains("WorkManager is the sole sender for every account-owned profile"))
+        assertTrue(worker.contains("WorkManager is the sole sender for account-owned profiles"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
         assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
+        assertTrue(worker.contains("shouldSyncCloudProfile(statusStore.read(profile.id, expectedUserId))"))
+        assertTrue(worker.contains("status == null || status.state == CloudProfileSyncStatusStore.State.QUEUED"))
     }
 
     @Test
