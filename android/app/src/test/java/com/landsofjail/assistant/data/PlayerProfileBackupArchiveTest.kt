@@ -2980,4 +2980,92 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+
+    @Test
+    fun zipRestorePreferenceCommitFailureRollsBackPreviousSnapshot() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfile = SavedPlayerProfile(id = "source001", name = "Profil source")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        val archive = File(context.cacheDir, "restore-pref-commit-failure.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+            val previousProfile = SavedPlayerProfile(id = "tablet001", name = "Profil tablette")
+            assertTrue(prefs.edit().clear()
+                .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
+                .putString("active_profile_id", previousProfile.id)
+                .putString("unrelated_setting", "keep-me")
+                .commit())
+            val before = prefs.all.toMap()
+            var commitCalls = 0
+            val failFirstCommit = BackupRestorePreferenceCommitter { editor ->
+                commitCalls++
+                if (commitCalls == 1) false else editor.commit()
+            }
+
+            val failure = runCatching {
+                PlayerProfileBackupArchive.importFromInputLocked(
+                    context,
+                    { archive.inputStream() },
+                    preferenceCommitter = failFirstCommit
+                )
+            }
+
+            assertTrue(failure.isFailure)
+            assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("retour arrière a été confirmé"))
+            assertEquals(2, commitCalls)
+            assertEquals(before, prefs.all.toMap())
+            assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test
+    fun zipRestorePreferenceRollbackFailureReportsUncertainState() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfile = SavedPlayerProfile(id = "source002", name = "Profil source")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        val archive = File(context.cacheDir, "restore-pref-rollback-failure.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+            val previousProfile = SavedPlayerProfile(id = "tablet002", name = "Profil tablette")
+            assertTrue(prefs.edit().clear()
+                .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
+                .putString("active_profile_id", previousProfile.id)
+                .putString("unrelated_setting", "keep-me")
+                .commit())
+            val before = prefs.all.toMap()
+            var commitCalls = 0
+            val failBothCommits = BackupRestorePreferenceCommitter {
+                commitCalls++
+                false
+            }
+
+            val failure = runCatching {
+                PlayerProfileBackupArchive.importFromInputLocked(
+                    context,
+                    { archive.inputStream() },
+                    preferenceCommitter = failBothCommits
+                )
+            }
+
+            assertTrue(failure.isFailure)
+            assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("enregistrement et le retour arrière ont échoué"))
+            assertEquals(2, commitCalls)
+            assertEquals(before, prefs.all.toMap())
+            assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
+        } finally {
+            archive.delete()
+        }
+    }
+
 }
