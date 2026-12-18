@@ -2,7 +2,6 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
-import android.system.Os
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
@@ -81,9 +80,15 @@ internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pa
             "La copie temporaire de la sauvegarde ne correspond pas à l'archive préparée."
         }
 
-        // POSIX rename on the same filesystem atomically replaces an existing regular file.
-        // No delete-then-rename window is introduced.
-        Os.rename(sibling.absolutePath, destination.absolutePath)
+        // Both files are siblings on the same filesystem. File.renameTo delegates to
+        // the platform rename operation, atomically replacing an existing regular file
+        // without a delete-then-rename window.
+        if (!sibling.renameTo(destination)) {
+            throw IOException("Impossible de publier atomiquement l'archive de sauvegarde.")
+        }
+        require(destination.isFile && destination.length() == verified.first) {
+            "L'archive publiée est absente ou incomplète."
+        }
         return verified
     } finally {
         if (sibling.exists()) sibling.delete()
