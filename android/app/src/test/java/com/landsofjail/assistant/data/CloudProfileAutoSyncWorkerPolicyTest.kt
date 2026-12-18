@@ -6,6 +6,22 @@ import org.junit.Test
 
 class CloudProfileAutoSyncWorkerPolicyTest {
     @Test
+    fun onlyUninitializedOrQueuedProfilesAreSelectedForUpload() {
+        assertSame(true, shouldSyncCloudProfile(null))
+        fun status(state: CloudProfileSyncStatusStore.State) = CloudProfileSyncStatusStore.Status(
+            profileId = "profile_12345678",
+            accountId = "11111111-1111-4111-8111-111111111111",
+            state = state,
+            updatedAtMs = 1L
+        )
+        assertSame(true, shouldSyncCloudProfile(status(CloudProfileSyncStatusStore.State.QUEUED)))
+        assertSame(false, shouldSyncCloudProfile(status(CloudProfileSyncStatusStore.State.SYNCED)))
+        assertSame(false, shouldSyncCloudProfile(status(CloudProfileSyncStatusStore.State.SYNCING)))
+        assertSame(false, shouldSyncCloudProfile(status(CloudProfileSyncStatusStore.State.CONFLICT)))
+        assertSame(false, shouldSyncCloudProfile(status(CloudProfileSyncStatusStore.State.ERROR)))
+    }
+
+    @Test
     fun virtualMachineErrorsAreRethrownInsteadOfConvertedToWorkerFailure() {
         val failure = OutOfMemoryError("simulated VM exhaustion")
         try {
