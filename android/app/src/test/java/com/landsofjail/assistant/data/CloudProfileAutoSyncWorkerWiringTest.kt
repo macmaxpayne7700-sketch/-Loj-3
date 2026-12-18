@@ -248,7 +248,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         )
         val syncingWrite = worker.indexOf("CloudProfileSyncStatusStore.State.SYNCING")
         val networkWrite = worker.indexOf("auth.syncGameAccountProfile(")
-        val syncedWrite = worker.indexOf("CloudProfileSyncStatusStore.State.SYNCED")
+        val syncedWrite = worker.indexOf("statusStore.writeSyncedIfClaimUnchanged(")
         assertTrue(syncingWrite >= 0)
         assertTrue(networkWrite > syncingWrite)
         assertTrue(syncedWrite > networkWrite)
@@ -337,7 +337,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
             "): Boolean = synchronized(processLock)",
             "fun clear(profileId: String, accountId: String): Boolean = synchronized(processLock)",
             "fun writeIfClaimUnchanged(",
-            "fun write(profileId: String,"
+            "fun write(\n        profileId: String,"
         ).forEach { assertTrue("Missing shared-lock transition: $it", status.contains(it)) }
         assertTrue(status.contains("private val processLock = Any()"))
         assertFalse(status.contains("@Synchronized"))
