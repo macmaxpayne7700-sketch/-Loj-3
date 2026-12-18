@@ -292,4 +292,20 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(restore.contains("ProgressionProfileCodec.encode(progression)"))
     }
 
+    @Test
+    fun workerDoesNotClearANewerQueuedEditWhenAnOlderUploadCompletes() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val status = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileSyncStatusStore.kt"
+        )
+        assertTrue(worker.contains("val syncClaimedAt = statusStore.read(profileId, expectedUserId)?.updatedAtMs"))
+        assertTrue(worker.contains("statusStore.writeSyncedIfClaimUnchanged("))
+        assertTrue(status.contains("fun writeSyncedIfClaimUnchanged("))
+        assertTrue(status.contains("current.state != State.SYNCING || current.updatedAtMs != claimedAtMs"))
+        assertTrue(status.contains("synchronized(processLock)"))
+        assertTrue(status.contains("previous?.updatedAtMs ?: -1L"))
+    }
+
 }
