@@ -188,7 +188,7 @@ export async function createApp(serveFrontend = true) {
   });
   app.use((req, res, next) => {
     const isJsonWrite = ['POST', 'PUT', 'PATCH'].includes(req.method) &&
-      /^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type'] || '');
+      /^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '');
     if (!isJsonWrite) return next();
     return admitJsonWrite(req, res, next);
   });
