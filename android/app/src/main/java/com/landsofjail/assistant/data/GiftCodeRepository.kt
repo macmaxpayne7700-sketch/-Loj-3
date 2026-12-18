@@ -104,6 +104,31 @@ object GiftCodeRepository {
     const val LOJ_WIKI_URL = "https://lojwiki.com/codes/"
     const val NINE_TO_FIVE_GAMING_URL = "https://9to5gaming.com/lands-of-jail-codes/"
 
+    private val allowedGiftCodeSourceHosts = setOf(
+        "lojxlab.com", "www.lojxlab.com",
+        "guideloj.com", "www.guideloj.com",
+        "pocketgamer.com", "www.pocketgamer.com",
+        "mrguider.org", "www.mrguider.org",
+        "loj.dookee.ru",
+        "lojwiki.com", "www.lojwiki.com",
+        "9to5gaming.com", "www.9to5gaming.com"
+    )
+
+    internal fun isAllowedGiftCodeSourceUrl(url: URL): Boolean =
+        url.protocol.equals("https", ignoreCase = true) &&
+            url.userInfo == null &&
+            (url.port == -1 || url.port == 443) &&
+            url.host.lowercase(Locale.ROOT) in allowedGiftCodeSourceHosts
+
+    internal fun resolveAllowedGiftCodeRedirect(current: URL, location: String): URL? {
+        val next = try {
+            URL(current, location)
+        } catch (_: Exception) {
+            return null
+        }
+        return next.takeIf(::isAllowedGiftCodeSourceUrl)
+    }
+
     private val communityListedCodes = listOf(
         "VIP777", "LOJ3648", "LOJNOW", "LOJ1478",
         "loj777", "loj888", "loj5791", "loj3579"
@@ -434,19 +459,35 @@ object GiftCodeRepository {
     }
 
     private fun fetch(address: String): String {
-        val connection = URL(address).openConnection() as HttpURLConnection
-        connection.requestMethod = "GET"
-        connection.connectTimeout = 7_000
-        connection.readTimeout = 7_000
-        connection.setRequestProperty("User-Agent", "LandsOfJailAssistant/1.0 (gift-code checker)")
-        connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
-        return try {
-            val status = connection.responseCode
-            if (status !in 200..299) error("HTTP $status")
-            connection.inputStream.use { input -> readBoundedUtf8(input) }
-        } finally {
-            connection.disconnect()
+        var currentUrl = URL(address)
+        require(isAllowedGiftCodeSourceUrl(currentUrl)) { "Gift-code source URL is not allowed." }
+
+        // Follow only a few HTTPS redirects to the explicitly configured source hosts.
+        for (redirectCount in 0..3) {
+            val connection = currentUrl.openConnection() as HttpURLConnection
+            connection.instanceFollowRedirects = false
+            connection.requestMethod = "GET"
+            connection.connectTimeout = 7_000
+            connection.readTimeout = 7_000
+            connection.setRequestProperty("User-Agent", "LandsOfJailAssistant/1.0 (gift-code checker)")
+            connection.setRequestProperty("Accept", "text/html,application/xhtml+xml")
+            try {
+                val status = connection.responseCode
+                if (status in 300..399) {
+                    if (redirectCount == 3) error("Gift-code source exceeds the redirect limit.")
+                    val location = connection.getHeaderField("Location")
+                        ?: error("Gift-code source redirect has no location.")
+                    currentUrl = resolveAllowedGiftCodeRedirect(currentUrl, location)
+                        ?: error("Gift-code source redirect host is not allowed.")
+                    continue
+                }
+                if (status !in 200..299) error("HTTP $status")
+                return connection.inputStream.use { input -> readBoundedUtf8(input) }
+            } finally {
+                connection.disconnect()
+            }
         }
+        error("Gift-code source redirect limit exceeded.")
     }
 
     private fun stripTags(value: String): String =
