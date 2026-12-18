@@ -27,6 +27,8 @@ const screenshotAnalysisCache = new Map<string, { analysis: unknown; analyzedAt:
 const geminiRequestGate = createRequestGate(2);
 // Déduplication locale : une même capture/contexte ne déclenche qu'un seul appel Gemini simultané.
 const inFlightScreenshotAnalyses = new Map<string, Promise<Awaited<ReturnType<GoogleGenAI['models']['generateContent']>> | null>>();
+// Déduplication locale des conseils tactiques strictement identiques pendant leur génération.
+const inFlightAdviceGenerations = new Map<string, Promise<Awaited<ReturnType<GoogleGenAI['models']['generateContent']>> | null>>();
 
 function getScreenshotCacheKey(input: {
   imageBase64: string;
@@ -1099,7 +1101,15 @@ Protocole de test : garder héros, niveaux de compétences, équipement et nombr
             : `Pour cet événement, distingue les objectifs réels (dégâts, contrôle, défense, occupation, collecte ou points) et sélectionne les héros/compétences en conséquence. Ne transpose pas automatiquement les critères de Trial Cage aux autres modes.`;
 
       const ai = getAiClient();
-      const tacticalResponse = await withGeminiSlot(() => ai.models.generateContent({
+      // Toutes les données qui influencent le prompt sont incluses : aucun conseil d'un autre profil/contexte ne peut être partagé.
+      const adviceDeduplicationKey = createHash('sha256').update(JSON.stringify({
+        mode, targetLang, roleLabel, selectedGorilla, selectedEventPosition, validMarchCapacity,
+        roster, robotRoster, leadSummary, researchNotes, extraQuestion: extraQuestion || '', cageRules,
+      })).digest('hex');
+      const tacticalResponse = await getOrCreateInFlight(
+        inFlightAdviceGenerations,
+        adviceDeduplicationKey,
+        () => withGeminiSlot(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: `Tu es un coach tactique expert de Lands of Jail. Construis une recommandation personnalisée pour l'événement ${modeName}.
 Rôle général du compte : ${roleLabel}.
@@ -1174,7 +1184,8 @@ Consignes :
             required: ['synthese', 'compositionRecommandee', 'herosComposition', 'robotRecommande', 'ratioTroupes', 'recommandations', 'informationsIncertaines'],
           },
         },
-      }));
+      }))),
+      );
       if (!tacticalResponse) {
         res.setHeader('Retry-After', '5');
         res.status(503).json({ code: 'GEMINI_BUSY', error: 'Le service de conseils est momentanément occupé. Réessaie dans quelques secondes.' });
