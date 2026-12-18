@@ -17,14 +17,16 @@ test('admits requests until the hourly limit then returns a retry delay', () => 
 
 test('enforces the daily limit even when hourly capacity remains', () => {
   let now = 5_000_000;
-  const budget = createRequestBudget({ hourlyLimit: 3, dailyLimit: 2, now: () => now });
+  const budget = createRequestBudget({ hourlyLimit: 2, dailyLimit: 3, now: () => now });
   budget.tryConsume();
+  budget.tryConsume();
+  now += 60 * 60 * 1000;
   budget.tryConsume();
   const blocked = budget.tryConsume();
   assert.equal(blocked.allowed, false);
   assert.equal(blocked.window, 'day');
-  assert.equal(blocked.retryAfterSeconds, 86400);
-  now += 24 * 60 * 60 * 1000;
+  assert.equal(blocked.retryAfterSeconds, 23 * 60 * 60);
+  now += 23 * 60 * 60 * 1000;
   assert.equal(budget.tryConsume().allowed, true);
 });
 
