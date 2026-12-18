@@ -52,6 +52,7 @@ import java.util.concurrent.TimeUnit
 private const val MAX_SHARED_SCREENSHOT_BYTES = 10L * 1024L * 1024L
 private const val GUIDE_CACHE_TTL_NANOS = 15L * 60L * 1_000_000_000L
 private const val MAX_GUIDE_CACHE_ENTRIES = 12
+private const val MAX_HERO_DETAILS_CACHE_ENTRIES = 64
 
 class GeminiAssistantRepository(
     private val backendBaseUrl: String
@@ -204,16 +205,41 @@ class GeminiAssistantRepository(
 
     suspend fun fetchHeroDetails(name: String, language: AppLanguage): Result<HeroWikiDetails?> = withContext(Dispatchers.IO) {
         runCatching {
+            val normalizedName = name.trim()
+            require(normalizedName.isNotEmpty()) { "Nom du héros manquant." }
             val apiLang = if (language == AppLanguage.ZH) "zh" else language.code
-            val payload = HeroEnrichRequest(names = listOf(name), language = apiLang)
-            val request = Request.Builder()
-                .url("$backendBaseUrl/api/heroes/enrich")
-                .post(json.encodeToString(payload).toRequestBody("application/json".toMediaType()))
-                .build()
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string() ?: error("Fiche héros vide.")
-                if (!response.isSuccessful) error("Fiche héros indisponible (HTTP ${response.code}).")
-                json.decodeFromString<HeroDetailsResponse>(body).details.firstOrNull()
+            val cacheKey = HeroDetailsCacheKey(normalizedName, apiLang)
+            val cached = synchronized(heroDetailsCache) {
+                heroDetailsCache[cacheKey]?.takeIf { System.nanoTime() < it.expiresAtNanos }?.details
+                    ?: run {
+                        heroDetailsCache.remove(cacheKey)
+                        null
+                    }
+            }
+            cached ?: loadSingleFlight(heroDetailsInFlight, cacheKey) {
+                val payload = HeroEnrichRequest(names = listOf(normalizedName), language = apiLang)
+                val request = Request.Builder()
+                    .url("$backendBaseUrl/api/heroes/enrich")
+                    .post(json.encodeToString(payload).toRequestBody("application/json".toMediaType()))
+                    .build()
+                val details = client.newCall(request).execute().use { response ->
+                    val body = response.body?.string() ?: error("Fiche héros vide.")
+                    if (!response.isSuccessful) error("Fiche héros indisponible (HTTP ${response.code}).")
+                    json.decodeFromString<HeroDetailsResponse>(body).details.firstOrNull()
+                }
+                if (details != null) {
+                    synchronized(heroDetailsCache) {
+                        heroDetailsCache[cacheKey] = HeroDetailsCacheEntry(
+                            details = details,
+                            expiresAtNanos = System.nanoTime() + GUIDE_CACHE_TTL_NANOS
+                        )
+                        while (heroDetailsCache.size > MAX_HERO_DETAILS_CACHE_ENTRIES) {
+                            val oldest = heroDetailsCache.keys.firstOrNull() ?: break
+                            heroDetailsCache.remove(oldest)
+                        }
+                    }
+                }
+                details
             }
         }
     }
@@ -310,6 +336,16 @@ class GeminiAssistantRepository(
             throw (error.cause ?: error)
         }
     }
+
+    private data class HeroDetailsCacheKey(val name: String, val language: String)
+
+    private data class HeroDetailsCacheEntry(
+        val details: HeroWikiDetails,
+        val expiresAtNanos: Long
+    )
+
+    private val heroDetailsCache = java.util.LinkedHashMap<HeroDetailsCacheKey, HeroDetailsCacheEntry>(16, 0.75f, true)
+    private val heroDetailsInFlight = ConcurrentHashMap<HeroDetailsCacheKey, CompletableFuture<HeroWikiDetails?>>()
 
     private data class DirectPost(
         val title: String,
