@@ -1,10 +1,26 @@
 export const API_REQUEST_TIMEOUT_MS = 20_000;
 
 export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
-  return fetch(input, {
-    ...init,
-    signal: AbortSignal.timeout(API_REQUEST_TIMEOUT_MS),
-  });
+  const controller = new AbortController();
+  const callerSignal = init.signal;
+  const abortFromCaller = () => controller.abort(callerSignal?.reason);
+
+  if (callerSignal?.aborted) {
+    abortFromCaller();
+  } else {
+    callerSignal?.addEventListener('abort', abortFromCaller, { once: true });
+  }
+
+  const timeoutId = window.setTimeout(() => {
+    controller.abort(new DOMException('La requête a dépassé le délai autorisé.', 'TimeoutError'));
+  }, API_REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', abortFromCaller);
+  }
 }
 
 export async function readApiJson<T>(response: Response, endpoint: string): Promise<T> {
