@@ -1,3 +1,12 @@
+export const API_REQUEST_TIMEOUT_MS = 20_000;
+
+export async function apiFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  return fetch(input, {
+    ...init,
+    signal: AbortSignal.timeout(API_REQUEST_TIMEOUT_MS),
+  });
+}
+
 export async function readApiJson<T>(response: Response, endpoint: string): Promise<T> {
   const raw = await response.text();
   let parsed: unknown;
