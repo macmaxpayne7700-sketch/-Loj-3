@@ -3015,6 +3015,10 @@ class PlayerProfileBackupArchiveTest {
                 .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
                 .putString("active_profile_id", previousProfile.id)
                 .putString("unrelated_setting", "keep-me")
+                // Preserve malformed legacy types exactly if the restore commit fails.
+                .putString("legacy_profile_migration_blocked_v1", "legacy-string")
+                .putInt("profile_cloud_alliance_migrated_v1", 17)
+                .putString("gorilla_history_profile_migrated_v1", "legacy-boolean-string")
                 .commit())
             val before = prefs.all.toMap()
             var commitCalls = 0
