@@ -2983,6 +2983,49 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun restoredImagePublicationPreservesExistingImageWhenChecksumFails() {
+        val parent = File(context.cacheDir, "restore-checksum-failure").apply { mkdirs() }
+        val stagedBytes = byteArrayOf(1, 2, 3, 4)
+        val existingBytes = byteArrayOf(9, 8, 7, 6)
+        val staged = File(parent, "staged.bin").apply { writeBytes(stagedBytes) }
+        val temporary = File(parent, "restored.tmp")
+        val destination = File(parent, "restored.bin").apply { writeBytes(existingBytes) }
+        val mismatchingOps = object : BackupRestoreFileOps {
+            override fun copyAndSync(source: File, target: File) {
+                target.writeBytes(source.readBytes())
+            }
+            override fun hashFile(file: File): String = "0".repeat(64)
+            override fun rename(source: File, target: File): Boolean =
+                error("Rename must not run after checksum mismatch")
+        }
+
+        try {
+            val failure = runCatching {
+                publishRestoredBackupImage(
+                    staged,
+                    temporary,
+                    destination,
+                    "1".repeat(64),
+                    mismatchingOps
+                )
+            }
+
+            assertTrue(failure.isFailure)
+            assertFalse("Temporary image must be removed after checksum mismatch", temporary.exists())
+            assertArrayEquals(
+                "Existing destination must remain untouched until the new image is verified",
+                existingBytes,
+                destination.readBytes()
+            )
+        } finally {
+            staged.delete()
+            temporary.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
+    @Test
     fun zipRestorePreferenceCommitFailureRollsBackPreviousSnapshot() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceImageBytes = byteArrayOf(2, 4, 6, 8, 10)
