@@ -43,6 +43,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 // Must match the backend's 10 MiB decoded-image limit for /api/analyze-screenshot.
@@ -61,6 +64,7 @@ class GeminiAssistantRepository(
 
     private val json = Json { ignoreUnknownKeys = true }
     private val heroCatalogCache = mutableMapOf<AppLanguage, HeroCatalogCacheEntry>()
+    private val heroCatalogInFlight = ConcurrentHashMap<AppLanguage, CompletableFuture<List<HeroCatalogEntry>>>()
 
     private data class HeroCatalogCacheEntry(
         val heroes: List<HeroCatalogEntry>,
@@ -169,9 +173,9 @@ class GeminiAssistantRepository(
             val now = System.nanoTime()
             synchronized(heroCatalogCache) {
                 heroCatalogCache[language]?.takeIf { now < it.expiresAtNanos }?.heroes
-            } ?: run {
+            } ?: loadSingleFlight(heroCatalogInFlight, language) {
                 synchronized(heroCatalogCache) {
-                    if (heroCatalogCache[language]?.let { now >= it.expiresAtNanos } == true) {
+                    if (heroCatalogCache[language]?.let { System.nanoTime() >= it.expiresAtNanos } == true) {
                         heroCatalogCache.remove(language)
                     }
                 }
@@ -271,6 +275,42 @@ class GeminiAssistantRepository(
         }
     }
 
+    private fun <K : Any, V> loadSingleFlight(
+        inFlight: ConcurrentHashMap<K, CompletableFuture<V>>,
+        key: K,
+        loader: () -> V
+    ): V {
+        val pending = CompletableFuture<V>()
+        val existing = inFlight.putIfAbsent(key, pending)
+        if (existing != null) {
+            return awaitSingleFlight(existing)
+        }
+
+        try {
+            val value = loader()
+            pending.complete(value)
+            return value
+        } catch (error: Throwable) {
+            pending.completeExceptionally(error)
+            throw error
+        } finally {
+            inFlight.remove(key, pending)
+        }
+    }
+
+    private fun <V> awaitSingleFlight(future: CompletableFuture<V>): V {
+        try {
+            return future.get()
+        } catch (error: InterruptedException) {
+            Thread.currentThread().interrupt()
+            throw CancellationException("Attente du téléchargement partagé interrompue.").also {
+                it.initCause(error)
+            }
+        } catch (error: ExecutionException) {
+            throw (error.cause ?: error)
+        }
+    }
+
     private data class DirectPost(
         val title: String,
         val excerpt: String,
@@ -291,6 +331,7 @@ class GeminiAssistantRepository(
     )
 
     private val guideCache = java.util.LinkedHashMap<GuideCacheKey, GuideCacheEntry>(16, 0.75f, true)
+    private val guidePostsInFlight = ConcurrentHashMap<GuideCacheKey, CompletableFuture<List<DirectPost>>>()
 
     private fun fetchDirectGuidePosts(
         mode: AdviceMode,
@@ -413,7 +454,7 @@ class GeminiAssistantRepository(
         heroes: List<HeroRecord>,
         gorillaName: String? = null
     ): TacticalAdviceResult {
-        val cacheKey = GuideCacheKey(mode, language, heroes.firstOrNull()?.nom?.trim()?.lowercase(java.util.Locale.ROOT).orEmpty())
+        val cacheKey = GuideCacheKey(mode, language, heroes.firstOrNull()?.nom?.trim().orEmpty())
         val collected = synchronized(guideCache) {
             val cached = guideCache[cacheKey]
             if (cached != null && System.nanoTime() < cached.expiresAtNanos) cached.posts
@@ -421,16 +462,18 @@ class GeminiAssistantRepository(
                 guideCache.remove(cacheKey)
                 null
             }
-        } ?: fetchDirectGuidePosts(mode, language, heroes).also { posts ->
-            if (posts.isNotEmpty()) {
-                synchronized(guideCache) {
-                    guideCache[cacheKey] = GuideCacheEntry(
-                        posts = posts.toList(),
-                        expiresAtNanos = System.nanoTime() + GUIDE_CACHE_TTL_NANOS
-                    )
-                    while (guideCache.size > MAX_GUIDE_CACHE_ENTRIES) {
-                        val oldestKey = guideCache.keys.firstOrNull() ?: break
-                        guideCache.remove(oldestKey)
+        } ?: loadSingleFlight(guidePostsInFlight, cacheKey) {
+            fetchDirectGuidePosts(mode, language, heroes).also { posts ->
+                if (posts.isNotEmpty()) {
+                    synchronized(guideCache) {
+                        guideCache[cacheKey] = GuideCacheEntry(
+                            posts = posts.toList(),
+                            expiresAtNanos = System.nanoTime() + GUIDE_CACHE_TTL_NANOS
+                        )
+                        while (guideCache.size > MAX_GUIDE_CACHE_ENTRIES) {
+                            val oldestKey = guideCache.keys.firstOrNull() ?: break
+                            guideCache.remove(oldestKey)
+                        }
                     }
                 }
             }
