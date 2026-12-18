@@ -47,6 +47,8 @@ import java.util.concurrent.TimeUnit
 
 // Must match the backend's 10 MiB decoded-image limit for /api/analyze-screenshot.
 private const val MAX_SHARED_SCREENSHOT_BYTES = 10L * 1024L * 1024L
+private const val GUIDE_CACHE_TTL_NANOS = 15L * 60L * 1_000_000_000L
+private const val MAX_GUIDE_CACHE_ENTRIES = 12
 
 class GeminiAssistantRepository(
     private val backendBaseUrl: String
@@ -252,16 +254,26 @@ class GeminiAssistantRepository(
         val imageUrl: String?
     )
 
-    private fun fetchDirectInternetGuides(
+    private data class GuideCacheKey(
+        val mode: AdviceMode,
+        val language: AppLanguage,
+        val firstHeroName: String
+    )
+
+    private data class GuideCacheEntry(
+        val posts: List<DirectPost>,
+        val expiresAtNanos: Long
+    )
+
+    private val guideCache = java.util.LinkedHashMap<GuideCacheKey, GuideCacheEntry>(16, 0.75f, true)
+
+    private fun fetchDirectGuidePosts(
         mode: AdviceMode,
         language: AppLanguage,
-        playerRole: PlayerRole,
-        heroes: List<HeroRecord>,
-        gorillaName: String? = null
-    ): TacticalAdviceResult {
+        heroes: List<HeroRecord>
+    ): List<DirectPost> {
         val collected = mutableListOf<DirectPost>()
         val seenLinks = mutableSetOf<String>()
-
         // 1. Sites natifs dans la langue choisie sur lojwiki.com (FR, TR, RU, ZH, DE, EN)
         for (slug in mode.wikiSlugs) {
             val wikiUrl = "https://lojwiki.com${language.wikiPrefix}$slug"
@@ -361,6 +373,39 @@ class GeminiAssistantRepository(
                                 collected.add(p)
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        return collected.toList()
+    }
+
+    private fun fetchDirectInternetGuides(
+        mode: AdviceMode,
+        language: AppLanguage,
+        playerRole: PlayerRole,
+        heroes: List<HeroRecord>,
+        gorillaName: String? = null
+    ): TacticalAdviceResult {
+        val cacheKey = GuideCacheKey(mode, language, heroes.firstOrNull()?.nom?.trim()?.lowercase().orEmpty())
+        val collected = synchronized(guideCache) {
+            val cached = guideCache[cacheKey]
+            if (cached != null && System.nanoTime() < cached.expiresAtNanos) cached.posts
+            else {
+                guideCache.remove(cacheKey)
+                null
+            }
+        } ?: fetchDirectGuidePosts(mode, language, heroes).also { posts ->
+            if (posts.isNotEmpty()) {
+                synchronized(guideCache) {
+                    guideCache[cacheKey] = GuideCacheEntry(
+                        posts = posts.toList(),
+                        expiresAtNanos = System.nanoTime() + GUIDE_CACHE_TTL_NANOS
+                    )
+                    while (guideCache.size > MAX_GUIDE_CACHE_ENTRIES) {
+                        val oldestKey = guideCache.keys.firstOrNull() ?: break
+                        guideCache.remove(oldestKey)
                     }
                 }
             }
