@@ -3435,4 +3435,129 @@ class PlayerProfileBackupArchiveTest {
         )
     }
 
+
+    @Test
+    fun zipRestoreSharesOnePublishedImageAcrossProfilesAndAnalyses() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(41, 42, 43, 44, 45, 46, 47)
+        val sourceImage = File(context.cacheDir, "shared-profile-image-source.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val sourceUri = Uri.fromFile(sourceImage).toString()
+        val profiles = listOf(
+            SavedPlayerProfile(
+                id = "shared001",
+                name = "Profil un",
+                analyses = listOf(
+                    ScreenshotAnalysis(id = "shared-a1", imageUriString = sourceUri),
+                    ScreenshotAnalysis(id = "shared-a2", imageUriString = sourceUri)
+                )
+            ),
+            SavedPlayerProfile(
+                id = "shared002",
+                name = "Profil deux",
+                analyses = listOf(
+                    ScreenshotAnalysis(id = "shared-b1", imageUriString = sourceUri)
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(profiles))
+            .putString("active_profile_id", "shared001")
+            .commit())
+        val digest = MessageDigest.getInstance("SHA-256").digest(imageBytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val archive = File(context.cacheDir, "shared-profile-image.zip")
+        val restoredImage = File(context.filesDir, "profile-backup-images/$digest.bin")
+
+        try {
+            val exported = PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            assertEquals(1, exported.images)
+
+            val restored = PlayerProfileBackupArchive.importFromInputLocked(
+                context,
+                { archive.inputStream() }
+            )
+            assertEquals(1, restored.images)
+            assertTrue(restoredImage.isFile)
+            assertArrayEquals(imageBytes, restoredImage.readBytes())
+
+            val restoredProfiles = json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", null)!!
+            )
+            assertEquals(2, restoredProfiles.size)
+            val imagePaths = restoredProfiles.flatMap { profile ->
+                profile.analyses.map { Uri.parse(it.imageUriString).path }
+            }
+            assertEquals(3, imagePaths.size)
+            assertTrue(imagePaths.all { it == restoredImage.canonicalPath })
+        } finally {
+            archive.delete()
+            sourceImage.delete()
+            restoredImage.delete()
+        }
+    }
+
+    @Test
+    fun zipRestoreRejectsOrphanImageBeforePublishingAnyRestoredFile() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val sourceProfile = SavedPlayerProfile(id = "orphan001", name = "Profil sans image")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        val archive = File(context.cacheDir, "orphan-image-source.zip")
+        val malformedArchive = File(context.cacheDir, "orphan-image-malformed.zip")
+        val orphanBytes = byteArrayOf(71, 72, 73, 74)
+        val orphanHash = MessageDigest.getInstance("SHA-256").digest(orphanBytes)
+            .joinToString("") { byte -> "%02x".format(it) }
+        val orphanEntry = "images/$orphanHash.bin"
+        val orphanDestination = File(context.filesDir, "profile-backup-images/$orphanHash.bin")
+
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            val entries = linkedMapOf<String, ByteArray>()
+            ZipInputStream(archive.inputStream()).use { input ->
+                while (true) {
+                    val entry = input.nextEntry ?: break
+                    entries[entry.name] = input.readBytes()
+                    input.closeEntry()
+                }
+            }
+            val manifest = JSONObject(String(entries.getValue("manifest.json"), Charsets.UTF_8))
+            manifest.put("image_count", 1)
+            manifest.getJSONObject("checksums_sha256").put(orphanEntry, orphanHash)
+            entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+            entries[orphanEntry] = orphanBytes
+            ZipOutputStream(malformedArchive.outputStream()).use { output ->
+                entries.forEach { (name, bytes) ->
+                    output.putNextEntry(ZipEntry(name))
+                    output.write(bytes)
+                    output.closeEntry()
+                }
+            }
+
+            val previousProfile = SavedPlayerProfile(id = "tablet001", name = "Profil tablette")
+            assertTrue(prefs.edit()
+                .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
+                .putString("active_profile_id", previousProfile.id)
+                .commit())
+            val before = prefs.all.toMap()
+            val failure = runCatching {
+                PlayerProfileBackupArchive.importFromInputLocked(
+                    context,
+                    { malformedArchive.inputStream() }
+                )
+            }
+
+            assertTrue("An unreferenced image entry must reject the complete import", failure.isFailure)
+            assertEquals(before, prefs.all.toMap())
+            assertFalse("Orphan image must not be published to private storage", orphanDestination.exists())
+        } finally {
+            archive.delete()
+            malformedArchive.delete()
+            orphanDestination.delete()
+        }
+    }
+
 }
