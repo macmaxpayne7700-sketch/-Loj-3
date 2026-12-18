@@ -311,7 +311,11 @@ internal class CloudProfileSyncStatusStore(
         // Monotonic within this process: a newer QUEUED write can never share the
         // claim timestamp held by an in-flight worker, even within the same millisecond.
         val previous = read(profileId, accountId)
-        val nextUpdatedAt = maxOf(clock().coerceAtLeast(0L), (previous?.updatedAtMs ?: -1L) + 1L)
+        val previousUpdatedAt = previous?.updatedAtMs ?: -1L
+        val nextUpdatedAt = maxOf(
+            clock().coerceAtLeast(0L),
+            if (previousUpdatedAt == Long.MAX_VALUE) Long.MAX_VALUE else previousUpdatedAt + 1L
+        )
         // Non-success transitions retain the last acknowledged cloud revision.
         val retainedRevision = remoteRevision ?: previous?.remoteRevision
         val status = Status(profileId, accountId, state, nextUpdatedAt, message, retainedRevision)
