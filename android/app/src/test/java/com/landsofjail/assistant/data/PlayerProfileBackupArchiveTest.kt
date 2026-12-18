@@ -2985,11 +2985,27 @@ class PlayerProfileBackupArchiveTest {
     @Test
     fun zipRestorePreferenceCommitFailureRollsBackPreviousSnapshot() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val sourceProfile = SavedPlayerProfile(id = "source001", name = "Profil source")
+        val sourceImageBytes = byteArrayOf(2, 4, 6, 8, 10)
+        val sourceImage = File(context.cacheDir, "restore-commit-source-image.jpg").apply {
+            writeBytes(sourceImageBytes)
+        }
+        val sourceProfile = SavedPlayerProfile(
+            id = "source001",
+            name = "Profil source",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "source-analysis",
+                    imageUriString = Uri.fromFile(sourceImage).toString()
+                )
+            )
+        )
         assertTrue(prefs.edit()
             .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
             .putString("active_profile_id", sourceProfile.id)
             .commit())
+        val imageHash = MessageDigest.getInstance("SHA-256").digest(sourceImageBytes)
+            .joinToString("") { "%02x".format(it) }
+        val restoredImage = File(context.filesDir, "profile-backup-images/$imageHash.bin")
         val archive = File(context.cacheDir, "restore-pref-commit-failure.zip")
         try {
             PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
@@ -3020,19 +3036,37 @@ class PlayerProfileBackupArchiveTest {
             assertEquals(2, commitCalls)
             assertEquals(before, prefs.all.toMap())
             assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
+            assertFalse("Newly restored image must be deleted after confirmed rollback", restoredImage.exists())
         } finally {
             archive.delete()
+            sourceImage.delete()
         }
     }
 
     @Test
     fun zipRestorePreferenceRollbackFailureReportsUncertainState() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
-        val sourceProfile = SavedPlayerProfile(id = "source002", name = "Profil source")
+        val sourceImageBytes = byteArrayOf(1, 3, 5, 7, 9)
+        val sourceImage = File(context.cacheDir, "restore-rollback-source-image.jpg").apply {
+            writeBytes(sourceImageBytes)
+        }
+        val sourceProfile = SavedPlayerProfile(
+            id = "source002",
+            name = "Profil source",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "source-analysis",
+                    imageUriString = Uri.fromFile(sourceImage).toString()
+                )
+            )
+        )
         assertTrue(prefs.edit()
             .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
             .putString("active_profile_id", sourceProfile.id)
             .commit())
+        val imageHash = MessageDigest.getInstance("SHA-256").digest(sourceImageBytes)
+            .joinToString("") { "%02x".format(it) }
+        val restoredImage = File(context.filesDir, "profile-backup-images/$imageHash.bin")
         val archive = File(context.cacheDir, "restore-pref-rollback-failure.zip")
         try {
             PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
@@ -3063,8 +3097,12 @@ class PlayerProfileBackupArchiveTest {
             assertEquals(2, commitCalls)
             assertEquals(before, prefs.all.toMap())
             assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
+            assertTrue("New image must be retained when rollback durability is uncertain", restoredImage.isFile)
+            assertArrayEquals(sourceImageBytes, restoredImage.readBytes())
         } finally {
             archive.delete()
+            sourceImage.delete()
+            restoredImage.delete()
         }
     }
 
