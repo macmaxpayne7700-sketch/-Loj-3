@@ -89,6 +89,10 @@ object GiftCodeRepository {
 
     // Automatic source checks are limited to one attempt every six hours.
     const val AUTO_REFRESH_INTERVAL_MS = 6 * 60 * 60 * 1000L
+    const val COMMUNITY_SOURCE_COUNT = 8
+
+    internal fun hasSuccessfulSourceRefresh(snapshot: GiftCodeSnapshot): Boolean =
+        snapshot.sourceErrors.size < COMMUNITY_SOURCE_COUNT
 
     internal fun shouldAutoRefresh(lastRefreshAtMs: Long, nowMs: Long): Boolean =
         lastRefreshAtMs <= 0L || nowMs < lastRefreshAtMs || nowMs - lastRefreshAtMs >= AUTO_REFRESH_INTERVAL_MS
