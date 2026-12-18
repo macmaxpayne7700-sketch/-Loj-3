@@ -45,6 +45,9 @@ internal fun isCloudSyncConflict(error: Throwable): Boolean {
     }
 }
 
+internal fun shouldSyncCloudProfile(status: CloudProfileSyncStatusStore.Status?): Boolean =
+    status == null || status.state == CloudProfileSyncStatusStore.State.QUEUED
+
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
     // Inspect wrapped causes too: repositories and HTTP clients may wrap the original
     // network or compare-and-swap failure in another exception.
@@ -101,12 +104,16 @@ class CloudProfileAutoSyncWorker(
                     require(profiles.map { it.id }.distinct().size == profiles.size) {
                         "Identifiants de profils dupliqués : synchronisation automatique bloquée."
                     }
-                    // WorkManager is the sole sender for every account-owned profile,
-                    // including the active profile. Foreground autosave only enqueues
-                    // this account-pinned worker after its local commit.
+                    // WorkManager is the sole sender for account-owned profiles, including
+                    // the active profile. Keep the durable outbox semantics: a missing
+                    // status is a first-sync candidate; only QUEUED profiles are pending.
+                    // SYNCED profiles must not be uploaded again on unrelated edits.
                     profiles
                         // Legacy and guest profiles are intentionally left untouched.
                         .filter { ownership.canSync(it.id, expectedUserId) }
+                        .filter { profile ->
+                            shouldSyncCloudProfile(statusStore.read(profile.id, expectedUserId))
+                        }
                         .map { profile ->
                         require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
                         val progression = runBlocking(Dispatchers.IO) {
