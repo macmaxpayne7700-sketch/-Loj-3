@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
+import android.system.Os
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
@@ -26,6 +27,68 @@ import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+
+/**
+ * Publishes a fully prepared archive to an app-private file with same-directory atomic rename.
+ * The existing destination is never opened or truncated while bytes are being copied.
+ */
+internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pair<Long, String> {
+    require(staged.isFile) { "Archive temporaire absente." }
+    val parent = requireNotNull(destination.absoluteFile.parentFile) {
+        "Répertoire de destination absent."
+    }
+    require(parent.isDirectory) { "Répertoire de destination indisponible." }
+    require(destination.name.isNotBlank()) { "Nom de destination invalide." }
+
+    val expected = FileInputStream(staged).use { input ->
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            total += count
+            digest.update(buffer, 0, count)
+        }
+        total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    }
+    require(expected.first in 1L..160L * 1024L * 1024L) {
+        "Archive temporaire vide ou supérieure à 160 Mio."
+    }
+
+    val sibling = File.createTempFile(".${destination.name.take(32)}-", ".tmp", parent)
+    try {
+        FileInputStream(staged).use { input ->
+            FileOutputStream(sibling).use { output ->
+                input.copyTo(output)
+                output.flush()
+                output.fd.sync()
+            }
+        }
+        val verified = FileInputStream(sibling).use { input ->
+            val digest = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                digest.update(buffer, 0, count)
+            }
+            total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        }
+        require(verified == expected) {
+            "La copie temporaire de la sauvegarde ne correspond pas à l'archive préparée."
+        }
+
+        // POSIX rename on the same filesystem atomically replaces an existing regular file.
+        // No delete-then-rename window is introduced.
+        Os.rename(sibling.absolutePath, destination.absolutePath)
+        return verified
+    } finally {
+        if (sibling.exists()) sibling.delete()
+    }
+}
 
 /** Exact numeric conversion: reject fractions, overflow and lossy floating-point coercion. */
 internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
@@ -658,32 +721,33 @@ private data class StagedArchiveEntries(
                     "L'export fichier privé est limité au stockage interne de l'application."
                 }
             }
-            val output = if (isPrivateFile) {
-                FileOutputStream(File(requireNotNull(destination.path)))
-            } else {
-                app.contentResolver.openOutputStream(destination, "wt")
-                    ?: error("Impossible d'écrire le fichier de sauvegarde.")
-            }
-            output.use { stream ->
-                stagedArchive.inputStream().buffered().use { input ->
-                    input.copyTo(stream)
-                    stream.flush()
+            if (isPrivateFile) {
+                val target = File(requireNotNull(destination.path))
+                val published = publishBackupArchiveAtomically(stagedArchive, target)
+                require(published == expectedArchive) {
+                    "La sauvegarde publiée ne correspond pas à l'archive préparée."
                 }
-                if (stream is FileOutputStream) stream.fd.sync()
+                verifiedArchiveSha256 = published.second
+            } else {
+                // SAF providers do not guarantee atomic replacement; keep their existing
+                // write-and-readback verification path and do not claim rollback safety.
+                val output = app.contentResolver.openOutputStream(destination, "wt")
+                    ?: error("Impossible d'écrire le fichier de sauvegarde.")
+                output.use { stream ->
+                    stagedArchive.inputStream().buffered().use { input ->
+                        input.copyTo(stream)
+                        stream.flush()
+                    }
+                }
+                val writtenStream = app.contentResolver.openInputStream(destination)
+                    ?: error("Impossible de relire la sauvegarde après écriture.")
+                val writtenArchive = digestStream(writtenStream)
+                require(writtenArchive == expectedArchive) {
+                    "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
+                }
+                verifiedArchiveSha256 = writtenArchive.second
             }
 
-            // Verify the exact bytes written for both SAF destinations and app-private files.
-            val writtenStream = if (isPrivateFile) {
-                FileInputStream(File(requireNotNull(destination.path)))
-            } else {
-                app.contentResolver.openInputStream(destination)
-                    ?: error("Impossible de relire la sauvegarde après écriture.")
-            }
-            val writtenArchive = digestStream(writtenStream)
-            require(writtenArchive == expectedArchive) {
-                "La sauvegarde écrite ne correspond pas à l'archive préparée. Vérification annulée."
-            }
-            verifiedArchiveSha256 = writtenArchive.second
         } finally {
             stagedArchive.delete()
         }
