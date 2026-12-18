@@ -1627,6 +1627,22 @@ Consignes :
 
   const heroCatalogCache = new Map<string, { at: number; items: EnrichedHeroCatalogEntry[] }>();
   const heroDetailCache = new Map<string, { at: number; data: EnrichedHeroFullDetails }>();
+  const heroCatalogInFlight = new Map<string, Promise<EnrichedHeroCatalogEntry[]>>();
+  const heroDetailInFlight = new Map<string, Promise<EnrichedHeroFullDetails | null>>();
+  const HERO_CACHE_TTL_MS = 30 * 60 * 1000;
+  const HERO_DETAIL_CACHE_MAX_ENTRIES = 200;
+
+  function pruneHeroDetailCache(now = Date.now()) {
+    for (const [key, entry] of heroDetailCache) {
+      if (now - entry.at >= HERO_CACHE_TTL_MS) heroDetailCache.delete(key);
+    }
+    while (heroDetailCache.size > HERO_DETAIL_CACHE_MAX_ENTRIES) {
+      const oldestKey = heroDetailCache.keys().next().value;
+      if (!oldestKey) break;
+      heroDetailCache.delete(oldestKey);
+    }
+  }
+
 
   // Compare skill labels across localized OCR/wiki text without allowing fuzzy matches.
   // Accent and punctuation differences are harmless; distinct words remain distinct.
@@ -1666,7 +1682,7 @@ Consignes :
     return map[language] ?? '';
   }
 
-  async function fetchLocalizedHeroCatalog(language: TargetLang): Promise<EnrichedHeroCatalogEntry[]> {
+  async function fetchLocalizedHeroCatalogUncached(language: TargetLang): Promise<EnrichedHeroCatalogEntry[]> {
     const cacheKey = language;
     const cached = heroCatalogCache.get(cacheKey);
     if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
@@ -1720,7 +1736,13 @@ Consignes :
     }
   }
 
-  async function fetchHeroWikiDetailsByName(
+  async function fetchLocalizedHeroCatalog(language: TargetLang): Promise<EnrichedHeroCatalogEntry[]> {
+    const cached = heroCatalogCache.get(language);
+    if (cached && Date.now() - cached.at < HERO_CACHE_TTL_MS) return cached.items;
+    return getOrCreateInFlight(heroCatalogInFlight, language, () => fetchLocalizedHeroCatalogUncached(language));
+  }
+
+  async function fetchHeroWikiDetailsByNameUncached(
     heroName: string,
     language: TargetLang
   ): Promise<EnrichedHeroFullDetails | null> {
@@ -1842,10 +1864,40 @@ Consignes :
         competences,
       };
       heroDetailCache.set(cacheKey, { at: Date.now(), data: details });
+      pruneHeroDetailCache();
       return details;
     } catch {
       return null;
     }
+  }
+
+  async function fetchHeroWikiDetailsByName(
+    heroName: string,
+    language: TargetLang
+  ): Promise<EnrichedHeroFullDetails | null> {
+    const normalizedInput = heroName
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .toLowerCase()
+      .replace(/&/g, 'and')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+    if (!normalizedInput) return null;
+    const catalog = await fetchLocalizedHeroCatalog(language);
+    const matched = catalog.find((entry) => {
+      const normalizedName = entry.nom.normalize('NFD')
+        .replace(/[\\u0300-\\u036f]/g, '')
+        .toLowerCase().replace(/&/g, 'and')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return entry.slug === normalizedInput || normalizedName === normalizedInput;
+    });
+    if (!matched) return null;
+    const cacheKey = `${language}:${matched.slug}`;
+    const cached = heroDetailCache.get(cacheKey);
+    if (cached && Date.now() - cached.at < HERO_CACHE_TTL_MS) return cached.data;
+    return getOrCreateInFlight(heroDetailInFlight, cacheKey, () =>
+      fetchHeroWikiDetailsByNameUncached(heroName, language)
+    );
   }
 
   app.get('/api/heroes/catalog', async (req, res) => {
