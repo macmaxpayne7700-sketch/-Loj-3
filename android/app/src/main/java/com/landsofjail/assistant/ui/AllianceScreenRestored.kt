@@ -672,7 +672,7 @@ internal fun AllianceScreenRestored(
                     Text(tr("Synchronisation cloud", "Cloud sync", "Cloud-Synchronisierung", "Bulut eşitleme", "Облачная синхронизация", "云同步", "Sincronizzazione cloud", "クラウド同期", "클라우드 동기화"), style = MaterialTheme.typography.titleMedium)
                     Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(
-                        enabled = !cloudBusy,
+                        enabled = !cloudBusy && !cloudInitialLoading,
                         onClick = {
                             scope.launch {
                                 cloudBusy = true
