@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { readApiJson } from './utils/api';
+import { apiFetch, readApiJson } from './utils/api';
 import {
   Camera,
   History,
@@ -394,7 +394,7 @@ export default function App() {
       window.history.replaceState({}, '', '/');
       void (async () => {
         try {
-          const res = await fetch(`/api/shared-capture/${encodeURIComponent(sharedToken)}`);
+          const res = await apiFetch(`/api/shared-capture/${encodeURIComponent(sharedToken)}`);
           if (!res.ok) return;
           const data = await readApiJson<{
             base64: string;
@@ -432,7 +432,7 @@ export default function App() {
     setAnalyzeError(null);
 
     try {
-      const response = await fetch('/api/analyze-screenshot', {
+      const response = await apiFetch('/api/analyze-screenshot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
