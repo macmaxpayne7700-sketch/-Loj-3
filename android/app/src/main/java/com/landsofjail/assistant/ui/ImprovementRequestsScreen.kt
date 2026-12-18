@@ -187,16 +187,14 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
         loading = true
         scope.launch {
             try {
-                loading = true
                 val developerAccess = auth.isAppDeveloper().getOrDefault(false)
                 val fetched = auth.fetchAppImprovementRequests(includeAuthorNames = developerAccess)
-                // Lifecycle refreshes can overlap. Only the newest request for the
-                // still-active account may publish data or emit status notifications.
+                // Only the newest request for the still-active account may publish data
+                // or emit status notifications.
                 if (generation != refreshGeneration) return@launch
                 if (auth.currentSession()?.user_id != expectedUserId) {
                     requests = emptyList()
                     isDeveloper = false
-                    loading = false
                     return@launch
                 }
                 isDeveloper = developerAccess
@@ -216,8 +214,6 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                     message = localizedFailureMessage(currentLang, it, "Chargement des propositions impossible.")
                     isError = true
                 }
-            }
-        }
             } finally {
                 if (generation == refreshGeneration) loading = false
             }
