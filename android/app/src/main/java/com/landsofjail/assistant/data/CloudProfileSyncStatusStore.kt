@@ -202,8 +202,7 @@ internal class CloudProfileSyncStatusStore(
         .apply { status.remoteRevision?.let { put("remoteRevision", it) } }
         .toString()
 
-    @Synchronized
-    fun read(profileId: String, expectedAccountId: String): Status? {
+    fun read(profileId: String, expectedAccountId: String): Status? = synchronized(processLock) {
         require(isValidSupabaseUserId(expectedAccountId)) { "Identifiant de compte invalide." }
         val scopedKey = key(profileId, expectedAccountId)
         if (preferences.contains(scopedKey)) {
@@ -242,12 +241,11 @@ internal class CloudProfileSyncStatusStore(
      * applies to active and secondary profiles because WorkManager owns both send paths.
      * Returns true only when a stale SYNCING marker was durably changed to QUEUED.
      */
-    @Synchronized
     fun requeueStaleSyncing(
         profileId: String,
         accountId: String,
         staleBeforeMs: Long
-    ): Boolean {
+    ): Boolean = synchronized(processLock) {
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(staleBeforeMs >= 0L)
         val scopedKey = key(profileId, accountId)
@@ -272,12 +270,11 @@ internal class CloudProfileSyncStatusStore(
      * accepted the enqueue request. The timestamp acts as a throttle so a still-pending
      * network-constrained job is not appended on every UI poll.
      */
-    @Synchronized
     fun requeueStaleQueued(
         profileId: String,
         accountId: String,
         staleBeforeMs: Long
-    ): Boolean {
+    ): Boolean = synchronized(processLock) {
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(staleBeforeMs >= 0L)
         val scopedKey = key(profileId, accountId)
@@ -351,9 +348,9 @@ internal class CloudProfileSyncStatusStore(
         remoteRevision = remoteRevision
     )
 
-    @Synchronized
-    fun clear(profileId: String, accountId: String): Boolean =
+    fun clear(profileId: String, accountId: String): Boolean = synchronized(processLock) {
         preferences.edit().remove(key(profileId, accountId)).commit()
+    }
 
     companion object {
         const val PREFERENCES_NAME = "cloud_profile_sync_status_v1"
