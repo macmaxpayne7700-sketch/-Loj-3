@@ -326,21 +326,30 @@ internal class CloudProfileSyncStatusStore(
      * A worker may acknowledge an upload only if no newer local edit replaced its
      * SYNCING claim with QUEUED while the network request was in flight.
      */
-    fun writeSyncedIfClaimUnchanged(
+    fun writeIfClaimUnchanged(
         profileId: String,
         accountId: String,
         claimedAtMs: Long,
-        remoteRevision: String
+        state: State,
+        message: String = "",
+        remoteRevision: String? = null
     ): Boolean = synchronized(processLock) {
         val current = read(profileId, accountId) ?: return@synchronized false
         if (current.state != State.SYNCING || current.updatedAtMs != claimedAtMs) {
             return@synchronized false
         }
-        write(
-            profileId, accountId, State.SYNCED,
-            remoteRevision = remoteRevision
-        )
+        write(profileId, accountId, state, message, remoteRevision)
     }
+
+    fun writeSyncedIfClaimUnchanged(
+        profileId: String,
+        accountId: String,
+        claimedAtMs: Long,
+        remoteRevision: String
+    ): Boolean = writeIfClaimUnchanged(
+        profileId, accountId, claimedAtMs, State.SYNCED,
+        remoteRevision = remoteRevision
+    )
 
     @Synchronized
     fun clear(profileId: String, accountId: String): Boolean =
