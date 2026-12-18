@@ -10,13 +10,21 @@ package com.landsofjail.assistant.ui
 private fun normalizeDashboardAccessibilityText(value: String): String = buildString {
     var pendingSpace = false
     value.forEach { character ->
-        val isSpace = character.isWhitespace() || Character.isSpaceChar(character)
-        if (isSpace) {
-            if (isNotEmpty()) pendingSpace = true
-        } else {
-            if (pendingSpace) append(' ')
-            append(character)
-            pendingSpace = false
+        // Preserve ordinary ASCII word spacing, but discard typographic
+        // separators embedded in CJK labels and non-breaking separators.
+        val isAsciiWhitespace = character == ' ' || character == '\\t' ||
+            character == '\\n' || character == '\\r' || character == '\\u000c'
+        val isUnicodeSeparator = character.isWhitespace() || Character.isSpaceChar(character)
+        when {
+            isAsciiWhitespace -> {
+                if (isNotEmpty()) pendingSpace = true
+            }
+            isUnicodeSeparator -> Unit
+            else -> {
+                if (pendingSpace) append(' ')
+                append(character)
+                pendingSpace = false
+            }
         }
     }
 }
