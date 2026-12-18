@@ -296,23 +296,46 @@ internal class CloudProfileSyncStatusStore(
         return preferences.edit().putString(scopedKey, encode(recovered)).commit()
     }
 
-    @Synchronized
     fun write(
         profileId: String,
         accountId: String,
         state: State,
         message: String = "",
         remoteRevision: String? = null
-    ): Boolean {
+    ): Boolean = synchronized(processLock) {
         require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
         require(message.length <= MAX_MESSAGE_LENGTH) { "Message de statut trop long." }
         require(remoteRevision == null || remoteRevision.length in 1..MAX_REMOTE_REVISION_LENGTH) {
             "Révision cloud invalide."
         }
+        // Monotonic within this process: a newer QUEUED write can never share the
+        // claim timestamp held by an in-flight worker, even within the same millisecond.
+        val previous = read(profileId, accountId)
+        val nextUpdatedAt = maxOf(clock().coerceAtLeast(0L), (previous?.updatedAtMs ?: -1L) + 1L)
         // Non-success transitions retain the last acknowledged cloud revision.
-        val retainedRevision = remoteRevision ?: read(profileId, accountId)?.remoteRevision
-        val status = Status(profileId, accountId, state, clock().coerceAtLeast(0L), message, retainedRevision)
-        return preferences.edit().putString(key(profileId, accountId), encode(status)).commit()
+        val retainedRevision = remoteRevision ?: previous?.remoteRevision
+        val status = Status(profileId, accountId, state, nextUpdatedAt, message, retainedRevision)
+        preferences.edit().putString(key(profileId, accountId), encode(status)).commit()
+    }
+
+    /**
+     * A worker may acknowledge an upload only if no newer local edit replaced its
+     * SYNCING claim with QUEUED while the network request was in flight.
+     */
+    fun writeSyncedIfClaimUnchanged(
+        profileId: String,
+        accountId: String,
+        claimedAtMs: Long,
+        remoteRevision: String
+    ): Boolean = synchronized(processLock) {
+        val current = read(profileId, accountId) ?: return@synchronized false
+        if (current.state != State.SYNCING || current.updatedAtMs != claimedAtMs) {
+            return@synchronized false
+        }
+        write(
+            profileId, accountId, State.SYNCED,
+            remoteRevision = remoteRevision
+        )
     }
 
     @Synchronized
@@ -325,5 +348,6 @@ internal class CloudProfileSyncStatusStore(
         private const val ACCOUNT_SEPARATOR = ":account:"
         private const val MAX_MESSAGE_LENGTH = 240
         private const val MAX_REMOTE_REVISION_LENGTH = 80
+        private val processLock = Any()
     }
 }
