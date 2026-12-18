@@ -11,6 +11,7 @@ import { mapWithConcurrencyLimit } from './src/utils/asyncBatch.mjs';
 import { createRequestGate } from './src/utils/requestGate.mjs';
 import { createRequestAdmissionMiddleware } from './src/utils/requestAdmission.mjs';
 import { getOrCreateInFlight } from './src/utils/inFlightDeduplication.mjs';
+import { createRequestBudget, readPositiveBudgetLimit } from './src/utils/requestBudget.mjs';
 
 
 dotenv.config();
@@ -25,6 +26,22 @@ const ANALYSIS_CACHE_MAX_ENTRIES = 100;
 const screenshotAnalysisCache = new Map<string, { analysis: unknown; analyzedAt: string; expiresAt: number }>();
 // Limite locale par instance : évite les rafales Gemini sans prétendre remplacer un quota distribué.
 const geminiRequestGate = createRequestGate(2);
+const geminiHourlyBudget = readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_HOUR, 60);
+const geminiDailyBudget = Math.max(
+  geminiHourlyBudget,
+  readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_DAY, 300)
+);
+const geminiRequestBudget = createRequestBudget({
+  hourlyLimit: geminiHourlyBudget,
+  dailyLimit: geminiDailyBudget,
+});
+
+class GeminiBudgetExceededError extends Error {
+  constructor(readonly retryAfterSeconds: number) {
+    super('Gemini request budget exhausted');
+    this.name = 'GeminiBudgetExceededError';
+  }
+}
 // Déduplication locale : une même capture/contexte ne déclenche qu'un seul appel Gemini simultané.
 const inFlightScreenshotAnalyses = new Map<string, Promise<Awaited<ReturnType<GoogleGenAI['models']['generateContent']>> | null>>();
 // Déduplication locale des conseils tactiques strictement identiques pendant leur génération.
@@ -109,6 +126,11 @@ function getAiClient(): GoogleGenAI {
 async function withGeminiSlot<T>(operation: () => Promise<T>): Promise<T | null> {
   const release = geminiRequestGate.tryAcquire();
   if (!release) return null;
+  const budget = geminiRequestBudget.tryConsume();
+  if (!budget.allowed) {
+    release();
+    throw new GeminiBudgetExceededError(budget.retryAfterSeconds);
+  }
   try {
     return await operation();
   } finally {
@@ -543,6 +565,15 @@ Règles strictes :
         cached: false,
       });
     } catch (err: unknown) {
+      if (err instanceof GeminiBudgetExceededError) {
+        res.setHeader('Retry-After', String(err.retryAfterSeconds));
+        res.status(429).json({
+          code: 'GEMINI_REQUEST_BUDGET_EXCEEDED',
+          error: 'Le plafond de sécurité Gemini du serveur est atteint. Réessaie après le délai indiqué.',
+          retryAfterSeconds: err.retryAfterSeconds,
+        });
+        return;
+      }
       const quota = getGeminiQuotaError(err);
       console.error('Erreur /api/analyze-screenshot:', quota ? 'Quota Gemini atteint.' : err);
       if (quota) {
@@ -1486,6 +1517,15 @@ Consignes :
         },
       });
     } catch (err: unknown) {
+      if (err instanceof GeminiBudgetExceededError) {
+        res.setHeader('Retry-After', String(err.retryAfterSeconds));
+        res.status(429).json({
+          code: 'GEMINI_REQUEST_BUDGET_EXCEEDED',
+          error: 'Le plafond de sécurité Gemini du serveur est atteint. Réessaie après le délai indiqué.',
+          retryAfterSeconds: err.retryAfterSeconds,
+        });
+        return;
+      }
       const quota = getGeminiQuotaError(err);
       console.error('Erreur /api/advice:', quota ? 'Quota Gemini atteint.' : err);
       if (quota) {
