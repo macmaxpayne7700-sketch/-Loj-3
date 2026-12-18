@@ -327,4 +327,20 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(status.contains("current.state != State.SYNCING || current.updatedAtMs != claimedAtMs"))
     }
 
+    @Test
+    fun allSyncStatusReadsAndTransitionsShareOneCrossInstanceLock() {
+        val status = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileSyncStatusStore.kt"
+        )
+        listOf(
+            "fun read(profileId: String, expectedAccountId: String): Status? = synchronized(processLock)",
+            "): Boolean = synchronized(processLock)",
+            "fun clear(profileId: String, accountId: String): Boolean = synchronized(processLock)",
+            "fun writeIfClaimUnchanged(",
+            "fun write(profileId: String,"
+        ).forEach { assertTrue("Missing shared-lock transition: $it", status.contains(it)) }
+        assertTrue(status.contains("private val processLock = Any()"))
+        assertFalse(status.contains("@Synchronized"))
+    }
+
 }
