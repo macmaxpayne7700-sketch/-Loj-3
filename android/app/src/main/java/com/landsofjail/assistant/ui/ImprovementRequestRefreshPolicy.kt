@@ -1,8 +1,11 @@
 package com.landsofjail.assistant.ui
 
 /**
- * Prevents lifecycle/initial refresh triggers from issuing overlapping requests.
- * Explicit user or post-mutation refreshes may supersede an in-flight read.
+ * Coalesces lifecycle refresh triggers for the same account while allowing
+ * account switches and explicit refreshes to supersede an in-flight read.
  */
-internal fun shouldStartImprovementRequestRefresh(isLoading: Boolean, force: Boolean): Boolean =
-    force || !isLoading
+internal fun shouldStartImprovementRequestRefresh(
+    isLoading: Boolean,
+    sameAccount: Boolean,
+    force: Boolean
+): Boolean = force || !isLoading || !sameAccount
