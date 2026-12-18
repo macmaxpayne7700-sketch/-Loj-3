@@ -156,6 +156,8 @@ class CloudProfileAutoSyncWorker(
                 )) {
                     throw IOException("Impossible d'enregistrer le statut local de synchronisation.")
                 }
+                val syncClaimedAt = statusStore.read(profileId, expectedUserId)?.updatedAtMs
+                    ?: throw IOException("Impossible de confirmer le statut de synchronisation.")
                 val sync = auth.syncGameAccountProfile(
                     profileId = profileId,
                     profileName = profileName,
@@ -182,11 +184,13 @@ class CloudProfileAutoSyncWorker(
                 // Persist the exact remote revision committed by this upload. Future
                 // writes must compare against it rather than adopting an unseen revision.
                 val committedRevision = sync.getOrThrow()
-                if (!statusStore.write(
+                if (!statusStore.writeSyncedIfClaimUnchanged(
                     profileId, expectedUserId,
-                    CloudProfileSyncStatusStore.State.SYNCED,
+                    claimedAtMs = syncClaimedAt,
                     remoteRevision = committedRevision
                 )) {
+                    // A newer local edit has already queued another run. Do not
+                    // overwrite its QUEUED marker with this older upload's success.
                     return Result.success()
                 }
             }
