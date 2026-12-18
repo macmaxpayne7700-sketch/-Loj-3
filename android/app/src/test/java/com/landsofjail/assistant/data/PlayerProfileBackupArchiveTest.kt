@@ -2914,4 +2914,70 @@ class PlayerProfileBackupArchiveTest {
         assertFalse("A partial image must not remain published", destination.exists())
     }
 
+
+    @Test
+    fun restoredImagePublicationCleansTemporaryFileWhenDurableWriteFails() {
+        val parent = File(context.cacheDir, "restore-write-failure").apply { mkdirs() }
+        val staged = File(parent, "staged.bin").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val temporary = File(parent, "restored.tmp")
+        val destination = File(parent, "restored.bin")
+        val failingOps = object : BackupRestoreFileOps {
+            override fun copyAndSync(source: File, target: File) {
+                target.writeBytes(byteArrayOf(1, 2))
+                throw IOException("Simulated durable image write failure")
+            }
+            override fun hashFile(file: File): String = error("Hash must not run after write failure")
+            override fun rename(source: File, target: File): Boolean = error("Rename must not run after write failure")
+        }
+
+        try {
+            val failure = runCatching {
+                publishRestoredBackupImage(staged, temporary, destination, "unused", failingOps)
+            }
+            assertTrue(failure.exceptionOrNull() is IOException)
+            assertFalse("Partial temporary image must be removed", temporary.exists())
+            assertFalse("Final image must not be published", destination.exists())
+        } finally {
+            staged.delete()
+            temporary.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
+    @Test
+    fun restoredImagePublicationCleansTemporaryFileWhenRenameIsRejected() {
+        val parent = File(context.cacheDir, "restore-rename-failure").apply { mkdirs() }
+        val bytes = byteArrayOf(9, 8, 7, 6)
+        val staged = File(parent, "staged.bin").apply { writeBytes(bytes) }
+        val temporary = File(parent, "restored.tmp")
+        val destination = File(parent, "restored.bin")
+        val expectedHash = MessageDigest.getInstance("SHA-256")
+            .digest(bytes)
+            .joinToString("") { byte -> "%02x".format(it) }
+        val rejectingOps = object : BackupRestoreFileOps {
+            override fun copyAndSync(source: File, target: File) {
+                target.writeBytes(source.readBytes())
+            }
+            override fun hashFile(file: File): String =
+                MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+                    .joinToString("") { byte -> "%02x".format(byte) }
+            override fun rename(source: File, target: File): Boolean = false
+        }
+
+        try {
+            val failure = runCatching {
+                publishRestoredBackupImage(staged, temporary, destination, expectedHash, rejectingOps)
+            }
+            assertTrue(failure.isFailure)
+            assertFalse("Temporary image must be removed after rejected rename", temporary.exists())
+            assertFalse("Final image must not be published after rejected rename", destination.exists())
+        } finally {
+            staged.delete()
+            temporary.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
 }
