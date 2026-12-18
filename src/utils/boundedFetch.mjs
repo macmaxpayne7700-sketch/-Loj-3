@@ -7,7 +7,8 @@ export async function fetchWithBodyLimit(
   init = {},
   maxBytes,
   timeoutMs,
-  fetchImpl = globalThis.fetch
+  fetchImpl = globalThis.fetch,
+  allowedRedirectHosts = []
 ) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
     throw new TypeError('maxBytes must be a positive safe integer');
@@ -17,8 +18,7 @@ export async function fetchWithBodyLimit(
   }
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation unavailable');
 
-  const allowedHosts = arguments.length > 5 ? arguments[5] : [];
-  const allowed = new Set(allowedHosts.map((host) => String(host).toLowerCase()));
+  const allowed = new Set(allowedRedirectHosts.map((host) => String(host).toLowerCase()));
   let currentUrl;
   try {
     currentUrl = new URL(url);
