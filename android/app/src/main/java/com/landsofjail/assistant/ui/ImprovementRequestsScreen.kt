@@ -180,40 +180,47 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
         }
     }
 
-    fun refresh() {
+    fun refresh(force: Boolean = false) {
         val expectedUserId = session?.user_id ?: return
+        if (!shouldStartImprovementRequestRefresh(isLoading = loading, force = force)) return
         val generation = ++refreshGeneration
+        loading = true
         scope.launch {
-            loading = true
-            val developerAccess = auth.isAppDeveloper().getOrDefault(false)
-            val fetched = auth.fetchAppImprovementRequests(includeAuthorNames = developerAccess)
-            // Lifecycle refreshes can overlap. Only the newest request for the
-            // still-active account may publish data or emit status notifications.
-            if (generation != refreshGeneration) return@launch
-            if (auth.currentSession()?.user_id != expectedUserId) {
-                requests = emptyList()
-                isDeveloper = false
-                loading = false
-                return@launch
-            }
-            isDeveloper = developerAccess
-            fetched.onSuccess { updated ->
-                if (!developerAccess) {
-                    updated.forEach { request ->
-                        val key = "improvement_status_${request.id}"
-                        val previous = prefs.getString(key, null)
-                        if (previous != null && previous != request.status) {
-                            notifyImprovementUpdate(context, request.title, request.status, currentLang)
-                        }
-                        prefs.edit().putString(key, request.status).apply()
-                    }
+            try {
+                loading = true
+                val developerAccess = auth.isAppDeveloper().getOrDefault(false)
+                val fetched = auth.fetchAppImprovementRequests(includeAuthorNames = developerAccess)
+                // Lifecycle refreshes can overlap. Only the newest request for the
+                // still-active account may publish data or emit status notifications.
+                if (generation != refreshGeneration) return@launch
+                if (auth.currentSession()?.user_id != expectedUserId) {
+                    requests = emptyList()
+                    isDeveloper = false
+                    loading = false
+                    return@launch
                 }
-                requests = updated
-            }.onFailure {
-                message = localizedFailureMessage(currentLang, it, "Chargement des propositions impossible.")
-                isError = true
+                isDeveloper = developerAccess
+                fetched.onSuccess { updated ->
+                    if (!developerAccess) {
+                        updated.forEach { request ->
+                            val key = "improvement_status_${request.id}"
+                            val previous = prefs.getString(key, null)
+                            if (previous != null && previous != request.status) {
+                                notifyImprovementUpdate(context, request.title, request.status, currentLang)
+                            }
+                            prefs.edit().putString(key, request.status).apply()
+                        }
+                    }
+                    requests = updated
+                }.onFailure {
+                    message = localizedFailureMessage(currentLang, it, "Chargement des propositions impossible.")
+                    isError = true
+                }
             }
-            loading = false
+        }
+            } finally {
+                if (generation == refreshGeneration) loading = false
+            }
         }
     }
 
@@ -434,7 +441,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                                             message = localizedUiText(currentLang, "Proposition envoyée. Tu recevras la réponse dans cette rubrique.", "Suggestion sent. You will receive the response in this section.", "Vorschlag gesendet. Du erhältst die Antwort in diesem Bereich.", "Öneri gönderildi. Yanıtı bu bölümde alacaksın.", "Предложение отправлено. Ответ появится в этом разделе.", "建议已发送。你将在此栏目收到回复。", "Suggerimento inviato. Riceverai la risposta in questa sezione.")
                                             isError = false
                                         }
-                                        refresh()
+                                        refresh(force = true)
                                     }.onFailure {
 message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                                         isError = true
@@ -475,7 +482,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                                                 pendingPhotoBytes = null
                                                 message = localizedUiText(currentLang, "Photo jointe avec succès à ta proposition.", "Photo successfully attached to your suggestion.", "Foto erfolgreich an deinen Vorschlag angehängt.", "Fotoğraf önerine başarıyla eklendi.", "Фотография успешно прикреплена к предложению.", "照片已成功附加到建议。", "Foto allegata correttamente al suggerimento.")
                                                 isError = false
-                                                refresh()
+                                                refresh(force = true)
                                             }
                                             .onFailure {
                                                 message = localizedFailureMessage(currentLang, it, "Nouvel essai impossible. Réessaie plus tard.")
@@ -499,7 +506,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (isDeveloper) localizedAppText(localizedAppText("Toutes les propositions · Développeur")) else localizedAppText(localizedAppText("Mes propositions")), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { refresh() }, enabled = !loading) {
+                TextButton(onClick = { refresh(force = true) }, enabled = !loading) {
                     if (loading) CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp) else Text(localizedAppText(localizedAppText("Actualiser")))
                 }
             }
@@ -714,7 +721,7 @@ message = localizedFailureMessage(currentLang, it, "Suppression impossible.")
                                     message = localizedUiText(currentLang, "Réponse enregistrée et visible par le joueur.", "Reply saved and visible to the player.", "Antwort gespeichert und für den Spieler sichtbar.", "Yanıt kaydedildi ve oyuncu tarafından görülebilir.", "Ответ сохранён и виден игроку.", "回复已保存，玩家可以查看。", "Risposta salvata e visibile al giocatore.")
                                     isError = false
                                     selected = null
-                                    refresh()
+                                    refresh(force = true)
                                 }
                                 .onFailure {
 message = localizedFailureMessage(currentLang, it, "Enregistrement impossible.")
