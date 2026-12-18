@@ -418,11 +418,12 @@ object PlayerProfileBackupArchive {
         profiles.forEach { profile ->
             profile.analyses.forEach { analysis ->
                 val uri = analysis.imageUriString
-                if (uri.isBlank()) return@forEach
-                require(uri.startsWith(ARCHIVE_URI_PREFIX + IMAGE_PREFIX)) {
-                    "Référence de capture externe interdite dans la sauvegarde."
+                if (uri.isNotBlank()) {
+                    require(uri.startsWith(ARCHIVE_URI_PREFIX + IMAGE_PREFIX)) {
+                        "Référence de capture externe interdite dans la sauvegarde."
+                    }
+                    referencedEntries += uri.removePrefix(ARCHIVE_URI_PREFIX)
                 }
-                referencedEntries += uri.removePrefix(ARCHIVE_URI_PREFIX)
             }
         }
         require(referencedEntries == imageEntryNames) {
