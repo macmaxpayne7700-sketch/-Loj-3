@@ -381,7 +381,7 @@ object PlayerProfileBackupArchive {
         val images: Int,
         val createdAt: String,
         /**
-         * Export-only proof: SHA-256 of the exact archive bytes read back from SAF.
+         * Export-only proof: SHA-256 of the exact archive bytes verified before publication or read back from SAF.
          * Imports leave this empty because they do not create a new archive.
          */
         val verifiedArchiveSha256: String = "",
@@ -533,7 +533,7 @@ private data class StagedArchiveEntries(
         ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
 
     /**
-     * Export writes only to the chosen SAF URI, except for the one-time Coach migration:
+     * Export writes only to the chosen destination, except for the one-time Coach migration:
      * validated legacy per-profile Coach data is moved into the current preference store
      * under the storage lock so it can be included in the archive. No other player data
      * or unrelated local preferences are changed by export.
