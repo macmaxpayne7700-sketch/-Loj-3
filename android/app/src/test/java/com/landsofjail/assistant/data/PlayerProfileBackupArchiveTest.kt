@@ -3229,4 +3229,61 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun zipRestoreRejectsCorruptExistingImageWithoutReplacingItOrChangingProfiles() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(21, 22, 23, 24, 25)
+        val sourceImage = File(context.cacheDir, "restore-corrupt-existing-source.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val sourceProfile = SavedPlayerProfile(
+            id = "source003",
+            name = "Profil source",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "corrupt-existing-analysis",
+                    imageUriString = Uri.fromFile(sourceImage).toString()
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        val digest = MessageDigest.getInstance("SHA-256").digest(imageBytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val archive = File(context.cacheDir, "restore-corrupt-existing.zip")
+        val existingImage = File(context.filesDir, "profile-backup-images/$digest.bin")
+        val corruptBytes = byteArrayOf(99, 98, 97)
+
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            val previousProfile = SavedPlayerProfile(id = "tablet003", name = "Profil tablette")
+            assertTrue(prefs.edit().clear()
+                .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
+                .putString("active_profile_id", previousProfile.id)
+                .putString("unrelated_setting", "preserve")
+                .commit())
+            val beforePreferences = prefs.all.toMap()
+            assertTrue(existingImage.parentFile!!.exists() || existingImage.parentFile!!.mkdirs())
+            existingImage.writeBytes(corruptBytes)
+
+            val failure = runCatching {
+                PlayerProfileBackupArchive.importFromInputLocked(
+                    context,
+                    { archive.inputStream() }
+                )
+            }
+
+            assertTrue("A corrupt pre-existing image must reject the archive import", failure.isFailure)
+            assertEquals(beforePreferences, prefs.all.toMap())
+            assertArrayEquals(corruptBytes, existingImage.readBytes())
+        } finally {
+            archive.delete()
+            sourceImage.delete()
+            existingImage.delete()
+        }
+    }
+
 }
