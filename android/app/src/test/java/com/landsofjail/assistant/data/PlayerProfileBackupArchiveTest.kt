@@ -2954,7 +2954,7 @@ class PlayerProfileBackupArchiveTest {
         val destination = File(parent, "restored.bin")
         val expectedHash = MessageDigest.getInstance("SHA-256")
             .digest(bytes)
-            .joinToString("") { byte -> "%02x".format(it) }
+            .joinToString("") { byte -> "%02x".format(byte) }
         val rejectingOps = object : BackupRestoreFileOps {
             override fun copyAndSync(source: File, target: File) {
                 target.writeBytes(source.readBytes())
@@ -3510,7 +3510,7 @@ class PlayerProfileBackupArchiveTest {
         val malformedArchive = File(context.cacheDir, "orphan-image-malformed.zip")
         val orphanBytes = byteArrayOf(71, 72, 73, 74)
         val orphanHash = MessageDigest.getInstance("SHA-256").digest(orphanBytes)
-            .joinToString("") { byte -> "%02x".format(it) }
+            .joinToString("") { byte -> "%02x".format(byte) }
         val orphanEntry = "images/$orphanHash.bin"
         val orphanDestination = File(context.filesDir, "profile-backup-images/$orphanHash.bin")
 
