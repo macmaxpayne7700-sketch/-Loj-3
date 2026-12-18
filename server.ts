@@ -887,6 +887,8 @@ Règles strictes :
 
     return getOrCreateInFlight(liveGuidesInFlight, cacheKey, async () => {
       const items = await fetchLiveLojGuidesUncached(mode, heroNames, language);
+      // Ne pas mémoriser une panne complète des sources : une requête ultérieure pourra réessayer.
+      if (items.length === 0) return items;
       liveGuidesCache.set(cacheKey, { at: Date.now(), items });
       while (liveGuidesCache.size > LIVE_GUIDES_CACHE_MAX_ENTRIES) {
         const oldestKey = liveGuidesCache.keys().next().value;
