@@ -308,4 +308,23 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(status.contains("previous?.updatedAtMs ?: -1L"))
     }
 
+    @Test
+    fun manualBackupAndWorkerOnlyCommitCompletionForTheirOwnSyncClaim() {
+        val manual = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val status = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileSyncStatusStore.kt"
+        )
+        assertTrue(manual.contains("val syncClaimedAt = statusStore.read("))
+        assertTrue(manual.contains("statusStore.writeIfClaimUnchanged("))
+        assertTrue(manual.contains("statusStore.writeSyncedIfClaimUnchanged("))
+        assertTrue(worker.contains("statusStore.writeIfClaimUnchanged("))
+        assertTrue(status.contains("fun writeIfClaimUnchanged("))
+        assertTrue(status.contains("current.state != State.SYNCING || current.updatedAtMs != claimedAtMs"))
+    }
+
 }
