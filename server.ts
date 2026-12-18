@@ -26,10 +26,10 @@ const ANALYSIS_CACHE_MAX_ENTRIES = 100;
 const screenshotAnalysisCache = new Map<string, { analysis: unknown; analyzedAt: string; expiresAt: number }>();
 // Limite locale par instance : évite les rafales Gemini sans prétendre remplacer un quota distribué.
 const geminiRequestGate = createRequestGate(2);
-const geminiHourlyBudget = readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_HOUR, 60);
+const geminiHourlyBudget = readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_HOUR ?? '', 60);
 const geminiDailyBudget = Math.max(
   geminiHourlyBudget,
-  readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_DAY, 300)
+  readPositiveBudgetLimit(process.env.GEMINI_MAX_REQUESTS_PER_DAY ?? '', 300)
 );
 const geminiRequestBudget = createRequestBudget({
   hourlyLimit: geminiHourlyBudget,
