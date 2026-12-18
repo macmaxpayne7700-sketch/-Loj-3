@@ -9,6 +9,7 @@ import { cleanupRelay, isValidImagePayload, storeSharedCapture } from './src/uti
 import { fetchWithBodyLimit } from './src/utils/boundedFetch.mjs';
 import { mapWithConcurrencyLimit } from './src/utils/asyncBatch.mjs';
 import { createRequestGate } from './src/utils/requestGate.mjs';
+import { createRequestAdmissionMiddleware } from './src/utils/requestAdmission.mjs';
 
 
 dotenv.config();
@@ -178,6 +179,19 @@ export async function createApp(serveFrontend = true) {
       res.redirect(`/?sharedToken=${encodeURIComponent(token)}`);
     }
   );
+
+  // Refuse excess JSON writes before parsing their potentially large bodies (notably 10 Mio captures).
+  const jsonWriteGate = createRequestGate(3);
+  const admitJsonWrite = createRequestAdmissionMiddleware(jsonWriteGate, {
+    code: 'API_BUSY',
+    message: 'Trop de requêtes simultanées. Réessaie dans quelques secondes.',
+  });
+  app.use((req, res, next) => {
+    const isJsonWrite = ['POST', 'PUT', 'PATCH'].includes(req.method) &&
+      /^application\\/json(?:\\s*;|$)/i.test(req.headers['content-type'] || '');
+    if (!isJsonWrite) return next();
+    return admitJsonWrite(req, res, next);
+  });
 
   app.use(express.json({ limit: '15mb' }));
 
