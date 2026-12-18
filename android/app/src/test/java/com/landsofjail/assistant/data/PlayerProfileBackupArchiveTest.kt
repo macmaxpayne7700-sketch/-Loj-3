@@ -2883,4 +2883,35 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun imageStreamCopyDeletesPartialFileWhenSourceReadIsInterrupted() {
+        val input = object : ByteArrayInputStream(byteArrayOf(11, 22, 33, 44)) {
+            private var delivered = false
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (!delivered) {
+                    delivered = true
+                    buffer[offset] = 11
+                    buffer[offset + 1] = 22
+                    buffer[offset + 2] = 33
+                    return 3
+                }
+                throw IOException("Simulated source interruption")
+            }
+        }
+        val destination = File.createTempFile(
+            "loj-image-interrupted-source-",
+            ".tmp",
+            context.cacheDir
+        )
+
+        val failure = runCatching {
+            copyImageStreamToFile(input, destination, 16L)
+        }
+
+        assertTrue("The interrupted source must fail the copy", failure.exceptionOrNull() is IOException)
+        assertFalse("A partial image must not remain published", destination.exists())
+    }
+
 }
