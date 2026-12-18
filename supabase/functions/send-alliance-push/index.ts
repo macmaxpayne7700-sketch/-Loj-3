@@ -58,6 +58,7 @@ async function getFirebaseAccessToken(serviceAccount: Record<string, string>): P
       grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
       assertion,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
   const result = await response.json();
   if (!response.ok || typeof result.access_token !== "string") {
@@ -156,7 +157,11 @@ Deno.serve(async (request: Request) => {
       return jsonResponse(503, { error: "Firebase service account is incomplete" });
     }
     const accessToken = await getFirebaseAccessToken(serviceAccount);
-    const results = await Promise.all(registrations.map(async (registration) => {
+    const results: { ok: boolean; invalid: boolean }[] = [];
+    // Keep FCM fan-out bounded even if stale or duplicated registrations accumulate.
+    for (let offset = 0; offset < registrations.length; offset += 5) {
+      const batch = registrations.slice(offset, offset + 5);
+      results.push(...await Promise.all(batch.map(async (registration) => {
       if (!notifications.some((row) => row.recipient_user_id === registration.user_id)) {
         return { ok: false, invalid: false };
       }
@@ -168,6 +173,7 @@ Deno.serve(async (request: Request) => {
             Authorization: `Bearer ${accessToken}`,
             "Content-Type": "application/json",
           },
+          signal: AbortSignal.timeout(12_000),
           body: JSON.stringify({
             message: {
               token: registration.fcm_token,
@@ -193,7 +199,8 @@ Deno.serve(async (request: Request) => {
         await admin.from("alliance_push_tokens").delete().eq("id", registration.id);
       }
       return { ok: response.ok, invalid };
-    }));
+      })));
+    }
 
     return jsonResponse(200, {
       sent: results.filter((result) => result.ok).length,
