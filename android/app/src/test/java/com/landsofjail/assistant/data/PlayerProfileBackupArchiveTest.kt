@@ -3165,4 +3165,68 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun zipRestoreReusesExistingVerifiedImageWithoutRewritingIt() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(3, 6, 9, 12, 15, 18)
+        val sourceImage = File(context.cacheDir, "restore-reuse-source.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val profile = SavedPlayerProfile(
+            id = "restore001",
+            name = "Profil image",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "restore-reuse-analysis",
+                    imageUriString = Uri.fromFile(sourceImage).toString()
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit())
+        val digest = MessageDigest.getInstance("SHA-256").digest(imageBytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val archive = File(context.cacheDir, "restore-reuse-image.zip")
+        val existingImage = File(context.filesDir, "profile-backup-images/$digest.bin")
+        val fileOpsThatMustNotRun = object : BackupRestoreFileOps {
+            override fun copyAndSync(source: File, destination: File) {
+                error("A verified existing image must be reused without copying")
+            }
+            override fun hashFile(file: File): String =
+                error("Existing image verification uses the production SHA-256 path")
+            override fun rename(source: File, destination: File): Boolean =
+                error("A verified existing image must not be renamed")
+        }
+
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            assertTrue(existingImage.parentFile!!.exists() || existingImage.parentFile!!.mkdirs())
+            existingImage.writeBytes(imageBytes)
+            val originalBytes = existingImage.readBytes()
+
+            val restored = PlayerProfileBackupArchive.importFromInputLocked(
+                context,
+                { archive.inputStream() },
+                fileOps = fileOpsThatMustNotRun
+            )
+
+            assertEquals(1, restored.images)
+            assertArrayEquals(originalBytes, existingImage.readBytes())
+            val restoredProfile = json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", null)!!
+            ).single()
+            assertEquals(
+                existingImage.canonicalPath,
+                Uri.parse(restoredProfile.analyses.single().imageUriString).path
+            )
+        } finally {
+            archive.delete()
+            sourceImage.delete()
+            existingImage.delete()
+        }
+    }
+
 }
