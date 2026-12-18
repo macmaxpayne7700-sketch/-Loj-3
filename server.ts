@@ -1729,8 +1729,11 @@ Consignes :
           wikiUrl: fullUrl,
         });
       }
-      heroCatalogCache.set(cacheKey, { at: Date.now(), items });
-      return items;
+      // Do not cache an empty parse: a transient upstream page/layout failure must be retryable.
+      if (items.length > 0) {
+        heroCatalogCache.set(cacheKey, { at: Date.now(), items });
+      }
+      return items.length > 0 ? items : (cached?.items ?? []);
     } catch {
       return cached?.items ?? [];
     }
