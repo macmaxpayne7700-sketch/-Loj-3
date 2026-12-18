@@ -10,6 +10,32 @@ import java.time.LocalDate
 
 class GiftCodeRepositoryTest {
     @Test
+    fun giftCodeSourceUrlsRequireHttpsKnownHostsAndStandardPort() {
+        assertTrue(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("https://guideloj.com/fr/codes")))
+        assertTrue(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("https://www.pocketgamer.com/lands-of-jail/codes/")))
+        assertFalse(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("http://guideloj.com/fr/codes")))
+        assertFalse(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("https://example.test/codes")))
+        assertFalse(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("https://guideloj.com:8443/fr/codes")))
+        assertFalse(GiftCodeRepository.isAllowedGiftCodeSourceUrl(java.net.URL("https://user:pass@guideloj.com/fr/codes")))
+    }
+
+    @Test
+    fun giftCodeRedirectsStayOnExplicitHttpsSourceHostAllowlist() {
+        val origin = java.net.URL("https://guideloj.com/fr/codes")
+        assertEquals(
+            java.net.URL("https://guideloj.com/fr/home"),
+            GiftCodeRepository.resolveAllowedGiftCodeRedirect(origin, "/fr/home")
+        )
+        assertEquals(
+            java.net.URL("https://www.guideloj.com/fr/home"),
+            GiftCodeRepository.resolveAllowedGiftCodeRedirect(origin, "https://www.guideloj.com/fr/home")
+        )
+        assertNull(GiftCodeRepository.resolveAllowedGiftCodeRedirect(origin, "http://guideloj.com/fr/home"))
+        assertNull(GiftCodeRepository.resolveAllowedGiftCodeRedirect(origin, "https://127.0.0.1/private"))
+        assertNull(GiftCodeRepository.resolveAllowedGiftCodeRedirect(origin, "https://example.test/"))
+    }
+
+    @Test
     fun initialCatalogSeparatesCommunityListedUnverifiedAndExpiredCodes() {
         val snapshot = GiftCodeRepository.initialSnapshot()
         val vip = snapshot.entries.firstOrNull { it.code == "VIP777" }
