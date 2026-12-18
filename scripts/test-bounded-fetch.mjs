@@ -57,3 +57,34 @@ test('bounded fetch rejects invalid limits', async () => {
   await assert.rejects(fetchWithBodyLimit('https://example.test', {}, 0, 1000), /maxBytes/);
   await assert.rejects(fetchWithBodyLimit('https://example.test', {}, 10, 0), /timeoutMs/);
 });
+
+
+test('bounded fetch rejects redirects to hosts outside the allowlist', async () => {
+  await assert.rejects(
+    fetchWithBodyLimit('https://lojwiki.com/page', {}, 32, 1000,
+      async () => new Response(null, { status: 302, headers: { location: 'https://127.0.0.1/private' } }),
+      ['lojwiki.com']),
+    /redirect host is not allowed/
+  );
+});
+
+test('bounded fetch follows a redirect only to an explicitly allowed HTTPS host', async () => {
+  let calls = 0;
+  const result = await fetchWithBodyLimit('https://www.guideloj.com/page', {}, 32, 1000,
+    async (url) => {
+      calls += 1;
+      if (calls === 1) return new Response(null, { status: 301, headers: { location: 'https://guideloj.com/page' } });
+      assert.equal(new URL(url).hostname, 'guideloj.com');
+      return streamedResponse(['ok']);
+    },
+    ['www.guideloj.com', 'guideloj.com']);
+  assert.equal(result.text, 'ok');
+  assert.equal(calls, 2);
+});
+
+test('bounded fetch rejects an unapproved initial host', async () => {
+  await assert.rejects(
+    fetchWithBodyLimit('https://example.test', {}, 32, 1000, async () => streamedResponse(['ok']), ['lojwiki.com']),
+    /host is not allowed/
+  );
+});
