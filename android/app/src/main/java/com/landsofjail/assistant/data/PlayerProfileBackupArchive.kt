@@ -405,6 +405,31 @@ object PlayerProfileBackupArchive {
         }
     }
 
+    /**
+     * Every archived image must be referenced by a profile, and every nonblank
+     * archived image reference must resolve to an entry. Reject orphan payloads
+     * before creating files in the destination image directory.
+     */
+    internal fun validateBackupImageReferences(
+        profiles: List<SavedPlayerProfile>,
+        imageEntryNames: Set<String>
+    ) {
+        val referencedEntries = linkedSetOf<String>()
+        profiles.forEach { profile ->
+            profile.analyses.forEach { analysis ->
+                val uri = analysis.imageUriString
+                if (uri.isBlank()) return@forEach
+                require(uri.startsWith(ARCHIVE_URI_PREFIX + IMAGE_PREFIX)) {
+                    "Référence de capture externe interdite dans la sauvegarde."
+                }
+                referencedEntries += uri.removePrefix(ARCHIVE_URI_PREFIX)
+            }
+        }
+        require(referencedEntries == imageEntryNames) {
+            "Les captures de la sauvegarde ne correspondent pas exactement aux références des profils."
+        }
+    }
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -910,6 +935,7 @@ private data class StagedArchiveEntries(
         require(payload.profiles.any { it.id == payload.activeProfileId }) {
             "Le profil actif indiqué est absent de la sauvegarde."
         }
+        validateBackupImageReferences(payload.profiles, imageEntries.toSet())
 
         val imageFolder = File(app.filesDir, IMAGE_DIR).apply {
             if (!exists() && !mkdirs()) error("Impossible de créer le dossier des captures restaurées.")
