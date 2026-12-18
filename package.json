@@ -14,7 +14,8 @@
     "test:share-relay": "node --test scripts/test-share-relay.mjs",
     "test:bounded-fetch": "node --test scripts/test-bounded-fetch.mjs",
     "test:async-batch": "node --test scripts/test-async-batch.mjs",
-    "test:request-gate": "node --test scripts/test-request-gate.mjs"
+    "test:request-gate": "node --test scripts/test-request-gate.mjs",
+    "test:request-admission": "node --test scripts/test-request-admission.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
