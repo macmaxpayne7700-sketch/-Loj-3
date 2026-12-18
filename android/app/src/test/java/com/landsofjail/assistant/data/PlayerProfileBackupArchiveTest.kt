@@ -2839,4 +2839,48 @@ class PlayerProfileBackupArchiveTest {
         assertFalse(destination.exists())
     }
 
+
+    @Test
+    fun privateArchivePublicationAtomicallyReplacesExistingDestination() {
+        val parent = File(context.cacheDir, "atomic-backup-test").apply { mkdirs() }
+        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
+        val destination = File(parent, "existing-backup.zip").apply { writeBytes(byteArrayOf(9, 8, 7)) }
+        try {
+            val result = publishBackupArchiveAtomically(staged, destination)
+            assertEquals(5L, result.first)
+            assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), destination.readBytes())
+            assertEquals(
+                MessageDigest.getInstance("SHA-256").digest(destination.readBytes())
+                    .joinToString("") { "%02x".format(it) },
+                result.second
+            )
+            assertTrue(parent.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        } finally {
+            staged.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
+    @Test
+    fun privateArchivePublicationPreparationFailurePreservesExistingDestination() {
+        val parent = File(context.cacheDir, "atomic-backup-failure-test").apply { mkdirs() }
+        val staged = File(parent, "missing-prepared.zip")
+        val destination = File(parent, "existing-backup.zip").apply {
+            writeBytes(byteArrayOf(7, 7, 7, 7))
+        }
+        val original = destination.readBytes()
+        try {
+            val failure = runCatching {
+                publishBackupArchiveAtomically(staged, destination)
+            }
+            assertTrue(failure.isFailure)
+            assertArrayEquals(original, destination.readBytes())
+            assertTrue(parent.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+        } finally {
+            destination.delete()
+            parent.delete()
+        }
+    }
+
 }
