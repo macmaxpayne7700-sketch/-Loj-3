@@ -3,6 +3,16 @@ const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_bf7lfL-PK1g5Ct9eWfwrxQ_av8OC4hH
 const SESSION_KEY = 'loj_supabase_session_v1';
 const USER_KEY = 'loj_supabase_user_v1';
 
+const CLOUD_REQUEST_TIMEOUT_MS = 15_000;
+
+async function cloudFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  // Supabase calls must not leave the UI waiting indefinitely on a stalled connection.
+  return fetch(input, {
+    ...init,
+    signal: AbortSignal.timeout(CLOUD_REQUEST_TIMEOUT_MS),
+  });
+}
+
 export interface CloudUser {
   id: string;
   email?: string;
@@ -74,7 +84,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 }
 
 async function authRequest<T>(path: string, body?: Record<string, unknown>): Promise<T> {
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+  const response = await cloudFetch(`${SUPABASE_URL}/auth/v1/${path}`, {
     method: 'POST',
     headers: {
       apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -131,7 +141,7 @@ export async function getSignedInUser(): Promise<CloudUser | null> {
   if (!session?.access_token) return null;
   try {
     const valid = await getValidSession();
-    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    const response = await cloudFetch(`${SUPABASE_URL}/auth/v1/user`, {
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${valid.access_token}`,
@@ -154,7 +164,7 @@ export async function signOutCloud(): Promise<void> {
   const session = readSession();
   try {
     if (session?.access_token) {
-      await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+      await cloudFetch(`${SUPABASE_URL}/auth/v1/logout`, {
         method: 'POST',
         headers: {
           apikey: SUPABASE_PUBLISHABLE_KEY,
@@ -177,7 +187,7 @@ async function databaseRequest<T>(path: string, init: RequestInit = {}): Promise
     'Content-Type': 'application/json',
   });
   new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const response = await cloudFetch(`${SUPABASE_URL}/rest/v1/${path}`, {
     ...init,
     headers,
   });
