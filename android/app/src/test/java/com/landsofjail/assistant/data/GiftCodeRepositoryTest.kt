@@ -371,6 +371,16 @@ class GiftCodeRepositoryTest {
 
 
     @Test
+    fun aTotalSourceOutageDoesNotCountAsASuccessfulRefresh() {
+        val allFailed = GiftCodeSnapshot(sourceErrors = List(GiftCodeRepository.COMMUNITY_SOURCE_COUNT) { "source unavailable" })
+        val partialSuccess = GiftCodeSnapshot(sourceErrors = List(GiftCodeRepository.COMMUNITY_SOURCE_COUNT - 1) { "source unavailable" })
+
+        assertFalse(GiftCodeRepository.hasSuccessfulSourceRefresh(allFailed))
+        assertTrue(GiftCodeRepository.hasSuccessfulSourceRefresh(partialSuccess))
+        assertTrue(GiftCodeRepository.hasSuccessfulSourceRefresh(GiftCodeSnapshot()))
+    }
+
+    @Test
     fun automaticRefreshIsThrottledForSixHoursButAllowsFirstOpenAndClockCorrection() {
         val interval = GiftCodeRepository.AUTO_REFRESH_INTERVAL_MS
         assertTrue(GiftCodeRepository.shouldAutoRefresh(0L, 1_000L))
