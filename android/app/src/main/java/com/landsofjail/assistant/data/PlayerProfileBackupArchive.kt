@@ -253,6 +253,36 @@ object PlayerProfileBackupArchive {
         }
     }
 
+    /**
+     * Bound persisted profile JSON before parsing it. Counting UTF-8 bytes directly
+     * avoids allocating a second, potentially unbounded byte array just to enforce
+     * the archive metadata limit.
+     */
+    internal fun validateBackupProfileJsonSize(raw: String, maxBytes: Long = MAX_PROFILE_DATA_BYTES) {
+        require(maxBytes >= 0L)
+        var total = 0L
+        var index = 0
+        while (index < raw.length) {
+            val current = raw[index]
+            val width = when {
+                current.code <= 0x7f -> 1L
+                current.code <= 0x7ff -> 2L
+                Character.isHighSurrogate(current) &&
+                    index + 1 < raw.length && Character.isLowSurrogate(raw[index + 1]) -> {
+                    index++
+                    4L
+                }
+                Character.isSurrogate(current) -> 1L // UTF-8 encoder replacement for malformed UTF-16.
+                else -> 3L
+            }
+            total += width
+            require(total <= maxBytes) {
+                "Les données des profils dépassent la limite de 16 Mio. Export annulé."
+            }
+            index++
+        }
+    }
+
     internal fun validateProfileIdentity(profiles: List<SavedPlayerProfile>) {
         validateProfileCount(profiles.size)
         require(profiles.all { it.id.matches(Regex("[A-Za-z0-9_-]{8,80}")) }) {
@@ -456,6 +486,8 @@ private data class StagedArchiveEntries(
         // once prevents an export from combining values from two autosave generations.
         var preferenceSnapshot = prefs.all.toMap()
         val rawProfiles = readOptionalPreferenceString(preferenceSnapshot, PROFILES_KEY) ?: "[]"
+        // Reject oversized persisted JSON before decoding it into a potentially large object graph.
+        validateBackupProfileJsonSize(rawProfiles)
         val profiles = json.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
         validateProfileIdentity(profiles)
 
