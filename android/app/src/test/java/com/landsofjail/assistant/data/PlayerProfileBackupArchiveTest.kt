@@ -3352,4 +3352,58 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun zipImageReferenceValidationRejectsOrphanMissingAndExternalEntries() {
+        val hashA = "a".repeat(64)
+        val hashB = "b".repeat(64)
+        val referencedProfile = SavedPlayerProfile(
+            id = "image001",
+            name = "Images",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "image-analysis",
+                    imageUriString = "lojbackup://images/$hashA.bin"
+                )
+            )
+        )
+
+        PlayerProfileBackupArchive.validateBackupImageReferences(
+            listOf(referencedProfile),
+            setOf("images/$hashA.bin")
+        )
+
+        val orphanEntry = runCatching {
+            PlayerProfileBackupArchive.validateBackupImageReferences(
+                listOf(referencedProfile),
+                setOf("images/$hashA.bin", "images/$hashB.bin")
+            )
+        }
+        assertTrue("An unreferenced ZIP image must be rejected", orphanEntry.isFailure)
+
+        val missingEntry = runCatching {
+            PlayerProfileBackupArchive.validateBackupImageReferences(
+                listOf(referencedProfile),
+                emptySet()
+            )
+        }
+        assertTrue("A profile reference without a ZIP image must be rejected", missingEntry.isFailure)
+
+        val externalReferenceProfile = referencedProfile.copy(
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "external-image-analysis",
+                    imageUriString = "file:///data/local/tmp/private.jpg"
+                )
+            )
+        )
+        val externalReference = runCatching {
+            PlayerProfileBackupArchive.validateBackupImageReferences(
+                listOf(externalReferenceProfile),
+                emptySet()
+            )
+        }
+        assertTrue("External image references must be rejected", externalReference.isFailure)
+    }
+
 }
