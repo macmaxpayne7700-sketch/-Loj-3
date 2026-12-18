@@ -175,8 +175,8 @@ class CloudProfileAutoSyncWorker(
                         CloudProfileSyncStatusStore.State.ERROR
                     }
                     // Preserve the original network/conflict error if status persistence also fails.
-                    statusStore.write(
-                        profileId, expectedUserId, state,
+                    statusStore.writeIfClaimUnchanged(
+                        profileId, expectedUserId, syncClaimedAt, state,
                         syncError.message.orEmpty().take(240)
                     )
                     throw syncError
