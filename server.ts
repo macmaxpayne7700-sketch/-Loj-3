@@ -253,6 +253,10 @@ export async function createApp(serveFrontend = true) {
 
   app.post('/api/analyze-screenshot', async (req, res) => {
     try {
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        res.status(400).json({ error: 'Corps de requête invalide.' });
+        return;
+      }
       const { imageBase64, mimeType, playerRole, note, language } = req.body as {
         imageBase64?: string;
         mimeType?: string;
@@ -460,6 +464,10 @@ Règles strictes :
       }
 
       const rawText = (response.text ?? '{}').trim();
+      // Refuse une sortie anormalement volumineuse avant JSON.parse et avant mise en cache.
+      if (rawText.length > 512_000) {
+        throw new Error('Gemini screenshot response exceeded the 512 KB safety limit.');
+      }
       const parsed = JSON.parse(rawText);
 
       // Garde-fou déterministe : un nom ou un niveau de compétence absent ne peut jamais être déclaré fiable.
@@ -857,6 +865,10 @@ Règles strictes :
 
   app.post('/api/advice', async (req, res) => {
     try {
+      if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+        res.status(400).json({ error: 'Corps de requête invalide.' });
+        return;
+      }
       const { mode, language, playerRole, playerRoleLabel, eventPosition, marchCapacity, gorillaName, heroes, robots, extraQuestion } = req.body as {
         mode?: AdviceEventMode;
         language?: TargetLang;
@@ -1224,6 +1236,10 @@ Consignes :
       }
       const tacticalText = (tacticalResponse.text ?? '').trim();
       if (!tacticalText) throw new Error('Le coach tactique n’a retourné aucune recommandation.');
+      // Le JSON du Coach reste borné avant parsing et traitement des champs libres.
+      if (tacticalText.length > 256_000) {
+        throw new Error('Gemini advice response exceeded the 256 KB safety limit.');
+      }
       const personalized = JSON.parse(tacticalText) as {
         synthese: string;
         compositionRecommandee: string;
