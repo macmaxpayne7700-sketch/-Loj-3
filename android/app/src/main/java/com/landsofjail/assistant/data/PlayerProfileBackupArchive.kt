@@ -170,6 +170,14 @@ internal fun copyImageStreamToFile(
     }
 }
 
+internal fun interface BackupRestorePreferenceCommitter {
+    fun commit(editor: android.content.SharedPreferences.Editor): Boolean
+}
+
+internal object DefaultBackupRestorePreferenceCommitter : BackupRestorePreferenceCommitter {
+    override fun commit(editor: android.content.SharedPreferences.Editor): Boolean = editor.commit()
+}
+
 internal interface BackupRestoreFileOps {
     fun copyAndSync(source: File, destination: File)
     fun hashFile(file: File): String
@@ -861,7 +869,8 @@ private data class StagedArchiveEntries(
     internal fun importFromInputLocked(
         context: Context,
         openSource: () -> InputStream,
-        fileOps: BackupRestoreFileOps = DefaultBackupRestoreFileOps
+        fileOps: BackupRestoreFileOps = DefaultBackupRestoreFileOps,
+        preferenceCommitter: BackupRestorePreferenceCommitter = DefaultBackupRestorePreferenceCommitter
     ): Report {
         val app = context.applicationContext
         val entries = readArchive(app, openSource)
@@ -1013,7 +1022,7 @@ private data class StagedArchiveEntries(
                 editor.putString("restored_cloud_alliance_id", it)
             }
 
-            if (!editor.commit()) {
+            if (!preferenceCommitter.commit(editor)) {
                 val rollback = prefs.edit()
                 restorePreferenceValue(rollback, PROFILES_KEY, previousSnapshot[PROFILES_KEY])
                 restorePreferenceValue(rollback, ACTIVE_PROFILE_KEY, previousSnapshot[ACTIVE_PROFILE_KEY])
@@ -1042,7 +1051,7 @@ private data class StagedArchiveEntries(
                     "restored_cloud_alliance_id",
                     previousSnapshot["restored_cloud_alliance_id"]
                 )
-                val rollbackSucceeded = rollback.commit()
+                val rollbackSucceeded = preferenceCommitter.commit(rollback)
                 if (!rollbackSucceeded) {
                     // The durable profile state is uncertain: keep newly restored images.
                     // Startup cleanup will retain any image referenced by the persisted profile set.
