@@ -99,6 +99,7 @@ internal fun AllianceScreenRestored(
     var inviteCode by remember { mutableStateOf("") }
     var cloudStatus by remember { mutableStateOf(tr("Espace local prêt. Connecte ton compte et lie l’alliance pour synchroniser le roster.", "Local space ready. Connect your account and link the alliance to sync the roster.", "Lokaler Bereich bereit. Verbinde dein Konto und verknüpfe die Allianz, um den Kader zu synchronisieren.", "Yerel alan hazır. Kadroyu eşitlemek için hesabını bağla ve ittifakı ilişkilendir.", "Локальное пространство готово. Подключи аккаунт и привяжи альянс для синхронизации состава.", "本地空间已就绪。连接账号并关联联盟以同步名单。", "Spazio locale pronto. Collega il tuo account e l’alleanza per sincronizzare il roster.", "ローカルスペースの準備完了。アカウントを接続し、同盟をリンクして名簿を同期してください。", "로컬 공간이 준비되었습니다. 계정을 연결하고 연맹을 연결해 명단을 동기화하세요。")) }
     var cloudBusy by remember { mutableStateOf(false) }
+    var cloudInitialLoading by remember { mutableStateOf(false) }
     var cloudRank by remember { mutableStateOf<String?>(null) }
     var cloudMembers by remember { mutableStateOf<List<AlliancePlayerProfile>>(emptyList()) }
     var profileVerifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceProfileVerification>>(emptyList()) }
@@ -154,6 +155,8 @@ internal fun AllianceScreenRestored(
     }
 
     LaunchedEffect(linkedAllianceId, cloudUserId) {
+        cloudInitialLoading = true
+        try {
         // Compose cancels this effect when the linked alliance/account changes.
         // Re-check cancellation immediately after each repository call before applying its result.
         suspend fun <T> guardedFetch(block: suspend () -> T): T {
@@ -212,6 +215,9 @@ internal fun AllianceScreenRestored(
                 }
             guardedFetch { cloud.fetchAllianceRoster(allianceId) }.onSuccess { cloudMembers = it }
             guardedFetch { cloud.fetchAllianceMemberNotifications(allianceId) }.onSuccess { memberNotifications = it }
+        }
+        } finally {
+            cloudInitialLoading = false
         }
     }
 
@@ -312,7 +318,7 @@ internal fun AllianceScreenRestored(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Lier l’alliance au cloud", "Link alliance to cloud", "Allianz mit der Cloud verknüpfen", "İttifakı buluta bağla", "Связать альянс с облаком", "将联盟关联到云端", "Collega l’alleanza al cloud", "同盟をクラウドにリンク", "연맹을 클라우드에 연결"), style = MaterialTheme.typography.titleMedium)
                     if (linkedAllianceId.isBlank()) {
-                        OutlinedButton(enabled = !cloudBusy, onClick = {
+                        OutlinedButton(enabled = !cloudBusy && !cloudInitialLoading, onClick = {
                             scope.launch {
                                 cloudBusy = true
                                 refreshMyAllianceData()
@@ -643,7 +649,7 @@ internal fun AllianceScreenRestored(
                             }
                         }
                     }
-                    OutlinedButton(enabled = !cloudBusy, onClick = {
+                    OutlinedButton(enabled = !cloudBusy && !cloudInitialLoading, onClick = {
                         scope.launch {
                             cloudBusy = true
                             val allianceId = linkedAllianceId
