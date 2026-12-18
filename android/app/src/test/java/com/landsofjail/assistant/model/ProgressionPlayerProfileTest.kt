@@ -1163,11 +1163,11 @@ class ProgressionPlayerProfileTest {
         // the numeric suffix embedded in these synthetic test IDs.
         assertEquals(
             PlayerResourceStock("custom-resource-0", 10L, true, 0L),
-            stocks.single { it.resourceId == "custom-resource-0" }
+            stocks.single { it.resourceId == "custom resource 0" }
         )
         assertEquals(
             PlayerResourceStock("custom-resource-1999", 2_009L, true, 1_999L),
-            stocks.single { it.resourceId == "custom-resource-1999" }
+            stocks.single { it.resourceId == "custom resource 1999" }
         )
     }
 
