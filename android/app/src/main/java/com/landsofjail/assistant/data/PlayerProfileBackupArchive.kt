@@ -194,7 +194,18 @@ internal object DefaultBackupRestoreFileOps : BackupRestoreFileOps {
         }
     }
 
-    override fun hashFile(file: File): String = sha256(file)
+    override fun hashFile(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(file).use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+    }
     override fun rename(source: File, destination: File): Boolean = source.renameTo(destination)
 }
 
@@ -578,7 +589,7 @@ private data class StagedArchiveEntries(
                 // Run the caller's final queue/capture guard while holding the same
                 // exclusive lock as import, immediately before any archive data is read.
                 beforeImport()
-                importFromInputLocked(context.applicationContext) { FileInputStream(source) }
+                importFromInputLocked(context.applicationContext, openSource = { FileInputStream(source) })
             } finally {
                 BackupStorageCoordinator.invalidatePendingAutosaves()
             }
@@ -857,15 +868,18 @@ private data class StagedArchiveEntries(
         }
 
     private fun importFromUriLocked(context: Context, source: Uri): Report =
-        importFromInputLocked(context.applicationContext) {
-            val app = context.applicationContext
-            if (source.scheme == "file") {
-                openPrivateCacheFile(app, source)
-            } else {
-                app.contentResolver.openInputStream(source)
-                    ?: error("Impossible de lire le fichier de sauvegarde.")
+        importFromInputLocked(
+            context.applicationContext,
+            openSource = {
+                val app = context.applicationContext
+                if (source.scheme == "file") {
+                    openPrivateCacheFile(app, source)
+                } else {
+                    app.contentResolver.openInputStream(source)
+                        ?: error("Impossible de lire le fichier de sauvegarde.")
+                }
             }
-        }
+        )
 
     /** Verifies app-owned archives from either the temporary cache or durable no-backup directory. */
     private fun openPrivateArchiveFile(context: Context, source: Uri): InputStream {
