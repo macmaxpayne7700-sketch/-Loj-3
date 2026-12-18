@@ -35,6 +35,7 @@ class AllianceMembershipRecoveryTest {
         assertTrue(screen.contains("cloudInitialLoading = true"))
         assertTrue(screen.contains("cloudInitialLoading = false"))
         assertTrue(screen.contains("enabled = !cloudBusy && !cloudInitialLoading"))
+        assertTrue(screen.contains("OutlinedButton(\n                        enabled = !cloudBusy && !cloudInitialLoading,\n                        onClick = {"))
         assertTrue(screen.contains("Récupérer mes adhésions et demandes cloud"))
         assertTrue(screen.contains("onLinkedAllianceIdChange(membership.allianceId)"))
         assertTrue(screen.contains("Adhésions déjà enregistrées pour ce compte"))
