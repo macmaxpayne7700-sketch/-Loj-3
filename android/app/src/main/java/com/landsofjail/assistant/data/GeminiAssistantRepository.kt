@@ -60,6 +60,12 @@ class GeminiAssistantRepository(
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
+    private val heroCatalogCache = mutableMapOf<AppLanguage, HeroCatalogCacheEntry>()
+
+    private data class HeroCatalogCacheEntry(
+        val heroes: List<HeroCatalogEntry>,
+        val expiresAtNanos: Long
+    )
 
     suspend fun analyzeSharedScreenshot(
         context: Context,
@@ -160,15 +166,34 @@ class GeminiAssistantRepository(
 
     suspend fun fetchHeroCatalog(language: AppLanguage): Result<List<HeroCatalogEntry>> = withContext(Dispatchers.IO) {
         runCatching {
-            val apiLang = if (language == AppLanguage.ZH) "zh" else language.code
-            val request = Request.Builder()
-                .url("$backendBaseUrl/api/heroes/catalog?lang=$apiLang")
-                .get()
-                .build()
-            client.newCall(request).execute().use { response ->
-                val body = response.body?.string() ?: error("Catalogue des héros vide.")
-                if (!response.isSuccessful) error("Catalogue héros indisponible (HTTP ${response.code}).")
-                json.decodeFromString<HeroCatalogResponse>(body).heroes
+            val now = System.nanoTime()
+            synchronized(heroCatalogCache) {
+                heroCatalogCache[language]?.takeIf { now < it.expiresAtNanos }?.heroes
+            } ?: run {
+                synchronized(heroCatalogCache) {
+                    if (heroCatalogCache[language]?.let { now >= it.expiresAtNanos } == true) {
+                        heroCatalogCache.remove(language)
+                    }
+                }
+                val apiLang = if (language == AppLanguage.ZH) "zh" else language.code
+                val request = Request.Builder()
+                    .url("$backendBaseUrl/api/heroes/catalog?lang=$apiLang")
+                    .get()
+                    .build()
+                val fetched = client.newCall(request).execute().use { response ->
+                    val body = response.body?.string() ?: error("Catalogue des héros vide.")
+                    if (!response.isSuccessful) error("Catalogue héros indisponible (HTTP ${response.code}).")
+                    json.decodeFromString<HeroCatalogResponse>(body).heroes.toList()
+                }
+                if (fetched.isNotEmpty()) {
+                    synchronized(heroCatalogCache) {
+                        heroCatalogCache[language] = HeroCatalogCacheEntry(
+                            heroes = fetched,
+                            expiresAtNanos = System.nanoTime() + GUIDE_CACHE_TTL_NANOS
+                        )
+                    }
+                }
+                fetched
             }
         }
     }
@@ -388,7 +413,7 @@ class GeminiAssistantRepository(
         heroes: List<HeroRecord>,
         gorillaName: String? = null
     ): TacticalAdviceResult {
-        val cacheKey = GuideCacheKey(mode, language, heroes.firstOrNull()?.nom?.trim()?.lowercase().orEmpty())
+        val cacheKey = GuideCacheKey(mode, language, heroes.firstOrNull()?.nom?.trim()?.lowercase(java.util.Locale.ROOT).orEmpty())
         val collected = synchronized(guideCache) {
             val cached = guideCache[cacheKey]
             if (cached != null && System.nanoTime() < cached.expiresAtNanos) cached.posts
