@@ -10,6 +10,7 @@ import { fetchWithBodyLimit } from './src/utils/boundedFetch.mjs';
 import { mapWithConcurrencyLimit } from './src/utils/asyncBatch.mjs';
 import { createRequestGate } from './src/utils/requestGate.mjs';
 import { createRequestAdmissionMiddleware } from './src/utils/requestAdmission.mjs';
+import { getOrCreateInFlight } from './src/utils/inFlightDeduplication.mjs';
 
 
 dotenv.config();
@@ -24,6 +25,8 @@ const ANALYSIS_CACHE_MAX_ENTRIES = 100;
 const screenshotAnalysisCache = new Map<string, { analysis: unknown; analyzedAt: string; expiresAt: number }>();
 // Limite locale par instance : évite les rafales Gemini sans prétendre remplacer un quota distribué.
 const geminiRequestGate = createRequestGate(2);
+// Déduplication locale : une même capture/contexte ne déclenche qu'un seul appel Gemini simultané.
+const inFlightScreenshotAnalyses = new Map<string, Promise<Awaited<ReturnType<GoogleGenAI['models']['generateContent']>> | null>>();
 
 function getScreenshotCacheKey(input: {
   imageBase64: string;
@@ -284,7 +287,8 @@ Règles strictes :
 14. « Max » n'est accepté que si le libellé MAX / MAXIMUM est réellement visible. Un niveau absent doit être « Inconnu » et incertain=true.
 15. Ne transforme jamais une supposition en lecture certaine : en cas de doute, préfère un champ vide ou « Inconnu » avec une raison précise.`;
 
-      const response = await withGeminiSlot(() => ai.models.generateContent({
+      const response = await getOrCreateInFlight(inFlightScreenshotAnalyses, cacheKey, () =>
+        withGeminiSlot(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
         contents: {
           parts: [
@@ -424,7 +428,7 @@ Règles strictes :
             ],
           },
         },
-      }));
+      })));
       if (!response) {
         res.setHeader('Retry-After', '5');
         res.status(503).json({ code: 'GEMINI_BUSY', error: 'Le service d’analyse est momentanément occupé. Réessaie dans quelques secondes.' });
