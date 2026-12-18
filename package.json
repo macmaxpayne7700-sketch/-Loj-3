@@ -15,7 +15,8 @@
     "test:bounded-fetch": "node --test scripts/test-bounded-fetch.mjs",
     "test:async-batch": "node --test scripts/test-async-batch.mjs",
     "test:request-gate": "node --test scripts/test-request-gate.mjs",
-    "test:request-admission": "node --test scripts/test-request-admission.mjs"
+    "test:request-admission": "node --test scripts/test-request-admission.mjs",
+    "test:in-flight-deduplication": "node --test scripts/test-in-flight-deduplication.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
