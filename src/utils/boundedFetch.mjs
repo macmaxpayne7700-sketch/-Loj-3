@@ -25,6 +25,8 @@ export async function fetchWithBodyLimit(
   } catch {
     throw new TypeError('External URL must be absolute');
   }
+  // With no explicit cross-host list, redirects may stay on the original host only.
+  if (allowed.size === 0) allowed.add(currentUrl.hostname.toLowerCase());
   const isAllowedUrl = (candidate) =>
     candidate.protocol === 'https:' &&
     !candidate.username &&
@@ -58,7 +60,7 @@ export async function fetchWithBodyLimit(
       }
       currentUrl = nextUrl;
     }
-  const declaredLength = Number(response.headers?.get?.('content-length'));
+    const declaredLength = Number(response.headers?.get?.('content-length'));
     if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
       controller.abort();
       await response.body?.cancel?.().catch?.(() => {});
