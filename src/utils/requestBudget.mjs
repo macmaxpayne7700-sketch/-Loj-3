@@ -61,7 +61,7 @@ export function createRequestBudget({
 }
 
 export function readPositiveBudgetLimit(value, fallback, maximum = 10000) {
-  if (typeof value !== 'string' || !/^\\d+$/.test(value.trim())) return fallback;
+  if (typeof value !== 'string' || !/^\d+$/.test(value.trim())) return fallback;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= maximum ? parsed : fallback;
 }
