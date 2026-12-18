@@ -3286,4 +3286,70 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun zipRestoreConfirmedRollbackPreservesPreviouslyExistingVerifiedImage() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(31, 32, 33, 34, 35, 36)
+        val sourceImage = File(context.cacheDir, "restore-existing-rollback-source.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val sourceProfile = SavedPlayerProfile(
+            id = "source004",
+            name = "Profil source",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "existing-rollback-analysis",
+                    imageUriString = Uri.fromFile(sourceImage).toString()
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        val digest = MessageDigest.getInstance("SHA-256").digest(imageBytes)
+            .joinToString("") { byte -> "%02x".format(byte) }
+        val archive = File(context.cacheDir, "restore-existing-rollback.zip")
+        val existingImage = File(context.filesDir, "profile-backup-images/$digest.bin")
+
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            assertTrue(existingImage.parentFile!!.exists() || existingImage.parentFile!!.mkdirs())
+            existingImage.writeBytes(imageBytes)
+            val existingBytes = existingImage.readBytes()
+
+            val previousProfile = SavedPlayerProfile(id = "tablet004", name = "Profil tablette")
+            assertTrue(prefs.edit().clear()
+                .putString("player_profiles_v1", json.encodeToString(listOf(previousProfile)))
+                .putString("active_profile_id", previousProfile.id)
+                .putString("unrelated_setting", "must-survive")
+                .commit())
+            val beforePreferences = prefs.all.toMap()
+            var commitCalls = 0
+            val failRestoreCommitThenRollback = BackupRestorePreferenceCommitter { editor ->
+                commitCalls++
+                if (commitCalls == 1) false else editor.commit()
+            }
+
+            val failure = runCatching {
+                PlayerProfileBackupArchive.importFromInputLocked(
+                    context,
+                    { archive.inputStream() },
+                    preferenceCommitter = failRestoreCommitThenRollback
+                )
+            }
+
+            assertTrue(failure.isFailure)
+            assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("retour arrière a été confirmé"))
+            assertEquals(2, commitCalls)
+            assertEquals(beforePreferences, prefs.all.toMap())
+            assertArrayEquals(existingBytes, existingImage.readBytes())
+        } finally {
+            archive.delete()
+            sourceImage.delete()
+            existingImage.delete()
+        }
+    }
+
 }
