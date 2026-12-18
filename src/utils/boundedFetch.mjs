@@ -17,12 +17,48 @@ export async function fetchWithBodyLimit(
   }
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation unavailable');
 
+  const allowedHosts = arguments.length > 5 ? arguments[5] : [];
+  const allowed = new Set(allowedHosts.map((host) => String(host).toLowerCase()));
+  let currentUrl;
+  try {
+    currentUrl = new URL(url);
+  } catch {
+    throw new TypeError('External URL must be absolute');
+  }
+  const isAllowedUrl = (candidate) =>
+    candidate.protocol === 'https:' &&
+    !candidate.username &&
+    !candidate.password &&
+    (!candidate.port || candidate.port === '443') &&
+    allowed.has(candidate.hostname.toLowerCase());
+  if (!isAllowedUrl(currentUrl)) {
+    throw new TypeError('External URL host is not allowed');
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let reader;
   try {
-    const response = await fetchImpl(url, { ...init, signal: controller.signal });
-    const declaredLength = Number(response.headers?.get?.('content-length'));
+    let response;
+    for (let redirectCount = 0; ; redirectCount += 1) {
+      response = await fetchImpl(currentUrl, {
+        ...init,
+        redirect: 'manual',
+        signal: controller.signal,
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers?.get?.('location');
+      await response.body?.cancel?.().catch?.(() => {});
+      if (!location || redirectCount >= 3) {
+        throw new Error('External redirect is missing a location or exceeds the redirect limit');
+      }
+      const nextUrl = new URL(location, currentUrl);
+      if (!isAllowedUrl(nextUrl)) {
+        throw new TypeError('External redirect host is not allowed');
+      }
+      currentUrl = nextUrl;
+    }
+  const declaredLength = Number(response.headers?.get?.('content-length'));
     if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
       controller.abort();
       await response.body?.cancel?.().catch?.(() => {});
