@@ -22,7 +22,7 @@ import {
 import { EVENT_BRIEF_BY_LANG, UI_COPY } from '../i18n/translations';
 import { formatFrenchDate, formatFrenchDateTime } from '../utils/storage';
 import { GorillaDamageLog } from './GorillaDamageLog';
-import { readApiJson } from '../utils/api';
+import { apiFetch, readApiJson } from '../utils/api';
 
 interface AdviceViewProps {
   language: AppLanguage;
@@ -72,7 +72,7 @@ export const AdviceView: React.FC<AdviceViewProps> = ({
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch('/api/advice', {
+      const response = await apiFetch('/api/advice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
