@@ -1631,6 +1631,8 @@ Consignes :
   const heroDetailInFlight = new Map<string, Promise<EnrichedHeroFullDetails | null>>();
   const HERO_CACHE_TTL_MS = 30 * 60 * 1000;
   const HERO_DETAIL_CACHE_MAX_ENTRIES = 200;
+  // Shared cap across all incoming requests; per-request batches alone do not bound aggregate traffic.
+  const heroWikiRequestGate = createRequestGate(4);
 
   function pruneHeroDetailCache(now = Date.now()) {
     for (const [key, entry] of heroDetailCache) {
@@ -1669,6 +1671,21 @@ Consignes :
       .replace(/\s+/g, ' ')
       .trim();
 
+  async function fetchHeroWikiPage(url: string, maxBytes: number) {
+    const release = heroWikiRequestGate.tryAcquire();
+    if (!release) return null;
+    try {
+      return await fetchWithBodyLimit(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+      }, maxBytes, 8000);
+    } finally {
+      release();
+    }
+  }
+
   function prefixForLang(language: TargetLang): string {
     const map: Record<TargetLang, string> = {
       fr: '/fr',
@@ -1692,13 +1709,8 @@ Consignes :
     const prefix = prefixForLang(language);
     const catalogUrl = `https://lojwiki.com${prefix}/heroes/`;
     try {
-      const resp = await fetchWithBodyLimit(catalogUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-      }, 2_000_000, 8000);
-      if (!resp.ok) return cached?.items ?? [];
+      const resp = await fetchHeroWikiPage(catalogUrl, 2_000_000);
+      if (!resp || !resp.ok) return cached?.items ?? [];
       const html = resp.text;
       const matches = [...html.matchAll(/<a[^>]+href="([^"]*\/heroes\/([a-z0-9-]+)\/)"[^>]*>([\s\S]*?)<\/a>/gi)];
       const seen = new Set<string>();
@@ -1783,13 +1795,8 @@ Consignes :
     const prefix = prefixForLang(language);
     const heroUrl = `https://lojwiki.com${prefix}/heroes/${slug}/`;
     try {
-      const resp = await fetchWithBodyLimit(heroUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0.0.0 Safari/537.36',
-          Accept: 'text/html,application/xhtml+xml',
-        },
-      }, 1_500_000, 8000);
-      if (!resp.ok) return null;
+      const resp = await fetchHeroWikiPage(heroUrl, 1_500_000);
+      if (!resp || !resp.ok) return null;
       const html = resp.text;
 
       const titleMatch = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
