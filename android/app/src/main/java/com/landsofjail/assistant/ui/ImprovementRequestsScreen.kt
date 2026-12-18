@@ -115,6 +115,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
     var deleteTarget by remember { mutableStateOf<SupabaseAuthRepository.ImprovementRequest?>(null) }
     var deleteBusy by remember { mutableStateOf(false) }
     var refreshGeneration by remember { mutableLongStateOf(0L) }
+    var refreshAccountId by remember { mutableStateOf<String?>(null) }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         selectedPhoto = uri
     }
@@ -182,9 +183,10 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
 
     fun refresh(force: Boolean = false) {
         val expectedUserId = session?.user_id ?: return
-        if (!shouldStartImprovementRequestRefresh(isLoading = loading, force = force)) return
+        if (!shouldStartImprovementRequestRefresh(isLoading = loading, sameAccount = refreshAccountId == expectedUserId, force = force)) return
         val generation = ++refreshGeneration
         loading = true
+        refreshAccountId = expectedUserId
         scope.launch {
             try {
                 val developerAccess = auth.isAppDeveloper().getOrDefault(false)
@@ -215,7 +217,10 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                     isError = true
                 }
             } finally {
-                if (generation == refreshGeneration) loading = false
+                if (generation == refreshGeneration) {
+                    loading = false
+                    refreshAccountId = null
+                }
             }
         }
     }
