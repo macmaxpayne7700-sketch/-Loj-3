@@ -89,7 +89,7 @@ class GeminiAssistantRepository(
                     if (count < 0) break
                     total += count
                     require(total <= MAX_SHARED_SCREENSHOT_BYTES) {
-                        "Capture trop volumineuse (maximum 32 Mio)."
+                        "Capture trop volumineuse (maximum 10 Mio)."
                     }
                     output.write(buffer, 0, count)
                 }
