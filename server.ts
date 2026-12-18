@@ -658,13 +658,11 @@ Règles strictes :
       slugs.map(async (slug) => {
         const pageUrl = `https://lojwiki.com${prefix}${slug}`;
         try {
-          const resp = await fetchWithBodyLimit(pageUrl, {
-            headers: {
-              'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0',
-              Accept: 'text/html',
-            },
+          const resp = await fetchExternalResearchPage(pageUrl, {
+            'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0',
+            Accept: 'text/html',
           }, 1_500_000, 7000);
-          if (!resp.ok) return;
+          if (!resp?.ok) return;
           const html = resp.text;
           const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
           const descMatch =
@@ -699,6 +697,25 @@ Règles strictes :
     );
 
     return results;
+  }
+
+  // Plafond partagé entre les sources de recherche du Coach et les fiches/catalogues héros.
+  // Une seule instance ne peut donc pas multiplier les téléchargements en lançant plusieurs requêtes API.
+  const externalResearchRequestGate = createRequestGate(4);
+
+  async function fetchExternalResearchPage(
+    url: string,
+    headers: Record<string, string>,
+    maxBytes: number,
+    timeoutMs: number
+  ) {
+    const release = externalResearchRequestGate.tryAcquire();
+    if (!release) return null;
+    try {
+      return await fetchWithBodyLimit(url, { headers }, maxBytes, timeoutMs);
+    } finally {
+      release();
+    }
   }
 
   const LIVE_GUIDES_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -782,10 +799,11 @@ Règles strictes :
       : [];
     await Promise.all(guideLojUrls.map(async (pageUrl) => {
       try {
-        const resp = await fetchWithBodyLimit(pageUrl, {
-          headers: { Accept: 'text/html', 'User-Agent': 'LandsOfJailAssistant/1.5' },
+        const resp = await fetchExternalResearchPage(pageUrl, {
+          Accept: 'text/html',
+          'User-Agent': 'LandsOfJailAssistant/1.5',
         }, 1_500_000, 7000);
-        if (!resp.ok) return;
+        if (!resp?.ok) return;
         const html = resp.text;
         const title = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1]
           || html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
@@ -811,10 +829,11 @@ Règles strictes :
     await Promise.all(
       lojxlabUrls.map(async (u) => {
         try {
-          const resp = await fetchWithBodyLimit(u, {
-            headers: { Accept: 'application/json', 'User-Agent': 'LandsOfJailAssistant/1.5' },
+          const resp = await fetchExternalResearchPage(u, {
+            Accept: 'application/json',
+            'User-Agent': 'LandsOfJailAssistant/1.5',
           }, 2_000_000, 7000);
-          if (!resp.ok) return;
+          if (!resp?.ok) return;
           const posts = (resp.json()) as Array<{
             date?: string;
             modified?: string;
@@ -1632,7 +1651,7 @@ Consignes :
   const HERO_CACHE_TTL_MS = 30 * 60 * 1000;
   const HERO_DETAIL_CACHE_MAX_ENTRIES = 200;
   // Shared cap across all incoming requests; per-request batches alone do not bound aggregate traffic.
-  const heroWikiRequestGate = createRequestGate(4);
+  const heroWikiRequestGate = externalResearchRequestGate;
 
   function pruneHeroDetailCache(now = Date.now()) {
     for (const [key, entry] of heroDetailCache) {
