@@ -36,7 +36,10 @@ import com.landsofjail.assistant.model.*
 @Composable
 internal fun DashboardScreenExtracted(
     profileName: String,
+    playerName: String,
+    server: String,
     allianceName: String,
+    allianceRank: String,
     currentLang: AppLanguage,
     onChangeLang: (AppLanguage) -> Unit,
     hasUsagePermission: Boolean,
@@ -75,6 +78,86 @@ internal fun DashboardScreenExtracted(
             modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+        // Game identity is sourced from the active profile's alliance workspace,
+        // never from a hard-coded alliance or the local profile nickname.
+        if (playerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
+            item {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                    )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                playerName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                        Column(
+                            Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(
+                                dashboardText(currentLang, "Fiche joueur", "Player profile", "Spielerprofil", "Oyuncu profili", "Профиль игрока", "玩家资料", "Profilo giocatore"),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                playerName.ifBlank { profileName },
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (server.isNotBlank()) {
+                                    Text(
+                                        dashboardText(currentLang, "Serveur $server", "Server $server", "Server $server", "Sunucu $server", "Сервер $server", "服务器 $server", "Server $server"),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                if (allianceName.isNotBlank()) {
+                                    Text(
+                                        allianceName,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (allianceRank.isNotBlank()) {
+                                    Text(
+                                        allianceRank,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         item {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
