@@ -59,6 +59,7 @@ import com.landsofjail.assistant.data.AdoptionBlock
 import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
+import com.landsofjail.assistant.data.canonicalScreenshotResourceIdentity
 import com.landsofjail.assistant.data.supplementScreenshotAnalysis
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
@@ -1836,23 +1837,9 @@ fun LandsOfJailAssistantApp(
             robots = mergeRobotRecords(robots, result.robots)
         }
         if (result.ressources.isNotEmpty()) {
-            fun resourceKey(rawName: String): String {
-                val normalized = java.text.Normalizer.normalize(rawName.lowercase(), java.text.Normalizer.Form.NFD)
-                    .replace(Regex("\\p{Mn}+"), "")
-                    .replace(Regex("\\([^)]*\\)"), "")
-                    .replace(Regex("[^a-z0-9]+"), "")
-                return when {
-                    "nourriture" in normalized || "food" in normalized -> "food"
-                    "bois" in normalized || "wood" in normalized -> "wood"
-                    "acier" in normalized || "steel" in normalized -> "steel"
-                    "essence" in normalized || "gasoline" in normalized || "fuel" in normalized -> "fuel"
-                    "diamant" in normalized || "diamond" in normalized || "gem" in normalized -> "gems"
-                    else -> normalized
-                }
-            }
             val merged = linkedMapOf<String, ResourceRecord>()
             (resources + result.ressources).forEach { candidate ->
-                val key = resourceKey(candidate.nom)
+                val key = canonicalScreenshotResourceIdentity(candidate.nom)
                 val previous = merged[key]
                 merged[key] = when {
                     previous == null -> candidate
