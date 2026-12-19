@@ -51,6 +51,7 @@ internal fun HeroesScreenExtracted(
     var editPower by remember { mutableStateOf("") }
     var editRole by remember { mutableStateOf("") }
     var confirmAllHeroData by remember { mutableStateOf(false) }
+    var showHeroHelp by remember { mutableStateOf(false) }
 
     val labels = when (language) {
         AppLanguage.FR -> listOf("Catalogue des héros", "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.", "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler", "J’ai vérifié toutes les données du héros et de ses compétences")
@@ -134,9 +135,46 @@ internal fun HeroesScreenExtracted(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (isLoadingCatalog) {
-                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { showHeroHelp = true }) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = when (language) {
+                            AppLanguage.FR -> "Aide héros"; AppLanguage.EN -> "Hero help"; AppLanguage.DE -> "Heldenhilfe"
+                            AppLanguage.TR -> "Kahraman yardımı"; AppLanguage.RU -> "Справка по героям"; AppLanguage.ZH -> "英雄帮助"; AppLanguage.IT -> "Aiuto eroi"
+                        }
+                    )
+                }
+                if (isLoadingCatalog) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
             }
+        }
+        if (showHeroHelp) {
+            AlertDialog(
+                onDismissRequest = { showHeroHelp = false },
+                title = { Text(when (language) {
+                    AppLanguage.FR -> "Gérer les héros"; AppLanguage.EN -> "Managing heroes"; AppLanguage.DE -> "Helden verwalten"
+                    AppLanguage.TR -> "Kahramanları yönetme"; AppLanguage.RU -> "Управление героями"; AppLanguage.ZH -> "管理英雄"; AppLanguage.IT -> "Gestire gli eroi"
+                }) },
+                text = { Text(when (language) {
+                    AppLanguage.FR -> "Le catalogue présente les héros disponibles ; les fiches de ton profil servent au Coach. Vérifie le nom, le niveau, les étoiles, la puissance et le rôle après une importation ou une modification. Ne confirme les données qu'après contrôle. Les conseils dépendent des informations réellement renseignées."
+                    AppLanguage.EN -> "The catalog lists available heroes; your profile records are used by the Coach. Verify name, level, stars, power and role after importing or editing. Confirm data only after checking it. Advice depends on the information actually entered."
+                    AppLanguage.DE -> "Der Katalog zeigt verfügbare Helden; die Profileinträge werden vom Coach verwendet. Prüfe nach Import oder Bearbeitung Name, Stufe, Sterne, Stärke und Rolle. Bestätige Daten erst nach der Kontrolle. Empfehlungen hängen von den tatsächlich eingegebenen Angaben ab."
+                    AppLanguage.TR -> "Katalog mevcut kahramanları gösterir; Koç profilindeki kayıtları kullanır. İçe aktarma veya düzenlemeden sonra ad, seviye, yıldız, güç ve rolü doğrula. Verileri yalnızca kontrol ettikten sonra onayla. Öneriler girilen gerçek bilgilere bağlıdır."
+                    AppLanguage.RU -> "В каталоге показаны доступные герои; советник использует записи профиля. После импорта или редактирования проверьте имя, уровень, звёзды, силу и роль. Подтверждайте данные только после проверки. Советы зависят от фактически введённых сведений."
+                    AppLanguage.ZH -> "目录展示可用英雄；成长教练使用个人档案中的记录。导入或编辑后，请核对名称、等级、星级、战力和定位。检查无误后再确认数据。建议取决于实际填写的信息。"
+                    AppLanguage.IT -> "Il catalogo mostra gli eroi disponibili; il Coach utilizza le schede del profilo. Dopo un'importazione o una modifica, verifica nome, livello, stelle, potenza e ruolo. Conferma i dati solo dopo il controllo. I consigli dipendono dalle informazioni inserite."
+                }) },
+                confirmButton = {
+                    TextButton(onClick = { showHeroHelp = false }) {
+                        Text(when (language) {
+                            AppLanguage.FR -> "Compris"; AppLanguage.EN -> "Got it"; AppLanguage.DE -> "Verstanden"
+                            AppLanguage.TR -> "Anladım"; AppLanguage.RU -> "Понятно"; AppLanguage.ZH -> "知道了"; AppLanguage.IT -> "Ho capito"
+                        })
+                    }
+                }
+            )
         }
 
         if (catalogError != null && catalog.isEmpty()) {
