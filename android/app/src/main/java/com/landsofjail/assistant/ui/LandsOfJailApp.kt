@@ -1880,6 +1880,11 @@ fun LandsOfJailAssistantApp(
         val remote = remoteResult.getOrElse { remoteFailure ->
             rethrowCancellationOrFatalAppStorageFailure(remoteFailure)
             null
+        }?.let { serverAnalysis ->
+            // Normalize backend-only results too: a complete response can still
+            // contain duplicate translated resource labels (for example Essence
+            // and Gasoline) and must not bypass canonical deduplication.
+            supplementScreenshotAnalysis(serverAnalysis, ScreenshotAnalysis())
         }
         val needsLocalSupplement = remote == null ||
             remote.puissance == null || remote.ressources.isEmpty() ||
