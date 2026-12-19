@@ -1,0 +1,77 @@
+package com.landsofjail.assistant.model
+
+/**
+ * A next-step suggestion derived from a player's captured building level.
+ * Unconfirmed OCR levels are surfaced for player review and are never saved
+ * as confirmed until the player accepts the suggestion.
+ */
+data class ProgressionObjectiveSuggestion(
+    val buildingId: String,
+    val currentLevel: Int,
+    val targetLevel: Int,
+    val levelConfirmed: Boolean,
+    val observedAtEpochMillis: Long
+)
+
+/**
+ * Proposes only the immediately following level when an exact catalog row exists.
+ * Unknown/rounded catalog levels, ambiguous observations, and buildings that
+ * already have an objective are intentionally omitted.
+ */
+fun suggestNextBuildingObjectives(
+    profile: ProgressionPlayerProfile
+): List<ProgressionObjectiveSuggestion> {
+    val catalogs = linkedMapOf(
+        "warden_office" to ProgressionCatalog.wardensOffice,
+        "lab" to ProgressionCatalog.labBuilding,
+        "gate" to ProgressionCatalog.gateBuilding,
+        "kitchen" to ProgressionCatalog.kitchenBuilding,
+        "cell" to ProgressionCatalog.cellBuilding,
+        "factory" to ProgressionCatalog.factoryBuilding,
+        "utility_room" to ProgressionCatalog.utilityRoomBuilding,
+        "guard_room" to ProgressionCatalog.guardRoomBuilding,
+        "warehouse" to ProgressionCatalog.inventoryBuilding,
+        "laundry" to ProgressionCatalog.laundryBuilding,
+        "playground" to ProgressionCatalog.playgroundBuilding,
+        "shower_room" to ProgressionCatalog.showerRoomBuilding
+    )
+
+    return catalogs.mapNotNull { (buildingId, rows) ->
+        val alreadyHasObjective = profile.objectives.any {
+            it.domain == ProgressionDomain.BUILDING &&
+                canonicalProgressionBuildingId(it.targetId) == buildingId
+        }
+        if (alreadyHasObjective) return@mapNotNull null
+
+        val confirmedLevel = profile.confirmedLevel(buildingId)
+        val uncertainObservation = if (confirmedLevel == null) {
+            profile.latestBuildingObservation(buildingId)
+        } else null
+        val currentLevel = confirmedLevel ?: uncertainObservation?.level
+            ?: return@mapNotNull null
+        val nextLevel = currentLevel + 1
+        val nextStep = rows.firstOrNull {
+            it.step.fromLevel == currentLevel &&
+                it.step.toLevel == nextLevel &&
+                it.step.dataComplete &&
+                it.step.costs.isNotEmpty() &&
+                it.step.costs.all { cost -> cost.confidence != CostConfidence.NEEDS_CONFIRMATION }
+        } ?: return@mapNotNull null
+
+        ProgressionObjectiveSuggestion(
+            buildingId = buildingId,
+            currentLevel = currentLevel,
+            targetLevel = nextStep.step.toLevel,
+            levelConfirmed = confirmedLevel != null,
+            observedAtEpochMillis = if (confirmedLevel != null) {
+                profile.calculatorObservations.asSequence()
+                    .filter { it.fieldKey == "progression:level:$buildingId" }
+                    .maxOfOrNull { it.updatedAtEpochMillis }
+                    ?: profile.levels.filter {
+                        canonicalProgressionBuildingId(it.itemId) == buildingId && it.confirmed
+                    }.maxOfOrNull { it.updatedAtEpochMillis } ?: 0L
+            } else uncertainObservation!!.updatedAtEpochMillis
+        )
+    }.sortedWith(compareBy<ProgressionObjectiveSuggestion> { it.levelConfirmed.not() }
+        .thenBy { it.buildingId })
+}
