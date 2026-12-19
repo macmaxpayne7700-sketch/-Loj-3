@@ -34,6 +34,8 @@ import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
 import com.landsofjail.assistant.model.ProgressionCoach
 import com.landsofjail.assistant.model.canonicalProgressionResourceId
+import com.landsofjail.assistant.model.canonicalProgressionBuildingId
+import com.landsofjail.assistant.model.suggestNextBuildingObjectives
 import com.landsofjail.assistant.model.ProgressionDomain
 import com.landsofjail.assistant.model.ProgressionLevelRecord
 import com.landsofjail.assistant.model.ProgressionObjective
@@ -241,6 +243,23 @@ fun ProgressionCoachScreen(
         else -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
     }
 
+    val automaticSuggestions = suggestNextBuildingObjectives(profile)
+    fun suggestedBuildingName(id: String): String = when (id) {
+        "warden_office" -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
+        "lab" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+        "gate" -> text("Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
+        "kitchen" -> text("Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
+        "cell" -> text("Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
+        "factory" -> text("Usine", "Factory", "Fabrik", "Fabrika", "Завод", "工厂", "Fabbrica")
+        "utility_room" -> text("Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
+        "guard_room" -> text("Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
+        "warehouse" -> text("Entrepôt", "Inventory", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+        "laundry" -> text("Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
+        "playground" -> text("Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
+        "shower_room" -> text("Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
+        else -> id
+    }
+
     // Keep the coach inventory synchronized with every new resource capture.
     // Empty or uncertain OCR observations cannot erase confirmed quantities.
     LaunchedEffect(profileId, resources, profileLoaded) {
@@ -282,6 +301,88 @@ fun ProgressionCoachScreen(
                     it = "Profilo locale: obiettivi e valori confermati restano su questo dispositivo."),
                 style = MaterialTheme.typography.bodySmall
             )
+        }
+        if (automaticSuggestions.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text(fr = "Objectifs proposés automatiquement",
+                                en = "Automatic Coach suggestions", de = "Automatische Coach-Vorschläge",
+                                tr = "Otomatik Koç önerileri", ru = "Автоматические предложения помощника",
+                                zh = "成长助手自动建议", it = "Suggerimenti automatici del Coach"),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text(fr = "Le Coach utilise les niveaux reconnus et les coûts documentés. Vérifie chaque niveau détecté avant de l'enregistrer.",
+                                en = "The Coach uses recognized levels and documented costs. Check each detected level before saving it.",
+                                de = "Der Coach nutzt erkannte Level und dokumentierte Kosten. Prüfe jedes erkannte Level vor dem Speichern.",
+                                tr = "Koç, tanınan seviyeleri ve belgelenmiş maliyetleri kullanır. Kaydetmeden önce algılanan seviyeyi kontrol et.",
+                                ru = "Помощник использует распознанные уровни и документированные затраты. Проверьте каждый уровень перед сохранением.",
+                                zh = "助手根据识别等级和已记录费用提出建议。保存前请核对识别到的等级。",
+                                it = "Il Coach usa i livelli riconosciuti e i costi documentati. Verifica ogni livello rilevato prima di salvarlo."),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        automaticSuggestions.forEach { suggestion ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val name = suggestedBuildingName(suggestion.buildingId)
+                                Text("$name · ${suggestion.currentLevel} → ${suggestion.targetLevel}",
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (suggestion.levelConfirmed)
+                                        text(fr = "Niveau actuel confirmé.", en = "Current level confirmed.",
+                                            de = "Aktuelles Level bestätigt.", tr = "Mevcut seviye doğrulandı.",
+                                            ru = "Текущий уровень подтверждён.", zh = "当前等级已确认。",
+                                            it = "Livello attuale confermato.")
+                                    else
+                                        text(fr = "Niveau détecté par capture : vérification nécessaire.",
+                                            en = "Level detected from capture: verification required.",
+                                            de = "Level aus Aufnahme erkannt: Überprüfung erforderlich.",
+                                            tr = "Ekran görüntüsünden algılanan seviye: doğrulama gerekli.",
+                                            ru = "Уровень распознан по снимку: требуется проверка.",
+                                            zh = "截图识别到的等级：需要核对。",
+                                            it = "Livello rilevato dalla schermata: verifica necessaria."),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Button(enabled = profileLoaded, onClick = {
+                                    val now = System.currentTimeMillis()
+                                    val withConfirmedLevel = if (suggestion.levelConfirmed) profile
+                                        else profile.recordManualLevelValue(suggestion.buildingId, suggestion.currentLevel, now)
+                                    val objective = ProgressionObjective(
+                                        id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                                        domain = ProgressionDomain.BUILDING,
+                                        targetId = suggestion.buildingId,
+                                        targetLevel = suggestion.targetLevel,
+                                        createdAtEpochMillis = now
+                                    )
+                                    val updated = withConfirmedLevel.copy(
+                                        objectives = upsertProgressionObjective(withConfirmedLevel.objectives, objective),
+                                        updatedAtEpochMillis = now
+                                    )
+                                    persistProfileChange(
+                                        updated,
+                                        text(fr = "Niveau vérifié et objectif enregistré.",
+                                            en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
+                                            tr = "Seviye doğrulandı ve hedef kaydedildi.",
+                                            ru = "Уровень подтверждён, цель сохранена.",
+                                            zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
+                                    )
+                                }) {
+                                    Text(if (suggestion.levelConfirmed)
+                                        text(fr = "Créer cet objectif", en = "Create this goal", de = "Dieses Ziel erstellen",
+                                            tr = "Bu hedefi oluştur", ru = "Создать эту цель", zh = "创建此目标",
+                                            it = "Crea questo obiettivo")
+                                    else
+                                        text(fr = "Confirmer le niveau et créer l'objectif",
+                                            en = "Confirm level and create goal", de = "Level bestätigen und Ziel erstellen",
+                                            tr = "Seviyeyi doğrula ve hedef oluştur", ru = "Подтвердить уровень и создать цель",
+                                            zh = "确认等级并创建目标", it = "Conferma il livello e crea l'obiettivo"))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
         item {
             Card(Modifier.fillMaxWidth()) {
