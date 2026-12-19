@@ -30,6 +30,7 @@ internal fun rethrowFatalRoutineFailure(error: Throwable) {
 @Composable
 internal fun ResourcesScreenExtracted(
     currentLang: AppLanguage,
+    profileId: String,
     power: PowerMetric?,
     resources: List<ResourceRecord>,
     forticladLevel: Int,
@@ -839,6 +840,15 @@ internal fun ResourcesScreenExtracted(
                 }
             }
 
+            ResourceSubTab.COACH -> {
+                item {
+                    ProgressionCoachScreen(
+                        profileId = profileId,
+                        language = currentLang,
+                        resources = resources
+                    )
+                }
+            }
             ResourceSubTab.OBJECTIFS -> {
                 val objectiveLabels = when (currentLang) {
                     AppLanguage.FR -> listOf("Mes objectifs", "Définis tes objectifs personnels. Ils restent enregistrés sur cet appareil.", "Objectif de puissance", "Objectif de troupes", "Objectif de ressources")
