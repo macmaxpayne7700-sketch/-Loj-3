@@ -12,8 +12,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify-and-build:
-    name: Vérifier et compiler Android
+  unit-tests:
+    name: Exécuter les tests unitaires Android (sans APK)
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -38,8 +38,6 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          # sdkmanager peut fermer le pipe après lecture des licences.
-          # On vérifie son code retour sans faire échouer le job sur le SIGPIPE de yes.
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
           SDKMANAGER_STATUS=${PIPESTATUS[1]}
@@ -54,30 +52,17 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Vérifier les tests unitaires Android
+      - name: Exécuter les tests unitaires Android uniquement
         working-directory: android
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Compiler un APK Android de débogage
-        if: success()
-        working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
-
-      - name: Publier l'APK de contrôle
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: land-of-jail-assistant-manual-check
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
-
-      - name: Résumé du contrôle
+      - name: Résumé du contrôle sans APK
         if: always()
         run: |
           {
-            echo "## Contrôle Android manuel"
+            echo "## Contrôle Android — tests uniquement"
             echo "- Branche contrôlée : android/rebuild-from-main"
             echo "- Déclenchement : manuel uniquement"
-            echo "- Tests et APK : voir les étapes correspondantes"
-            echo "- Ce workflow ne produit pas l'APK Release destiné au transfert"
+            echo "- Aucun assemblage APK et aucun artefact APK dans ce workflow"
+            echo "- L'APK final sera produit séparément, après validation des corrections et tests"
           } >> "$GITHUB_STEP_SUMMARY"
