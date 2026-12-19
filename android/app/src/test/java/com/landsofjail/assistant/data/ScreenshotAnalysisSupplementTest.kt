@@ -73,6 +73,15 @@ class ScreenshotAnalysisSupplementTest {
     }
 
     @Test
+    fun resourceIdentityKeepsUnicodeAndAvoidsShortAliasFalseMatches() {
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("Essence (Gasoline)"))
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("Бензин"))
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("汽油"))
+        assertEquals("food", canonicalScreenshotResourceIdentity("食物"))
+        assertEquals("laboratory", canonicalScreenshotResourceIdentity("Laboratory"))
+    }
+
+    @Test
     fun canonicalizesRemoteResourceDuplicatesEvenWithoutLocalSupplement() {
         val remote = ScreenshotAnalysis(
             typeCapture = "ressources",
