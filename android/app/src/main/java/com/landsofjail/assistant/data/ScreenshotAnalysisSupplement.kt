@@ -20,17 +20,17 @@ internal fun supplementScreenshotAnalysis(
             .replace(Regex("[^\\p{L}\\p{N}]+"), "")
         return when {
             listOf("nourriture", "food", "vivres", "comida", "cibo", "nahrung", "еда", "yiyecek", "粮食", "食物")
-                .any(normalized::contains) -> "food"
+                .any { it in normalized } -> "food"
             listOf("bois", "wood", "lumber", "madera", "legno", "holz", "дерево", "odun", "木材")
-                .any(normalized::contains) -> "wood"
+                .any { it in normalized } -> "wood"
             listOf("acier", "steel", "fer", "iron", "acero", "acciaio", "stahl", "сталь", "çelik", "钢材", "鋼材")
-                .any(normalized::contains) -> "steel"
+                .any { it in normalized } -> "steel"
             listOf("essence", "gasoline", "fuel", "petrole", "petrol", "gasolina", "benzina", "benzin", "бензин", "汽油")
-                .any(normalized::contains) -> "fuel"
+                .any { it in normalized } -> "fuel"
             listOf("diamant", "diamond", "gem", "diamante", "diamanti", "diamanten", "алмазы", "elmas", "钻石", "鑽石", "宝石", "寶石")
-                .any(normalized::contains) -> "gems"
+                .any { it in normalized } -> "gems"
             listOf("cash", "gold", "or", "oro", "золото", "altin", "黄金", "黃金")
-                .any(normalized::contains) -> "gold"
+                .any { it in normalized } -> "gold"
             else -> normalized
         }
     }
