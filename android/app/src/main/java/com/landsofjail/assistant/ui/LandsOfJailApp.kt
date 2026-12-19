@@ -194,7 +194,7 @@ private enum class AssistantTab {
 }
 
 internal enum class ResourceSubTab {
-    INVENTAIRE, BATIMENTS, FORTICLAD, FORTICLAD_LAB, HEROS_OBJETS, ROUTINE, PREPA_SVS, OBJECTIFS, EVENEMENTS;
+    INVENTAIRE, BATIMENTS, FORTICLAD, FORTICLAD_LAB, HEROS_OBJETS, ROUTINE, PREPA_SVS, OBJECTIFS, EVENEMENTS, COACH;
 
     fun labelFor(lang: AppLanguage): String = when (this) {
         INVENTAIRE -> when (lang) {
@@ -277,6 +277,15 @@ internal enum class ResourceSubTab {
             AppLanguage.DE -> "Ereignisprotokoll"
             AppLanguage.IT -> "Registro eventi"
             AppLanguage.EN -> "Event journal"
+        }
+        COACH -> when (lang) {
+            AppLanguage.FR -> "Coach progression"
+            AppLanguage.TR -> "Gelişim Koçu"
+            AppLanguage.RU -> "Советник развития"
+            AppLanguage.ZH -> "成长教练"
+            AppLanguage.DE -> "Fortschritts-Coach"
+            AppLanguage.IT -> "Coach progressi"
+            AppLanguage.EN -> "Progression Coach"
         }
     }
 }
@@ -2938,7 +2947,7 @@ fun LandsOfJailAssistantApp(
                         updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it }
                     }
                     AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
-                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, activeProfileId, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
