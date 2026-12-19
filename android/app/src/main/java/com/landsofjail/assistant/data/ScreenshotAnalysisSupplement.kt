@@ -5,6 +5,33 @@ import com.landsofjail.assistant.model.canonicalRobotIdentity
 import java.text.Normalizer
 
 /**
+ * Stable resource identity shared by screenshot review and active-profile merging.
+ * Keep Unicode letters so Russian, Chinese and Turkish labels never collapse to
+ * an empty key. Unknown labels remain distinct instead of being discarded.
+ */
+internal fun canonicalScreenshotResourceIdentity(raw: String): String {
+    val normalized = Normalizer.normalize(raw.lowercase(), Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .replace(Regex("\\([^)]*\\)"), "")
+        .replace(Regex("[^\\p{L}\\p{N}]+"), "")
+    return when {
+        listOf("nourriture", "food", "vivres", "comida", "cibo", "nahrung", "еда", "yiyecek", "粮食", "食物")
+            .any { it in normalized } -> "food"
+        listOf("bois", "wood", "lumber", "madera", "legno", "holz", "дерево", "odun", "木材")
+            .any { it in normalized } -> "wood"
+        listOf("acier", "steel", "fer", "iron", "acero", "acciaio", "stahl", "сталь", "çelik", "钢材", "鋼材")
+            .any { it in normalized } -> "steel"
+        listOf("essence", "gasoline", "fuel", "petrole", "petrol", "gasolina", "benzina", "benzin", "бензин", "汽油")
+            .any { it in normalized } -> "fuel"
+        listOf("diamant", "diamond", "gem", "diamante", "diamanti", "diamanten", "алмазы", "elmas", "钻石", "鑽石", "宝石", "寶石")
+            .any { it in normalized } -> "gems"
+        listOf("cash", "gold", "oro", "золото", "altin", "黄金", "黃金").any { it in normalized } ||
+            normalized == "or" || normalized.endsWith("or") -> "gold"
+        else -> normalized
+    }
+}
+
+/**
  * Fills gaps in a backend screenshot analysis with local OCR observations.
  * Existing backend values always win; locally observed records remain marked
  * uncertain and are only added when their identity is not already present.
@@ -13,31 +40,9 @@ internal fun supplementScreenshotAnalysis(
     remote: ScreenshotAnalysis,
     local: ScreenshotAnalysis
 ): ScreenshotAnalysis {
-    fun resourceKey(raw: String): String {
-        val normalized = Normalizer.normalize(raw.lowercase(), Normalizer.Form.NFD)
-            .replace(Regex("\\p{Mn}+"), "")
-            .replace(Regex("\\([^)]*\\)"), "")
-            .replace(Regex("[^\\p{L}\\p{N}]+"), "")
-        return when {
-            listOf("nourriture", "food", "vivres", "comida", "cibo", "nahrung", "еда", "yiyecek", "粮食", "食物")
-                .any { it in normalized } -> "food"
-            listOf("bois", "wood", "lumber", "madera", "legno", "holz", "дерево", "odun", "木材")
-                .any { it in normalized } -> "wood"
-            listOf("acier", "steel", "fer", "iron", "acero", "acciaio", "stahl", "сталь", "çelik", "钢材", "鋼材")
-                .any { it in normalized } -> "steel"
-            listOf("essence", "gasoline", "fuel", "petrole", "petrol", "gasolina", "benzina", "benzin", "бензин", "汽油")
-                .any { it in normalized } -> "fuel"
-            listOf("diamant", "diamond", "gem", "diamante", "diamanti", "diamanten", "алмазы", "elmas", "钻石", "鑽石", "宝石", "寶石")
-                .any { it in normalized } -> "gems"
-            listOf("cash", "gold", "or", "oro", "золото", "altin", "黄金", "黃金")
-                .any { it in normalized } -> "gold"
-            else -> normalized
-        }
-    }
-
     val resourcesByKey = linkedMapOf<String, com.landsofjail.assistant.model.ResourceRecord>()
     (remote.ressources + local.ressources).forEach { candidate ->
-        val key = resourceKey(candidate.nom)
+        val key = canonicalScreenshotResourceIdentity(candidate.nom)
         if (key.isNotBlank() && key !in resourcesByKey) resourcesByKey[key] = candidate
     }
 
