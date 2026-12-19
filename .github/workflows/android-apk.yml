@@ -9,10 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  # Build automatically only for the Android work branch; manual dispatch remains available.
-  push:
-    branches:
-      - android/rebuild-from-main
+  # Build uniquement après validation explicite de l'utilisateur ; jamais sur un push.
   workflow_dispatch:
 
 jobs:
