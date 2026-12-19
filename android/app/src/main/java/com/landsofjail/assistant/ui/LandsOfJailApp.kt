@@ -1059,6 +1059,7 @@ fun LandsOfJailAssistantApp(
     val packageFilter = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
     var showProfilesMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
+    var showNavigationMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
     var adoptionExportProfileId by remember { mutableStateOf<String?>(null) }
     var pendingAdoptionProfileId by remember { mutableStateOf<String?>(null) }
@@ -2577,6 +2578,54 @@ fun LandsOfJailAssistantApp(
                         )
                     },
                     actions = {
+                        // Keep a permanent route to the main dashboard and a compact
+                        // destination menu on every screen. The dashboard's existing
+                        // quick-access cards remain the primary shortcuts; this is not
+                        // a second tab bar.
+                        IconButton(onClick = { currentTab = AssistantTab.TABLEAU }) {
+                            Icon(
+                                Icons.Outlined.Home,
+                                contentDescription = when (currentLang) {
+                                    AppLanguage.FR -> "Accueil"
+                                    AppLanguage.EN -> "Home"
+                                    AppLanguage.DE -> "Startseite"
+                                    AppLanguage.TR -> "Ana sayfa"
+                                    AppLanguage.RU -> "Главная"
+                                    AppLanguage.ZH -> "主页"
+                                    AppLanguage.IT -> "Inizio"
+                                }
+                            )
+                        }
+                        Box {
+                            IconButton(onClick = { showNavigationMenu = true }) {
+                                Icon(
+                                    Icons.Outlined.Menu,
+                                    contentDescription = when (currentLang) {
+                                        AppLanguage.FR -> "Ouvrir les rubriques"
+                                        AppLanguage.EN -> "Open sections"
+                                        AppLanguage.DE -> "Bereiche öffnen"
+                                        AppLanguage.TR -> "Bölümleri aç"
+                                        AppLanguage.RU -> "Открыть разделы"
+                                        AppLanguage.ZH -> "打开栏目"
+                                        AppLanguage.IT -> "Apri sezioni"
+                                    }
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = showNavigationMenu,
+                                onDismissRequest = { showNavigationMenu = false }
+                            ) {
+                                AssistantTab.entries.forEach { destination ->
+                                    DropdownMenuItem(
+                                        text = { Text(destination.titleFor(currentLang)) },
+                                        onClick = {
+                                            currentTab = destination
+                                            showNavigationMenu = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
                         Box {
                             TextButton(onClick = { showLanguageMenu = true }) {
                                 Text(currentLang.label)
