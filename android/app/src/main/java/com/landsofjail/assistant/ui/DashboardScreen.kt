@@ -666,7 +666,7 @@ private fun DashboardShortcutCard(
 ) {
     Card(
         modifier = modifier
-            .heightIn(min = 144.dp)
+            .heightIn(min = 92.dp)
             .clickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
@@ -677,19 +677,19 @@ private fun DashboardShortcutCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(9.dp).size(22.dp)
+                    modifier = Modifier.padding(7.dp).size(18.dp)
                 )
             }
             Text(
@@ -702,7 +702,8 @@ private fun DashboardShortcutCard(
                 description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
