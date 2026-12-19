@@ -5,7 +5,7 @@ Branche : `android/rebuild-from-main`
 
 ## Constat actuel
 
-L'audit du lot C a relevé que l'écran Ressources expose trois objectifs personnels saisis manuellement. Le calculateur de progression existe dans `ProgressionCoachScreen` / `ProgressionCoach`, mais il n'est pas relié au parcours principal de navigation. Les objectifs visibles ne sont donc pas encore un système d'objectifs automatiques piloté par le Coach.
+L'écran `ProgressionCoachScreen` est bien accessible depuis `Ressources → Coach` (`ResourcesScreen.kt`, sous-onglet `ResourceSubTab.COACH`). Il ne faut donc pas le présenter comme absent de la navigation. Le Coach synchronise automatiquement les stocks reconnus du profil actif et calcule des suggestions de prochains niveaux de bâtiments via `suggestNextBuildingObjectives(profile)`. Ces suggestions restent toutefois à valider manuellement avec un bouton ; elles ne sont pas encore converties automatiquement en objectifs actifs. Les trois objectifs personnels de `Ressources → Objectifs` restent une saisie distincte. Le tableau de bord ne présente pas encore les objectifs prioritaires du Coach.
 
 ## Comportement attendu
 
@@ -57,4 +57,4 @@ Chaque objectif doit inclure : priorité, raison, données utilisées, progressi
 
 ## Statut
 
-Document de cadrage et d'acceptation uniquement. Le système d'objectifs automatiques n'est **pas déclaré implémenté**. Le branchement de `ProgressionCoach`, la génération depuis les données fiables, les tests et la validation appareil restent à faire.
+Document de cadrage et d'acceptation. Le Coach de progression, la synchronisation automatique des stocks et les suggestions automatiques de bâtiments existent déjà dans le sous-onglet Ressources → Coach. En revanche, la création automatique des objectifs actifs, leur priorisation transversale à partir des données fiables (puissance, héros, robots, événements, troupes), leur affichage sur le tableau de bord, les tests d'intégration et la validation sur appareil restent à faire.
