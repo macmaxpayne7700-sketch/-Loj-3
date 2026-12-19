@@ -2890,7 +2890,15 @@ fun LandsOfJailAssistantApp(
                 when (currentTab) {
                     AssistantTab.TABLEAU -> DashboardScreenExtracted(
                         profileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
-                        allianceName = allianceWorkspace.allianceName,
+                        playerName = allianceWorkspace.ownProfile.playerName,
+                        server = allianceWorkspace.ownProfile.server.ifBlank { allianceWorkspace.server },
+                        allianceName = allianceWorkspace.allianceName.ifBlank { allianceWorkspace.ownProfile.allianceName },
+                        allianceRank = if (
+                            allianceWorkspace.ownProfile.playerName.isNotBlank() ||
+                            allianceWorkspace.ownProfile.server.isNotBlank() ||
+                            allianceWorkspace.server.isNotBlank() ||
+                            allianceWorkspace.allianceName.isNotBlank()
+                        ) allianceWorkspace.ownProfile.rank.labelFor(currentLang) else "",
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
