@@ -53,6 +53,7 @@ internal fun ResourcesScreenExtracted(
     onForticladLabProgressChange: (Map<String, ForticladLabProgress>) -> Unit
 ) {
     var subTab by remember { mutableStateOf(ResourceSubTab.INVENTAIRE) }
+    var showProgressionCoachHelp by remember { mutableStateOf(false) }
     var selectedLabTroop by remember { mutableStateOf("shieldbearer") }
     var targetBuildingLvl by remember { mutableIntStateOf(16) }
     var starFrom by remember { mutableIntStateOf(0) }
@@ -842,6 +843,76 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.COACH -> {
                 item {
+                    val coachHelp = when (currentLang) {
+                        AppLanguage.FR -> "Le Coach conserve sa progression pour le profil actif. Les ressources reconnues sont synchronisées automatiquement ; une capture incertaine ne remplace pas une quantité confirmée. Renseigne ou vérifie les niveaux et objectifs proposés. Les coûts et prérequis de référence doivent toujours être confirmés dans le jeu."
+                        AppLanguage.EN -> "The Coach keeps progression separately for the active profile. Recognized resources sync automatically; an uncertain capture does not overwrite a confirmed quantity. Enter or verify levels and targets. Reference costs and prerequisites should always be checked in game."
+                        AppLanguage.DE -> "Der Coach speichert den Fortschritt getrennt für das aktive Profil. Erkannte Ressourcen werden automatisch synchronisiert; eine unsichere Erfassung überschreibt keine bestätigte Menge. Gib Stufen und Ziele ein oder überprüfe sie. Referenzkosten und Voraussetzungen müssen im Spiel geprüft werden."
+                        AppLanguage.TR -> "Koç, ilerlemeyi etkin profil için ayrı saklar. Tanınan kaynaklar otomatik eşitlenir; belirsiz bir tarama onaylanmış miktarı değiştirmez. Seviyeleri ve hedefleri gir veya doğrula. Referans maliyetleri ve ön koşulları oyunda kontrol et."
+                        AppLanguage.RU -> "Советник хранит прогресс отдельно для активного профиля. Распознанные ресурсы синхронизируются автоматически; неуверенное распознавание не заменяет подтверждённое количество. Введите или проверьте уровни и цели. Стоимость и требования необходимо проверять в игре."
+                        AppLanguage.ZH -> "成长教练会为当前档案单独保存进度。已识别资源会自动同步；不确定的截图不会覆盖已确认数量。请填写或核对等级与目标。参考消耗和前置条件仍需在游戏中确认。"
+                        AppLanguage.IT -> "Il Coach salva i progressi separatamente per il profilo attivo. Le risorse riconosciute si sincronizzano automaticamente; una lettura incerta non sovrascrive una quantità confermata. Inserisci o verifica livelli e obiettivi. Costi e prerequisiti di riferimento vanno sempre controllati nel gioco."
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = when (currentLang) {
+                                AppLanguage.FR -> "À propos du Coach"
+                                AppLanguage.EN -> "About the Coach"
+                                AppLanguage.DE -> "Über den Coach"
+                                AppLanguage.TR -> "Koç hakkında"
+                                AppLanguage.RU -> "О советнике"
+                                AppLanguage.ZH -> "关于成长教练"
+                                AppLanguage.IT -> "Informazioni sul Coach"
+                            },
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        IconButton(onClick = { showProgressionCoachHelp = true }) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = when (currentLang) {
+                                    AppLanguage.FR -> "Aide du Coach"
+                                    AppLanguage.EN -> "Coach help"
+                                    AppLanguage.DE -> "Coach-Hilfe"
+                                    AppLanguage.TR -> "Koç yardımı"
+                                    AppLanguage.RU -> "Справка советника"
+                                    AppLanguage.ZH -> "成长教练帮助"
+                                    AppLanguage.IT -> "Aiuto del Coach"
+                                }
+                            )
+                        }
+                    }
+                    if (showProgressionCoachHelp) {
+                        AlertDialog(
+                            onDismissRequest = { showProgressionCoachHelp = false },
+                            title = { Text(when (currentLang) {
+                                AppLanguage.FR -> "Comment utiliser le Coach"
+                                AppLanguage.EN -> "Using the Coach"
+                                AppLanguage.DE -> "Den Coach verwenden"
+                                AppLanguage.TR -> "Koç nasıl kullanılır"
+                                AppLanguage.RU -> "Как пользоваться советником"
+                                AppLanguage.ZH -> "如何使用成长教练"
+                                AppLanguage.IT -> "Come usare il Coach"
+                            }) },
+                            text = { Text(coachHelp) },
+                            confirmButton = {
+                                TextButton(onClick = { showProgressionCoachHelp = false }) {
+                                    Text(when (currentLang) {
+                                        AppLanguage.FR -> "Compris"
+                                        AppLanguage.EN -> "Got it"
+                                        AppLanguage.DE -> "Verstanden"
+                                        AppLanguage.TR -> "Anladım"
+                                        AppLanguage.RU -> "Понятно"
+                                        AppLanguage.ZH -> "知道了"
+                                        AppLanguage.IT -> "Ho capito"
+                                    })
+                                }
+                            }
+                        )
+                    }
                     // Bound the inner Coach list so it can scroll independently
                     // without giving a nested LazyColumn unbounded height.
                     Box(Modifier.fillMaxWidth().height(560.dp)) {
