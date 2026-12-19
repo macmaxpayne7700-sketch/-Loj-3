@@ -32,6 +32,7 @@ internal fun RobotsScreenExtracted(
     var rarity by remember { mutableStateOf("") }
     var skills by remember { mutableStateOf("") }
     var confirmAllData by remember { mutableStateOf(false) }
+    var showRobotHelp by remember { mutableStateOf(false) }
     val labels = when (language) {
         AppLanguage.FR -> listOf("Mes robots", "robot(s) enregistré(s)", "Ajouter", "Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", "Modifier", "Supprimer", "Données à vérifier", "Ajouter un robot", "Modifier le robot", "Nom", "Niveau", "Puissance", "Rareté", "Compétences (une par ligne : Nom: niveau)", "Enregistrer", "Annuler", "Inconnu", "J’ai vérifié toutes les données (retirer les alertes)")
         AppLanguage.TR -> listOf("Robotlarım", "kayıtlı robot", "Ekle", "Kayıtlı robot yok. Elle ekle veya ekran görüntüsü içe aktar.", "Düzenle", "Sil", "Veriler kontrol edilmeli", "Robot ekle", "Robotu düzenle", "Ad", "Seviye", "Güç", "Nadirlik", "Beceriler (her satıra bir tane: Ad: seviye)", "Kaydet", "İptal", "Bilinmiyor", "Tüm verileri kontrol ettim (uyarıları kaldır)")
@@ -61,11 +62,46 @@ internal fun RobotsScreenExtracted(
                 Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text("${robots.size} ${labels[1]}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            IconButton(onClick = { showRobotHelp = true }) {
+                Icon(
+                    Icons.Outlined.Info,
+                    contentDescription = when (language) {
+                        AppLanguage.FR -> "Aide robots"; AppLanguage.EN -> "Robot help"; AppLanguage.DE -> "Roboterhilfe"
+                        AppLanguage.TR -> "Robot yardımı"; AppLanguage.RU -> "Справка по роботам"; AppLanguage.ZH -> "机器人帮助"; AppLanguage.IT -> "Aiuto robot"
+                    }
+                )
+            }
             FilledTonalButton(onClick = { openEditor(-1) }) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(labels[2])
             }
+        }
+        if (showRobotHelp) {
+            AlertDialog(
+                onDismissRequest = { showRobotHelp = false },
+                title = { Text(when (language) {
+                    AppLanguage.FR -> "Gérer les robots"; AppLanguage.EN -> "Managing robots"; AppLanguage.DE -> "Roboter verwalten"
+                    AppLanguage.TR -> "Robotları yönetme"; AppLanguage.RU -> "Управление роботами"; AppLanguage.ZH -> "管理机器人"; AppLanguage.IT -> "Gestire i robot"
+                }) },
+                text = { Text(when (language) {
+                    AppLanguage.FR -> "Ajoute ou importe tes robots, puis vérifie nom, niveau, puissance, rareté et compétences. Une donnée signalée comme incertaine doit être contrôlée avant utilisation par le Coach. Coche la confirmation uniquement après avoir vérifié toutes les informations."
+                    AppLanguage.EN -> "Add or import your robots, then verify name, level, power, rarity and skills. Data marked uncertain must be checked before the Coach uses it. Confirm only after reviewing every field."
+                    AppLanguage.DE -> "Füge Roboter hinzu oder importiere sie und prüfe Name, Stufe, Stärke, Seltenheit und Fähigkeiten. Als unsicher markierte Daten müssen vor der Nutzung durch den Coach geprüft werden. Bestätige erst nach Kontrolle aller Angaben."
+                    AppLanguage.TR -> "Robotlarını ekle veya içe aktar; ardından ad, seviye, güç, nadirlik ve becerileri kontrol et. Belirsiz veriler Koç tarafından kullanılmadan önce doğrulanmalıdır. Onayı yalnızca tüm alanları kontrol ettikten sonra işaretle."
+                    AppLanguage.RU -> "Добавьте роботов или импортируйте их, затем проверьте имя, уровень, силу, редкость и навыки. Сомнительные данные нужно проверить до использования советником. Подтверждайте сведения только после проверки всех полей."
+                    AppLanguage.ZH -> "添加或导入机器人后，请核对名称、等级、战力、稀有度和技能。标记为不确定的数据在交给成长教练使用前必须检查。只有核对所有字段后才确认。"
+                    AppLanguage.IT -> "Aggiungi o importa i robot, poi verifica nome, livello, potenza, rarità e abilità. I dati incerti vanno controllati prima che il Coach li utilizzi. Conferma solo dopo aver verificato tutti i campi."
+                }) },
+                confirmButton = {
+                    TextButton(onClick = { showRobotHelp = false }) {
+                        Text(when (language) {
+                            AppLanguage.FR -> "Compris"; AppLanguage.EN -> "Got it"; AppLanguage.DE -> "Verstanden"
+                            AppLanguage.TR -> "Anladım"; AppLanguage.RU -> "Понятно"; AppLanguage.ZH -> "知道了"; AppLanguage.IT -> "Ho capito"
+                        })
+                    }
+                }
+            )
         }
         if (robots.isEmpty()) {
             Card(Modifier.fillMaxWidth()) {
