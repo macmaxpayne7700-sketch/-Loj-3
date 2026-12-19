@@ -6,10 +6,10 @@
 
 La première capture présente la section « 3. Identité graphique validée » et les quatre déclinaisons saisonnières :
 
-- **Hiver** : loup blanc/gris, yeux bleus lumineux, ambiance glacée et boréale.
-- **Printemps** : illustration de loup en noir et blanc, style gravure/ornemental.
-- **Été** : loup doré, ambiance solaire et runes dorées.
-- **Automne** : loup sombre, yeux ambrés/rouges, ambiance feu et runes.
+- **Hiver** : portrait détaillé d'un loup blanc/gris, yeux bleus lumineux, neige et ambiance glacée bleue.
+- **Printemps** : portrait détaillé d'un loup gris et blanc, yeux verts, fleurs roses/jaunes et végétation printanière.
+- **Été** : portrait détaillé d'un loup brun/doré, yeux ambrés, lumière solaire orange et végétation estivale.
+- **Automne** : portrait détaillé d'un loup brun/gris, yeux ambrés, feuillage orange et lumière automnale.
 
 Règles explicites visibles dans la capture :
 - Pas de bateau ni de château.
@@ -58,7 +58,19 @@ Conserver un accès permanent à l'accueil et les raccourcis rapides déjà dema
 - Les packs restent optionnels.
 - L'écran doit rester lisible sur téléphone.
 
-## 4. Contrôle avant validation
+## 4. État de l'intégration Android — audit du 19 décembre 2026
+
+Les quatre portraits saisonniers de la référence « Icônes de loup au fil des saisons » ont été recadrés individuellement et inspectés : les quatre visages sont visibles, sans casque, sans coiffe et sans texte intégré. Les recadrages sont actuellement des fichiers de préparation locaux ; ils ne sont pas encore des ressources suivies par Git dans l'application.
+
+Constats vérifiés dans le code Android de la branche `android/rebuild-from-main` :
+- `AndroidManifest.xml` déclare quatre alias saisonniers, mais les icônes pointent encore vers les ressources vectorielles simplifiées existantes.
+- `ic_launcher_foreground.xml` dessine une tête géométrique : elle ne respecte pas la demande d'un portrait de loup détaillé.
+- `DashboardScreen.kt` affiche une initiale dans la carte joueur et utilise l'icône de lancement comme mascotte du Coach ; l'en-tête n'a pas encore le médaillon du loup.
+- Le thème bleu nuit/or est présent et les raccourcis rapides sont conservés, mais cela ne suffit pas à valider le tableau de bord final.
+
+**À faire avant validation :** intégrer les quatre portraits comme ressources Android adaptées aux lanceurs, faire utiliser le vrai portrait par le Coach et l'en-tête, remplacer l'initiale par le portrait de profil lorsqu'il existe (avec repli propre), puis produire et comparer des captures d'écran Android réelles. Aucun APK intermédiaire.
+
+## 5. Contrôle avant validation
 
 Ne pas déclarer la correction terminée sur la seule base d'une compilation. Comparer les vrais écrans Android à cette référence, vérifier les données dynamiques et les raccourcis, puis présenter les captures réelles à l'utilisateur.
 
