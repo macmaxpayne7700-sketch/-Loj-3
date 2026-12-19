@@ -73,11 +73,47 @@ internal fun DashboardScreenExtracted(
     var showCaptureSettings by remember { mutableStateOf(false) }
     val allPermissionsGranted = hasUsagePermission
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    val dashboardNavy = Color(0xFF06182D)
+    val dashboardPanel = Color(0xFF0C2A4B)
+    val dashboardPanelRaised = Color(0xFF12385F)
+    val dashboardGold = Color(0xFFFFC857)
+    val dashboardIce = Color(0xFF8DDCFF)
+    val dashboardWhite = Color(0xFFF4F7FC)
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = dashboardGold, onPrimary = dashboardNavy,
+            secondary = dashboardIce, onSecondary = dashboardNavy,
+            background = dashboardNavy, onBackground = dashboardWhite,
+            surface = dashboardPanel, onSurface = dashboardWhite,
+            surfaceVariant = dashboardPanel, onSurfaceVariant = Color(0xFFBED0E3),
+            primaryContainer = dashboardPanelRaised, onPrimaryContainer = dashboardWhite,
+            secondaryContainer = Color(0xFF16466B), onSecondaryContainer = dashboardWhite
+        )
+    ) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF03101F), dashboardNavy, Color(0xFF092747)))), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1)
+                    Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
+                }
+                IconButton(onClick = {
+                    val languages = listOf(AppLanguage.FR, AppLanguage.EN, AppLanguage.DE, AppLanguage.TR, AppLanguage.RU, AppLanguage.ZH, AppLanguage.IT)
+                    val index = languages.indexOf(currentLang).let { if (it < 0) 0 else it }
+                    onChangeLang(languages[(index + 1) % languages.size])
+                }) {
+                    Icon(Icons.Outlined.Language, contentDescription = dashboardText(currentLang, "Changer de langue", "Change language", "Sprache ändern", "Dili değiştir", "Сменить язык", "切换语言", "Cambia lingua"), tint = dashboardIce)
+                }
+            }
+        }
+
         // Game identity is sourced from the active profile's alliance workspace,
         // never from a hard-coded alliance or the local profile nickname.
         if (playerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
@@ -85,10 +121,10 @@ internal fun DashboardScreenExtracted(
                 Card(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                        Color(0xFFFFC857).copy(alpha = 0.38f)
                     )
                 ) {
                     Row(
@@ -159,7 +195,7 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Surface(
@@ -186,7 +222,7 @@ internal fun DashboardScreenExtracted(
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -262,9 +298,9 @@ internal fun DashboardScreenExtracted(
                                         contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
                                     },
                                     shape = RoundedCornerShape(18.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))
                                 ) {
                                     Column(
                                         Modifier.fillMaxWidth().padding(12.dp),
@@ -533,9 +569,9 @@ internal fun DashboardScreenExtracted(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
-                                        MaterialTheme.colorScheme.tertiary,
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                                        Color(0xFFFFC857).copy(alpha = 0.72f),
+                                        Color(0xFF55C8FF),
+                                        Color(0xFFFFC857).copy(alpha = 0.72f)
                                     )
                                 )
                             )
@@ -557,6 +593,7 @@ internal fun DashboardScreenExtracted(
                 }
             }
         }
+    }
     }
     }
 }
@@ -635,9 +672,9 @@ private fun DashboardShortcutCard(
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.22f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
