@@ -73,6 +73,41 @@ class ScreenshotAnalysisSupplementTest {
     }
 
     @Test
+    fun canonicalizesRemoteResourceDuplicatesEvenWithoutLocalSupplement() {
+        val remote = ScreenshotAnalysis(
+            typeCapture = "ressources",
+            ressources = listOf(
+                ResourceRecord("Essence (Gasoline)", "100", 100.0, incertain = false),
+                ResourceRecord("Gasoline", "90", 90.0, incertain = false),
+                ResourceRecord("Essence", "80", 80.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Essence (Gasoline)", normalized.ressources.single().nom)
+        assertEquals("100", normalized.ressources.single().quantiteTexte)
+    }
+
+    @Test
+    fun canonicalizesFuelAliasesAcrossSupportedLanguages() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Gasoline", "100", 100.0, incertain = false),
+                ResourceRecord("Бензин", "90", 90.0, incertain = true),
+                ResourceRecord("Benzin", "80", 80.0, incertain = true),
+                ResourceRecord("汽油", "70", 70.0, incertain = true)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Gasoline", normalized.ressources.single().nom)
+    }
+
+    @Test
     fun localOnlyAnalysisRemainsReviewableAndUncertain() {
         val local = ScreenshotAnalysis(
             typeCapture = "heros",
