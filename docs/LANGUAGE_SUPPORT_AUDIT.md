@@ -1,39 +1,54 @@
-# Lot 407 — audit transversal des langues
+# Audit de couverture linguistique Android — état vérifié
 
-Date : 14/12/2026
-Branche : `android/rebuild-from-main`
-Statut : **AUDIT DOCUMENTÉ — restauration 9 langues non implémentée.**
+Date de vérification : 19/12/2026  
+Branche : `android/rebuild-from-main`  
+Périmètre : Android natif uniquement.
 
-## État réellement présent
+## État de l'enum de langue sur la branche cible
 
-- `AppLanguage` dans `model/GameModels.kt` expose exactement six langues : FR, TR, RU, ZH, DE et EN.
-- Le sélecteur de `SettingsScreenExtracted` parcourt `AppLanguage.entries` : seules ces six langues sont sélectionnables.
-- Le sélecteur réutilisé dans `LandsOfJailApp.kt` parcourt la même enum : même limite.
-- `SettingsScreenExtracted.t(...)` possède six variantes de traduction.
-- `ImprovementRequestsScreen.localizedUiText(...)` possède sept paramètres (FR, EN, DE, TR, RU, ZH, IT), mais son `when` ne traite que les six valeurs de l'enum ; l'italien n'est donc pas sélectionnable par l'application.
-- `AllianceScreenRestored.kt` contient des chaînes avec neuf variantes FR/EN/DE/TR/RU/ZH/IT/JA/KO, mais ces chaînes isolées ne constituent pas une prise en charge complète : l'enum et le sélecteur restent à six langues.
-- Des branches multilingues du Coach et d'autres écrans utilisent également des `when(AppLanguage)` exhaustifs sur les six valeurs actuelles.
+Le fichier `android/app/src/main/java/com/landsofjail/assistant/model/GameModels.kt` expose actuellement sept langues sélectionnables via `AppLanguage.entries` :
 
-## Risque d'une correction superficielle
+- Français (`fr`)
+- Turc (`tr`)
+- Russe (`ru`)
+- Chinois (`zh-CN`)
+- Allemand (`de`)
+- Anglais (`en`)
+- Italien (`it`)
 
-Ajouter simplement IT/JA/KO à l'enum ferait échouer ou rendrait incomplets de nombreux `when` et fonctions de traduction. Cela ne garantit pas non plus la traduction des notifications, messages système, OCR, ressources Android, données serveur et contenus de secours.
+L'italien est donc bien présent dans l'enum cible. Le présent audit remplace l'affirmation précédente de six langues, devenue obsolète.
 
-## Plan de restauration requis
+## Japonais et coréen
 
-1. Définir les codes stables et les libellés de neuf langues (FR, EN, DE, TR, RU, ZH, IT, JA, KO).
-2. Inventorier toutes les fonctions `when(AppLanguage)`, fonctions à paramètres de traduction et textes codés en dur.
-3. Compléter les chaînes Settings, Alliance, Ideas, Codes, Coach, notifications et erreurs avant de rendre les trois langues visibles.
-4. Vérifier la langue des données OCR/serveur séparément de la langue de l'interface.
-5. Ajouter des tests de couverture garantissant qu'aucun écran clé ne retombe silencieusement en français/anglais.
-6. Préserver la valeur de langue enregistrée et prévoir un fallback sûr pour les anciens profils.
+- Les codes JA et KO ne sont pas présents dans l'enum de la branche cible.
+- La fonction de libellés de secours FCM reconnaît déjà `ja` et `ko`, mais cela ne prouve pas une couverture complète de l'application.
+- La branche historique `audit/ameliorations-android` contient une version de `GameModels.kt` avec neuf entrées (FR/EN/DE/TR/RU/ZH/IT/JA/KO) et des références JA/KO dans `LandsOfJailApp.kt`.
+- Cette branche historique est divergente de la cible : son code ne doit pas être copié en bloc. Les écrans, modèles, aides, messages, erreurs, notifications et ressources doivent être comparés et portés sélectivement.
 
-## Décision
+## Authentification et première ouverture
 
-Ne pas ajouter les trois entrées à `AppLanguage` tant que les branches exhaustives et les chaînes critiques ne sont pas prêtes. Une entrée visible mais partiellement traduite serait une régression fonctionnelle.
+La branche cible possède `SupabaseAccountCard.kt`, appelé depuis `SettingsScreen.kt`. La carte comprend inscription/connexion, session, déconnexion et champs de profil/alliance à la création du compte.
 
-## Validation
+En revanche, l'audit du flux racine `LandsOfJailApp.kt` et de `MainActivity.kt` n'a pas établi de garde d'accès qui impose connexion/inscription au premier lancement. L'authentification est disponible dans les paramètres ; le parcours demandé de première ouverture (choix de langue puis compte, joueur, serveur, alliance et rang) reste donc à intégrer ou à confirmer par un parcours dédié. Ne pas confondre présence de la carte de compte et écran d'accueil obligatoire.
 
-- Six langues actuellement sélectionnables : **CONFIRMÉ**.
-- Italien/Japonais/Coréen complets : **NON CONFIRMÉ / NON DISPONIBLES globalement**.
-- Modification de code dans ce lot : **AUCUNE**.
-- Tests, build, Actions et APK : **NON EXÉCUTÉS**.
+## Notifications
+
+`FcmMessagingService.kt` contient des libellés de secours localisés pour FR (fallback), EN, DE, TR, RU, ZH et IT, ainsi que JA et KO. La couverture des notifications réellement envoyées par le serveur et des autres messages système reste à auditer séparément.
+
+## Contrôles encore requis avant d'activer neuf langues
+
+1. Inventorier les `when(AppLanguage)`, fonctions de traduction et textes codés en dur dans tous les écrans Android.
+2. Comparer les traductions cible avec la branche historique à neuf langues, sans fusion globale.
+3. Compléter les chaînes JA/KO dans les écrans, aides ⓘ, Coach, erreurs, compte, alliance et notifications.
+4. Vérifier la langue des contenus OCR/serveur indépendamment de la langue d'interface.
+5. Ajouter des tests de couverture et de non-régression pour chaque écran et message critique.
+6. Préserver les préférences linguistiques des profils existants et un fallback sûr.
+
+## Statut vérifié
+
+- Enum cible : **7 langues présentes**.
+- Italien : **présent et sélectionnable par l'enum** ; couverture complète de chaque écran non certifiée par cet audit.
+- Japonais / coréen : **absents de l'enum cible** ; présence partielle dans FCM et dans une branche historique divergente.
+- Carte de compte dans les paramètres : **présente**.
+- Connexion/inscription imposée au tout premier lancement : **non établie / à traiter**.
+- Tests, lint, build et APK dans ce sous-lot : **non exécutés**.
