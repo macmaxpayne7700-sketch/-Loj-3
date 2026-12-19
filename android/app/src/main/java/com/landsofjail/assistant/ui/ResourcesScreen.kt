@@ -842,11 +842,15 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.COACH -> {
                 item {
-                    ProgressionCoachScreen(
-                        profileId = profileId,
-                        language = currentLang,
-                        resources = resources
-                    )
+                    // Bound the inner Coach list so it can scroll independently
+                    // without giving a nested LazyColumn unbounded height.
+                    Box(Modifier.fillMaxWidth().height(560.dp)) {
+                        ProgressionCoachScreen(
+                            profileId = profileId,
+                            language = currentLang,
+                            resources = resources
+                        )
+                    }
                 }
             }
             ResourceSubTab.OBJECTIFS -> {
