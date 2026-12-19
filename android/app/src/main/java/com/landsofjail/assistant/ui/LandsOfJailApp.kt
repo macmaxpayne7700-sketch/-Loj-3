@@ -2890,6 +2890,7 @@ fun LandsOfJailAssistantApp(
 
                 when (currentTab) {
                     AssistantTab.TABLEAU -> DashboardScreenExtracted(
+                        profileId = activeProfileId,
                         profileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
                         playerName = allianceWorkspace.ownProfile.playerName,
                         server = allianceWorkspace.ownProfile.server.ifBlank { allianceWorkspace.server },

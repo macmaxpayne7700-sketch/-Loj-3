@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import com.landsofjail.assistant.data.ProgressionProfileMigration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -35,6 +37,7 @@ import com.landsofjail.assistant.model.*
 
 @Composable
 internal fun DashboardScreenExtracted(
+    profileId: String,
     profileName: String,
     playerName: String,
     server: String,
@@ -71,6 +74,25 @@ internal fun DashboardScreenExtracted(
     onOpenSettings: () -> Unit
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var coachSuggestions by remember(profileId) {
+        mutableStateOf<List<ProgressionObjectiveSuggestion>>(emptyList())
+    }
+    var coachProfileLoaded by remember(profileId) { mutableStateOf(false) }
+    LaunchedEffect(context, profileId) {
+        coachProfileLoaded = false
+        coachSuggestions = emptyList()
+        try {
+            val profile = ProgressionProfileMigration.load(context, profileId)
+            coachSuggestions = suggestNextBuildingObjectives(profile)
+            coachProfileLoaded = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            coachSuggestions = emptyList()
+            coachProfileLoaded = true
+        }
+    }
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardNavy = Color(0xFF06182D)
@@ -219,6 +241,42 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        if (coachProfileLoaded && coachSuggestions.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth().clickable(onClick = onOpenResources), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(dashboardText(currentLang, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten", "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = dashboardGold)
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
+                        }
+                        coachSuggestions.take(3).forEach { suggestion ->
+                            val building = when (suggestion.buildingId) {
+                                "warden_office" -> dashboardText(currentLang, "Bureau du directeur", "Warden's Office", "Direktorenbüro", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
+                                "lab" -> dashboardText(currentLang, "Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+                                "gate" -> dashboardText(currentLang, "Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
+                                "kitchen" -> dashboardText(currentLang, "Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
+                                "cell" -> dashboardText(currentLang, "Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
+                                "factory" -> dashboardText(currentLang, "Usine", "Factory", "Fabrik", "Fabrika", "Завод", "工厂", "Fabbrica")
+                                "utility_room" -> dashboardText(currentLang, "Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
+                                "guard_room" -> dashboardText(currentLang, "Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
+                                "warehouse" -> dashboardText(currentLang, "Entrepôt", "Warehouse", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+                                "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
+                                "playground" -> dashboardText(currentLang, "Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
+                                "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
+                                else -> suggestion.buildingId
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                if (!suggestion.levelConfirmed) Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"), style = MaterialTheme.typography.labelSmall, color = dashboardGold)
+                            }
+                        }
+                        Text(dashboardText(currentLang, "Ouvrir le Coach pour les détails et la validation", "Open Coach for details and confirmation", "Coach für Details und Bestätigung öffnen", "Ayrıntı ve onay için Koçu aç", "Откройте помощника для проверки", "打开教练查看详情并确认", "Apri il Coach per dettagli e conferma"), style = MaterialTheme.typography.labelSmall, color = dashboardIce)
+                    }
+                }
+            }
+        }
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
