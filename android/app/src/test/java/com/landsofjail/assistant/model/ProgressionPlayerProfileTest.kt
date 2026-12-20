@@ -31,6 +31,36 @@ class ProgressionPlayerProfileTest {
 
 
     @Test
+    fun approvedResourceCaptureBatchKeepsUncertainAndConflictingRowsOutOfConfirmedStocks() {
+        val initial = ProgressionPlayerProfile(profileId = "main")
+            .recordManualResourceValue("wood", 500L, 100L)
+        val updated = initial.recordResourceCaptureBatch(
+            listOf(
+                ResourceRecord("Bois", "200", 200.0, false),
+                ResourceRecord("Acier", "100", 100.0, true),
+                ResourceRecord("Essence", "50", 50.0, false),
+                ResourceRecord("Essence", "70", 70.0, false)
+            ),
+            200L
+        )
+
+        assertEquals(500L, updated.confirmedStock("wood"))
+        assertTrue(updated.resourceStocks.any {
+            it.resourceId == "steel" && it.quantity == 100L && !it.confirmed
+        })
+        assertTrue(updated.resourceStocks.any {
+            it.resourceId == "gasoline" && !it.confirmed
+        })
+        assertTrue(updated.calculatorObservations.any {
+            it.fieldKey == "progression:stock:steel" &&
+                it.source == CalculatorValueSource.AUTOMATIC_UNCERTAIN
+        })
+        assertTrue(updated.calculatorObservations.none {
+            it.fieldKey == "progression:stock:gasoline"
+        })
+    }
+
+    @Test
     fun blankResourceIdsCannotBeReadOrWrittenThroughPublicProfileMethods() {
         val profile = ProgressionPlayerProfile(profileId = "main")
 

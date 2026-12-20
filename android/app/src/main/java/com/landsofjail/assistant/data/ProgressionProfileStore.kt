@@ -4,6 +4,7 @@ import android.content.Context
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.BuildingLevelObservation
+import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.addConfirmedBuildingObjectivesAutomatically
 
 /**
@@ -71,13 +72,18 @@ object ProgressionProfileStore {
         context: Context,
         profileId: String,
         buildingObservations: List<BuildingLevelObservation>,
+        resources: List<ResourceRecord>,
         capturedAtEpochMillis: Long
     ): ProgressionPlayerProfile = update(context, profileId) { latest ->
-        val withCapture = latest.recordBuildingLevelCapture(
+        val withBuildings = latest.recordBuildingLevelCapture(
             buildingObservations,
             capturedAtEpochMillis
         )
-        addConfirmedBuildingObjectivesAutomatically(withCapture, capturedAtEpochMillis)
+        val withResources = withBuildings.recordResourceCaptureBatch(
+            resources,
+            capturedAtEpochMillis
+        )
+        addConfirmedBuildingObjectivesAutomatically(withResources, capturedAtEpochMillis)
     }
 
     private fun validate(profile: ProgressionPlayerProfile) {

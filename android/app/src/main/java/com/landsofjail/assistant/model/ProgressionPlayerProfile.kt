@@ -273,6 +273,48 @@ data class ProgressionPlayerProfile(
         return updated.copy(updatedAtEpochMillis = maxOf(updated.updatedAtEpochMillis, capturedAtEpochMillis))
     }
 
+    /**
+     * Merge all numeric resource rows from one approved screenshot into the Coach
+     * profile. Ambiguous duplicate quantities remain review-only; uncertain rows
+     * never erase a previously confirmed stock.
+     */
+    fun recordResourceCaptureBatch(
+        resources: List<ResourceRecord>,
+        capturedAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        require(capturedAtEpochMillis >= 0L)
+        val parsed = resources.mapNotNull { resource ->
+            val resourceId = canonicalProgressionResourceId(resource.nom)
+            val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
+            if (resourceId.isBlank() || quantity == null) null
+            else Triple(resource, resourceId, quantity)
+        }
+        var updated = this
+        parsed.groupBy { it.second }.forEach { (resourceId, rows) ->
+            val quantities = rows.map { it.third }.distinct()
+            if (quantities.size == 1) {
+                updated = updated.recordResourceCapture(
+                    resourceId = resourceId,
+                    quantity = quantities.single(),
+                    uncertain = rows.all { it.first.incertain },
+                    capturedAtEpochMillis = capturedAtEpochMillis
+                )
+            }
+        }
+        val stockRows = parsed.map { (resource, resourceId, quantity) ->
+            PlayerResourceStock(
+                resourceId = resourceId,
+                quantity = quantity,
+                confirmed = !resource.incertain,
+                updatedAtEpochMillis = capturedAtEpochMillis
+            )
+        }
+        return updated.copy(
+            resourceStocks = mergeProgressionStocks(updated.resourceStocks, stockRows),
+            updatedAtEpochMillis = maxOf(updated.updatedAtEpochMillis, capturedAtEpochMillis)
+        )
+    }
+
     /** Stocks exposed to calculators after applying this profile's selected data mode. */
     fun calculatorResourceStocks(): List<PlayerResourceStock> {
         // Index history once. Resolving each resource against the full history
