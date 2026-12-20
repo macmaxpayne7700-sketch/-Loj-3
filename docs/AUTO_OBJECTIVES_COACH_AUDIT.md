@@ -176,3 +176,10 @@ Commit `6652c30` : après validation d'une capture, le rafraîchissement automat
 - Le Coach tactique reçoit ainsi le même roster fusionné et protégé que l'écran de profil, plutôt qu'une liste recomposée différemment.
 
 Aucun test n'a été exécuté pour ce commit. Suite complète, lint et validation sur appareil restent à faire après les lots fonctionnels et visuels. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — puissance protégée dans le rafraîchissement tactique (20 décembre 2026)
+
+Commit `2191f46` : la demande de conseils déclenchée après une capture validée ne transmet plus directement le texte de puissance OCR entrant. Elle passe d'abord par `mergePowerMetric`, comme le profil affiché. Une lecture explicitement incertaine ne peut donc pas supplanter une puissance déjà vérifiée au moment de calculer les conseils. Une nouvelle lecture fiable reste utilisable ; si aucune puissance n'est disponible, le champ reste absent.
+
+Aucun test exécuté pour ce changement. Aucun workflow ni APK lancé.
