@@ -33,4 +33,13 @@ class RussianHeadquartersOcrRegressionTest {
 
         assertEquals(null, result.power?.niveauPrisonOuQG)
     }
+    @Test
+    fun doesNotTreatGenericPrisonTextAsHeadquartersLevel() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Мощь: 8.6M\nPrison 8"
+        )
+
+        assertEquals(null, result.power?.niveauPrisonOuQG)
+    }
+
 }
