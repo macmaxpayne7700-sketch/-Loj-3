@@ -32,6 +32,52 @@ internal fun canonicalScreenshotResourceIdentity(raw: String): String {
 }
 
 /**
+ * Merge screenshot resource rows by canonical identity.
+ * Confirmed readings outrank uncertain ones. Contradictory confirmed readings
+ * remain a single row but are downgraded for manual review rather than guessed.
+ */
+internal fun mergeScreenshotResourceRecords(
+    existing: List<com.landsofjail.assistant.model.ResourceRecord>,
+    incoming: List<com.landsofjail.assistant.model.ResourceRecord>
+): List<com.landsofjail.assistant.model.ResourceRecord> {
+        val resourcesByKey = linkedMapOf<String, com.landsofjail.assistant.model.ResourceRecord>()
+        (existing + incoming).forEach { candidate ->
+            val key = canonicalScreenshotResourceIdentity(candidate.nom)
+            if (key.isBlank()) return@forEach
+            val previous = resourcesByKey[key]
+            if (previous == null) {
+                resourcesByKey[key] = candidate
+            } else {
+                // A confirmed reading outranks an uncertain one, regardless of list order.
+                // Two conflicting confirmed readings are not safe to resolve by order:
+                // keep one display row, but explicitly downgrade it to "needs review".
+                val chosen = when {
+                    previous.incertain && !candidate.incertain -> candidate
+                    else -> previous
+                }
+                val quantitiesConflict = when {
+                    previous.quantiteNumerique != null && candidate.quantiteNumerique != null ->
+                        previous.quantiteNumerique != candidate.quantiteNumerique
+                    previous.quantiteTexte.isNotBlank() && candidate.quantiteTexte.isNotBlank() ->
+                        previous.quantiteTexte.trim() != candidate.quantiteTexte.trim()
+                    else -> false
+                }
+                val conflictingConfirmed = !previous.incertain && !candidate.incertain && quantitiesConflict
+                resourcesByKey[key] = if (conflictingConfirmed) {
+                    chosen.copy(
+                        incertain = true,
+                        raisonIncertitude = chosen.raisonIncertitude
+                            ?: "Conflicting confirmed readings for the same resource; review required."
+                    )
+                } else {
+                    chosen
+                }
+            }
+        }
+    return resourcesByKey.values.toList()
+}
+
+/**
  * Fills gaps in a backend screenshot analysis with local OCR observations.
  * Existing backend values always win; locally observed records remain marked
  * uncertain and are only added when their identity is not already present.
@@ -40,40 +86,7 @@ internal fun supplementScreenshotAnalysis(
     remote: ScreenshotAnalysis,
     local: ScreenshotAnalysis
 ): ScreenshotAnalysis {
-    val resourcesByKey = linkedMapOf<String, com.landsofjail.assistant.model.ResourceRecord>()
-    (remote.ressources + local.ressources).forEach { candidate ->
-        val key = canonicalScreenshotResourceIdentity(candidate.nom)
-        if (key.isBlank()) return@forEach
-        val previous = resourcesByKey[key]
-        if (previous == null) {
-            resourcesByKey[key] = candidate
-        } else {
-            // A confirmed reading outranks an uncertain one, regardless of list order.
-            // Two conflicting confirmed readings are not safe to resolve by order:
-            // keep one display row, but explicitly downgrade it to "needs review".
-            val chosen = when {
-                previous.incertain && !candidate.incertain -> candidate
-                else -> previous
-            }
-            val quantitiesConflict = when {
-                previous.quantiteNumerique != null && candidate.quantiteNumerique != null ->
-                    previous.quantiteNumerique != candidate.quantiteNumerique
-                previous.quantiteTexte.isNotBlank() && candidate.quantiteTexte.isNotBlank() ->
-                    previous.quantiteTexte.trim() != candidate.quantiteTexte.trim()
-                else -> false
-            }
-            val conflictingConfirmed = !previous.incertain && !candidate.incertain && quantitiesConflict
-            resourcesByKey[key] = if (conflictingConfirmed) {
-                chosen.copy(
-                    incertain = true,
-                    raisonIncertitude = chosen.raisonIncertitude
-                        ?: "Conflicting confirmed readings for the same resource; review required."
-                )
-            } else {
-                chosen
-            }
-        }
-    }
+    val resources = mergeScreenshotResourceRecords(remote.ressources, local.ressources)
 
     val heroesByKey = linkedMapOf<String, com.landsofjail.assistant.model.HeroRecord>()
     (remote.heros + local.heros).forEach { candidate ->
