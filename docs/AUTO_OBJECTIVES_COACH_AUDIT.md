@@ -298,3 +298,10 @@ Audit des deux parcours de demande de conseil : génération manuelle et actuali
 ## Mise à jour — filtrage des fiches envoyées au moteur tactique (20 décembre 2026)
 
 L'audit a révélé que le garde-fou après réponse ne suffisait pas : le backend recevait encore le roster complet, y compris les compétences OCR non confirmées. Les requêtes tactiques (API et fallback documentaire) transmettent désormais uniquement les héros et robots dont la fiche et toutes les compétences sont confirmées, avec niveaux renseignés et connus. Les données originales du profil ne sont ni supprimées ni modifiées ; le garde-fou après réponse continue de contrôler les cibles contre le roster complet. Deux tests de régression ajoutés. Tests non exécutés.
+
+
+## Mise à jour — vérification exhaustive des répartitions de marche (20 décembre 2026)
+
+Audit statique de `RallyTroopRatio.kt` et de l'écran tactique : les ratios structurés sont validés avant affichage ; les effectifs sont calculés en arithmétique entière `BigInteger`, puis répartis par plus grands restes avec priorité stable Boucliers/Bombardiers/Tireurs en cas d'égalité. Le total est conservé exactement, y compris pour `Long.MAX_VALUE`. Une capacité vide, invalide ou nulle ne produit pas d'effectifs affichés ; les valeurs négatives sont rejetées par le calcul.
+
+Ajout d'un test exhaustif couvrant les 5 151 compositions de pourcentages valides et dix capacités limites (de 0 à `Long.MAX_VALUE`). Il vérifie le total exact et que chaque effectif est à moins d'une troupe de sa part théorique. Test ajouté mais non exécuté ; aucun workflow ni APK lancé/construit.
