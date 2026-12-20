@@ -197,6 +197,79 @@ data class HeroSkill(
 )
 
 /**
+ * Stable hero identity across case, accents and OCR punctuation differences.
+ * Unknown names remain distinct; blank names are rejected by the merge.
+ */
+fun canonicalHeroIdentity(name: String): String =
+    java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .lowercase()
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+        .trim()
+        .replace(Regex("\\s+"), " ")
+
+/**
+ * Merge a new capture into the saved roster without allowing an uncertain OCR
+ * row to erase a previously reviewed hero. Confirmed rows enrich old records,
+ * while omitted fields and skills are retained.
+ */
+fun mergeHeroRecords(
+    existing: List<HeroRecord>,
+    incoming: List<HeroRecord>
+): List<HeroRecord> {
+    val merged = linkedMapOf<String, HeroRecord>()
+    fun merge(old: HeroRecord, fresh: HeroRecord): HeroRecord {
+        if (!old.incertain && fresh.incertain) return old
+        val oldSkills = old.competences.associateBy { canonicalHeroIdentity(it.nom) }
+        val skills = linkedMapOf<String, HeroSkill>()
+        (old.competences + fresh.competences).forEach { skill ->
+            val key = canonicalHeroIdentity(skill.nom)
+            if (key.isBlank()) return@forEach
+            val previous = skills[key]
+            if (previous == null || (previous.incertain && !skill.incertain)) {
+                skills[key] = skill
+            } else if (previous.description.isNullOrBlank() && !skill.description.isNullOrBlank()) {
+                skills[key] = previous.copy(description = skill.description)
+            }
+        }
+        fun text(oldValue: String?, newValue: String?): String? =
+            newValue?.trim()?.takeIf { it.isNotBlank() } ?: oldValue?.trim()?.takeIf { it.isNotBlank() }
+        val mergedSkills = skills.values.toList()
+        return fresh.copy(
+            nom = text(fresh.nom, old.nom) ?: fresh.nom,
+            niveau = fresh.niveau ?: old.niveau,
+            niveauTexte = text(fresh.niveauTexte, old.niveauTexte) ?: fresh.niveauTexte,
+            rarete = text(fresh.rarete, old.rarete),
+            etoiles = text(fresh.etoiles, old.etoiles),
+            roleHero = text(fresh.roleHero, old.roleHero),
+            puissanceHero = text(fresh.puissanceHero, old.puissanceHero),
+            imageUrl = text(fresh.imageUrl, old.imageUrl),
+            avatarUrl = text(fresh.avatarUrl, old.avatarUrl),
+            titre = text(fresh.titre, old.titre),
+            typeTroupe = text(fresh.typeTroupe, old.typeTroupe),
+            categorie = text(fresh.categorie, old.categorie),
+            saison = text(fresh.saison, old.saison),
+            puissanceMax5Etoiles = text(fresh.puissanceMax5Etoiles, old.puissanceMax5Etoiles),
+            resumeBio = text(fresh.resumeBio, old.resumeBio),
+            idealPour = text(fresh.idealPour, old.idealPour),
+            wikiUrl = text(fresh.wikiUrl, old.wikiUrl),
+            competences = mergedSkills,
+            incertain = fresh.incertain || mergedSkills.any { it.incertain },
+            raisonIncertitude = if (fresh.incertain || mergedSkills.any { it.incertain }) {
+                fresh.raisonIncertitude ?: old.raisonIncertitude
+            } else null
+        )
+    }
+    (existing + incoming).forEach { hero ->
+        val key = canonicalHeroIdentity(hero.nom)
+        if (key.isBlank()) return@forEach
+        val previous = merged[key]
+        merged[key] = if (previous == null) hero else merge(previous, hero)
+    }
+    return merged.values.sortedBy { canonicalHeroIdentity(it.nom) }
+}
+
+/**
  * Replace only the hero row selected for editing. The expected value guards against
  * a stale index if the roster changed while the edit dialog was open.
  */
