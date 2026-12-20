@@ -3268,6 +3268,7 @@ fun LandsOfJailAssistantApp(
                                                     context = context,
                                                     profileId = profileIdToSave,
                                                     buildingObservations = confirmed.niveauxBatiments,
+                                                    resources = confirmed.ressources,
                                                     capturedAtEpochMillis = capturedAt
                                                 )
                                             }
