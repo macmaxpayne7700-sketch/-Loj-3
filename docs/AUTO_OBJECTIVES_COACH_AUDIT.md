@@ -322,3 +322,8 @@ Quand le Coach ne fournit pas de ratio structuré validable, l'écran affiche d�
 ### Alignement des niveaux de compétences tactiques (20 décembre 2026)
 
 Le contrôle Android des données transmises au Coach et le contrôle final des recommandations traitent désormais comme non confirmés les niveaux vides ou de remplacement (N/A, NA, -, tiret long, ?, Inconnu, Unknown). Cette règle s'applique aux compétences des héros et des robots ainsi qu'au niveau du robot. Elle évite qu'une valeur placeholder soit envoyée comme niveau exploitable ou qu'une recommandation soit présentée comme confirmée. Tests de non-régression ajoutés ; ils ne sont pas exécutés à ce stade.
+
+
+### Correction des positions proposées selon l'événement (20 décembre 2026)
+
+L'écran Coach n'affiche plus les choix génériques « leader / participant / solo » pour Crystal Clash, Sandsea Conquest, SvS et Gold Hunter : le modèle de requête ne consommait pas ces positions pour ces événements. La Cage conserve ses deux choix spécifiques (leader / participant) et le Tumulte conserve ses trois missions dédiées (ma garnison / renfort allié / tourelles). Cela évite de présenter des paramètres sans effet sur la requête tactique. Aucun test exécuté ; aucun workflow ni APK lancé.

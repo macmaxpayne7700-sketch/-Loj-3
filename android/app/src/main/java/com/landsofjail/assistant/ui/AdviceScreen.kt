@@ -323,14 +323,11 @@ internal fun AdviceScreenExtracted(
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF94A3B8)
                 )
-            } else if (selectedMode != AdviceMode.GORILLA_LEGION) {
+            } else if (selectedMode == AdviceMode.TRIAL_CAGE) {
                 Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
                     FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者", "Partecipante")) })
-                    if (selectedMode != AdviceMode.TRIAL_CAGE) {
-                        FilterChip(selected = eventPosition == "solo", onClick = { onEventPositionChange("solo") }, label = { Text(gt("Solo", "Solo", "Solo", "Tek başına", "Соло", "单人", "In solitaria")) })
-                    }
                 }
             }
             if (selectedMode == AdviceMode.TRIAL_CAGE || selectedMode == AdviceMode.TURMOIL_SURGE) {
