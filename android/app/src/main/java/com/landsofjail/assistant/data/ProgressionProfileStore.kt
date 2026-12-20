@@ -5,7 +5,6 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.BuildingLevelObservation
 import com.landsofjail.assistant.model.addConfirmedBuildingObjectivesAutomatically
-import com.landsofjail.assistant.model.recordBuildingLevelCapture
 
 /**
  * Single durable write boundary for Coach progression data.
