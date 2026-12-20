@@ -1839,7 +1839,7 @@ fun LandsOfJailAssistantApp(
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
         analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
-        result.puissance?.let { currentPower = it }
+        result.puissance?.let { currentPower = mergePowerMetric(currentPower, it) }
         if (result.heros.isNotEmpty()) {
             heroes = mergeHeroRecords(heroes, result.heros)
         }

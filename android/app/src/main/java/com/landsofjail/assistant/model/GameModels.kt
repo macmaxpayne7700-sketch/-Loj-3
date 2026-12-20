@@ -647,6 +647,24 @@ data class PowerMetric(
     val raisonIncertitude: String? = null
 )
 
+/**
+ * Keep a previously reviewed power reading when a later capture is uncertain.
+ * A newer trusted reading may update the total while retaining optional fields
+ * that were not visible on that particular screen.
+ */
+fun mergePowerMetric(existing: PowerMetric?, incoming: PowerMetric): PowerMetric {
+    if (existing == null) return incoming
+    if (!existing.incertain && incoming.incertain) return existing
+    return incoming.copy(
+        puissanceTotaleTexte = incoming.puissanceTotaleTexte
+            .trim().takeIf { it.isNotBlank() } ?: existing.puissanceTotaleTexte,
+        puissanceTotaleNumerique = incoming.puissanceTotaleNumerique
+            ?: existing.puissanceTotaleNumerique,
+        niveauPrisonOuQG = incoming.niveauPrisonOuQG
+            ?.trim()?.takeIf { it.isNotBlank() } ?: existing.niveauPrisonOuQG
+    )
+}
+
 @Serializable
 data class UncertainItem(
     val champ: String,
