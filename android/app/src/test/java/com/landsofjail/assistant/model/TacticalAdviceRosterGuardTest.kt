@@ -3,6 +3,7 @@ package com.landsofjail.assistant.model
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TacticalAdviceRosterGuardTest {
@@ -258,5 +259,62 @@ class TacticalAdviceRosterGuardTest {
         assertEquals("Hercules", result.robotRecommande)
         assertTrue(result.informationsIncertaines.isEmpty())
     }
+
+    @Test
+    fun excludesPlaceholderHeroSkillLevelsFromTacticalRequests() {
+        val hero = HeroRecord(
+            nom = "ADA",
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("Skill", "N/A"))
+        )
+        assertTrue(trustedHeroesForTacticalAdvice(listOf(hero)).isEmpty())
+    }
+
+    @Test
+    fun excludesPlaceholderRobotAndSkillLevelsFromTacticalRequests() {
+        val validSkill = RobotSkill("Skill", "5")
+        val placeholderRobotLevel = RobotRecord(
+            nom = "Hercules",
+            niveau = "-",
+            competences = listOf(validSkill)
+        )
+        val placeholderSkillLevel = RobotRecord(
+            nom = "Phantom Cat",
+            niveau = "10",
+            competences = listOf(RobotSkill("Skill", "N/A"))
+        )
+        assertTrue(trustedRobotsForTacticalAdvice(listOf(placeholderRobotLevel, placeholderSkillLevel)).isEmpty())
+    }
+
+    @Test
+    fun marksOwnedHeroWithPlaceholderSkillLevelAsUnverified() {
+        val owned = HeroRecord(
+            nom = "ADA",
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("Skill", "—"))
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(advice("ADA"), listOf(owned), AppLanguage.FR)
+        assertTrue(result.recommandations.single().incertain)
+        assertTrue(result.informationsIncertaines.isNotEmpty())
+    }
+
+    @Test
+    fun suppressesRobotRecommendationWhenRobotLevelIsPlaceholder() {
+        val robot = RobotRecord(
+            nom = "Hercules",
+            niveau = "N/A",
+            competences = listOf(RobotSkill("Skill", "5"))
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(
+            TacticalAdviceResult(robotRecommande = "Hercules", synthese = "Use Hercules"),
+            emptyList(),
+            AppLanguage.FR,
+            listOf(robot)
+        )
+        assertNull(result.robotRecommande)
+        assertFalse(result.synthese.contains("Hercules"))
+        assertTrue(result.synthese.contains("Robot non recommandé"))
+    }
+
 
 }

@@ -240,24 +240,27 @@ data class HeroSkill(
  * Only send fully reviewed roster entries to the tactical engine. The local
  * profile remains untouched; uncertain OCR rows stay available for user review.
  */
+/** Placeholder values are not evidence of a reviewed level. Keep this in sync with the API validator. */
+fun isKnownTacticalLevel(value: String?): Boolean {
+    val normalized = value?.trim()?.lowercase().orEmpty()
+    return normalized.isNotEmpty() &&
+        normalized !in setOf("inconnu", "unknown", "n/a", "na", "-", "—", "?")
+}
+
 fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
     heroes.filter { hero ->
         !hero.incertain && hero.competences.isNotEmpty() &&
             hero.competences.all { skill ->
-                !skill.incertain && skill.niveau.isNotBlank() &&
-                    !skill.niveau.equals("inconnu", true) &&
-                    !skill.niveau.equals("unknown", true)
+                !skill.incertain && isKnownTacticalLevel(skill.niveau)
             }
     }
 
 fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord> =
     robots.filter { robot ->
-        !robot.incertain && !robot.niveau.isNullOrBlank() &&
+        !robot.incertain && isKnownTacticalLevel(robot.niveau) &&
             robot.competences.isNotEmpty() &&
             robot.competences.all { skill ->
-                !skill.incertain && skill.niveau.isNotBlank() &&
-                    !skill.niveau.equals("inconnu", true) &&
-                    !skill.niveau.equals("unknown", true)
+                !skill.incertain && isKnownTacticalLevel(skill.niveau)
             }
     }
 
@@ -812,7 +815,7 @@ fun constrainAdviceTargetsToOwnedRoster(
             } else {
                 val hero = matches.single()
                 val skillsNeedReview = hero.competences.isEmpty() ||
-                    hero.competences.any { it.incertain || it.niveau.isBlank() || it.niveau.equals("inconnu", ignoreCase = true) || it.niveau.equals("unknown", ignoreCase = true) }
+                    hero.competences.any { it.incertain || !isKnownTacticalLevel(it.niveau) }
                 if (hero.incertain || skillsNeedReview) {
                     targetNeedsReview = true
                     recommendationNeedsReview = true
@@ -859,11 +862,9 @@ fun constrainAdviceTargetsToOwnedRoster(
     }
     val robotWasRemoved = robotName != null && robotMatches.orEmpty().size != 1
     val robotNeedsReview = robotMatches?.singleOrNull()?.let { robot ->
-        robot.incertain || robot.competences.isEmpty() ||
+        robot.incertain || !isKnownTacticalLevel(robot.niveau) || robot.competences.isEmpty() ||
             robot.competences.any { skill ->
-                skill.incertain || skill.niveau.isBlank() ||
-                    skill.niveau.equals("inconnu", ignoreCase = true) ||
-                    skill.niveau.equals("unknown", ignoreCase = true)
+                skill.incertain || !isKnownTacticalLevel(skill.niveau)
             }
     } == true
 

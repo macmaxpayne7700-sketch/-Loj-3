@@ -317,3 +317,8 @@ Tests ajoutés pour Long.MAX_VALUE, les saisies invalides et les dépassements d
 ### Garde-fou supplémentaire sur les ratios textuels (20 décembre 2026)
 
 Quand le Coach ne fournit pas de ratio structuré validable, l'écran affiche désormais un avertissement explicite même si le champ de ratio textuel est vide. Il précise que tout pourcentage ou effectif éventuellement présent dans la synthèse ou la composition reste non vérifié et qu'aucun effectif n'est calculé. Le ratio textuel, s'il existe, reste visible mais étiqueté comme non vérifié. L'avertissement est localisé dans les sept langues actives. Les ratios structurés continuent de passer par la validation stricte avant affichage ou calcul.
+
+
+### Alignement des niveaux de compétences tactiques (20 décembre 2026)
+
+Le contrôle Android des données transmises au Coach et le contrôle final des recommandations traitent désormais comme non confirmés les niveaux vides ou de remplacement (N/A, NA, -, tiret long, ?, Inconnu, Unknown). Cette règle s'applique aux compétences des héros et des robots ainsi qu'au niveau du robot. Elle évite qu'une valeur placeholder soit envoyée comme niveau exploitable ou qu'une recommandation soit présentée comme confirmée. Tests de non-régression ajoutés ; ils ne sont pas exécutés à ce stade.
