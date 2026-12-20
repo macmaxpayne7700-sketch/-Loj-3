@@ -583,6 +583,21 @@ data class UncertainItem(
 )
 
 @Serializable
+data class BuildingLevelObservation(
+    val buildingId: String,
+    val level: Int,
+    val confidence: Float? = null,
+    val confirmed: Boolean = false,
+    val reason: String? = "Niveau lu par OCR ; confirmation du joueur requise"
+) {
+    init {
+        require(buildingId.isNotBlank())
+        require(level >= 0)
+        require(confidence == null || confidence in 0f..1f)
+    }
+}
+
+@Serializable
 data class ScreenshotAnalysis(
     val id: String = "",
     val analyzedAtIso: String = "",
@@ -593,7 +608,8 @@ data class ScreenshotAnalysis(
     val ressources: List<ResourceRecord> = emptyList(),
     val heros: List<HeroRecord> = emptyList(),
     val robots: List<RobotRecord> = emptyList(),
-    val champsIncertains: List<UncertainItem> = emptyList()
+    val champsIncertains: List<UncertainItem> = emptyList(),
+    val niveauxBatiments: List<BuildingLevelObservation> = emptyList()
 )
 
 @Serializable

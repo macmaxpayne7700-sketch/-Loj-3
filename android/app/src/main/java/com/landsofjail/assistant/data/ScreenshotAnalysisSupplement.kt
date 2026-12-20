@@ -105,7 +105,7 @@ internal fun supplementScreenshotAnalysis(
         .distinctBy { "${it.champ.trim().lowercase()}|${it.valeurObservee.trim().lowercase()}" }
 
     val localHasUsefulData = local.puissance != null || local.ressources.isNotEmpty() ||
-        local.heros.isNotEmpty() || local.robots.isNotEmpty()
+        local.heros.isNotEmpty() || local.robots.isNotEmpty() || local.niveauxBatiments.isNotEmpty()
     val summary = when {
         !localHasUsefulData -> remote.resumeCapture
         remote.resumeCapture.isBlank() -> local.resumeCapture
@@ -121,6 +121,8 @@ internal fun supplementScreenshotAnalysis(
         ressources = resourcesByKey.values.toList(),
         heros = heroesByKey.values.toList(),
         robots = robotsByKey.values.toList(),
-        champsIncertains = uncertainty
+        champsIncertains = uncertainty,
+        niveauxBatiments = (remote.niveauxBatiments + local.niveauxBatiments)
+            .distinctBy { "${it.buildingId.lowercase()}|${it.level}|${it.confirmed}" }
     )
 }

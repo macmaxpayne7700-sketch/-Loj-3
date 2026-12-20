@@ -22,7 +22,8 @@ data class LocalOcrExtraction(
     val resources: List<ResourceRecord>,
     val heroes: List<HeroRecord>,
     val robots: List<RobotRecord>,
-    val uncertainItems: List<UncertainItem>
+    val uncertainItems: List<UncertainItem>,
+    val buildingLevels: List<BuildingLevelObservation> = emptyList()
 )
 
 internal fun normalizeOcrLanguageCode(languageCode: String): String =
@@ -255,7 +256,15 @@ object LandsOfJailOcrParser {
         }
         val ocrSnippet = if (lines.isNotEmpty()) lines.take(6).joinToString(" · ").take(240)
             else "Image capturée (aucun texte OCR lisible)"
-        return LocalOcrExtraction(rawText, detectedCategory, ocrSnippet, power, resources, heroes, reviewedRobots, uncertain)
+        val buildingLevels = wardenLevel?.removePrefix("Niv.")?.trim()?.toIntOrNull()
+            ?.takeIf { it >= 0 }
+            ?.let { level -> listOf(BuildingLevelObservation(
+                buildingId = "warden_office",
+                level = level,
+                confirmed = false,
+                reason = "Libellé explicite détecté par OCR ; confirmation du joueur requise"
+            )) }.orEmpty()
+        return LocalOcrExtraction(rawText, detectedCategory, ocrSnippet, power, resources, heroes, reviewedRobots, uncertain, buildingLevels)
     }
 
     internal fun parseCompactNumeric(text: String): Double? {

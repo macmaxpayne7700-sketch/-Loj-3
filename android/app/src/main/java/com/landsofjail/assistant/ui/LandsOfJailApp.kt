@@ -1914,7 +1914,8 @@ fun LandsOfJailAssistantApp(
             ressources = localExtraction.resources,
             heros = localExtraction.heroes,
             robots = localExtraction.robots,
-            champsIncertains = localExtraction.uncertainItems
+            champsIncertains = localExtraction.uncertainItems,
+            niveauxBatiments = localExtraction.buildingLevels
         )
         return remote?.let { supplementScreenshotAnalysis(it, localAnalysis) } ?: localAnalysis
     }

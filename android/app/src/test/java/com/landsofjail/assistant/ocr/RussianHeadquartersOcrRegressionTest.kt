@@ -14,6 +14,9 @@ class RussianHeadquartersOcrRegressionTest {
         assertNotNull(result.power)
         assertEquals(8_600_000L, result.power?.puissanceTotaleNumerique)
         assertEquals("Niv. 18", result.power?.niveauPrisonOuQG)
+        assertEquals("warden_office", result.buildingLevels.single().buildingId)
+        assertEquals(18, result.buildingLevels.single().level)
+        assertEquals(false, result.buildingLevels.single().confirmed)
     }
 
     @Test
@@ -32,6 +35,7 @@ class RussianHeadquartersOcrRegressionTest {
         )
 
         assertEquals(null, result.power?.niveauPrisonOuQG)
+        assertEquals(emptyList<Any>(), result.buildingLevels)
     }
     @Test
     fun doesNotTreatGenericPrisonTextAsHeadquartersLevel() {
