@@ -1,5 +1,6 @@
 package com.landsofjail.assistant.ui
 
+import com.landsofjail.assistant.model.AppLanguage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
