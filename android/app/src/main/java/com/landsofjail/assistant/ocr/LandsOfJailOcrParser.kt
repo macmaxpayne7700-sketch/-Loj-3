@@ -227,7 +227,12 @@ object LandsOfJailOcrParser {
             Regex("""(?:eliminations?|eliminaciones|eliminazioni|eliminierungen|убийств\w*|擊殺|击杀|撃破数|처치)""", RegexOption.IGNORE_CASE)
                 .containsMatchIn(line)
         }
-        if (power == null && resources.isEmpty() && !hasEliminationCounter) {
+        val detectedCategory = ScreenRecognitionEngine.analyze(rawText).category
+        // Unlabelled large numbers are only a fallback on a recognized player
+        // profile. Other screens (heroes, equipment, events) contain unrelated
+        // power values that must never be copied into the player's account power.
+        if (power == null && resources.isEmpty() && !hasEliminationCounter &&
+            detectedCategory == "profil") {
             val topPowerLine = lines.take(6).firstOrNull { l ->
                 !containsKnownRobotIdentity(l) &&
                     Regex("""\b\d{1,3}(?:[.,\s]\d{3}){2,}\b|\b\d+(?:[.,]\d+)?\s*[MB]\b""").containsMatchIn(l)
@@ -242,7 +247,6 @@ object LandsOfJailOcrParser {
         if (power != null && power?.niveauPrisonOuQG == null && wardenLevel != null) {
             power = power?.copy(niveauPrisonOuQG = wardenLevel)
         }
-        val detectedCategory = ScreenRecognitionEngine.analyze(rawText).category
         if (lines.isEmpty()) uncertain.add(UncertainItem("Texte OCR", "Aucun texte reconnu",
             "Capture sombre, sans texte lisible ou en chargement"))
         val reviewedRobots = robots.map { robot ->

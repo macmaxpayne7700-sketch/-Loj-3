@@ -36,4 +36,24 @@ class PlayerPowerOcrRegressionTest {
         assertEquals(null, result.power)
         assertEquals("900M", result.robots.single().puissance)
     }
+    @Test
+    fun doesNotInferPlayerPowerFromUnlabelledNumberOnNonProfileScreen() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Heroes\\nTyronn Level 10\\nUpgrade 12,400,000"
+        )
+
+        assertEquals("heros", result.detectedCategory)
+        assertEquals(null, result.power)
+    }
+
+    @Test
+    fun permitsUnlabelledPowerFallbackOnRecognizedPlayerProfile() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Profile\\nEugene\\n12,400,000"
+        )
+
+        assertEquals("profil", result.detectedCategory)
+        assertEquals(12_400_000L, result.power?.puissanceTotaleNumerique)
+    }
+
 }
