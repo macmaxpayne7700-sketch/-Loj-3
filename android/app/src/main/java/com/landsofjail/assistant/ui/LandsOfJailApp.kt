@@ -3259,24 +3259,22 @@ fun LandsOfJailAssistantApp(
                                         // Persist structured building observations to the Coach profile
                                         // only after the screenshot review and player-profile commit succeed.
                                         // Profile switching is blocked while this review is active.
-                                        if (confirmed.niveauxBatiments.isNotEmpty()) {
-                                            val capturedAt = runCatching {
-                                                Instant.parse(confirmed.analyzedAtIso).toEpochMilli()
-                                            }.getOrElse { System.currentTimeMillis() }
-                                            val coachWrite = runCatching {
-                                                withContext(Dispatchers.IO) {
-                                                    ProgressionProfileStore.updateAfterApprovedCapture(
+                                        val capturedAt = runCatching {
+                                            Instant.parse(confirmed.analyzedAtIso).toEpochMilli()
+                                        }.getOrElse { System.currentTimeMillis() }
+                                        val coachWrite = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                ProgressionProfileStore.updateAfterApprovedCapture(
                                                     context = context,
                                                     profileId = profileIdToSave,
                                                     buildingObservations = confirmed.niveauxBatiments,
                                                     capturedAtEpochMillis = capturedAt
                                                 )
-                                                }
-                                            }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
-                                            if (coachWrite.isFailure) {
-                                                errorMessage = "Capture enregistrée, mais la mise à jour des niveaux du Coach a échoué : " +
-                                                    (coachWrite.exceptionOrNull()?.message ?: "erreur de stockage")
                                             }
+                                        }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                                        if (coachWrite.isFailure) {
+                                            errorMessage = "Capture enregistrée, mais la mise à jour du Coach a échoué : " +
+                                                (coachWrite.exceptionOrNull()?.message ?: "erreur de stockage")
                                         }
 
                                         savedProfiles = nextProfiles
