@@ -36,6 +36,36 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun hidesRobotRecommendationAndFreeTextWhenRobotIsMissing() {
+        val input = TacticalAdviceResult(
+            synthese = "Use Phantom Cat for this event",
+            compositionRecommandee = "Recommended robot: Phantom Cat",
+            robotRecommande = "Phantom Cat"
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, emptyList(), AppLanguage.FR)
+        assertNull(result.robotRecommande)
+        assertFalse(result.synthese.contains("Phantom Cat"))
+        assertFalse(result.compositionRecommandee.contains("Phantom Cat"))
+        assertTrue(result.synthese.contains("Robot non recommandé"))
+    }
+
+    @Test
+    fun hidesRobotRecommendationWhenItsSkillsAreUnverified() {
+        val input = TacticalAdviceResult(
+            synthese = "Use Phantom Cat",
+            robotRecommande = "Phantom Cat"
+        )
+        val ownedRobot = RobotRecord(
+            nom = "Phantom Cat",
+            competences = listOf(RobotSkill(nom = "Skill", niveau = "Inconnu", incertain = true))
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, emptyList(), AppLanguage.FR, listOf(ownedRobot))
+        assertNull(result.robotRecommande)
+        assertFalse(result.synthese.contains("Phantom Cat"))
+        assertTrue(result.synthese.contains("Robot non recommandé"))
+    }
+
+    @Test
     fun hidesFreeTextRecommendationWhenItTargetsUnownedHero() {
         val input = TacticalAdviceResult(
             recommandations = listOf(

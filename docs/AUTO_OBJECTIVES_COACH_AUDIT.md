@@ -283,3 +283,8 @@ Test unitaire ajouté pour la présence de l'avertissement dans les sept langues
 ## Mise à jour — blocage des conseils texte ciblant un héros absent (20 décembre 2026)
 
 Le garde-fou du roster filtrait déjà les cibles structurées, mais le texte libre d'une recommandation pouvait encore citer un héros absent ou ambigu. Désormais, lorsqu'une cible structurée est retirée, le détail libre de cette recommandation est remplacé par un message localisé indiquant qu'elle est masquée et que le roster doit être actualisé. Le titre reste disponible pour identifier la recommandation, mais aucun conseil opérationnel contenant la cible rejetée n'est affiché. Test de régression ajouté ; non exécuté.
+
+
+## Mise à jour — blocage des recommandations de robots non fiables (20 décembre 2026)
+
+Le contrôle du champ `robotRecommande` ne suffisait pas : le nom du robot pouvait encore apparaître dans la synthèse ou la composition libre. Désormais, si le robot est absent/ambigu du profil actif ou si sa fiche/une compétence n'est pas vérifiée, le nom recommandé est supprimé et les champs de synthèse/composition sont remplacés par un avertissement localisé. Deux tests de régression couvrent robot absent et compétences incertaines. Tests non exécutés.

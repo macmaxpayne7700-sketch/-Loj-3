@@ -865,8 +865,21 @@ fun constrainAdviceTargetsToOwnedRoster(
         if (robotWasRemoved || robotNeedsReview) add(robotWarning)
     }
 
+    val robotCannotBeTrusted = robotWasRemoved || robotNeedsReview
+    val safeRobotText = if (robotCannotBeTrusted) when (language) {
+        AppLanguage.FR -> "Robot non recommandé : fiche absente, ambiguë ou compétences non vérifiées dans le profil actif."
+        AppLanguage.EN -> "Robot not recommended: its record is missing, ambiguous, or its skills are unverified in the active profile."
+        AppLanguage.DE -> "Roboter nicht empfohlen: Datensatz fehlt, ist mehrdeutig oder Fähigkeiten sind im aktiven Profil nicht bestätigt."
+        AppLanguage.TR -> "Robot önerilmedi: kayıt eksik, belirsiz veya etkin profilde becerileri doğrulanmamış."
+        AppLanguage.RU -> "Робот не рекомендован: запись отсутствует, неоднозначна или навыки не подтверждены в активном профиле."
+        AppLanguage.ZH -> "不推荐该机器人：当前档案中的资料缺失、存在歧义或技能尚未验证。"
+        AppLanguage.IT -> "Robot non consigliato: scheda assente, ambigua o abilità non verificate nel profilo attivo."
+    } else null
+
     return advice.copy(
-        robotRecommande = if (robotWasRemoved) null else advice.robotRecommande,
+        robotRecommande = if (robotCannotBeTrusted) null else advice.robotRecommande,
+        synthese = if (robotCannotBeTrusted) safeRobotText.orEmpty() else advice.synthese,
+        compositionRecommandee = if (robotCannotBeTrusted) safeRobotText.orEmpty() else advice.compositionRecommandee,
         recommandations = recommendations,
         informationsIncertaines = (advice.informationsIncertaines + profileWarnings).distinct()
     )
