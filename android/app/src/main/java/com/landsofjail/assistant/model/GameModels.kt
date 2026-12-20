@@ -480,7 +480,7 @@ fun applyManualRobotEdit(
     // trusted data. Explicit confirmation is the only path that clears it.
     val keepRobotUncertain = !confirmAllData &&
         (previous == null || previous.incertain)
-    val uncertain = !confirmAllData || keepRobotUncertain || reviewedSkills.any { it.incertain }
+    val uncertain = keepRobotUncertain || reviewedSkills.any { it.incertain }
     return RobotRecord(
         nom = name.trim(),
         niveau = level?.trim()?.ifBlank { null },
