@@ -442,7 +442,7 @@ internal fun AdviceScreenExtracted(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量", "Quantità di truppe calcolate"), fontWeight = FontWeight.SemiBold)
-                            Text("Shield ${ratio.shieldPercent}% · Bomber ${ratio.bomberPercent}% · Shooter ${ratio.shooterPercent}%")
+                            Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾卫", "Scudieri")} ${ratio.shieldPercent}% · ${gt("Bombardiers", "Bombers", "Bomber", "Bombacılar", "Бомбардировщики", "轰炸兵", "Bombardieri")} ${ratio.bomberPercent}% · ${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} ${ratio.shooterPercent}%")
                             if (allocation != null) {
                                 Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵", "Scudieri")} : ${allocation.shield}")
                                 Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵", "Bombardieri")} : ${allocation.bomber}")
