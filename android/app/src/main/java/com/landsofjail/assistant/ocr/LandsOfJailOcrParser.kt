@@ -1,0 +1,305 @@
+package com.landsofjail.assistant.ocr
+
+import android.content.Context
+import android.graphics.Bitmap
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
+import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
+import com.landsofjail.assistant.model.*
+import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.atomic.AtomicBoolean
+
+data class LocalOcrExtraction(
+    val rawText: String,
+    val detectedCategory: String,
+    val ocrSnippet: String,
+    val power: PowerMetric?,
+    val resources: List<ResourceRecord>,
+    val heroes: List<HeroRecord>,
+    val robots: List<RobotRecord>,
+    val uncertainItems: List<UncertainItem>,
+    val buildingLevels: List<BuildingLevelObservation> = emptyList()
+)
+
+internal fun normalizeOcrLanguageCode(languageCode: String): String =
+    languageCode.trim().substringBefore('-').uppercase()
+
+internal fun mergeOcrPasses(vararg passes: String): String {
+    val seen = mutableSetOf<String>()
+    return passes.asSequence()
+        .flatMap { it.lineSequence() }
+        .map(String::trim)
+        .filter { line ->
+            line.isNotEmpty() && seen.add(line.lowercase().replace(Regex("\\s+"), " "))
+        }
+        .joinToString("\n")
+}
+
+internal fun shouldRethrowFatalOcrError(error: Throwable): Boolean =
+    error is VirtualMachineError || error is ThreadDeath || error is LinkageError
+
+internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): String = try {
+    recognize()
+} catch (cancelled: kotlinx.coroutines.CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    ""
+}
+
+object LandsOfJailOcrParser {
+    private val KNOWN_HEROES = listOf(
+        "Tyronn", "Phoenix", "Rin", "Rex", "Boogie", "Edwin", "Ada", "Otto",
+        "Marcus", "Gerd", "Lee", "Jasser", "Patrick", "Mia", "Kate", "Darius",
+        "Victor", "Molly", "Clara", "Hector", "Rico", "Vesper"
+    )
+    private val KNOWN_ROBOTS = listOf(
+        "Musashimaru", "Phantom Cat", "Ranger", "Infercore", "Hercules",
+        "Halo", "Light Cone", "Atlax", "Yokozuna", "Bastion", "Pluto",
+        "Dauntless", "Valiant", "Scorpio", "Chat Fantôme"
+    )
+
+    suspend fun recognizeBitmap(context: Context, bitmap: Bitmap, languageCode: String): String {
+        val language = normalizeOcrLanguageCode(languageCode)
+        val primaryText = runPrimaryOcrPassSafely { recognizeWithMlKit(bitmap, language) }
+        val enhancedText = if (maxOf(bitmap.width, bitmap.height) <= 2400) {
+            try {
+                val enhanced = OcrImagePreprocessor.enhanceForOcr(bitmap)
+                try { recognizeWithMlKit(enhanced, language) } finally {
+                    if (!enhanced.isRecycled) enhanced.recycle()
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (shouldRethrowFatalOcrError(error)) throw error
+                ""
+            }
+        } else ""
+        val mlKitText = mergeOcrPasses(primaryText, enhancedText)
+        if (language != "RU") return mlKitText
+        val russianText = try {
+            RussianTesseractOcr.recognize(context.applicationContext, bitmap).joinToString("\n") { it.text }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
+            ""
+        }
+        return mergeOcrPasses(mlKitText, russianText)
+    }
+
+    @OptIn(InternalCoroutinesApi::class)
+    private suspend fun recognizeWithMlKit(bitmap: Bitmap, languageCode: String): String =
+        suspendCancellableCoroutine { cont ->
+            val recognizer = when (languageCode) {
+                "ZH" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+                "JA" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+                "KO" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+                else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            }
+            val closed = AtomicBoolean(false)
+            fun closeRecognizer() { if (closed.compareAndSet(false, true)) recognizer.close() }
+            cont.invokeOnCancellation { closeRecognizer() }
+            try {
+                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    .addOnSuccessListener { result ->
+                        closeRecognizer()
+                        cont.tryResume(result.text)?.let(cont::completeResume)
+                    }
+                    .addOnFailureListener { error ->
+                        closeRecognizer()
+                        cont.tryResumeWithException(error)?.let(cont::completeResume)
+                    }
+            } catch (error: Throwable) {
+                closeRecognizer()
+                if (shouldRethrowFatalOcrError(error)) throw error
+                cont.tryResumeWithException(error)?.let(cont::completeResume)
+            }
+        }
+
+    private fun containsKnownRobotIdentity(line: String): Boolean =
+        KNOWN_ROBOTS.any { robotName ->
+            Regex("""(?<![\p{L}\p{N}])${Regex.escape(robotName)}(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+                .containsMatchIn(line)
+        }
+
+    fun parseLocalOcrText(rawText: String): LocalOcrExtraction {
+        val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val uncertain = mutableListOf<UncertainItem>()
+        val resources = mutableListOf<ResourceRecord>()
+        val heroes = mutableListOf<HeroRecord>()
+        val robots = mutableListOf<RobotRecord>()
+        val seenHeroKeys = mutableSetOf<String>()
+        val seenRobotKeys = mutableSetOf<String>()
+        val seenResKeys = mutableSetOf<String>()
+        var power: PowerMetric? = null
+        var wardenLevel: String? = null
+
+        val powerRegex = Regex("""(?:puissance(?:\s+(?:totale|du\s+compte|du\s+joueur))?|power(?:\s+(?:total|player|account|of\s+account))?|potenza(?:\s+(?:totale|account|del\s+giocatore))?|macht(?:\s+(?:gesamt|des\s+kontos))?|kampfkraft|(?:hesap\s+g[uü]ç|toplam\s+g[uü]ç|g[uü]ç(?:\s+(?:toplam|hesap))?)|мощь(?:\s+(?:аккаунта|игрока|общая))?|comb\.?\s*power|cp|战斗力|戰鬥力|战力|戰力|账号战力|帳號戰力|戦闘力|戦力|전투력)\s*[:：\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
+        val levelRegex = Regex("""(?:niv\.?|niveau|livello|seviye|lv\.?|level|等级|等級|レベル|레벨|ур\.?|уровень|stufe|nivel)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
+        val wardenRegex = Regex("""(?:warden\s*office|warden['’]s\s*office|director['’]s\s*office|bureau\s*du\s*directeur|qg|hq|офис\s+начальника|典狱长办公室)\s*(?:niv\.?|lv\.?|level|ур\.?)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
+        val resourcePatterns = listOf(
+            "Nourriture (Food)" to Regex("""(?:nourriture|food|vivres|comida|cibo|nahrung|еда|yiyecek|粮食|食物)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Bois (Wood)" to Regex("""(?:bois|wood|lumber|madera|legno|holz|дерево|odun|木材)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Acier (Steel)" to Regex("""(?:acier|steel|fer|iron|acero|acciaio|stahl|сталь|çelik|钢材|鋼材)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Essence (Gasoline)" to Regex("""(?:essence|gasoline|fuel|p[ée]trole|gasolina|benzina|benzin|бензин|benzin|汽油)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Diamants (Gems)" to Regex("""(?:diamants?|diamonds?|gemmes?|gems?|diamantes?|diamanti|diamanten|алмазы|elmas|钻石|鑽石)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE),
+            "Cash / Or" to Regex("""(?:cash|gold|or|oro|золото|altın|黄金|黃金)\s*[:\-]?\s*([0-9]{1,3}(?:[., ][0-9]{3})+\s*[kmbKMB]?|[0-9]+(?:[.,][0-9]+)?\s*[kmbKMB]?)""", RegexOption.IGNORE_CASE)
+        )
+
+        for (line in lines) {
+            val normalizedWardenLine = line.replace(
+                Regex("""ур\.?\s*([0-9]+)\s*(офис\s+начальника)""", RegexOption.IGNORE_CASE),
+                "\$2 ур. \$1"
+            )
+            wardenRegex.find(normalizedWardenLine)?.let { match ->
+                if (wardenLevel == null) wardenLevel = "Niv. ${match.groupValues[1]}"
+            }
+            if (!containsKnownRobotIdentity(line)) {
+                powerRegex.find(line)?.let { powerMatch ->
+                    if (power == null) {
+                        val valueText = powerMatch.groupValues[1].trim()
+                        val numeric = parseCompactNumeric(valueText)
+                        val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) || numeric == null
+                        power = PowerMetric(valueText, numeric.toNonNegativeWholeLongOrNull(), wardenLevel, isAmbiguous,
+                            if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null)
+                    }
+                }
+            }
+            for ((resLabel, regex) in resourcePatterns) {
+                if (seenResKeys.contains(resLabel)) continue
+                val match = regex.find(line)
+                if (match != null) {
+                    val qtyText = match.groupValues[1].trim()
+                    seenResKeys.add(resLabel)
+                    resources.add(ResourceRecord(resLabel, qtyText, parseCompactNumeric(qtyText),
+                        qtyText.contains("k", true) || qtyText.contains("m", true), "Valeur OCR locale abrégée"))
+                }
+            }
+            for (heroName in KNOWN_HEROES) {
+                val heroPattern = Regex("""(?<![A-Za-zÀ-ÿ])${Regex.escape(heroName)}(?![A-Za-zÀ-ÿ])""", RegexOption.IGNORE_CASE)
+                if (heroPattern.containsMatchIn(line) && !seenHeroKeys.contains(heroName.lowercase())) {
+                    val lvl = levelRegex.find(line)?.groupValues?.get(1)?.toIntOrNull()
+                    seenHeroKeys.add(heroName.lowercase())
+                    heroes.add(HeroRecord(
+                        nom = heroName,
+                        niveau = lvl,
+                        niveauTexte = if (lvl != null) "Niv. $lvl" else "Niveau non lu",
+                        incertain = lvl == null,
+                        raisonIncertitude = if (lvl == null) "Héros repéré par OCR mais niveau non lu" else null
+                    ))
+                }
+            }
+            val robotMatches = KNOWN_ROBOTS.sortedByDescending { it.length }.mapNotNull { robotName ->
+                val pattern = Regex("""(?<![\p{L}\p{N}])${Regex.escape(robotName)}(?![\p{L}\p{N}])""", RegexOption.IGNORE_CASE)
+                if (pattern.containsMatchIn(line)) robotName to canonicalRobotIdentity(robotName) else null
+            }.filter { it.second.isNotBlank() }
+            val distinctRobotIdentitiesOnLine = robotMatches.map { it.second }.distinct()
+            for ((robotName, identity) in robotMatches) {
+                if (seenRobotKeys.add(identity)) {
+                    val canAttributeLineStats = distinctRobotIdentitiesOnLine.size == 1
+                    val robotLevel = if (canAttributeLineStats) levelRegex.find(line)?.groupValues?.get(1) else null
+                    val robotPower = if (canAttributeLineStats) Regex(
+                        """(?:robot\s+)?(?:combat\s+power|robot\s+power|puissance|power|战斗力|戰鬥力|战力|戰力|戦闘力|戦力|전투력|мощь|kampfkraft|potenza|güç)\s*[:\-]?\s*([0-9][0-9\s.,kmbKMB]*)""",
+                        RegexOption.IGNORE_CASE
+                    ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
+                    val robotRarity = if (canAttributeLineStats) Regex(
+                        """(?:rarity|rarete|rareté|rar\.?|stars?|étoiles?|稀有度|レアリティ|희귀도|редкость|seltenheit|rarità|nadirlik)\s*[:\-]?\s*([0-9]{1,2}|common|rare|epic|legendary|commun|épique|légendaire|普通|稀有|史诗|史詩|传说|傳說|コモン|レア|エピック|レジェンド|일반|희귀|영웅|전설|обычный|редкий|эпический|легендарный)""",
+                        RegexOption.IGNORE_CASE
+                    ).find(line)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() } else null
+                    robots.add(RobotRecord(
+                        nom = if (identity == "phantom cat") "Phantom Cat" else robotName,
+                        niveau = robotLevel,
+                        puissance = robotPower,
+                        rarete = robotRarity,
+                        incertain = true,
+                        raisonIncertitude = if (canAttributeLineStats)
+                            "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
+                        else "Plusieurs robots détectés sur la même ligne ; statistiques non attribuées sans géométrie"
+                    ))
+                }
+            }
+        }
+        val hasEliminationCounter = lines.any { line ->
+            Regex("""(?:eliminations?|eliminaciones|eliminazioni|eliminierungen|убийств\w*|擊殺|击杀|撃破数|처치)""", RegexOption.IGNORE_CASE)
+                .containsMatchIn(line)
+        }
+        val detectedCategory = ScreenRecognitionEngine.analyze(rawText).category
+        // Unlabelled large numbers are only a fallback on a recognized player
+        // profile. Other screens (heroes, equipment, events) contain unrelated
+        // power values that must never be copied into the player's account power.
+        if (power == null && resources.isEmpty() && !hasEliminationCounter &&
+            detectedCategory == "profil") {
+            val topPowerLine = lines.take(6).firstOrNull { l ->
+                !containsKnownRobotIdentity(l) &&
+                    Regex("""\b\d{1,3}(?:[.,\s]\d{3}){2,}\b|\b\d+(?:[.,]\d+)?\s*[MB]\b""").containsMatchIn(l)
+            }
+            if (topPowerLine != null) {
+                val valueText = Regex("""\d{1,3}(?:[.,\s]\d{3}){2,}|\d+(?:[.,]\d+)?\s*[MB]""")
+                    .find(topPowerLine)?.value?.trim() ?: topPowerLine
+                power = PowerMetric(valueText, parseCompactNumeric(valueText).toNonNegativeWholeLongOrNull(), wardenLevel,
+                    true, "Nombre détecté en haut d'écran (probablement Puissance)")
+            }
+        }
+        if (power != null && power?.niveauPrisonOuQG == null && wardenLevel != null) {
+            power = power?.copy(niveauPrisonOuQG = wardenLevel)
+        }
+        if (lines.isEmpty()) uncertain.add(UncertainItem("Texte OCR", "Aucun texte reconnu",
+            "Capture sombre, sans texte lisible ou en chargement"))
+        val reviewedRobots = robots.map { robot ->
+            robot.copy(incertain = true, raisonIncertitude = robot.raisonIncertitude
+                ?: "Données OCR partielles ; champs et compétences à vérifier")
+        }
+        val ocrSnippet = if (lines.isNotEmpty()) lines.take(6).joinToString(" · ").take(240)
+            else "Image capturée (aucun texte OCR lisible)"
+        val buildingLevels = wardenLevel?.removePrefix("Niv.")?.trim()?.toIntOrNull()
+            ?.takeIf { it >= 0 }
+            ?.let { level -> listOf(BuildingLevelObservation(
+                buildingId = "warden_office",
+                level = level,
+                confirmed = false,
+                reason = "Libellé explicite détecté par OCR ; confirmation du joueur requise"
+            )) }.orEmpty()
+        return LocalOcrExtraction(rawText, detectedCategory, ocrSnippet, power, resources, heroes, reviewedRobots, uncertain, buildingLevels)
+    }
+
+    internal fun parseCompactNumeric(text: String): Double? {
+        val compact = text.trim().lowercase()
+            .replace(" ", "").replace("\u00a0", "").replace("\u202f", "")
+        if (compact.isEmpty()) return null
+        val multiplier = when (compact.last()) {
+            'b' -> 1_000_000_000.0
+            'm' -> 1_000_000.0
+            'k' -> 1_000.0
+            else -> 1.0
+        }
+        val number = if (multiplier == 1.0) compact else compact.dropLast(1)
+        if (number.isEmpty()) return null
+        val normalized = when {
+            number.contains('.') && number.contains(',') -> {
+                if (number.lastIndexOf('.') > number.lastIndexOf(',')) number.replace(",", "")
+                else number.replace(".", "").replace(',', '.')
+            }
+            number.count { it == ',' } > 1 || number.count { it == '.' } > 1 -> {
+                if (!Regex("""[0-9]{1,3}(?:[,.][0-9]{3})+""").matches(number)) return null
+                number.replace(",", "").replace(".", "")
+            }
+            number.contains(',') || number.contains('.') -> {
+                val separator = if (number.contains(',')) ',' else '.'
+                val fraction = number.substringAfter(separator)
+                if (fraction.length == 3 && number.substringBefore(separator).length in 1..3)
+                    number.replace(separator.toString(), "")
+                else number.replace(',', '.')
+            }
+            else -> number
+        }
+        if (!normalized.matches(Regex("""[0-9]+(?:\.[0-9]+)?"""))) return null
+        val parsed = normalized.toDoubleOrNull() ?: return null
+        val scaled = parsed * multiplier
+        return scaled.takeIf { it.isFinite() }
+    }
+}

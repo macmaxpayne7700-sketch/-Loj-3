@@ -1,0 +1,781 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Context
+import java.text.NumberFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.ProgressionProfileMigration
+import com.landsofjail.assistant.data.ProgressionProfileStore
+import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.PlayerResourceStock
+import com.landsofjail.assistant.model.ProgressionCatalog
+import com.landsofjail.assistant.model.ProgressionCoach
+import com.landsofjail.assistant.model.canonicalProgressionResourceId
+import com.landsofjail.assistant.model.canonicalProgressionBuildingId
+import com.landsofjail.assistant.model.suggestNextBuildingObjectives
+import com.landsofjail.assistant.model.ProgressionDomain
+import com.landsofjail.assistant.model.ProgressionLevelRecord
+import com.landsofjail.assistant.model.ProgressionObjective
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.ProgressionProfileCodec
+import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.mergeProgressionStocks
+import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
+import com.landsofjail.assistant.model.upsertProgressionObjective
+import com.landsofjail.assistant.model.removeProgressionObjective
+import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
+
+private const val PROGRESSION_PREFS = "loj_assistant"
+
+internal fun shouldResetProgressionTargetInputs(
+    currentDomain: ProgressionDomain,
+    nextDomain: ProgressionDomain
+): Boolean = currentDomain != nextDomain
+
+internal fun progressionLocale(language: AppLanguage): java.util.Locale = when (language) {
+    AppLanguage.FR -> java.util.Locale.FRANCE
+    AppLanguage.EN -> java.util.Locale.US
+    AppLanguage.DE -> java.util.Locale.GERMANY
+    AppLanguage.TR -> java.util.Locale.forLanguageTag("tr-TR")
+    AppLanguage.RU -> java.util.Locale.forLanguageTag("ru-RU")
+    AppLanguage.ZH -> java.util.Locale.SIMPLIFIED_CHINESE
+    AppLanguage.IT -> java.util.Locale.ITALY
+}
+
+internal fun progressionNumberFormat(language: AppLanguage): NumberFormat =
+    NumberFormat.getIntegerInstance(progressionLocale(language))
+
+internal fun progressionLoadFailureMessage(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Impossible de charger les données du Coach. Les anciennes données sont conservées."
+    AppLanguage.EN -> "Unable to load Coach data. Previous data has been preserved."
+    AppLanguage.DE -> "Coach-Daten konnten nicht geladen werden. Die bisherigen Daten bleiben erhalten."
+    AppLanguage.TR -> "Koç verileri yüklenemedi. Önceki veriler korundu."
+    AppLanguage.RU -> "Не удалось загрузить данные тренера. Прежние данные сохранены."
+    AppLanguage.ZH -> "无法加载教练数据。原有数据已保留。"
+    AppLanguage.IT -> "Impossibile caricare i dati del Coach. I dati precedenti sono stati conservati."
+}
+
+private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
+    ProgressionProfileStore.save(context, profile)
+}
+
+private val progressionDomains = listOf(
+    ProgressionDomain.BUILDING,
+    ProgressionDomain.HERO,
+    ProgressionDomain.RESEARCH,
+    ProgressionDomain.ROBOT,
+    ProgressionDomain.ROBOT_CORE,
+    ProgressionDomain.EQUIPMENT,
+    ProgressionDomain.TROOPS
+)
+
+private fun progressionLabel(domain: ProgressionDomain, lang: AppLanguage): String = when (domain) {
+    ProgressionDomain.BUILDING -> when (lang) {
+        AppLanguage.FR -> "Bâtiment"; AppLanguage.EN -> "Building"; AppLanguage.DE -> "Gebäude"
+        AppLanguage.TR -> "Bina"; AppLanguage.RU -> "Здание"; AppLanguage.ZH -> "建筑"; AppLanguage.IT -> "Edificio"
+    }
+    ProgressionDomain.HERO -> when (lang) {
+        AppLanguage.FR -> "Héros"; AppLanguage.EN -> "Hero"; AppLanguage.DE -> "Held"
+        AppLanguage.TR -> "Kahraman"; AppLanguage.RU -> "Герой"; AppLanguage.ZH -> "英雄"; AppLanguage.IT -> "Eroe"
+    }
+    ProgressionDomain.RESEARCH -> when (lang) {
+        AppLanguage.FR -> "Recherche"; AppLanguage.EN -> "Research"; AppLanguage.DE -> "Forschung"
+        AppLanguage.TR -> "Araştırma"; AppLanguage.RU -> "Исследование"; AppLanguage.ZH -> "研究"; AppLanguage.IT -> "Ricerca"
+    }
+    ProgressionDomain.ROBOT -> when (lang) {
+        AppLanguage.FR -> "Robot"; AppLanguage.EN -> "Robot"; AppLanguage.DE -> "Roboter"
+        AppLanguage.TR -> "Robot"; AppLanguage.RU -> "Робот"; AppLanguage.ZH -> "机器人"; AppLanguage.IT -> "Robot"
+    }
+    ProgressionDomain.EQUIPMENT -> when (lang) {
+        AppLanguage.FR -> "Équipement"; AppLanguage.EN -> "Equipment"; AppLanguage.DE -> "Ausrüstung"
+        AppLanguage.TR -> "Ekipman"; AppLanguage.RU -> "Снаряжение"; AppLanguage.ZH -> "装备"; AppLanguage.IT -> "Equipaggiamento"
+    }
+    ProgressionDomain.TROOPS -> when (lang) {
+        AppLanguage.FR -> "Troupes"; AppLanguage.EN -> "Troops"; AppLanguage.DE -> "Truppen"
+        AppLanguage.TR -> "Birlikler"; AppLanguage.RU -> "Войска"; AppLanguage.ZH -> "部队"; AppLanguage.IT -> "Truppe"
+    }
+    ProgressionDomain.ROBOT_CORE -> when (lang) {
+        AppLanguage.FR -> "Noyaux robots"; AppLanguage.EN -> "Robot cores"; AppLanguage.DE -> "Roboterkerne"
+        AppLanguage.TR -> "Robot çekirdekleri"; AppLanguage.RU -> "Ядра роботов"; AppLanguage.ZH -> "机器人核心"; AppLanguage.IT -> "Nuclei robot"
+    }
+}
+
+@Composable
+fun ProgressionCoachScreen(
+    profileId: String,
+    language: AppLanguage,
+    resources: List<ResourceRecord>
+) {
+    val context = LocalContext.current
+    var profile by remember(context, profileId) {
+        mutableStateOf(ProgressionPlayerProfile(profileId = profileId))
+    }
+    var profileLoaded by remember(context, profileId) { mutableStateOf(false) }
+    var selectedDomain by remember(profileId) { mutableStateOf(ProgressionDomain.BUILDING) }
+    var targetId by remember(profileId) { mutableStateOf("warden_office") }
+    var currentLevel by remember(profileId) { mutableStateOf("") }
+    var targetLevel by remember(profileId) { mutableStateOf("") }
+    var statusMessage by remember(context, profileId) { mutableStateOf("") }
+
+    fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String): Boolean {
+        return try {
+            saveProgressionProfile(context, updatedProfile)
+            profile = updatedProfile
+            statusMessage = successMessage
+            true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            statusMessage = when (language) {
+                AppLanguage.FR -> "Échec de l'enregistrement. Les données précédentes restent conservées."
+                AppLanguage.EN -> "Save failed. Previous data remains intact."
+                AppLanguage.DE -> "Speichern fehlgeschlagen. Die bisherigen Daten bleiben erhalten."
+                AppLanguage.TR -> "Kaydetme başarısız. Önceki veriler korunuyor."
+                AppLanguage.RU -> "Не удалось сохранить. Прежние данные сохранены."
+                AppLanguage.ZH -> "保存失败，原有数据保持不变。"
+                AppLanguage.IT -> "Salvataggio non riuscito. I dati precedenti sono stati mantenuti."
+            }
+            false
+        }
+    }
+
+    LaunchedEffect(context, profileId) {
+        profileLoaded = false
+        statusMessage = ""
+        try {
+            profile = ProgressionProfileMigration.load(context, profileId)
+            profileLoaded = true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            statusMessage = progressionLoadFailureMessage(language)
+        }
+    }
+    val supportedBuildingGoals = profile.objectives.filter {
+        it.domain == ProgressionDomain.BUILDING &&
+            it.targetId.trim().lowercase() in setOf(
+                "lab", "laboratory", "labo", "laboratoire",
+                "warden_office", "warden's office", "bureau_du_directeur", "bureau du directeur", "hq",
+                "gate", "porte", "kitchen", "cuisine", "cell", "cellule",
+                "factory", "usine", "utility_room", "utility room", "salle utilitaire",
+                "guard_room", "guard room", "salle de garde",
+                "inventory", "warehouse", "entrepot", "entrepôt", "lager",
+                "laundry", "buanderie", "wäsche", "playground", "terrain de jeu", "spielplatz", "shower_room", "shower room", "douche", "shower"
+            )
+    }
+    val supportedBuildingGoal = selectUnambiguousPrimaryOrSingleObjective(supportedBuildingGoals)
+    val isLabGoal = supportedBuildingGoal?.targetId?.trim()?.lowercase()?.let {
+        it in setOf("lab", "laboratory", "labo", "laboratoire")
+    } == true
+    val buildingTargetKey = supportedBuildingGoal?.targetId?.trim()?.lowercase().orEmpty()
+    val isGateGoal = buildingTargetKey in setOf("gate", "porte")
+    val buildingCatalog = when (buildingTargetKey) {
+        "lab", "laboratory", "labo", "laboratoire" -> ProgressionCatalog.labBuilding
+        "gate", "porte" -> ProgressionCatalog.gateBuilding
+        "kitchen", "cuisine" -> ProgressionCatalog.kitchenBuilding
+        "cell", "cellule" -> ProgressionCatalog.cellBuilding
+        "factory", "usine" -> ProgressionCatalog.factoryBuilding
+        "utility_room", "utility room", "salle utilitaire" -> ProgressionCatalog.utilityRoomBuilding
+        "guard_room", "guard room", "salle de garde" -> ProgressionCatalog.guardRoomBuilding
+        "inventory", "warehouse", "entrepot", "entrepôt", "lager" -> ProgressionCatalog.inventoryBuilding
+        "laundry", "buanderie", "wäsche" -> ProgressionCatalog.laundryBuilding
+        "playground", "terrain de jeu", "spielplatz" -> ProgressionCatalog.playgroundBuilding
+        "shower_room", "shower room", "douche", "shower" -> ProgressionCatalog.showerRoomBuilding
+        "warden_office", "warden's office", "bureau_du_directeur", "bureau du directeur", "hq" -> ProgressionCatalog.wardensOffice
+        else -> emptyList()
+    }
+    val buildingMaxLevel = buildingCatalog.maxOfOrNull { it.step.toLevel } ?: 0
+    val buildingCurrentLevel = supportedBuildingGoal?.let { profile.confirmedLevel(it.targetId) }
+    fun text(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String) =
+        when (language) {
+            AppLanguage.FR -> fr; AppLanguage.EN -> en; AppLanguage.DE -> de
+            AppLanguage.TR -> tr; AppLanguage.RU -> ru; AppLanguage.ZH -> zh; AppLanguage.IT -> it
+        }
+
+    val buildingDisplayName = when (buildingTargetKey) {
+        "lab", "laboratory", "labo", "laboratoire" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+        "gate", "porte" -> text("Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
+        "kitchen", "cuisine" -> text("Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
+        "cell", "cellule" -> text("Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
+        "factory", "usine" -> text("Usine", "Factory", "Fabrik", "Fabrika", "Фабрика", "工厂", "Fabbrica")
+        "utility_room", "utility room", "salle utilitaire" -> text("Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
+        "guard_room", "guard room", "salle de garde" -> text("Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
+        "inventory", "warehouse", "entrepot", "entrepôt", "lager" -> text("Entrepôt", "Inventory", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+        "laundry", "buanderie", "wäsche" -> text("Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
+        "playground", "terrain de jeu", "spielplatz" -> text("Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
+        "shower_room", "shower room", "douche", "shower" -> text("Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
+        else -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
+    }
+
+    val automaticSuggestions = suggestNextBuildingObjectives(profile)
+
+    fun suggestedBuildingName(id: String): String = when (id) {
+        "warden_office" -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
+        "lab" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+        "gate" -> text("Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
+        "kitchen" -> text("Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
+        "cell" -> text("Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
+        "factory" -> text("Usine", "Factory", "Fabrik", "Fabrika", "Завод", "工厂", "Fabbrica")
+        "utility_room" -> text("Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
+        "guard_room" -> text("Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
+        "warehouse" -> text("Entrepôt", "Inventory", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+        "laundry" -> text("Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
+        "playground" -> text("Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
+        "shower_room" -> text("Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
+        else -> id
+    }
+
+    // Keep the coach inventory synchronized with every new resource capture.
+    // Empty or uncertain OCR observations cannot erase confirmed quantities.
+    LaunchedEffect(profileId, resources, profileLoaded, profile) {
+        if (!profileLoaded) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        val observedStocks = resources.mapNotNull { resource ->
+            val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
+            if (quantity == null) null else PlayerResourceStock(
+                canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
+            )
+        }
+        val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
+
+        // Auto-create only from a confirmed level. Uncertain OCR remains a
+        // review prompt and can never silently become an active objective.
+        val withAutomaticObjectives = addConfirmedBuildingObjectivesAutomatically(profile, now)
+        val objectivesChanged = withAutomaticObjectives.objectives != profile.objectives
+
+        if (mergedStocks != profile.resourceStocks || objectivesChanged) {
+            val updatedProfile = withAutomaticObjectives.copy(
+                resourceStocks = mergedStocks,
+                updatedAtEpochMillis = now
+            )
+            val message = if (objectivesChanged) {
+                text(fr = "Objectifs confirmés ajoutés automatiquement.",
+                    en = "Confirmed objectives added automatically.",
+                    de = "Bestätigte Ziele automatisch hinzugefügt.",
+                    tr = "Onaylanan hedefler otomatik eklendi.",
+                    ru = "Подтверждённые цели добавлены автоматически.",
+                    zh = "已自动添加已确认的目标。",
+                    it = "Obiettivi confermati aggiunti automaticamente.")
+            } else {
+                text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
+                    de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
+                    ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
+                    it = "Inventario del Coach salvato.")
+            }
+            persistProfileChange(updatedProfile, message)
+        }
+    }
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+        item {
+            Text(
+                text(fr = "Coach de progression", en = "Progression coach", de = "Fortschrittscoach",
+                    tr = "İlerleme koçu", ru = "Помощник прогресса", zh = "成长助手", it = "Coach di progressione"),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                text(fr = "Profil local : les objectifs et valeurs confirmées restent sur cet appareil.",
+                    en = "Local profile: goals and confirmed values stay on this device.",
+                    de = "Lokales Profil: Ziele und bestätigte Werte bleiben auf diesem Gerät.",
+                    tr = "Yerel profil: hedefler ve onaylanan değerler bu cihazda kalır.",
+                    ru = "Локальный профиль: цели и подтверждённые значения хранятся на устройстве.",
+                    zh = "本地档案：目标和已确认的数据保存在此设备上。",
+                    it = "Profilo locale: obiettivi e valori confermati restano su questo dispositivo."),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        if (automaticSuggestions.isNotEmpty()) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text(fr = "Objectifs proposés automatiquement",
+                                en = "Automatic Coach suggestions", de = "Automatische Coach-Vorschläge",
+                                tr = "Otomatik Koç önerileri", ru = "Автоматические предложения помощника",
+                                zh = "成长助手自动建议", it = "Suggerimenti automatici del Coach"),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text(fr = "Le Coach utilise les niveaux reconnus et les coûts documentés. Vérifie chaque niveau détecté avant de l'enregistrer.",
+                                en = "The Coach uses recognized levels and documented costs. Check each detected level before saving it.",
+                                de = "Der Coach nutzt erkannte Level und dokumentierte Kosten. Prüfe jedes erkannte Level vor dem Speichern.",
+                                tr = "Koç, tanınan seviyeleri ve belgelenmiş maliyetleri kullanır. Kaydetmeden önce algılanan seviyeyi kontrol et.",
+                                ru = "Помощник использует распознанные уровни и документированные затраты. Проверьте каждый уровень перед сохранением.",
+                                zh = "助手根据识别等级和已记录费用提出建议。保存前请核对识别到的等级。",
+                                it = "Il Coach usa i livelli riconosciuti e i costi documentati. Verifica ogni livello rilevato prima di salvarlo."),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        automaticSuggestions.forEach { suggestion ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                val name = suggestedBuildingName(suggestion.buildingId)
+                                Text("$name · ${suggestion.currentLevel} → ${suggestion.targetLevel}",
+                                    style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (suggestion.levelConfirmed)
+                                        text(fr = "Niveau actuel confirmé.", en = "Current level confirmed.",
+                                            de = "Aktuelles Level bestätigt.", tr = "Mevcut seviye doğrulandı.",
+                                            ru = "Текущий уровень подтверждён.", zh = "当前等级已确认。",
+                                            it = "Livello attuale confermato.")
+                                    else
+                                        text(fr = "Niveau détecté par capture : vérification nécessaire.",
+                                            en = "Level detected from capture: verification required.",
+                                            de = "Level aus Aufnahme erkannt: Überprüfung erforderlich.",
+                                            tr = "Ekran görüntüsünden algılanan seviye: doğrulama gerekli.",
+                                            ru = "Уровень распознан по снимку: требуется проверка.",
+                                            zh = "截图识别到的等级：需要核对。",
+                                            it = "Livello rilevato dalla schermata: verifica necessaria."),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                if (suggestion.levelConfirmed) {
+                                    Text(
+                                        text(fr = "Objectif ajouté automatiquement.",
+                                            en = "Objective added automatically.",
+                                            de = "Ziel automatisch hinzugefügt.",
+                                            tr = "Hedef otomatik eklendi.",
+                                            ru = "Цель добавлена автоматически.",
+                                            zh = "目标已自动添加。",
+                                            it = "Obiettivo aggiunto automaticamente."),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                } else {
+                                    Button(enabled = profileLoaded, onClick = {
+                                        val now = System.currentTimeMillis()
+                                        val withConfirmedLevel = profile.recordManualLevelValue(
+                                            suggestion.buildingId, suggestion.currentLevel, now
+                                        )
+                                        val objective = ProgressionObjective(
+                                            id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                                            domain = ProgressionDomain.BUILDING,
+                                            targetId = suggestion.buildingId,
+                                            targetLevel = suggestion.targetLevel,
+                                            createdAtEpochMillis = now
+                                        )
+                                        val updated = withConfirmedLevel.copy(
+                                            objectives = upsertProgressionObjective(withConfirmedLevel.objectives, objective),
+                                            updatedAtEpochMillis = now
+                                        )
+                                        persistProfileChange(
+                                            updated,
+                                            text(fr = "Niveau vérifié et objectif enregistré.",
+                                                en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
+                                                tr = "Seviye doğrulandı ve hedef kaydedildi.",
+                                                ru = "Уровень подтверждён, цель сохранена.",
+                                                zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
+                                        )
+                                    }) {
+                                        Text(text(fr = "Confirmer le niveau et créer l'objectif",
+                                            en = "Confirm level and create goal", de = "Level bestätigen und Ziel erstellen",
+                                            tr = "Seviyeyi doğrula ve hedef oluştur", ru = "Подтвердить уровень и создать цель",
+                                            zh = "确认等级并创建目标", it = "Conferma il livello e crea l'obiettivo"))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(text(fr = "Nouvel objectif", en = "New goal", de = "Neues Ziel", tr = "Yeni hedef", ru = "Новая цель", zh = "新目标", it = "Nuovo obiettivo"),
+                        style = MaterialTheme.typography.titleMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(progressionDomains) { domain ->
+                            FilterChip(
+                                selected = selectedDomain == domain,
+                                onClick = {
+                                    if (shouldResetProgressionTargetInputs(selectedDomain, domain)) {
+                                        // A level entered for one game system must never be reused
+                                        // accidentally after switching to another Coach domain.
+                                        targetId = ""
+                                        currentLevel = ""
+                                        targetLevel = ""
+                                    }
+                                    selectedDomain = domain
+                                },
+                                label = { Text(progressionLabel(domain, language)) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = targetId,
+                        onValueChange = { targetId = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(text(fr = "Identifiant / nom", en = "ID / name", de = "ID / Name", tr = "Kimlik / ad", ru = "ID / название", zh = "标识 / 名称", it = "ID / nome")) },
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = currentLevel, onValueChange = { currentLevel = it.filter(Char::isDigit) },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            label = { Text(text(fr = "Niveau actuel", en = "Current level", de = "Aktuelles Level", tr = "Mevcut seviye", ru = "Текущий уровень", zh = "当前等级", it = "Livello attuale")) }
+                        )
+                        OutlinedTextField(
+                            value = targetLevel, onValueChange = { targetLevel = it.filter(Char::isDigit) },
+                            modifier = Modifier.weight(1f), singleLine = true,
+                            label = { Text(text(fr = "Niveau cible", en = "Target level", de = "Ziel-Level", tr = "Hedef seviye", ru = "Целевой уровень", zh = "目标等级", it = "Livello obiettivo")) }
+                        )
+                    }
+                    Button(
+                        enabled = profileLoaded,
+                        onClick = {
+                            val target = targetLevel.toIntOrNull()
+                            val current = currentLevel.toIntOrNull()
+                            if (targetId.isNotBlank() && target != null && current != null && target > current) {
+                                val id = "${selectedDomain.name.lowercase()}-${targetId.trim().lowercase()}-$target"
+                                val now = System.currentTimeMillis()
+                                val objectives = upsertProgressionObjective(
+                                    profile.objectives,
+                                    ProgressionObjective(
+                                        id, selectedDomain, targetId.trim(), target,
+                                        createdAtEpochMillis = now
+                                    )
+                                )
+                                val observedStocks = resources.mapNotNull { resource ->
+                                    val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
+                                    if (quantity == null) null else PlayerResourceStock(
+                                        canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
+                                    )
+                                }
+                                val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
+                                val updatedProfile = profile.recordManualLevelValue(
+                                    targetId.trim(), current, now
+                                ).copy(
+                                    objectives = objectives,
+                                    resourceStocks = stocks,
+                                    updatedAtEpochMillis = now
+                                )
+                                val saved = persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
+                                        tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
+                                )
+                                if (saved) {
+                                    currentLevel = ""
+                                    targetLevel = ""
+                                }
+                            } else {
+                                statusMessage = text(fr = "Indique un niveau cible supérieur au niveau actuel.",
+                                    en = "Enter a target level higher than the current level.",
+                                    de = "Das Ziel-Level muss höher als das aktuelle Level sein.",
+                                    tr = "Hedef seviye mevcut seviyeden yüksek olmalı.",
+                                    ru = "Целевой уровень должен быть выше текущего.",
+                                    zh = "目标等级必须高于当前等级。",
+                                    it = "Il livello obiettivo deve essere superiore a quello attuale.")
+                            }
+                        }
+                    ) {
+                        Text(text(fr = "Enregistrer l’objectif", en = "Save goal", de = "Ziel speichern",
+                            tr = "Hedefi kaydet", ru = "Сохранить цель", zh = "保存目标", it = "Salva obiettivo"))
+                    }
+                    if (statusMessage.isNotBlank()) Text(statusMessage, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        item {
+            Text(text(fr = "Objectifs enregistrés", en = "Saved goals", de = "Gespeicherte Ziele",
+                tr = "Kaydedilen hedefler", ru = "Сохранённые цели", zh = "已保存目标", it = "Obiettivi salvati"),
+                style = MaterialTheme.typography.titleMedium)
+        }
+        if (profile.objectives.isEmpty()) {
+            item {
+                Text(text(fr = "Aucun objectif pour le moment.", en = "No goals yet.", de = "Noch keine Ziele.",
+                    tr = "Henüz hedef yok.", ru = "Пока нет целей.", zh = "暂无目标。", it = "Nessun obiettivo."),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        } else {
+            items(profile.objectives.size) { index ->
+                val goal = profile.objectives[index]
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("${progressionLabel(goal.domain, language)} · ${goal.targetId}",
+                            style = MaterialTheme.typography.titleSmall)
+                        val savedCurrentLevel = profile.confirmedLevel(goal.targetId)
+                        Text(text(
+                            fr = "Niveau actuel : ${savedCurrentLevel?.toString() ?: "inconnu"} · Cible : ${goal.targetLevel}",
+                            en = "Current level: ${savedCurrentLevel?.toString() ?: "unknown"} · Target: ${goal.targetLevel}",
+                            de = "Aktuelles Level: ${savedCurrentLevel?.toString() ?: "unbekannt"} · Ziel: ${goal.targetLevel}",
+                            tr = "Mevcut seviye: ${savedCurrentLevel?.toString() ?: "bilinmiyor"} · Hedef: ${goal.targetLevel}",
+                            ru = "Текущий уровень: ${savedCurrentLevel?.toString() ?: "неизвестно"} · Цель: ${goal.targetLevel}",
+                            zh = "当前等级：${savedCurrentLevel?.toString() ?: "未知"} · 目标：${goal.targetLevel}",
+                            it = "Livello attuale: ${savedCurrentLevel?.toString() ?: "sconosciuto"} · Obiettivo: ${goal.targetLevel}"
+                        ))
+                        if (goal.isPrimary) Text(text(fr = "Objectif principal", en = "Primary goal", de = "Hauptziel",
+                            tr = "Ana hedef", ru = "Основная цель", zh = "主要目标", it = "Obiettivo principale"),
+                            color = MaterialTheme.colorScheme.primary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = profileLoaded, onClick = {
+                                val updatedProfile = profile.copy(
+                                    objectives = profile.objectives.map { it.copy(isPrimary = it.id == goal.id) },
+                                    updatedAtEpochMillis = System.currentTimeMillis()
+                                )
+                                persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif principal mis à jour.", en = "Primary goal updated.",
+                                        de = "Hauptziel aktualisiert.", tr = "Ana hedef güncellendi.",
+                                        ru = "Основная цель обновлена.", zh = "主要目标已更新。",
+                                        it = "Obiettivo principale aggiornato.")
+                                )
+                            }) {
+                                Text(text(fr = "Principal", en = "Make primary", de = "Als Hauptziel", tr = "Ana yap",
+                                    ru = "Сделать главной", zh = "设为主要目标", it = "Imposta principale"))
+                            }
+                            Button(enabled = profileLoaded, onClick = {
+                                val updatedProfile = profile.copy(
+                                    objectives = removeProgressionObjective(profile.objectives, goal.id),
+                                    updatedAtEpochMillis = System.currentTimeMillis()
+                                )
+                                persistProfileChange(
+                                    updatedProfile,
+                                    text(fr = "Objectif supprimé.", en = "Goal deleted.",
+                                        de = "Ziel gelöscht.", tr = "Hedef silindi.",
+                                        ru = "Цель удалена.", zh = "目标已删除。",
+                                        it = "Obiettivo eliminato.")
+                                )
+                            }) {
+                                Text(text(fr = "Supprimer", en = "Delete", de = "Löschen", tr = "Sil", ru = "Удалить", zh = "删除", it = "Elimina"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (supportedBuildingGoals.size > 1 && supportedBuildingGoal == null) {
+            item {
+                Text(
+                    text(fr = "Plusieurs objectifs de bâtiments sont définis. Marque celui à calculer comme objectif principal pour éviter un choix automatique.",
+                        en = "Several building objectives are set. Mark the one to calculate as the primary objective to avoid an automatic choice.",
+                        de = "Mehrere Gebäudeziele sind festgelegt. Markiere das zu berechnende Ziel als Hauptziel, damit keines automatisch ausgewählt wird.",
+                        tr = "Birden fazla bina hedefi var. Otomatik seçim yapılmaması için hesaplanacak hedefi birincil olarak işaretle.",
+                        ru = "Задано несколько целей по зданиям. Отметьте нужную цель основной, чтобы не выбирать её автоматически.",
+                        zh = "已设置多个建筑目标。请将要计算的目标设为主要目标，避免自动选择。",
+                        it = "Sono presenti più obiettivi edificio. Contrassegna come principale quello da calcolare per evitare una scelta automatica."),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+
+        if (supportedBuildingGoal != null) {
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(text(fr = "Calculateur : $buildingDisplayName", en = "$buildingDisplayName calculator",
+                            de = "$buildingDisplayName-Rechner", tr = "$buildingDisplayName hesaplayıcısı",
+                            ru = "Калькулятор: $buildingDisplayName", zh = "$buildingDisplayName 计算器",
+                            it = "Calcolatore: $buildingDisplayName"), style = MaterialTheme.typography.titleMedium)
+                        Text(text(fr = "Référence communautaire LOJ Wiki · consultée le 25/11/2026 · temps de base sans bonus.",
+                            en = "LOJ Wiki community reference · checked 25/11/2026 · base time before bonuses.",
+                            de = "Community-Referenz LOJ Wiki · geprüft am 25.11.2026 · Grundzeit ohne Boni.",
+                            tr = "LOJ Wiki topluluk kaynağı · 25.11.2026 tarihinde kontrol edildi · bonuslar hariç temel süre.",
+                            ru = "Сообщество LOJ Wiki · проверено 25.11.2026 · базовое время без бонусов.",
+                            zh = "LOJ Wiki 社区参考数据 · 2026/11/25 核对 · 不含加成的基础时间。",
+                            it = "Riferimento community LOJ Wiki · verificato il 25/11/2026 · tempo base senza bonus."),
+                            style = MaterialTheme.typography.bodySmall)
+                        if (buildingCurrentLevel == null) {
+                            Text(text(fr = "Niveau actuel non confirmé : renseigne-le dans l’objectif.",
+                                en = "Current level is not confirmed: enter it in the goal.",
+                                de = "Das aktuelle Level ist nicht bestätigt: Gib es im Ziel ein.",
+                                tr = "Mevcut seviye doğrulanmadı: hedefe gir.",
+                                ru = "Текущий уровень не подтверждён: укажи его в цели.",
+                                zh = "当前等级尚未确认，请在目标中填写。",
+                                it = "Il livello attuale non è confermato: inseriscilo nell'obiettivo."),
+                                style = MaterialTheme.typography.bodySmall)
+                        } else if (supportedBuildingGoal.targetLevel <= buildingCurrentLevel) {
+                            Text(text(fr = "Objectif déjà atteint.", en = "Target already reached.", de = "Ziel bereits erreicht.",
+                                tr = "Hedefe ulaşıldı.", ru = "Цель уже достигнута.", zh = "目标已达成。",
+                                it = "Obiettivo già raggiunto."), style = MaterialTheme.typography.bodySmall)
+                        } else if (supportedBuildingGoal.targetLevel > buildingMaxLevel) {
+                            Text(text(fr = "Les données sourcées disponibles couvrent ce bâtiment jusqu’au niveau $buildingMaxLevel seulement. Les coûts suivants restent inconnus et ne sont pas estimés.",
+                                en = "Sourced data currently covers this building only through level $buildingMaxLevel. Later costs remain unknown and are not estimated.",
+                                de = "Belegte Daten decken dieses Gebäude nur bis Level $buildingMaxLevel ab. Weitere Kosten sind unbekannt.",
+                                tr = "Kaynaklı veriler bu binayı yalnızca $buildingMaxLevel. seviyeye kadar kapsar. Sonraki maliyetler bilinmiyor.",
+                                ru = "Источники содержат данные по этому зданию только до уровня $buildingMaxLevel. Дальнейшие затраты неизвестны.",
+                                zh = "有来源的数据仅覆盖此建筑至 $buildingMaxLevel 级，之后费用未知，不作估算。",
+                                it = "I dati documentati coprono questo edificio solo fino al livello $buildingMaxLevel. I costi successivi restano sconosciuti."),
+                                style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            val catalogRows = buildingCatalog
+                                .filter { it.step.toLevel > buildingCurrentLevel && it.step.toLevel <= supportedBuildingGoal.targetLevel }
+                            val steps = catalogRows.map { it.step }
+                            val normalizedStocks = profile.resourceStocks.map {
+                                it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
+                            }
+                            val plan = ProgressionCoach.calculate(steps, normalizedStocks)
+                            val prerequisiteSummary = catalogRows.flatMap { it.prerequisiteNotes }.distinct()
+                            if (prerequisiteSummary.isNotEmpty()) {
+                                Text(text(fr = "Prérequis : ${prerequisiteSummary.joinToString()}",
+                                    en = "Prerequisites: ${prerequisiteSummary.joinToString()}",
+                                    de = "Voraussetzungen: ${prerequisiteSummary.joinToString()}",
+                                    tr = "Ön koşullar: ${prerequisiteSummary.joinToString()}",
+                                    ru = "Требования: ${prerequisiteSummary.joinToString()}",
+                                    zh = "前置条件：${prerequisiteSummary.joinToString()}",
+                                    it = "Prerequisiti: ${prerequisiteSummary.joinToString()}"),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(text(fr = "$buildingDisplayName : $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                en = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                de = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                tr = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                ru = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                zh = "$buildingDisplayName：$buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
+                                it = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}"))
+                            Text(text(fr = "Détail des étapes", en = "Step-by-step costs", de = "Kosten je Stufe",
+                                tr = "Aşama maliyetleri", ru = "Стоимость каждого этапа", zh = "逐级费用", it = "Costi per livello"),
+                                style = MaterialTheme.typography.titleSmall)
+                            plan.steps.forEach { step ->
+                                val stepCosts = step.costs.joinToString(" · ") { cost ->
+                                    val resourceLabel = when (canonicalProgressionResourceId(cost.resourceId)) {
+                                        "food" -> text("Nourriture", "Food", "Nahrung", "Yiyecek", "Еда", "食物", "Cibo")
+                                        "wood" -> text("Bois", "Wood", "Holz", "Odun", "Дерево", "木材", "Legno")
+                                        "steel" -> text("Acier", "Steel", "Stahl", "Çelik", "Сталь", "钢材", "Acciaio")
+                                        "gasoline" -> text("Essence", "Gasoline", "Benzin", "Benzin", "Бензин", "汽油", "Benzina")
+                                        "gold" -> text("Argent", "Cash", "Bargeld", "Nakit", "Наличные", "现金", "Contanti")
+                                        "diamonds" -> text("Diamants", "Diamonds", "Diamanten", "Elmas", "Алмазы", "钻石", "Diamanti")
+                                        else -> cost.resourceId
+                                    }
+                                    "$resourceLabel ${progressionNumberFormat(language).format(cost.quantity)}"
+                                }
+                                Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : $stepCosts",
+                                    en = "Lv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    de = "Lvl. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    tr = "Sv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    ru = "Ур. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                    zh = "等级 ${step.fromLevel} → ${step.toLevel}：$stepCosts",
+                                    it = "Liv. ${step.fromLevel} → ${step.toLevel}: $stepCosts"),
+                                    style = MaterialTheme.typography.bodySmall)
+                                if (step.id in plan.blockedStepIds || step.id in plan.cyclicStepIds) {
+                                    Text(
+                                        text(fr = "BLOQUÉ — prérequis absent ou dépendance circulaire.",
+                                            en = "BLOCKED — missing prerequisite or dependency cycle.",
+                                            de = "GESPERRT — Voraussetzung fehlt oder Abhängigkeitszyklus.",
+                                            tr = "ENGELLENDİ — ön koşul eksik veya bağımlılık döngüsü var.",
+                                            ru = "ЗАБЛОКИРОВАНО — отсутствует требование или есть цикл зависимостей.",
+                                            zh = "已阻止 — 缺少前置条件或存在依赖循环。",
+                                            it = "BLOCCATO — prerequisito mancante o ciclo di dipendenze."),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                                catalogRows.firstOrNull { it.step.id == step.id }
+                                    ?.prerequisiteNotes
+                                    ?.takeIf { it.isNotEmpty() }
+                                    ?.let { prerequisites ->
+                                        Text(text(fr = "Prérequis : ${prerequisites.joinToString()}",
+                                            en = "Prerequisites: ${prerequisites.joinToString()}",
+                                            de = "Voraussetzungen: ${prerequisites.joinToString()}",
+                                            tr = "Ön koşullar: ${prerequisites.joinToString()}",
+                                            ru = "Требования: ${prerequisites.joinToString()}",
+                                            zh = "前置条件：${prerequisites.joinToString()}",
+                                            it = "Prerequisiti: ${prerequisites.joinToString()}"),
+                                            style = MaterialTheme.typography.labelSmall)
+                                    }
+                            }
+                            plan.requirements.forEach { requirement ->
+                                val label = when (requirement.resourceId) {
+                                    "food" -> text("Nourriture", "Food", "Nahrung", "Yiyecek", "Еда", "食物", "Cibo")
+                                    "wood" -> text("Bois", "Wood", "Holz", "Odun", "Дерево", "木材", "Legno")
+                                    "steel" -> text("Acier", "Steel", "Stahl", "Çelik", "Сталь", "钢材", "Acciaio")
+                                    "gasoline" -> text("Essence", "Gasoline", "Benzin", "Benzin", "Бензин", "汽油", "Benzina")
+                                    else -> requirement.resourceId
+                                }
+                                val required = progressionNumberFormat(language).format(requirement.required)
+                                val owned = requirement.ownedConfirmed?.let { progressionNumberFormat(language).format(it) }
+                                val missing = requirement.missing?.let { progressionNumberFormat(language).format(it) }
+                                Text(if (owned == null) "$label : $required · " +
+                                    text("stock inconnu", "stock unknown", "Bestand unbekannt", "stok bilinmiyor", "запас неизвестен", "库存未知", "scorta sconosciuta")
+                                    else "$label : $required · " +
+                                    text("possédé", "owned", "vorhanden", "mevcut", "есть", "拥有", "disponibile") + " $owned · " +
+                                    text("manque", "missing", "fehlen", "eksik", "не хватает", "缺少", "mancano") + " $missing")
+                            }
+                            plan.totalKnownDurationSeconds?.let { duration ->
+                                Text(text(fr = "Temps de base : ${duration / 86400} j ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min",
+                                    en = "Base time: ${duration / 86400} d ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min",
+                                    de = "Grundzeit: ${duration / 86400} T ${(duration % 86400) / 3600} Std. ${(duration % 3600) / 60} Min.",
+                                    tr = "Temel süre: ${duration / 86400} g ${(duration % 86400) / 3600} sa ${(duration % 3600) / 60} dk",
+                                    ru = "Базовое время: ${duration / 86400} д ${(duration % 86400) / 3600} ч ${(duration % 3600) / 60} мин",
+                                    zh = "基础时间：${duration / 86400} 天 ${(duration % 86400) / 3600} 小时 ${(duration % 3600) / 60} 分",
+                                    it = "Tempo base: ${duration / 86400} g ${(duration % 86400) / 3600} h ${(duration % 3600) / 60} min"))
+                            }
+                            Text(text(fr = "Coûts issus d’une référence communautaire, non testés en direct dans le jeu. Vérifie les prérequis du Bureau du directeur avant l’amélioration.",
+                                en = "Costs come from a community reference, not live in-game testing. Check Warden's Office prerequisites before upgrading.",
+                                de = "Kosten aus Community-Referenz, nicht live im Spiel getestet. Voraussetzungen des Büros vor dem Upgrade prüfen.",
+                                tr = "Maliyetler topluluk kaynağından alınmıştır, oyunda canlı test edilmemiştir. Yükseltmeden önce gereksinimleri kontrol et.",
+                                ru = "Стоимость взята из сообщества, не проверена в игре. Перед улучшением проверь требования.",
+                                zh = "费用来自社区参考，未经游戏内实时测试。升级前请确认典狱长办公室前置条件。",
+                                it = "Costi da una fonte community, non testati in gioco. Verifica i prerequisiti prima di migliorare."),
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(4.dp))
+            Text(text(fr = "Ressources connues", en = "Known resources", de = "Bekannte Ressourcen",
+                tr = "Bilinen kaynaklar", ru = "Известные ресурсы", zh = "已知资源", it = "Risorse note"),
+                style = MaterialTheme.typography.titleMedium)
+            val confirmed = profile.resourceStocks.filter { it.confirmed }
+            val uncertain = profile.resourceStocks.filterNot { it.confirmed }
+            if (confirmed.isEmpty() && uncertain.isEmpty()) {
+                Text(text(fr = "Aucun stock confirmé. Les captures incertaines ne sont pas utilisées.",
+                    en = "No confirmed stock. Uncertain captures are not used.",
+                    de = "Kein bestätigter Bestand. Unsichere Erfassungen werden nicht verwendet.",
+                    tr = "Onaylanmış stok yok. Belirsiz ekran okumaları kullanılmaz.",
+                    ru = "Нет подтверждённых запасов. Неуверенные распознавания не учитываются.",
+                    zh = "没有已确认库存。不会使用不确定的截图识别结果。",
+                    it = "Nessuna scorta confermata. Le letture incerte non vengono utilizzate."),
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                confirmed.forEach { stock ->
+                    Text("${stock.resourceId}: ${stock.quantity}")
+                }
+                if (uncertain.isNotEmpty()) {
+                    Text(text(fr = "${uncertain.size} valeur(s) incertaine(s) ignorée(s).",
+                        en = "${uncertain.size} uncertain value(s) ignored.",
+                        de = "${uncertain.size} unsichere Werte ignoriert.",
+                        tr = "${uncertain.size} belirsiz değer yok sayıldı.",
+                        ru = "Не учтено неопределённых значений: ${uncertain.size}.",
+                        zh = "已忽略不确定数值：${uncertain.size} 项。",
+                        it = "Valori incerti ignorati: ${uncertain.size}."),
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+        item {
+            Text(text(fr = "Les coûts et prérequis détaillés seront affichés quand les données du jeu seront sourcées et vérifiées. Aucun coût inconnu n’est estimé.",
+                en = "Detailed costs and prerequisites will appear when game data is sourced and verified. Unknown costs are never estimated.",
+                de = "Detaillierte Kosten und Voraussetzungen erscheinen nach Quellenprüfung. Unbekannte Kosten werden nicht geschätzt.",
+                tr = "Ayrıntılı maliyetler ve ön koşullar, oyun verileri doğrulandığında gösterilir. Bilinmeyen maliyetler tahmin edilmez.",
+                ru = "Подробные затраты и требования появятся после проверки данных. Неизвестные затраты не оцениваются.",
+                zh = "游戏数据经来源核实后才显示详细成本和前置条件；不会估算未知成本。",
+                it = "Costi e prerequisiti dettagliati appariranno quando i dati saranno verificati. I costi sconosciuti non vengono stimati."),
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}

@@ -1,0 +1,54 @@
+package com.landsofjail.assistant.ui
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class DashboardCoachTitleTest {
+    @Test
+    fun usesTheAllianceNameSelectedForTheActiveProfile() {
+        assertEquals("YRo Coach", dashboardCoachTitle("YRo"))
+        assertEquals("Wolf Coach", dashboardCoachTitle("Wolf"))
+        assertEquals("ABC Coach", dashboardCoachTitle("ABC"))
+    }
+
+    @Test
+    fun trimsAllianceNameBeforeBuildingTitle() {
+        assertEquals("YRo Coach", dashboardCoachTitle("  YRo  "))
+    }
+
+    @Test
+    fun collapsesRepeatedWhitespaceAndLineBreaks() {
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("  Wolf   Pack  "))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\nPack"))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\tPack"))
+    }
+
+    @Test
+    fun doesNotInventAnAllianceWhenNoneIsSelected() {
+        assertEquals("Coach", dashboardCoachTitle(""))
+        assertEquals("Coach", dashboardCoachTitle("   "))
+        assertEquals("Coach", dashboardCoachTitle("\n\t "))
+    }
+
+    @Test
+    fun usesLocalizedCoachLabelWhenNoAllianceIsSelected() {
+        assertEquals("Coach", dashboardCoachTitle("", "Coach"))
+        assertEquals("Koç", dashboardCoachTitle("", "Koç"))
+        assertEquals("Помощник", dashboardCoachTitle("", "Помощник"))
+        assertEquals("教练", dashboardCoachTitle("", "教练"))
+        assertEquals("Coach", dashboardCoachTitle("", ""))
+    }
+
+    @Test
+    fun allianceNameRemainsTheSourceOfTheCoachTitle() {
+        assertEquals("YRo Coach", dashboardCoachTitle("YRo", "教练"))
+        assertEquals("Wolf Coach", dashboardCoachTitle("Wolf", "Koç"))
+    }
+
+    @Test
+    fun normalizesNonBreakingAndIdeographicSpacesInAllianceNames() {
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\u00A0Pack"))
+        assertEquals("Wolf Pack Coach", dashboardCoachTitle("Wolf\u3000Pack"))
+        assertEquals("Koç", dashboardCoachTitle("\u00A0", " Koç\u00A0"))
+    }
+}

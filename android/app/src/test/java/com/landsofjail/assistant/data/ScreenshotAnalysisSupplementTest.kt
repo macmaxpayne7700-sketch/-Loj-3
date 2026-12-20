@@ -1,0 +1,192 @@
+package com.landsofjail.assistant.data
+
+import com.landsofjail.assistant.model.BuildingLevelObservation
+import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.PowerMetric
+import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.RobotRecord
+import com.landsofjail.assistant.model.ScreenshotAnalysis
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ScreenshotAnalysisSupplementTest {
+    @Test
+    fun mergesStructuredBuildingLevelsWithoutPromotingOcrToConfirmed() {
+        val remote = ScreenshotAnalysis()
+        val local = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation(
+                    buildingId = "warden_office",
+                    level = 18,
+                    confirmed = false,
+                    reason = "OCR à vérifier"
+                )
+            )
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(1, merged.niveauxBatiments.size)
+        assertEquals("warden_office", merged.niveauxBatiments.single().buildingId)
+        assertEquals(18, merged.niveauxBatiments.single().level)
+        assertFalse(merged.niveauxBatiments.single().confirmed)
+        assertEquals("OCR à vérifier", merged.niveauxBatiments.single().reason)
+    }
+
+    @Test
+    fun keepsBackendValuesAndAddsMissingLocalCategories() {
+        val remote = ScreenshotAnalysis(
+            typeCapture = "profil",
+            resumeCapture = "Analyse serveur",
+            puissance = PowerMetric("663.9M", 663_900_000L, incertain = false),
+            heros = listOf(HeroRecord("Ada", 80, "Niv. 80", incertain = false)),
+            ressources = listOf(ResourceRecord("Food", "10M", 10_000_000.0, incertain = false))
+        )
+        val local = ScreenshotAnalysis(
+            typeCapture = "ressources",
+            resumeCapture = "OCR local",
+            puissance = PowerMetric("600M", 600_000_000L, incertain = true),
+            heros = listOf(
+                HeroRecord("Ada", 70, "Niv. 70", incertain = true),
+                HeroRecord("Marcus", 80, "Niv. 80", incertain = true)
+            ),
+            ressources = listOf(
+                ResourceRecord("Nourriture", "9M", 9_000_000.0, incertain = true),
+                ResourceRecord("Bois", "5M", 5_000_000.0, incertain = true)
+            ),
+            robots = listOf(RobotRecord("Phantom Cat", incertain = true))
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals("663.9M", merged.puissance?.puissanceTotaleTexte)
+        assertEquals("10M", merged.ressources.first { it.nom == "Food" }.quantiteTexte)
+        assertEquals(2, merged.heros.size)
+        assertEquals("Niv. 80", merged.heros.first { it.nom == "Ada" }.niveauTexte)
+        assertTrue(merged.heros.any { it.nom == "Marcus" && it.incertain })
+        assertEquals(1, merged.robots.size)
+        assertEquals("profil", merged.typeCapture)
+        assertTrue(merged.resumeCapture.contains("Complément OCR local"))
+    }
+
+    @Test
+    fun chineseResourceNamesArePreservedAndCanonicalizedDuringMerge() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(ResourceRecord("Wood", "5M", 5_000_000.0, incertain = false))
+        )
+        val local = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("木材", "6M", 6_000_000.0, incertain = true),
+                ResourceRecord("钢材", "2M", 2_000_000.0, incertain = true),
+                ResourceRecord("食物", "8M", 8_000_000.0, incertain = true),
+                ResourceRecord("汽油", "1M", 1_000_000.0, incertain = true),
+                ResourceRecord("钻石", "3K", 3_000.0, incertain = true)
+            )
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(5, merged.ressources.size)
+        assertEquals("Wood", merged.ressources.first { it.nom == "Wood" }.nom)
+        assertTrue(merged.ressources.any { it.nom == "钢材" })
+        assertTrue(merged.ressources.any { it.nom == "食物" })
+        assertTrue(merged.ressources.any { it.nom == "汽油" })
+        assertTrue(merged.ressources.any { it.nom == "钻石" })
+    }
+
+    @Test
+    fun resourceIdentityKeepsUnicodeAndAvoidsShortAliasFalseMatches() {
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("Essence (Gasoline)"))
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("Бензин"))
+        assertEquals("fuel", canonicalScreenshotResourceIdentity("汽油"))
+        assertEquals("food", canonicalScreenshotResourceIdentity("食物"))
+        assertEquals("laboratory", canonicalScreenshotResourceIdentity("Laboratory"))
+    }
+
+    @Test
+    fun canonicalizesRemoteResourceDuplicatesEvenWithoutLocalSupplement() {
+        val remote = ScreenshotAnalysis(
+            typeCapture = "ressources",
+            ressources = listOf(
+                ResourceRecord("Essence (Gasoline)", "100", 100.0, incertain = false),
+                ResourceRecord("Gasoline", "90", 90.0, incertain = false),
+                ResourceRecord("Essence", "80", 80.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Essence (Gasoline)", normalized.ressources.single().nom)
+        assertEquals("100", normalized.ressources.single().quantiteTexte)
+    }
+
+    @Test
+    fun canonicalizesFuelAliasesAcrossSupportedLanguages() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Gasoline", "100", 100.0, incertain = false),
+                ResourceRecord("Бензин", "90", 90.0, incertain = true),
+                ResourceRecord("Benzin", "80", 80.0, incertain = true),
+                ResourceRecord("汽油", "70", 70.0, incertain = true)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Gasoline", normalized.ressources.single().nom)
+    }
+
+    @Test
+    fun localOnlyAnalysisRemainsReviewableAndUncertain() {
+        val local = ScreenshotAnalysis(
+            typeCapture = "heros",
+            resumeCapture = "OCR local",
+            puissance = PowerMetric("12M", 12_000_000L, incertain = true),
+            heros = listOf(HeroRecord("Edwin", null, "Niveau non lu", incertain = true))
+        )
+
+        val merged = supplementScreenshotAnalysis(ScreenshotAnalysis(), local)
+
+        assertEquals("12M", merged.puissance?.puissanceTotaleTexte)
+        assertTrue(merged.puissance?.incertain == true)
+        assertTrue(merged.heros.single().incertain)
+        assertFalse(merged.heros.single().niveau != null)
+    }
+
+    @Test
+    fun confirmedResourceReadingWinsOverEarlierUncertainAlias() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Essence", "80", 80.0, incertain = true),
+                ResourceRecord("Gasoline", "100", 100.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Gasoline", normalized.ressources.single().nom)
+        assertEquals(100.0, normalized.ressources.single().quantiteNumerique!!, 0.0)
+        assertFalse(normalized.ressources.single().incertain)
+    }
+
+    @Test
+    fun conflictingConfirmedResourceReadingsAreFlaggedForReview() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Essence", "100", 100.0, incertain = false),
+                ResourceRecord("Gasoline", "90", 90.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertTrue(normalized.ressources.single().incertain)
+        assertTrue(normalized.ressources.single().raisonIncertitude.orEmpty().contains("Conflicting"))
+    }
+}

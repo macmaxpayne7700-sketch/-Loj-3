@@ -1,0 +1,129 @@
+package com.landsofjail.assistant.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ProgressionObjectiveSuggestionsTest {
+
+    @Test
+    fun confirmedBuildingLevelProducesNextCatalogLevel() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-test-01",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 100L))
+        )
+
+        val suggestion = suggestNextBuildingObjectives(profile).single {
+            it.buildingId == "warden_office"
+        }
+
+        assertEquals(1, suggestion.currentLevel)
+        assertEquals(2, suggestion.targetLevel)
+        assertTrue(suggestion.levelConfirmed)
+        assertEquals(100L, suggestion.observedAtEpochMillis)
+    }
+
+    @Test
+    fun unconfirmedOcrLevelIsMarkedForReviewRatherThanConfirmed() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-test-02",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, false, 200L))
+        )
+
+        val suggestion = suggestNextBuildingObjectives(profile).single {
+            it.buildingId == "warden_office"
+        }
+
+        assertEquals(1, suggestion.currentLevel)
+        assertEquals(2, suggestion.targetLevel)
+        assertFalse(suggestion.levelConfirmed)
+        assertEquals(200L, suggestion.observedAtEpochMillis)
+    }
+
+    @Test
+    fun existingBuildingObjectiveSuppressesDuplicateSuggestion() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-test-03",
+            objectives = listOf(
+                ProgressionObjective(
+                    id = "existing-warden-objective",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "warden_office",
+                    targetLevel = 2
+                )
+            ),
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 300L))
+        )
+
+        assertTrue(suggestNextBuildingObjectives(profile).none {
+            it.buildingId == "warden_office"
+        })
+    }
+
+    @Test
+    fun conflictingLatestOcrLevelsDoNotProduceAnArbitrarySuggestion() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "profile-test-04",
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 1, false, 400L),
+                ProgressionLevelRecord("warden_office", 2, false, 400L)
+            )
+        )
+
+        assertTrue(suggestNextBuildingObjectives(profile).none {
+            it.buildingId == "warden_office"
+        })
+    }
+    @Test
+    fun confirmedLevelCreatesObjectiveWithoutExtraConfirmationTap() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-confirmed",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 500L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 600L)
+        val objective = updated.objectives.single { it.targetId == "warden_office" }
+
+        assertEquals(2, objective.targetLevel)
+        assertEquals(ProgressionDomain.BUILDING, objective.domain)
+        assertEquals(600L, objective.createdAtEpochMillis)
+    }
+
+    @Test
+    fun uncertainOcrLevelNeverCreatesAnActiveObjectiveAutomatically() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-uncertain",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, false, 700L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 800L)
+
+        assertEquals(profile, updated)
+        assertTrue(updated.objectives.isEmpty())
+    }
+
+    @Test
+    fun automaticObjectiveCreationIsIdempotentAndPreservesExistingPrimaryGoal() {
+        val primary = ProgressionObjective(
+            id = "manual-primary",
+            domain = ProgressionDomain.POWER,
+            targetId = "account_power",
+            targetLevel = 10,
+            isPrimary = true
+        )
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-idempotent",
+            objectives = listOf(primary),
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 900L))
+        )
+
+        val first = addConfirmedBuildingObjectivesAutomatically(profile, 1_000L)
+        val second = addConfirmedBuildingObjectivesAutomatically(first, 1_100L)
+
+        assertEquals(first, second)
+        assertEquals("manual-primary", second.primaryObjective?.id)
+        assertEquals(2, second.objectives.single { it.targetId == "warden_office" }.targetLevel)
+    }
+
+}
