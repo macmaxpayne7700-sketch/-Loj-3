@@ -208,3 +208,17 @@ Correctif ajouté sur `android/rebuild-from-main` :
 Limite conservée : le texte libre de synthèse/composition ne peut pas être filtré de façon sûre par simple correspondance de noms. Le backend doit continuer à recevoir le roster du profil actif ; l'UI doit afficher les avertissements de confiance. Les ratios de troupes ne sont pas déclarés optimaux par ce garde-fou et restent à valider selon le mode et les rapports en jeu.
 
 Tests ajoutés mais non exécutés. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — audit des modes tactiques et localisation italienne (20 décembre 2026)
+
+Contrôles du lot :
+- La répartition des effectifs utilise des pourcentages entiers validés à 100 % et une allocation au plus grand reste ; les tests existants couvrent les petites marches et les capacités proches de la limite `Long`.
+- Les ratios Cage (0/10/90, 1/9/90 conditionnel, 0/0/100) restent des candidats à comparer dans les rapports, pas une composition optimale garantie.
+- Tumulte distingue les vagues ciblant les joueurs (7/14/17) et les tourelles (10/20), et n'annonce pas de ratio universel.
+- Défaut corrigé : `AdviceMode.titleFor(IT)` renvoyait systématiquement le libellé anglais pour les sept événements. Chaque mode possède maintenant son titre italien.
+- Test ajouté : aucun titre d'événement italien ne peut retomber sur le libellé anglais.
+
+Limite à poursuivre : les textes libres de composition et les ratios structurés renvoyés par le backend restent des propositions ; les rapports de combat du joueur sont nécessaires pour confirmer les meilleurs ratios réels. Les entrées de rôle, position leader/participant et capacité de marche sont transmises à la requête Coach ; les recommandations doivent rester conditionnées à ces paramètres.
+
+Tests non exécutés. Aucun workflow ni APK lancé.
