@@ -183,3 +183,12 @@ Aucun test n'a été exécuté pour ce commit. Suite complète, lint et validati
 Commit `2191f46` : la demande de conseils déclenchée après une capture validée ne transmet plus directement le texte de puissance OCR entrant. Elle passe d'abord par `mergePowerMetric`, comme le profil affiché. Une lecture explicitement incertaine ne peut donc pas supplanter une puissance déjà vérifiée au moment de calculer les conseils. Une nouvelle lecture fiable reste utilisable ; si aucune puissance n'est disponible, le champ reste absent.
 
 Aucun test exécuté pour ce changement. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — édition partielle d'un robot déjà vérifié (20 décembre 2026)
+
+Commits `f0cacd2` et `ec8d577` : correction d'une régression dans `applyManualRobotEdit`. Lorsque l'utilisateur modifiait un robot déjà confirmé mais laissait décochée l'option « j'ai vérifié toutes les données », le robot entier était marqué incertain, même si ses compétences existantes étaient confirmées. Cela pouvait ensuite permettre à une capture OCR fiable de remplacer des champs qui avaient été validés auparavant.
+
+Désormais, un robot déjà confirmé conserve son état confirmé lors d'une modification partielle si aucune nouvelle donnée incertaine n'est introduite. Les nouvelles compétences non vérifiées restent incertaines et déclenchent toujours l'alerte. Un test de non-régression couvre la modification du niveau d'un robot confirmé sans dégrader la compétence vérifiée.
+
+Test ajouté mais non exécuté. Aucun workflow ni APK lancé.
