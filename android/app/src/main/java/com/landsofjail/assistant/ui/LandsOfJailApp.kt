@@ -2969,6 +2969,7 @@ fun LandsOfJailAssistantApp(
                                 // the automatic post-capture advice request.
                                 if (!adviceGenerationMutex.tryLock()) return@launch
                                 isFetchingAdvice = true
+                                val adviceProfileId = activeProfileId
                                 try {
                                     errorMessage = null
                                     repository.fetchTacticalAdvice(
@@ -2981,8 +2982,13 @@ fun LandsOfJailAssistantApp(
                                         eventPosition = selectedEventPosition,
                                         marchCapacity = marchCapacityInput.toLongOrNull(),
                                         gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
-                                    ).onSuccess { adviceResult = it }
-                                        .onFailure { errorMessage = it.message }
+                                    ).onSuccess { result ->
+                                        // A profile may be switched while the network request is running.
+                                        // Never display one player's tactical advice in another player's profile.
+                                        if (activeProfileId == adviceProfileId) adviceResult = result
+                                    }.onFailure { failure ->
+                                        if (activeProfileId == adviceProfileId) errorMessage = failure.message
+                                    }
                                 } finally {
                                     isFetchingAdvice = false
                                     adviceGenerationMutex.unlock()
@@ -3288,6 +3294,7 @@ fun LandsOfJailAssistantApp(
                                         // not overlap a manual request (or another capture refresh).
                                         if (adviceGenerationMutex.tryLock()) {
                                             isFetchingAdvice = true
+                                            val adviceProfileId = activeProfileId
                                             try {
                                                 repository.fetchTacticalAdvice(
                                                     mode = selectedAdviceMode,
@@ -3299,8 +3306,12 @@ fun LandsOfJailAssistantApp(
                                                     eventPosition = selectedEventPosition,
                                                     marchCapacity = marchCapacityInput.toLongOrNull(),
                                                     gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
-                                                ).onSuccess { adviceResult = it }
-                                                    .onFailure { errorMessage = it.message }
+                                                ).onSuccess { result ->
+                                                    // Ignore a late response if the active profile changed.
+                                                    if (activeProfileId == adviceProfileId) adviceResult = result
+                                                }.onFailure { failure ->
+                                                    if (activeProfileId == adviceProfileId) errorMessage = failure.message
+                                                }
                                             } finally {
                                                 isFetchingAdvice = false
                                                 adviceGenerationMutex.unlock()
