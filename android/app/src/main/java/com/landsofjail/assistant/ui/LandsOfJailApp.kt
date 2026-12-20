@@ -3295,7 +3295,7 @@ fun LandsOfJailAssistantApp(
                                                     playerRole = playerRole,
                                                     heroes = mergeHeroRecords(heroes, confirmed.heros),
                                                     robots = mergeRobotRecords(robots, confirmed.robots),
-                                                    powerText = confirmed.puissance?.puissanceTotaleTexte ?: currentPower?.puissanceTotaleTexte,
+                                                    powerText = confirmed.puissance?.let { mergePowerMetric(currentPower, it).puissanceTotaleTexte } ?: currentPower?.puissanceTotaleTexte,
                                                     eventPosition = selectedEventPosition,
                                                     marchCapacity = marchCapacityInput.toLongOrNull(),
                                                     gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
