@@ -658,8 +658,7 @@ fun mergePowerMetric(existing: PowerMetric?, incoming: PowerMetric): PowerMetric
     return incoming.copy(
         puissanceTotaleTexte = incoming.puissanceTotaleTexte
             .trim().takeIf { it.isNotBlank() } ?: existing.puissanceTotaleTexte,
-        puissanceTotaleNumerique = incoming.puissanceTotaleNumerique
-            ?: existing.puissanceTotaleNumerique,
+        puissanceTotaleNumerique = incoming.puissanceTotaleNumerique,
         niveauPrisonOuQG = incoming.niveauPrisonOuQG
             ?.trim()?.takeIf { it.isNotBlank() } ?: existing.niveauPrisonOuQG
     )

@@ -153,3 +153,14 @@ Commit `b181152` : le rapprochement du roster héros n'utilise plus une simple m
 Le Coach tactique reçoit déjà le roster héros/robots et la puissance depuis le profil de jeu via l'écran Conseils. Ces données ne sont donc pas recopiées artificiellement dans le profil du calculateur de bâtiments. Le rapprochement des robots possède déjà une fusion dédiée et des tests OCR/identité.
 
 **À vérifier ensuite :** le cycle complet d'actualisation des héros et robots après capture, les conflits de niveaux/compétences et la cohérence des données affichées dans les conseils. Tests non exécutés ; aucun workflow ni APK.
+
+
+## Mise à jour — protection de la puissance et audit du profil tactique (20 décembre 2026)
+
+Commit `62007b9` : la puissance du joueur ne peut plus être remplacée par une lecture OCR explicitement incertaine après une lecture vérifiée. Une capture fiable actualise la valeur totale ; les champs optionnels non présents sur l'écran (comme le niveau QG) sont conservés. Une puissance numérique non reconnue reste inconnue : l'ancienne valeur numérique n'est pas réutilisée avec un nouveau texte, afin d'éviter une paire texte/chiffre incohérente.
+
+Deux tests ciblent la conservation d'une puissance vérifiée et l'actualisation d'une capture fiable. Le merge des héros est protégé par le commit `d4b18e2` et ses trois tests.
+
+Le Coach tactique lit déjà directement `heroes`, `robots` et `currentPower` du profil de jeu. Le profil de progression bâtiment n'est pas utilisé comme deuxième source de ces données. La puissance, les héros et les robots restent donc séparés du calculateur de stocks/niveaux, tout en étant accessibles aux conseils tactiques.
+
+**Validation restante :** exécuter la suite de tests et lint lorsque les lots fonctionnels et visuels seront terminés ; contrôler les recommandations en situation réelle. Aucun workflow ni APK déclenché.
