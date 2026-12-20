@@ -269,9 +269,11 @@ internal fun ResourcesScreenExtracted(
                 }
                 // Legacy profiles may already contain translated duplicates. Collapse
                 // them at presentation time without deleting or rewriting saved data.
+                val resourceDisplayKey: (String) -> String = { name ->
+                    canonicalScreenshotResourceIdentity(name).ifBlank { name.trim().lowercase() }
+                }
                 val displayedResources = resources.fold(linkedMapOf<String, ResourceRecord>()) { grouped, candidate ->
-                    val canonicalId = canonicalScreenshotResourceIdentity(candidate.nom)
-                        .ifBlank { candidate.nom.trim().lowercase() }
+                    val canonicalId = resourceDisplayKey(candidate.nom)
                     val previous = grouped[canonicalId]
                     grouped[canonicalId] = when {
                         previous == null -> candidate
@@ -289,7 +291,7 @@ internal fun ResourcesScreenExtracted(
                         )
                     }
                 } else {
-                    items(displayedResources, key = { canonicalScreenshotResourceIdentity(it.nom).ifBlank { it.nom } }) { res ->
+                    items(displayedResources, key = { resourceDisplayKey(it.nom) }) { res ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
