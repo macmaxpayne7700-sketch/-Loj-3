@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.canonicalScreenshotResourceIdentity
 import com.landsofjail.assistant.model.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -266,7 +267,21 @@ internal fun ResourcesScreenExtracted(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
-                if (resources.isEmpty()) {
+                // Legacy profiles may already contain translated duplicates. Collapse
+                // them at presentation time without deleting or rewriting saved data.
+                val displayedResources = resources.fold(linkedMapOf<String, ResourceRecord>()) { grouped, candidate ->
+                    val canonicalId = canonicalScreenshotResourceIdentity(candidate.nom)
+                        .ifBlank { candidate.nom.trim().lowercase() }
+                    val previous = grouped[canonicalId]
+                    grouped[canonicalId] = when {
+                        previous == null -> candidate
+                        previous.incertain && !candidate.incertain -> candidate
+                        !previous.incertain && candidate.incertain -> previous
+                        else -> candidate
+                    }
+                    grouped
+                }.values.toList()
+                if (displayedResources.isEmpty()) {
                     item {
                         Text(
                             inventoryLabels[2],
@@ -274,32 +289,32 @@ internal fun ResourcesScreenExtracted(
                         )
                     }
                 } else {
-                    items(resources) { res ->
+                    items(displayedResources, key = { canonicalScreenshotResourceIdentity(it.nom).ifBlank { it.nom } }) { res ->
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                val normalizedName = res.nom.lowercase()
-                                val resourceIcon = when {
-                                    "food" in normalizedName || "nourriture" in normalizedName -> "🍖"
-                                    "wood" in normalizedName || "bois" in normalizedName -> "🪵"
-                                    "steel" in normalizedName || "acier" in normalizedName -> "⚙️"
-                                    "fuel" in normalizedName || "gasoline" in normalizedName || "essence" in normalizedName -> "⛽"
-                                    "diamond" in normalizedName || "gem" in normalizedName || "diamant" in normalizedName -> "💎"
-                                    "gold" in normalizedName || "or" == normalizedName -> "🪙"
+                                val normalizedName = canonicalScreenshotResourceIdentity(res.nom)
+                                val resourceIcon = when (normalizedName) {
+                                    "food" -> "🍖"
+                                    "wood" -> "🪵"
+                                    "steel" -> "⚙️"
+                                    "fuel" -> "⛽"
+                                    "gems" -> "💎"
+                                    "gold" -> "🪙"
                                     else -> "📦"
                                 }
                                 Text(resourceIcon, style = MaterialTheme.typography.headlineSmall)
                                 Column(Modifier.weight(1f)) {
                                     Text("${res.nom} : ${res.quantiteTexte}", fontWeight = FontWeight.Medium)
                                     if (res.incertain) {
-                                    Text(
-                                        "${inventoryLabels[3]} : ${res.raisonIncertitude ?: inventoryLabels[4]}",
-                                        color = Color(0xFFFBBF24),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
+                                        Text(
+                                            "${inventoryLabels[3]} : ${res.raisonIncertitude ?: inventoryLabels[4]}",
+                                            color = Color(0xFFFBBF24),
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
                                     }
                                 }
                             }
