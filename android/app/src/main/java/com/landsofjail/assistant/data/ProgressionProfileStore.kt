@@ -15,6 +15,59 @@ object ProgressionProfileStore {
     private const val PREFERENCES_NAME = "loj_assistant"
     private val profileIdPattern = Regex("[A-Za-z0-9_-]{8,80}")
 
+    /**
+     * Atomically reload and update one player's Coach snapshot.
+     *
+     * Migration runs first (and preserves its historical sources); the latest
+     * target snapshot is then re-read while holding the shared storage lock.
+     * The transform must be pure and must return the same profileId.
+     */
+    suspend fun update(
+        context: Context,
+        profileId: String,
+        transform: (ProgressionPlayerProfile) -> ProgressionPlayerProfile
+    ): ProgressionPlayerProfile {
+        require(profileIdPattern.matches(profileId)) {
+            "Identifiant de profil invalide."
+        }
+        ProgressionProfileMigration.load(context, profileId)
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+        return BackupStorageCoordinator.withExclusive {
+            val key = "progression_profile_$profileId"
+            val encoded = prefs.getString(key, null)
+            val current = if (encoded == null) {
+                ProgressionPlayerProfile(profileId = profileId)
+            } else {
+                ProgressionProfileCodec.decodeOrNull(encoded, profileId)
+                    ?: error("Profil Coach invalide ou associé à un autre compte.")
+            }
+            val updated = transform(current)
+            require(updated.profileId == profileId) {
+                "La mise à jour ne peut pas changer le propriétaire du profil."
+            }
+            require(updated.updatedAtEpochMillis >= current.updatedAtEpochMillis) {
+                "Une mise à jour ancienne ne peut pas remplacer le profil actuel."
+            }
+            validate(updated)
+            check(
+                prefs.edit()
+                    .putString(key, ProgressionProfileCodec.encode(updated))
+                    .putBoolean("progression_profile_migrated_$profileId", true)
+                    .commit()
+            ) { "Impossible d'enregistrer le Coach." }
+            updated
+        }
+    }
+
+    private fun validate(profile: ProgressionPlayerProfile) {
+        require(profile.updatedAtEpochMillis >= 0L)
+        require(profile.objectives.all { it.createdAtEpochMillis >= 0L })
+        require(profile.levels.all { it.updatedAtEpochMillis >= 0L })
+        require(profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L })
+        require(profile.calculatorObservations.all { it.updatedAtEpochMillis >= 0L })
+    }
+
     fun save(context: Context, profile: ProgressionPlayerProfile) {
         require(profileIdPattern.matches(profile.profileId)) {
             "Identifiant de profil invalide."
