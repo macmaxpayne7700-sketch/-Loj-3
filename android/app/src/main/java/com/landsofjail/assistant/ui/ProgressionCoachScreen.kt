@@ -244,6 +244,42 @@ fun ProgressionCoachScreen(
     }
 
     val automaticSuggestions = suggestNextBuildingObjectives(profile)
+
+    // Confirmed profile levels can safely create the next-step objective without
+    // a second tap. Uncertain OCR suggestions remain review-only below.
+    LaunchedEffect(profileLoaded, profile) {
+        if (!profileLoaded) return@LaunchedEffect
+        val confirmedSuggestions = suggestNextBuildingObjectives(profile)
+            .filter { it.levelConfirmed }
+        if (confirmedSuggestions.isNotEmpty()) {
+            val now = System.currentTimeMillis()
+            val objectives = confirmedSuggestions.fold(profile.objectives) { current, suggestion ->
+                upsertProgressionObjective(
+                    current,
+                    ProgressionObjective(
+                        id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                        domain = ProgressionDomain.BUILDING,
+                        targetId = suggestion.buildingId,
+                        targetLevel = suggestion.targetLevel,
+                        createdAtEpochMillis = now
+                    )
+                )
+            }
+            if (objectives != profile.objectives) {
+                persistProfileChange(
+                    profile.copy(objectives = objectives, updatedAtEpochMillis = now),
+                    text(fr = "Objectifs confirmés ajoutés automatiquement.",
+                        en = "Confirmed objectives added automatically.",
+                        de = "Bestätigte Ziele automatisch hinzugefügt.",
+                        tr = "Onaylanan hedefler otomatik eklendi.",
+                        ru = "Подтверждённые цели добавлены автоматически.",
+                        zh = "已自动添加已确认的目标。",
+                        it = "Obiettivi confermati aggiunti automaticamente.")
+                )
+            }
+        }
+    }
+
     fun suggestedBuildingName(id: String): String = when (id) {
         "warden_office" -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
         "lab" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
@@ -344,39 +380,48 @@ fun ProgressionCoachScreen(
                                             it = "Livello rilevato dalla schermata: verifica necessaria."),
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                Button(enabled = profileLoaded, onClick = {
-                                    val now = System.currentTimeMillis()
-                                    val withConfirmedLevel = if (suggestion.levelConfirmed) profile
-                                        else profile.recordManualLevelValue(suggestion.buildingId, suggestion.currentLevel, now)
-                                    val objective = ProgressionObjective(
-                                        id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
-                                        domain = ProgressionDomain.BUILDING,
-                                        targetId = suggestion.buildingId,
-                                        targetLevel = suggestion.targetLevel,
-                                        createdAtEpochMillis = now
+                                if (suggestion.levelConfirmed) {
+                                    Text(
+                                        text(fr = "Objectif ajouté automatiquement.",
+                                            en = "Objective added automatically.",
+                                            de = "Ziel automatisch hinzugefügt.",
+                                            tr = "Hedef otomatik eklendi.",
+                                            ru = "Цель добавлена автоматически.",
+                                            zh = "目标已自动添加。",
+                                            it = "Obiettivo aggiunto automaticamente."),
+                                        style = MaterialTheme.typography.labelMedium
                                     )
-                                    val updated = withConfirmedLevel.copy(
-                                        objectives = upsertProgressionObjective(withConfirmedLevel.objectives, objective),
-                                        updatedAtEpochMillis = now
-                                    )
-                                    persistProfileChange(
-                                        updated,
-                                        text(fr = "Niveau vérifié et objectif enregistré.",
-                                            en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
-                                            tr = "Seviye doğrulandı ve hedef kaydedildi.",
-                                            ru = "Уровень подтверждён, цель сохранена.",
-                                            zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
-                                    )
-                                }) {
-                                    Text(if (suggestion.levelConfirmed)
-                                        text(fr = "Créer cet objectif", en = "Create this goal", de = "Dieses Ziel erstellen",
-                                            tr = "Bu hedefi oluştur", ru = "Создать эту цель", zh = "创建此目标",
-                                            it = "Crea questo obiettivo")
-                                    else
-                                        text(fr = "Confirmer le niveau et créer l'objectif",
+                                } else {
+                                    Button(enabled = profileLoaded, onClick = {
+                                        val now = System.currentTimeMillis()
+                                        val withConfirmedLevel = profile.recordManualLevelValue(
+                                            suggestion.buildingId, suggestion.currentLevel, now
+                                        )
+                                        val objective = ProgressionObjective(
+                                            id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                                            domain = ProgressionDomain.BUILDING,
+                                            targetId = suggestion.buildingId,
+                                            targetLevel = suggestion.targetLevel,
+                                            createdAtEpochMillis = now
+                                        )
+                                        val updated = withConfirmedLevel.copy(
+                                            objectives = upsertProgressionObjective(withConfirmedLevel.objectives, objective),
+                                            updatedAtEpochMillis = now
+                                        )
+                                        persistProfileChange(
+                                            updated,
+                                            text(fr = "Niveau vérifié et objectif enregistré.",
+                                                en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
+                                                tr = "Seviye doğrulandı ve hedef kaydedildi.",
+                                                ru = "Уровень подтверждён, цель сохранена.",
+                                                zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
+                                        )
+                                    }) {
+                                        Text(text(fr = "Confirmer le niveau et créer l'objectif",
                                             en = "Confirm level and create goal", de = "Level bestätigen und Ziel erstellen",
                                             tr = "Seviyeyi doğrula ve hedef oluştur", ru = "Подтвердить уровень и создать цель",
                                             zh = "确认等级并创建目标", it = "Conferma il livello e crea l'obiettivo"))
+                                    }
                                 }
                             }
                         }
