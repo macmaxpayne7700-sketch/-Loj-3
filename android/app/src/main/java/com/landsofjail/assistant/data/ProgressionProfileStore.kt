@@ -3,6 +3,9 @@ package com.landsofjail.assistant.data
 import android.content.Context
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
+import com.landsofjail.assistant.model.BuildingLevelObservation
+import com.landsofjail.assistant.model.addConfirmedBuildingObjectivesAutomatically
+import com.landsofjail.assistant.model.recordBuildingLevelCapture
 
 /**
  * Single durable write boundary for Coach progression data.
@@ -58,6 +61,24 @@ object ProgressionProfileStore {
             ) { "Impossible d'enregistrer le Coach." }
             updated
         }
+    }
+
+    /**
+     * Capture entry point shared by screenshot review and Coach refresh.
+     * Stores uncertain OCR first, then derives active goals only from confirmed
+     * levels already present in the latest profile snapshot.
+     */
+    suspend fun updateAfterApprovedCapture(
+        context: Context,
+        profileId: String,
+        buildingObservations: List<BuildingLevelObservation>,
+        capturedAtEpochMillis: Long
+    ): ProgressionPlayerProfile = update(context, profileId) { latest ->
+        val withCapture = latest.recordBuildingLevelCapture(
+            buildingObservations,
+            capturedAtEpochMillis
+        )
+        addConfirmedBuildingObjectivesAutomatically(withCapture, capturedAtEpochMillis)
     }
 
     private fun validate(profile: ProgressionPlayerProfile) {

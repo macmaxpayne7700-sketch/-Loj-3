@@ -211,6 +211,35 @@ class ProgressionPlayerProfileTest {
         assertEquals("warden_office", updated.primaryObjective?.targetId)
     }
     @Test
+    fun approvedCaptureAutomaticallyCreatesGoalsFromExistingConfirmedLevels() {
+        val initial = ProgressionPlayerProfile(
+            profileId = "main",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 100L)),
+            updatedAtEpochMillis = 100L
+        )
+        val withCapture = initial.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation(
+                buildingId = "warden_office",
+                level = 2,
+                confidence = 0.7f,
+                confirmed = false
+            )),
+            200L
+        )
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(withCapture, 200L)
+        assertTrue(refreshed.objectives.any {
+            it.domain == ProgressionDomain.BUILDING &&
+                it.targetId == "warden_office" &&
+                it.targetLevel == 2
+        })
+        assertTrue(refreshed.calculatorObservations.any {
+            it.fieldKey == "progression:level:warden_office" &&
+                it.value == "2" &&
+                it.source == CalculatorValueSource.AUTOMATIC_UNCERTAIN
+        })
+    }
+
+    @Test
     fun approvedCaptureStoresBuildingLevelAsUncertainAndPreservesManualConfirmation() {
         val initial = ProgressionPlayerProfile(
             profileId = "main",

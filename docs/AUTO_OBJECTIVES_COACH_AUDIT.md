@@ -115,3 +115,12 @@ Les audits précédents ci-dessus décrivent l'état avant le commit `3e7f1b5`. 
 **Limite qui reste :** ce pont persiste les niveaux après validation de la capture, mais ne déclenche pas encore à lui seul la génération centrale des objectifs. Les objectifs confirmés sont toujours générés à l'ouverture de l'écran Coach. Les niveaux OCR incertains restent des propositions à vérifier, pas des objectifs actifs.
 
 Tests ajoutés mais non exécutés. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — recalcul central après capture (20 décembre 2026)
+
+Le point d'entrée de persistance partagé `ProgressionProfileStore.updateAfterApprovedCapture` est ajouté. Il relit le profil Coach actif sous verrou, enregistre les niveaux OCR de la capture, puis exécute la génération idempotente des objectifs confirmés dans la même mise à jour durable. Le parcours de validation des captures utilise désormais cette entrée ; le recalcul ne dépend donc plus de l'ouverture de l'écran Coach.
+
+Les niveaux OCR non confirmés restent incertains et ne créent pas d'objectif actif à eux seuls. En revanche, les niveaux déjà confirmés présents dans le profil peuvent produire leurs objectifs dès qu'une capture validée déclenche le recalcul.
+
+Test ajouté pour vérifier ce déclenchement tout en conservant la provenance incertaine de la nouvelle lecture. Test non exécuté. La synchronisation des ressources reste actuellement déclenchée à l'ouverture du Coach.

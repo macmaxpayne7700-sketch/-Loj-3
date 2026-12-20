@@ -3265,12 +3265,12 @@ fun LandsOfJailAssistantApp(
                                             }.getOrElse { System.currentTimeMillis() }
                                             val coachWrite = runCatching {
                                                 withContext(Dispatchers.IO) {
-                                                    ProgressionProfileStore.update(context, profileIdToSave) { coachProfile ->
-                                                        coachProfile.recordBuildingLevelCapture(
-                                                            confirmed.niveauxBatiments,
-                                                            capturedAt
-                                                        )
-                                                    }
+                                                    ProgressionProfileStore.updateAfterApprovedCapture(
+                                                    context = context,
+                                                    profileId = profileIdToSave,
+                                                    buildingObservations = confirmed.niveauxBatiments,
+                                                    capturedAtEpochMillis = capturedAt
+                                                )
                                                 }
                                             }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
                                             if (coachWrite.isFailure) {
