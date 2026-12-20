@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.ProgressionProfileMigration
+import com.landsofjail.assistant.data.ProgressionProfileStore
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
@@ -79,20 +80,7 @@ internal fun progressionLoadFailureMessage(language: AppLanguage): String = when
 }
 
 private fun saveProgressionProfile(context: Context, profile: ProgressionPlayerProfile) {
-    require(profile.profileId.matches(Regex("[A-Za-z0-9_-]{8,80}"))) { "Identifiant de profil invalide." }
-    require(profile.updatedAtEpochMillis >= 0L) { "Date de profil invalide." }
-    require(profile.objectives.all { it.createdAtEpochMillis >= 0L }) { "Date d'objectif invalide." }
-    require(profile.levels.all { it.updatedAtEpochMillis >= 0L }) { "Date de niveau invalide." }
-    require(profile.resourceStocks.all { it.updatedAtEpochMillis >= 0L }) { "Date de ressource invalide." }
-    val prefs = context.getSharedPreferences(PROGRESSION_PREFS, Context.MODE_PRIVATE)
-    BackupStorageCoordinator.withExclusive {
-        check(prefs.edit()
-            .putString("progression_profile_${profile.profileId}", ProgressionProfileCodec.encode(profile))
-            .putBoolean("progression_profile_migrated_${profile.profileId}", true)
-            .commit()) {
-            "Impossible d'enregistrer le Coach."
-        }
-    }
+    ProgressionProfileStore.save(context, profile)
 }
 
 private val progressionDomains = listOf(
