@@ -1,5 +1,6 @@
 package com.landsofjail.assistant.data
 
+import com.landsofjail.assistant.model.BuildingLevelObservation
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
@@ -11,6 +12,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ScreenshotAnalysisSupplementTest {
+    @Test
+    fun mergesStructuredBuildingLevelsWithoutPromotingOcrToConfirmed() {
+        val remote = ScreenshotAnalysis()
+        val local = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation(
+                    buildingId = "warden_office",
+                    level = 18,
+                    confirmed = false,
+                    reason = "OCR à vérifier"
+                )
+            )
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(1, merged.niveauxBatiments.size)
+        assertEquals("warden_office", merged.niveauxBatiments.single().buildingId)
+        assertEquals(18, merged.niveauxBatiments.single().level)
+        assertFalse(merged.niveauxBatiments.single().confirmed)
+        assertEquals("OCR à vérifier", merged.niveauxBatiments.single().reason)
+    }
+
     @Test
     fun keepsBackendValuesAndAddsMissingLocalCategories() {
         val remote = ScreenshotAnalysis(
