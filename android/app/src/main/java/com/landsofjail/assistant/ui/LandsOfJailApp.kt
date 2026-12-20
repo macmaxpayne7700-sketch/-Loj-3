@@ -1220,6 +1220,16 @@ fun LandsOfJailAssistantApp(
         )
     }
 
+    // Tactical selections are transient screen context, not player-profile data.
+    // Clear them whenever another profile is activated or restored.
+    fun resetTacticalAdviceContext() {
+        selectedAdviceMode = AdviceMode.TRIAL_CAGE
+        selectedEventPosition = "joiner"
+        marchCapacityInput = ""
+        selectedGorilla = ""
+        adviceResult = null
+    }
+
     fun snapshotProfile(id: String, name: String) = SavedPlayerProfile(
         id = id,
         name = name,
@@ -1285,7 +1295,7 @@ fun LandsOfJailAssistantApp(
         objectiveResources = target.objectiveResources
         allianceWorkspace = target.allianceWorkspace
         cloudAllianceId = target.cloudAllianceId
-        adviceResult = null
+        resetTacticalAdviceContext()
         currentTab = AssistantTab.TABLEAU
     }
 
@@ -1366,7 +1376,7 @@ fun LandsOfJailAssistantApp(
         allianceWorkspace = active.allianceWorkspace
         cloudAllianceId = active.cloudAllianceId
         profileStorageLoadFailed = false
-        adviceResult = null
+        resetTacticalAdviceContext()
         pendingReview = null
         currentTab = AssistantTab.TABLEAU
     }
@@ -1573,7 +1583,7 @@ fun LandsOfJailAssistantApp(
                     objectivePower = restored.objectivePower
                     objectiveTroops = restored.objectiveTroops
                     objectiveResources = restored.objectiveResources
-                    adviceResult = null
+                    resetTacticalAdviceContext()
                     pendingReview = null
                     currentTab = AssistantTab.TABLEAU
                     snackbarHostState.showSnackbar(

@@ -250,3 +250,10 @@ Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a é
 Commit `1e2deb3` : une demande de conseils tactiques pouvait se terminer après un changement de profil et afficher tardivement le résultat de l'ancien profil dans le profil nouvellement actif. Le retour des demandes manuelles et des rafraîchissements après capture est maintenant appliqué uniquement si l'identifiant du profil actif correspond toujours à celui capturé au lancement de la demande. Les erreurs tardives sont également ignorées pour ne pas polluer le profil suivant.
 
 Correction issue d'un audit statique du cycle de vie des coroutines ; aucun test automatisé, workflow ou APK n'a été exécuté/construit.
+
+
+## Mise à jour — réinitialisation du contexte tactique lors d'un changement de profil (20 décembre 2026)
+
+Le changement de profil, la restauration d'une archive ZIP et la restauration d'un profil cloud réinitialisent maintenant le contexte temporaire du Coach tactique : mode Cage par défaut, position participant, capacité de marche vide, gorille non sélectionné et ancien résultat effacé. Ces sélections ne sont pas des données du joueur et ne doivent pas être réutilisées silencieusement pour le profil suivant.
+
+Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a été exécuté, aucun APK construit.
