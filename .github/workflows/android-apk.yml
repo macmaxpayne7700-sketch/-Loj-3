@@ -1,19 +1,17 @@
-name: Compiler APK Android
+name: Contrôles Android (sans APK)
 
 permissions:
   contents: read
-  actions: write
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-tests-${{ github.ref }}
   cancel-in-progress: true
 
 on:
-  # Build uniquement après validation explicite de l'utilisateur ; jamais sur un push.
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  android-tests:
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -27,77 +25,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurer Android SDK et licences
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          test -d "$SDK_ROOT" || { echo "::error::Android SDK introuvable : $SDK_ROOT"; exit 1; }
-          SDKMANAGER=$(find "$SDK_ROOT" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
-          test -n "$SDKMANAGER" && test -x "$SDKMANAGER" || {
-            echo "::error::sdkmanager introuvable ou non exécutable dans $SDK_ROOT."
-            exit 1
-          }
-          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || {
-            echo "::error::Impossible d'accepter les licences Android SDK."
-            exit 1
-          }
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-          test -x "$SDK_ROOT/build-tools/35.0.0/apksigner" || {
-            echo "::error::apksigner 35.0.0 absent après installation Android SDK."
-            exit 1
-          }
-          test -x "$SDK_ROOT/build-tools/35.0.0/zipalign" || {
-            echo "::error::zipalign 35.0.0 absent après installation Android SDK."
-            exit 1
-          }
-          test -x "$SDK_ROOT/build-tools/35.0.0/aapt" || {
-            echo "::error::aapt 35.0.0 absent après installation Android SDK."
-            exit 1
-          }
-
       - name: Installer Gradle 8.11.1
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Préparer et vérifier la signature Android stable
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Secrets de signature Android incomplets. Aucun APK debug ne sera publié comme mise à jour."
-            exit 1
-          fi
-          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"; then
-            echo "::error::Le keystore Base64 est illisible."
-            exit 1
-          fi
-          if ! keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
-            echo "::error::Keystore, mot de passe ou alias invalide."
-            exit 1
-          fi
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
-
-      # Les anciens APK sont conservés jusqu'à ce qu'un nouvel APK soit compilé,
-      # signé, vérifié et publié. Le nettoyage éventuel reste après publication.
-      - name: Exécuter tous les tests unitaires Android Release
+      - name: Exécuter les tests unitaires Release
         working-directory: android
         run: gradle testReleaseUnitTest --no-daemon --stacktrace
 
-      - name: Vérifier que les tests unitaires ont réellement produit des résultats
+      - name: Vérifier les rapports de tests
+        if: always()
         run: |
           RESULTS="android/app/build/test-results/testReleaseUnitTest"
           test -d "$RESULTS" || {
-            echo "::error::Le dossier des résultats unitaires Release est absent."
+            echo "::error::Le dossier des résultats de tests Release est absent."
             exit 1
           }
           REPORT_COUNT=$(find "$RESULTS" -type f -name 'TEST-*.xml' -size +0c | wc -l)
           test "$REPORT_COUNT" -gt 0 || {
-            echo "::error::Aucun rapport XML de tests unitaires Release n'a été produit."
+            echo "::error::Aucun rapport XML de tests n'a été produit."
             exit 1
           }
           grep -hE '<testsuite[^>]*tests="[1-9][0-9]*"' "$RESULTS"/TEST-*.xml >/dev/null || {
@@ -109,76 +57,14 @@ jobs:
         working-directory: android
         run: gradle lintRelease --no-daemon --stacktrace
 
-      - name: Archiver les rapports de tests et lint
+      - name: Archiver uniquement les rapports de tests et lint
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-release-test-reports-${{ github.run_number }}
+          name: android-test-reports-${{ github.run_number }}
           path: |
             android/app/build/test-results/testReleaseUnitTest/
             android/app/build/reports/tests/testReleaseUnitTest/
             android/app/build/reports/lint-results-release.html
           if-no-files-found: warn
           retention-days: 14
-
-      - name: Compiler APK Release signé
-        working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          VERSION_CODE=$((4000 + GITHUB_RUN_NUMBER))
-          gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.$GITHUB_RUN_NUMBER"
-
-      - name: Vérifier la signature APK
-        working-directory: android
-        run: |
-          OUTPUT_DIR="app/build/outputs/apk/release"
-          APK="$OUTPUT_DIR/app-release.apk"
-          APKSIGNER="${ANDROID_HOME}/build-tools/35.0.0/apksigner"
-          AAPT="${ANDROID_HOME}/build-tools/35.0.0/aapt"
-          ZIPALIGN="${ANDROID_HOME}/build-tools/35.0.0/zipalign"
-          test -s "$APK"
-          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$OUTPUT_DIR/app-release-signature.txt"
-          "$ZIPALIGN" -c -v 4 "$APK"
-          "$AAPT" dump badging "$APK" | grep -E '^package:|^sdkVersion:|^targetSdkVersion:' > "$OUTPUT_DIR/app-release-metadata.txt"
-          sha256sum "$APK" | tee "$OUTPUT_DIR/app-release.apk.sha256"
-          cat "$OUTPUT_DIR/app-release-signature.txt" >> "$OUTPUT_DIR/app-release-metadata.txt"
-
-      - name: Publier l'APK Release signé et ses preuves
-        uses: actions/upload-artifact@v4
-        with:
-          name: lands-of-jail-assistant-release-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-release.apk.sha256
-            android/app/build/outputs/apk/release/app-release-metadata.txt
-          retention-days: 14
-      - name: Nettoyer les anciens artefacts APK (garder les 3 dernières réussites)
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { owner, repo } = context.repo;
-            const { data } = await github.rest.actions.listWorkflowRuns({
-              owner, repo, workflow_id: 'android-apk.yml', per_page: 100
-            });
-            const successful = data.workflow_runs
-              .filter(run => run.conclusion === 'success')
-              .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-            const keepRunIds = new Set(successful.slice(0, 3).map(run => run.id));
-            keepRunIds.add(context.runId);
-            let deleted = 0;
-            for (const run of data.workflow_runs) {
-              if (keepRunIds.has(run.id)) continue;
-              const { data: artifacts } = await github.rest.actions.listWorkflowRunArtifacts({
-                owner, repo, run_id: run.id, per_page: 100
-              });
-              for (const artifact of artifacts.artifacts) {
-                if (artifact.name.startsWith('lands-of-jail-assistant-')) {
-                  await github.rest.actions.deleteArtifact({ owner, repo, artifact_id: artifact.id });
-                  deleted += 1;
-                }
-              }
-            }
-            core.info(`Conservation des 3 dernières compilations réussies ; ${deleted} ancien(s) artefact(s) APK supprimé(s).`);
