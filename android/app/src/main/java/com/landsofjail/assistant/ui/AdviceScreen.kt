@@ -28,6 +28,9 @@ import java.util.UUID
 internal fun isTrialCagePositionSupported(position: String): Boolean =
     position == "leader" || position == "joiner"
 
+internal fun showsCagePositionSelector(mode: AdviceMode): Boolean =
+    mode == AdviceMode.TRIAL_CAGE
+
 internal fun parsePositiveMarchCapacity(value: String): Long? =
     value.trim().takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
         ?.toLongOrNull()?.takeIf { it > 0L }
@@ -323,7 +326,7 @@ internal fun AdviceScreenExtracted(
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF94A3B8)
                 )
-            } else if (selectedMode == AdviceMode.TRIAL_CAGE) {
+            } else if (showsCagePositionSelector(selectedMode)) {
                 Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
