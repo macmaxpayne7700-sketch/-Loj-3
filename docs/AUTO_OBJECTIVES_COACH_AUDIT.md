@@ -72,3 +72,17 @@ Chaque objectif doit inclure priorité, raison, données utilisées, progression
 ## Statut
 
 Les suggestions de bâtiments, la création automatique des objectifs confirmés à l'ouverture du Coach, la protection des observations incertaines et la carte de priorités du tableau de bord sont présentes dans le code. La centralisation du déclenchement après capture/profil, la priorisation transversale à partir des données fiables (puissance, héros, robots, événements, troupes), les tests d'intégration et la validation sur appareil restent à faire. Les tests existants ne sont pas considérés comme exécutés tant qu'un rapport CI ne le confirme pas.
+
+
+## Audit complémentaire — liaison OCR bâtiments (20 décembre 2026)
+
+Lecture statique de `LandsOfJailOcrParser.kt`, `GameModels.kt` et du parcours de validation dans `LandsOfJailApp.kt` :
+
+- `ScreenshotAnalysis` transporte puissance, ressources, héros, robots et champs incertains, mais aucun enregistrement structuré de bâtiments/niveaux.
+- Le parseur local repère actuellement le niveau du Bureau du directeur / QG dans `PowerMetric.niveauPrisonOuQG`. Cette donnée isolée n'est pas convertie en `ProgressionLevelRecord` ni en observation `progression:level:warden_office`.
+- `mergeNewAnalysis()` fusionne les données de capture dans l'état du compte, puis la validation sauvegarde le `SavedPlayerProfile`. Aucun pont vers le stockage `ProgressionProfileMigration` n'est présent dans ce parcours.
+- Le profil de progression sait déjà enregistrer des observations de niveaux avec provenance et conserver la distinction confirmé/incertain ; c'est le raccord entre capture, validation explicite et stockage par profil qui manque.
+
+**Conclusion de sécurité :** ne pas créer un objectif automatique à partir de `niveauPrisonOuQG` tant que le parseur n'associe pas sans ambiguïté cette valeur au bon compte, au bon écran et à un niveau confirmé. Il faut d'abord étendre le modèle de capture avec des observations de bâtiments traçables, puis les fusionner dans le profil Coach du même identifiant de compte, sous le verrou de stockage existant. Les niveaux incertains doivent rester en revue.
+
+Ce point précise la limite du cycle de mise à jour ci-dessus : le déclenchement central ne suffit pas à lui seul ; la capture ne transporte pas encore les niveaux de bâtiments comme données structurées. Aucun code applicatif modifié, aucun test exécuté, aucun workflow ni APK lancé pendant cet audit.
