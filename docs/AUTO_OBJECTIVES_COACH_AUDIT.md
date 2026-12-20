@@ -236,3 +236,10 @@ Aucun test automatisé ni workflow n'a été exécuté pour ce changement. Aucun
 Commit `a6c1746` : la requête Android vers `/api/advice` utilise désormais l'appel HTTP suspendu annulable déjà présent dans le dépôt. Si l'écran ou la coroutine est annulé, l'appel réseau est annulé et le mode de secours par guides Internet n'est pas lancé. L'annulation est propagée au lieu d'être convertie en erreur ordinaire dans le `Result`. Les erreurs réseau ordinaires continuent, elles, à pouvoir déclencher le mode de secours explicitement incertain.
 
 Correction issue d'un audit statique ; aucun test automatisé, workflow ou APK n'a été exécuté/construit.
+
+
+## Mise à jour — libellé du rôle dans le mode guides (20 décembre 2026)
+
+Commit `671ef08` : la synthèse du mode de secours affichait auparavant le rôle du joueur avec son libellé français, même lorsque l'application était en anglais, allemand, turc, russe, chinois ou italien. Le libellé est maintenant localisé dans les sept langues actives pour les cinq rôles. Le champ `playerRoleLabel` envoyé au backend reste volontairement français et le code enum `playerRole` demeure transmis séparément pour conserver le contrat d'API.
+
+Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a été exécuté, aucun APK construit.
