@@ -59,7 +59,7 @@ import com.landsofjail.assistant.data.AdoptionBlock
 import com.landsofjail.assistant.data.planCloudProfileRestore
 import com.landsofjail.assistant.model.*
 import com.landsofjail.assistant.ocr.LandsOfJailOcrParser
-import com.landsofjail.assistant.data.canonicalScreenshotResourceIdentity
+import com.landsofjail.assistant.data.mergeScreenshotResourceRecords
 import com.landsofjail.assistant.data.supplementScreenshotAnalysis
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
@@ -1847,18 +1847,7 @@ fun LandsOfJailAssistantApp(
             robots = mergeRobotRecords(robots, result.robots)
         }
         if (result.ressources.isNotEmpty()) {
-            val merged = linkedMapOf<String, ResourceRecord>()
-            (resources + result.ressources).forEach { candidate ->
-                val key = canonicalScreenshotResourceIdentity(candidate.nom)
-                val previous = merged[key]
-                merged[key] = when {
-                    previous == null -> candidate
-                    previous.incertain && !candidate.incertain -> candidate
-                    !previous.incertain && candidate.incertain -> previous
-                    else -> candidate
-                }
-            }
-            resources = merged.values.toList()
+            resources = mergeScreenshotResourceRecords(resources, result.ressources)
         }
     }
 
