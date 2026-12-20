@@ -336,3 +336,10 @@ Audit du changement d'événement : la valeur conservée dans l'écran pouvait p
 Ajout de `displayedTacticalEventPosition` : la position visuellement sélectionnée utilise maintenant le même repli que le contexte envoyé à l'API (Participant pour la Cage, Renfort allié pour le Tumulte lorsque la valeur précédente n'est pas valide). Les choix explicitement valides restent conservés quand on revient à un événement. Les autres événements n'affichent aucune position générique.
 
 Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non exécutés ; aucun workflow ni APK lancé.
+
+
+### Audit complémentaire — neutralité du mode guides de secours
+- Correction : la synthèse du mode guides Internet ne reprend plus le rôle sélectionné dans son titre. Ce mode ne compare pas le rôle, la position d'événement ni la capacité de marche ; l'affichage ne doit donc pas suggérer une personnalisation inexistante.
+- L'avertissement localisé dans les 7 langues reste affiché et précise les limites du secours.
+- Test de non-régression ajouté pour vérifier que la synthèse de secours reste neutre.
+- Test non exécuté à ce stade ; aucun workflow lancé et aucun APK généré.

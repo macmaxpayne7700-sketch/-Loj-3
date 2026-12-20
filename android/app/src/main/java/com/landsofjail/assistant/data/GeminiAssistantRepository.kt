@@ -55,6 +55,9 @@ private const val MAX_GUIDE_CACHE_ENTRIES = 12
 private const val MAX_HERO_DETAILS_CACHE_ENTRIES = 64
 
 /** The Internet-guide fallback is documentary, not a personalized tactical calculation. */
+internal fun directGuideFallbackSynthesis(modeLabel: String, tacticalBase: String): String =
+    "$modeLabel — $tacticalBase"
+
 internal fun directGuideFallbackWarning(language: AppLanguage): String = when (language) {
     AppLanguage.FR -> "Mode guides de secours : les héros, leur rôle, la position d’événement et la capacité de marche ne sont pas comparés. Aucun classement personnalisé ni effectif/ratio adapté n’est calculé."
     AppLanguage.EN -> "Guide fallback: heroes, player role, event position and march capacity are not evaluated. No personalized ranking or event-specific troop ratio/count is calculated."
@@ -643,7 +646,8 @@ class GeminiAssistantRepository(
                 }
             }
         }
-        val synthText = "$modeLabel (${localizedPlayerRoleLabel(playerRole, language)}) — $tacticalBase"
+        // The fallback does not evaluate playerRole, so do not imply role-specific advice.
+        val synthText = directGuideFallbackSynthesis(modeLabel, tacticalBase)
 
         val compText = if (heroNames.isNotEmpty()) {
             when (language) {

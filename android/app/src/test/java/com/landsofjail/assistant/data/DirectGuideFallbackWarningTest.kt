@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import com.landsofjail.assistant.model.AppLanguage
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class DirectGuideFallbackWarningTest {
@@ -12,5 +13,12 @@ class DirectGuideFallbackWarningTest {
             assertTrue(warning.isNotBlank(), "Missing fallback warning for $language")
             assertTrue(warning.length > 80, "Fallback warning is too short for $language")
         }
+    }
+
+    @Test
+    fun fallbackSynthesisDoesNotPresentTheSelectedRoleAsPersonalized() {
+        val synthesis = directGuideFallbackSynthesis("Cage", "General advice.")
+        assertEquals("Cage — General advice.", synthesis)
+        assertTrue(!synthesis.contains("Rally leader"))
     }
 }
