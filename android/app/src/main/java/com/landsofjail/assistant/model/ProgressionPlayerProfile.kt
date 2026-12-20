@@ -246,6 +246,33 @@ data class ProgressionPlayerProfile(
         ))
     }
 
+
+    /**
+     * Store building levels from an approved screenshot without treating OCR
+     * as player-confirmed input. Provenance and confidence remain explicit.
+     */
+    fun recordBuildingLevelCapture(
+        observations: List<BuildingLevelObservation>,
+        capturedAtEpochMillis: Long
+    ): ProgressionPlayerProfile {
+        require(capturedAtEpochMillis >= 0L)
+        val updated = observations.fold(this) { current, observed ->
+            val buildingId = canonicalProgressionBuildingId(observed.buildingId)
+            if (buildingId.isBlank()) current else current.recordCalculatorObservation(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:level:$buildingId",
+                    value = observed.level.toString(),
+                    source = if (observed.confirmed) CalculatorValueSource.AUTOMATIC_VALIDATED
+                        else CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                    updatedAtEpochMillis = capturedAtEpochMillis,
+                    confidence = observed.confidence,
+                    manualOverride = false
+                )
+            )
+        }
+        return updated.copy(updatedAtEpochMillis = maxOf(updated.updatedAtEpochMillis, capturedAtEpochMillis))
+    }
+
     /** Stocks exposed to calculators after applying this profile's selected data mode. */
     fun calculatorResourceStocks(): List<PlayerResourceStock> {
         // Index history once. Resolving each resource against the full history

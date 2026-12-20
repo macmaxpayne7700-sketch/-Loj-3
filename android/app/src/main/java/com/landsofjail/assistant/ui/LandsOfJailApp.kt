@@ -48,6 +48,7 @@ import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.CloudGameAccountProfilePayload
 import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.ProgressionProfileMigration
+import com.landsofjail.assistant.data.ProgressionProfileStore
 import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
@@ -3253,6 +3254,29 @@ fun LandsOfJailAssistantApp(
                                             errorMessage = "Impossible d’enregistrer durablement cette analyse. La capture reste dans la file pour réessayer."
                                             snackbarHostState.showSnackbar(errorMessage!!)
                                             return@launch
+                                        }
+
+                                        // Persist structured building observations to the Coach profile
+                                        // only after the screenshot review and player-profile commit succeed.
+                                        // Profile switching is blocked while this review is active.
+                                        if (confirmed.niveauxBatiments.isNotEmpty()) {
+                                            val capturedAt = runCatching {
+                                                Instant.parse(confirmed.analyzedAtIso).toEpochMilli()
+                                            }.getOrElse { System.currentTimeMillis() }
+                                            val coachWrite = runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    ProgressionProfileStore.update(context, profileIdToSave) { coachProfile ->
+                                                        coachProfile.recordBuildingLevelCapture(
+                                                            confirmed.niveauxBatiments,
+                                                            capturedAt
+                                                        )
+                                                    }
+                                                }
+                                            }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                                            if (coachWrite.isFailure) {
+                                                errorMessage = "Capture enregistrée, mais la mise à jour des niveaux du Coach a échoué : " +
+                                                    (coachWrite.exceptionOrNull()?.message ?: "erreur de stockage")
+                                            }
                                         }
 
                                         savedProfiles = nextProfiles

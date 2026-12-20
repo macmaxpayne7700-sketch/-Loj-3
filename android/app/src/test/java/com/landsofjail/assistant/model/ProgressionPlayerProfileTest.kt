@@ -211,6 +211,38 @@ class ProgressionPlayerProfileTest {
         assertEquals("warden_office", updated.primaryObjective?.targetId)
     }
     @Test
+    fun approvedCaptureStoresBuildingLevelAsUncertainAndPreservesManualConfirmation() {
+        val initial = ProgressionPlayerProfile(
+            profileId = "main",
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    "progression:level:warden_office", "15",
+                    CalculatorValueSource.MANUAL_CONFIRMATION, 100L, 1f, true
+                )
+            ),
+            updatedAtEpochMillis = 100L
+        )
+        val updated = initial.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation(
+                buildingId = "warden_office",
+                level = 16,
+                confidence = 0.72f,
+                confirmed = false
+            )),
+            200L
+        )
+        assertEquals(200L, updated.updatedAtEpochMillis)
+        assertEquals(15, updated.confirmedLevel("warden_office"))
+        assertTrue(updated.calculatorObservations.any {
+            it.fieldKey == "progression:level:warden_office" &&
+                it.value == "16" &&
+                it.source == CalculatorValueSource.AUTOMATIC_UNCERTAIN &&
+                !it.manualOverride &&
+                it.confidence == 0.72f
+        })
+    }
+
+    @Test
     fun localizedImportedBuildingLevelObservationResolvesToCanonicalId() {
         val profile = ProgressionPlayerProfile(
             profileId = "main",
