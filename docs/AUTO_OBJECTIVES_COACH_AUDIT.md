@@ -343,3 +343,10 @@ Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non 
 - L'avertissement localisé dans les 7 langues reste affiché et précise les limites du secours.
 - Test de non-régression ajouté pour vérifier que la synthèse de secours reste neutre.
 - Test non exécuté à ce stade ; aucun workflow lancé et aucun APK généré.
+
+
+### Audit complémentaire — résultats périmés après changement d'événement
+- Un résultat tactique n'est affiché que si son identifiant d'événement correspond au mode actuellement sélectionné.
+- Après changement d'événement, l'ancien conseil, sa composition et ses effectifs sont masqués ; un message localisé demande de relancer le Coach.
+- Test de non-régression ajouté pour la correspondance entre mode du résultat et mode sélectionné.
+- Test non exécuté ; aucun workflow ni APK lancé.

@@ -41,4 +41,10 @@ class AdviceEventPositionVisibilityTest {
     fun unrelatedModesDoNotDisplayEventPosition() {
         assertNull(displayedTacticalEventPosition(AdviceMode.SVS, "leader"))
     }
+    @Test
+    fun adviceIsHiddenWhenItsEventDoesNotMatchTheSelectedMode() {
+        assertTrue(isAdviceForSelectedMode("trial_cage", AdviceMode.TRIAL_CAGE))
+        assertFalse(isAdviceForSelectedMode("trial_cage", AdviceMode.TURMOIL_SURGE))
+        assertFalse(isAdviceForSelectedMode("", AdviceMode.TRIAL_CAGE))
+    }
 }

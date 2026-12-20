@@ -28,6 +28,9 @@ import java.util.UUID
 internal fun isTrialCagePositionSupported(position: String): Boolean =
     position == "leader" || position == "joiner"
 
+internal fun isAdviceForSelectedMode(adviceMode: String, selectedMode: AdviceMode): Boolean =
+    adviceMode == selectedMode.apiId
+
 internal fun showsCagePositionSelector(mode: AdviceMode): Boolean =
     mode == AdviceMode.TRIAL_CAGE
 
@@ -141,6 +144,8 @@ internal fun AdviceScreenExtracted(
         }
         java.text.NumberFormat.getIntegerInstance(locale)
     }
+    val visibleAdvice = advice?.takeIf { isAdviceForSelectedMode(it.mode, selectedMode) }
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Spacer(Modifier.height(6.dp))
@@ -389,7 +394,24 @@ internal fun AdviceScreenExtracted(
             }
         }
 
-        advice?.let { res ->
+        if (advice != null && visibleAdvice == null) {
+            item {
+                Text(
+                    gt(
+                        "Le mode a changé : ce conseil appartient à un autre événement. Relance le Coach pour obtenir une composition adaptée.",
+                        "The mode changed: this advice belongs to another event. Run the Coach again for an event-specific lineup.",
+                        "Der Modus wurde geändert: Dieser Rat gehört zu einem anderen Ereignis. Starte den Coach erneut für eine passende Aufstellung.",
+                        "Mod değişti: Bu öneri başka bir etkinliğe ait. Etkinliğe uygun dizilim için Koçu yeniden çalıştır.",
+                        "Режим изменён: этот совет относится к другому событию. Запусти тренера снова для подходящего состава.",
+                        "活动模式已更改：此建议属于其他活动。请重新运行教练以获取适用阵容。",
+                        "La modalità è cambiata: questo consiglio riguarda un altro evento. Riavvia il Coach per una formazione adatta."
+                    ),
+                    color = Color(0xFFFBBF24),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+        visibleAdvice?.let { res ->
             val adviceDate = res.generatedAt.ifBlank { res.generatedAtIso }
             val photoSources = res.sources.filter { !it.imageUrl.isNullOrBlank() }
 
