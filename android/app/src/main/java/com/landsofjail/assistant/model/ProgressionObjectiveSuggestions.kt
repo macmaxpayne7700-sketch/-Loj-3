@@ -75,3 +75,35 @@ fun suggestNextBuildingObjectives(
     }.sortedWith(compareBy<ProgressionObjectiveSuggestion> { it.levelConfirmed.not() }
         .thenBy { it.buildingId })
 }
+
+
+/**
+ * Persist next-step goals only when the underlying building level is confirmed.
+ * Uncertain OCR remains a suggestion for review and cannot silently become an
+ * active goal. Repeated calls are idempotent.
+ */
+fun addConfirmedBuildingObjectivesAutomatically(
+    profile: ProgressionPlayerProfile,
+    createdAtEpochMillis: Long
+): ProgressionPlayerProfile {
+    require(createdAtEpochMillis >= 0L)
+    val confirmed = suggestNextBuildingObjectives(profile).filter { it.levelConfirmed }
+    if (confirmed.isEmpty()) return profile
+
+    val objectives = confirmed.fold(profile.objectives) { current, suggestion ->
+        upsertProgressionObjective(
+            current,
+            ProgressionObjective(
+                id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                domain = ProgressionDomain.BUILDING,
+                targetId = suggestion.buildingId,
+                targetLevel = suggestion.targetLevel,
+                createdAtEpochMillis = createdAtEpochMillis
+            )
+        )
+    }
+    return if (objectives == profile.objectives) profile else profile.copy(
+        objectives = objectives,
+        updatedAtEpochMillis = maxOf(profile.updatedAtEpochMillis, createdAtEpochMillis)
+    )
+}

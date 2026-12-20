@@ -75,4 +75,55 @@ class ProgressionObjectiveSuggestionsTest {
             it.buildingId == "warden_office"
         })
     }
+    @Test
+    fun confirmedLevelCreatesObjectiveWithoutExtraConfirmationTap() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-confirmed",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 500L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 600L)
+        val objective = updated.objectives.single { it.targetId == "warden_office" }
+
+        assertEquals(2, objective.targetLevel)
+        assertEquals(ProgressionDomain.BUILDING, objective.domain)
+        assertEquals(600L, objective.createdAtEpochMillis)
+    }
+
+    @Test
+    fun uncertainOcrLevelNeverCreatesAnActiveObjectiveAutomatically() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-uncertain",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, false, 700L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 800L)
+
+        assertEquals(profile, updated)
+        assertTrue(updated.objectives.isEmpty())
+    }
+
+    @Test
+    fun automaticObjectiveCreationIsIdempotentAndPreservesExistingPrimaryGoal() {
+        val primary = ProgressionObjective(
+            id = "manual-primary",
+            domain = ProgressionDomain.POWER,
+            targetId = "account_power",
+            targetLevel = 10,
+            isPrimary = true
+        )
+        val profile = ProgressionPlayerProfile(
+            profileId = "auto-idempotent",
+            objectives = listOf(primary),
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 900L))
+        )
+
+        val first = addConfirmedBuildingObjectivesAutomatically(profile, 1_000L)
+        val second = addConfirmedBuildingObjectivesAutomatically(first, 1_100L)
+
+        assertEquals(first, second)
+        assertEquals("manual-primary", second.primaryObjective?.id)
+        assertEquals(2, second.objectives.single { it.targetId == "warden_office" }.targetLevel)
+    }
+
 }

@@ -276,28 +276,15 @@ fun ProgressionCoachScreen(
 
         // Auto-create only from a confirmed level. Uncertain OCR remains a
         // review prompt and can never silently become an active objective.
-        val confirmedSuggestions = suggestNextBuildingObjectives(profile)
-            .filter { it.levelConfirmed }
-        val objectives = confirmedSuggestions.fold(profile.objectives) { current, suggestion ->
-            upsertProgressionObjective(
-                current,
-                ProgressionObjective(
-                    id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
-                    domain = ProgressionDomain.BUILDING,
-                    targetId = suggestion.buildingId,
-                    targetLevel = suggestion.targetLevel,
-                    createdAtEpochMillis = now
-                )
-            )
-        }
+        val withAutomaticObjectives = addConfirmedBuildingObjectivesAutomatically(profile, now)
+        val objectivesChanged = withAutomaticObjectives.objectives != profile.objectives
 
-        if (mergedStocks != profile.resourceStocks || objectives != profile.objectives) {
-            val updatedProfile = profile.copy(
+        if (mergedStocks != profile.resourceStocks || objectivesChanged) {
+            val updatedProfile = withAutomaticObjectives.copy(
                 resourceStocks = mergedStocks,
-                objectives = objectives,
                 updatedAtEpochMillis = now
             )
-            val message = if (objectives != profile.objectives) {
+            val message = if (objectivesChanged) {
                 text(fr = "Objectifs confirmés ajoutés automatiquement.",
                     en = "Confirmed objectives added automatically.",
                     de = "Bestätigte Ziele automatisch hinzugefügt.",
