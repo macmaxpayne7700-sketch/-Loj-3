@@ -297,7 +297,7 @@ class GeminiAssistantRepository(
                     gorillaName = gorillaName
                 )
             }
-            constrainAdviceTargetsToOwnedRoster(advice, heroes, language)
+            constrainAdviceTargetsToOwnedRoster(advice, heroes, language, robots)
         }
     }
 

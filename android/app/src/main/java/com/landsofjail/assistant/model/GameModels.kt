@@ -717,7 +717,8 @@ data class GroundedWebSource(
 fun constrainAdviceTargetsToOwnedRoster(
     advice: TacticalAdviceResult,
     heroes: List<HeroRecord>,
-    language: AppLanguage
+    language: AppLanguage,
+    robots: List<RobotRecord> = emptyList()
 ): TacticalAdviceResult {
     fun identity(value: String): String =
         java.text.Normalizer.normalize(value.trim(), java.text.Normalizer.Form.NFD)
