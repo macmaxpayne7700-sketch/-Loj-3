@@ -350,3 +350,11 @@ Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non 
 - Après changement d'événement, l'ancien conseil, sa composition et ses effectifs sont masqués ; un message localisé demande de relancer le Coach.
 - Test de non-régression ajouté pour la correspondance entre mode du résultat et mode sélectionné.
 - Test non exécuté ; aucun workflow ni APK lancé.
+
+
+## 21 décembre 2026 — rejet des réponses Coach devenues obsolètes
+
+- Les requêtes manuelles et les actualisations automatiques après capture mémorisent désormais le contexte exact de départ : profil actif, événement, langue, rôle, position, capacité de marche et gorille sélectionné.
+- À la réception, la réponse (ou l'erreur) n'est appliquée que si tous ces paramètres correspondent encore au contexte courant. Un changement pendant l'appel réseau ne peut donc plus réafficher un conseil calculé pour l'ancienne position, l'ancien événement ou un autre profil.
+- Ajout de tests unitaires couvrant l'identité du contexte et les changements de position, événement, capacité, profil, rôle, langue et gorille.
+- Tests non exécutés à ce stade ; aucun workflow lancé et aucun APK généré.

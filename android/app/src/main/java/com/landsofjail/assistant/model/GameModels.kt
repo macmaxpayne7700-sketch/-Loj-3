@@ -201,6 +201,22 @@ data class TacticalAdviceRequestContext(
     val gorillaName: String?
 )
 
+/** UI inputs that must still match before an asynchronous Coach result can be displayed. */
+data class TacticalAdviceUiContext(
+    val profileId: String,
+    val mode: AdviceMode,
+    val language: AppLanguage,
+    val playerRole: PlayerRole,
+    val eventPosition: String,
+    val marchCapacity: Long?,
+    val gorillaName: String?
+)
+
+fun isTacticalAdviceUiContextCurrent(
+    requested: TacticalAdviceUiContext,
+    current: TacticalAdviceUiContext
+): Boolean = requested == current
+
 fun normalizeTacticalAdviceRequestContext(
     mode: AdviceMode,
     eventPosition: String,

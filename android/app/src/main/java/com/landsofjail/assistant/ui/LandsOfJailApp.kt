@@ -2963,31 +2963,47 @@ fun LandsOfJailAssistantApp(
                         advice = adviceResult,
                         isLoading = isFetchingAdvice,
                         onGenerateAdvice = {
+                            val requestContext = TacticalAdviceUiContext(
+                                profileId = activeProfileId,
+                                mode = selectedAdviceMode,
+                                language = currentLang,
+                                playerRole = playerRole,
+                                eventPosition = selectedEventPosition,
+                                marchCapacity = marchCapacityInput.toLongOrNull(),
+                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                            )
                             scope.launch {
                                 // The UI disables the button after recomposition; this mutex also
                                 // closes the rapid-double-tap window and shares the guard with
                                 // the automatic post-capture advice request.
                                 if (!adviceGenerationMutex.tryLock()) return@launch
                                 isFetchingAdvice = true
-                                val adviceProfileId = activeProfileId
+                                fun currentAdviceContext() = TacticalAdviceUiContext(
+                                    profileId = activeProfileId,
+                                    mode = selectedAdviceMode,
+                                    language = currentLang,
+                                    playerRole = playerRole,
+                                    eventPosition = selectedEventPosition,
+                                    marchCapacity = marchCapacityInput.toLongOrNull(),
+                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                )
                                 try {
                                     errorMessage = null
                                     repository.fetchTacticalAdvice(
-                                        mode = selectedAdviceMode,
-                                        language = currentLang,
-                                        playerRole = playerRole,
+                                        mode = requestContext.mode,
+                                        language = requestContext.language,
+                                        playerRole = requestContext.playerRole,
                                         heroes = heroes,
                                         robots = robots,
                                         powerText = trustedPowerText(currentPower),
-                                        eventPosition = selectedEventPosition,
-                                        marchCapacity = marchCapacityInput.toLongOrNull(),
-                                        gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                        eventPosition = requestContext.eventPosition,
+                                        marchCapacity = requestContext.marchCapacity,
+                                        gorillaName = requestContext.gorillaName
                                     ).onSuccess { result ->
-                                        // A profile may be switched while the network request is running.
-                                        // Never display one player's tactical advice in another player's profile.
-                                        if (activeProfileId == adviceProfileId) adviceResult = result
+                                        // Never display a late result for another profile or changed Coach inputs.
+                                        if (isTacticalAdviceUiContextCurrent(requestContext, currentAdviceContext())) adviceResult = result
                                     }.onFailure { failure ->
-                                        if (activeProfileId == adviceProfileId) errorMessage = failure.message
+                                        if (isTacticalAdviceUiContextCurrent(requestContext, currentAdviceContext())) errorMessage = failure.message
                                     }
                                 } finally {
                                     isFetchingAdvice = false
@@ -3294,23 +3310,42 @@ fun LandsOfJailAssistantApp(
                                         // not overlap a manual request (or another capture refresh).
                                         if (adviceGenerationMutex.tryLock()) {
                                             isFetchingAdvice = true
-                                            val adviceProfileId = activeProfileId
+                                            val requestContext = TacticalAdviceUiContext(
+                                                profileId = activeProfileId,
+                                                mode = selectedAdviceMode,
+                                                language = currentLang,
+                                                playerRole = playerRole,
+                                                eventPosition = selectedEventPosition,
+                                                marchCapacity = marchCapacityInput.toLongOrNull(),
+                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                            )
+                                            fun currentAdviceContext() = TacticalAdviceUiContext(
+                                                profileId = activeProfileId,
+                                                mode = selectedAdviceMode,
+                                                language = currentLang,
+                                                playerRole = playerRole,
+                                                eventPosition = selectedEventPosition,
+                                                marchCapacity = marchCapacityInput.toLongOrNull(),
+                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                            )
                                             try {
                                                 repository.fetchTacticalAdvice(
-                                                    mode = selectedAdviceMode,
-                                                    language = currentLang,
-                                                    playerRole = playerRole,
+                                                    mode = requestContext.mode,
+                                                    language = requestContext.language,
+                                                    playerRole = requestContext.playerRole,
                                                     heroes = mergeHeroRecords(heroes, confirmed.heros),
                                                     robots = mergeRobotRecords(robots, confirmed.robots),
                                                     powerText = trustedPowerText(confirmed.puissance?.let { mergePowerMetric(currentPower, it) } ?: currentPower),
-                                                    eventPosition = selectedEventPosition,
-                                                    marchCapacity = marchCapacityInput.toLongOrNull(),
-                                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                                    eventPosition = requestContext.eventPosition,
+                                                    marchCapacity = requestContext.marchCapacity,
+                                                    gorillaName = requestContext.gorillaName
                                                 ).onSuccess { result ->
-                                                    // Ignore a late response if the active profile changed.
-                                                    if (activeProfileId == adviceProfileId) adviceResult = result
+                                                    // Ignore late responses if the profile or any selected Coach input changed.
+                                                    if (isTacticalAdviceUiContextCurrent(requestContext, currentAdviceContext())) {
+                                                        adviceResult = result
+                                                    }
                                                 }.onFailure { failure ->
-                                                    if (activeProfileId == adviceProfileId) errorMessage = failure.message
+                                                    if (isTacticalAdviceUiContextCurrent(requestContext, currentAdviceContext())) errorMessage = failure.message
                                                 }
                                             } finally {
                                                 isFetchingAdvice = false
