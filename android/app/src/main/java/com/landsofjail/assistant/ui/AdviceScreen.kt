@@ -424,32 +424,51 @@ internal fun AdviceScreenExtracted(
                         Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要", "Riepilogo") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
                         Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容", "Composizione") + " : ${res.compositionRecommandee}")
-                        res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
-                            Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例", "Rapporto delle truppe")} : $ratio")
+                        if (res.ratioTroupesStructure == null) {
+                            res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
+                                Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例", "Rapporto delle truppe")} : $ratio")
+                            }
                         }
                     }
                 }
             }
 
-            res.ratioTroupesStructure?.let { ratio ->
+            res.ratioTroupesStructure?.let { candidate ->
+                val validatedRatio = runCatching {
+                    RallyTroopRatio(candidate.shieldPercent, candidate.bomberPercent, candidate.shooterPercent)
+                }.getOrNull()
                 val capacity = marchCapacity.toLongOrNull()?.takeIf { it > 0L }
-                val allocation = capacity?.let { total ->
-                    runCatching {
-                        calculateRallyTroopAllocation(total, RallyTroopRatio(ratio.shieldPercent, ratio.bomberPercent, ratio.shooterPercent))
-                    }.getOrNull()
-                }
+                val allocation = if (validatedRatio != null) {
+                    capacity?.let { total -> calculateRallyTroopAllocation(total, validatedRatio) }
+                } else null
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量", "Quantità di truppe calcolate"), fontWeight = FontWeight.SemiBold)
-                            Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾卫", "Scudieri")} ${ratio.shieldPercent}% · ${gt("Bombardiers", "Bombers", "Bomber", "Bombacılar", "Бомбардировщики", "轰炸兵", "Bombardieri")} ${ratio.bomberPercent}% · ${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} ${ratio.shooterPercent}%")
-                            if (allocation != null) {
-                                Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵", "Scudieri")} : ${allocation.shield}")
-                                Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵", "Bombardieri")} : ${allocation.bomber}")
-                                Text("${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} : ${allocation.shooter}")
-                                Text("${gt("Total", "Total", "Gesamt", "Toplam", "Всего", "总计", "Totale")} : ${allocation.total()} / $capacity")
+                            if (validatedRatio == null) {
+                                Text(
+                                    gt(
+                                        "Ratio reçu invalide : les pourcentages et les effectifs sont masqués. Le Coach doit fournir trois valeurs entre 0 et 100 dont le total est exactement 100 %.",
+                                        "Invalid ratio received: percentages and troop counts are hidden. The Coach must provide three values from 0 to 100 that total exactly 100%.",
+                                        "Ungültiges Verhältnis: Prozentsätze und Truppenzahlen werden ausgeblendet. Der Coach muss drei Werte von 0 bis 100 liefern, deren Summe genau 100 % beträgt.",
+                                        "Geçersiz oran: yüzdeler ve birlik sayıları gizlendi. Koç, toplamı tam olarak %100 olan 0–100 aralığında üç değer sağlamalıdır.",
+                                        "Получено неверное соотношение: проценты и численность скрыты. Тренер должен предоставить три значения от 0 до 100 с точной суммой 100%.",
+                                        "收到的比例无效：已隐藏百分比和兵力数量。教练必须提供三个 0 至 100 的数值，且总和必须恰好为 100%。",
+                                        "Rapporto non valido: percentuali e quantità sono nascoste. Il Coach deve fornire tre valori da 0 a 100 per un totale esatto del 100%."
+                                    ),
+                                    color = Color(0xFFFBBF24),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             } else {
-                                Text(gt("Saisis une capacité de marche valide pour calculer les effectifs.", "Enter a valid march capacity to calculate troop counts.", "Gib eine gültige Marschkapazität ein, um die Truppen zu berechnen.", "Birlik sayılarını hesaplamak için geçerli bir yürüyüş kapasitesi gir.", "Укажи допустимую вместимость марша для расчёта войск.", "输入有效行军容量以计算部队数量。", "Inserisci una capacità di marcia valida per calcolare le quantità di truppe."), style = MaterialTheme.typography.bodySmall)
+                                Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾卫", "Scudieri")} ${validatedRatio.shieldPercent}% · ${gt("Bombardiers", "Bombers", "Bomber", "Bombacılar", "Бомбардировщики", "轰炸兵", "Bombardieri")} ${validatedRatio.bomberPercent}% · ${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} ${validatedRatio.shooterPercent}%")
+                                if (allocation != null) {
+                                    Text("${gt("Boucliers", "Shieldbearers", "Schildträger", "Kalkanlılar", "Щитоносцы", "盾兵", "Scudieri")} : ${allocation.shield}")
+                                    Text("${gt("Bombardiers", "Bombers", "Bomber", "Bombardıman", "Бомбардировщики", "轰炸兵", "Bombardieri")} : ${allocation.bomber}")
+                                    Text("${gt("Tireurs", "Shooters", "Schützen", "Nişancılar", "Стрелки", "射手", "Tiratori")} : ${allocation.shooter}")
+                                    Text("${gt("Total", "Total", "Gesamt", "Toplam", "Всего", "总计", "Totale")} : ${allocation.total()} / $capacity")
+                                } else {
+                                    Text(gt("Saisis une capacité de marche valide pour calculer les effectifs.", "Enter a valid march capacity to calculate troop counts.", "Gib eine gültige Marschkapazität ein, um die Truppen zu berechnen.", "Birlik sayılarını hesaplamak için geçerli bir yürüyüş kapasitesi gir.", "Укажи допустимую вместимость марша для расчёта войск.", "输入有效行军容量以计算部队数量。", "Inserisci una capacità di marcia valida per calcolare le quantità di truppe."), style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
