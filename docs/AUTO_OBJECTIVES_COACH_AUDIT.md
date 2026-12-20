@@ -124,3 +124,17 @@ Le point d'entrée de persistance partagé `ProgressionProfileStore.updateAfterA
 Les niveaux OCR non confirmés restent incertains et ne créent pas d'objectif actif à eux seuls. En revanche, les niveaux déjà confirmés présents dans le profil peuvent produire leurs objectifs dès qu'une capture validée déclenche le recalcul.
 
 Test ajouté pour vérifier ce déclenchement tout en conservant la provenance incertaine de la nouvelle lecture. Test non exécuté. La synchronisation des ressources reste actuellement déclenchée à l'ouverture du Coach.
+
+
+## Mise à jour — synchronisation des ressources après capture (20 décembre 2026)
+
+Le parcours de capture validée transmet maintenant aussi les lignes de ressources à `ProgressionProfileStore.updateAfterApprovedCapture` (commits `025eb30` et `5de1b26`).
+
+- Les quantités numériques finies, entières et non négatives sont normalisées par identifiant de ressource canonique.
+- Les stocks sont fusionnés avec l'historique du Coach ; une ligne OCR incertaine ne remplace pas un stock confirmé existant.
+- Les doublons ayant des quantités contradictoires pour une même ressource dans la capture sont conservés comme indication non confirmée et ne sont pas inscrits comme observation fiable dans l'historique du calculateur.
+- Les entrées manuelles conservent leur priorité sur les captures automatiques.
+- Les valeurs non numériques ou non entières sont ignorées pour le calcul, sans conversion approximative.
+- Un test unitaire couvre la priorité manuelle, les lignes incertaines et les doublons contradictoires.
+
+**Périmètre restant :** puissance, héros et robots restent gérés par le profil de jeu / leurs écrans dédiés ; leur raccord éventuel au profil de progression Coach doit être défini champ par champ pour ne pas inventer des mesures ou écraser des confirmations. Le recalcul des objectifs après capture est déjà déclenché. Tests non exécutés ; aucun workflow ni APK.
