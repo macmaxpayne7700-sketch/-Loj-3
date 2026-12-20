@@ -278,7 +278,7 @@ class GeminiAssistantRepository(
                     .post(json.encodeToString(payload).toRequestBody("application/json".toMediaType()))
                     .build()
 
-                client.newCall(request).execute().use { response ->
+                executeCancellable(request).use { response ->
                     val body = response.body?.string() ?: ""
                     if (response.isSuccessful && body.trimStart().startsWith("{")) {
                         json.decodeFromString<AdviceWrapper>(body).advice
@@ -288,7 +288,8 @@ class GeminiAssistantRepository(
                 }
             }
 
-            val advice = backendAttempt.getOrElse {
+            val advice = backendAttempt.getOrElse { failure ->
+                if (failure is CancellationException) throw failure
                 fetchDirectInternetGuides(
                     mode = mode,
                     language = language,
@@ -298,6 +299,8 @@ class GeminiAssistantRepository(
                 )
             }
             constrainAdviceTargetsToOwnedRoster(advice, heroes, language, robots)
+        }.onFailure { failure ->
+            if (failure is CancellationException) throw failure
         }
     }
 
