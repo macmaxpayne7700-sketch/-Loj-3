@@ -43,7 +43,36 @@ internal fun supplementScreenshotAnalysis(
     val resourcesByKey = linkedMapOf<String, com.landsofjail.assistant.model.ResourceRecord>()
     (remote.ressources + local.ressources).forEach { candidate ->
         val key = canonicalScreenshotResourceIdentity(candidate.nom)
-        if (key.isNotBlank() && key !in resourcesByKey) resourcesByKey[key] = candidate
+        if (key.isBlank()) return@forEach
+        val previous = resourcesByKey[key]
+        if (previous == null) {
+            resourcesByKey[key] = candidate
+        } else {
+            // A confirmed reading outranks an uncertain one, regardless of list order.
+            // Two conflicting confirmed readings are not safe to resolve by order:
+            // keep one display row, but explicitly downgrade it to "needs review".
+            val chosen = when {
+                previous.incertain && !candidate.incertain -> candidate
+                else -> previous
+            }
+            val quantitiesConflict = when {
+                previous.quantiteNumerique != null && candidate.quantiteNumerique != null ->
+                    previous.quantiteNumerique != candidate.quantiteNumerique
+                previous.quantiteTexte.isNotBlank() && candidate.quantiteTexte.isNotBlank() ->
+                    previous.quantiteTexte.trim() != candidate.quantiteTexte.trim()
+                else -> false
+            }
+            val conflictingConfirmed = !previous.incertain && !candidate.incertain && quantitiesConflict
+            resourcesByKey[key] = if (conflictingConfirmed) {
+                chosen.copy(
+                    incertain = true,
+                    raisonIncertitude = chosen.raisonIncertitude
+                        ?: "Conflicting confirmed readings for the same resource; review required."
+                )
+            } else {
+                chosen
+            }
+        }
     }
 
     val heroesByKey = linkedMapOf<String, com.landsofjail.assistant.model.HeroRecord>()
