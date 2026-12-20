@@ -33,13 +33,13 @@ internal fun parsePositiveMarchCapacity(value: String): Long? =
         ?.toLongOrNull()?.takeIf { it > 0L }
 
 internal fun unstructuredTroopRatioWarning(language: AppLanguage): String = when (language) {
-    AppLanguage.FR -> "Ratio textuel non vérifié : aucun effectif n’est calculé. Vérifie-le en jeu avant de l’utiliser."
-    AppLanguage.EN -> "Unverified text ratio: no troop counts are calculated. Check it in-game before using it."
-    AppLanguage.DE -> "Ungeprüftes Textverhältnis: Es werden keine Truppenzahlen berechnet. Vor der Verwendung im Spiel überprüfen."
-    AppLanguage.TR -> "Doğrulanmamış metin oranı: birlik sayısı hesaplanmaz. Kullanmadan önce oyun içinde kontrol et."
-    AppLanguage.RU -> "Непроверенное текстовое соотношение: численность войск не рассчитана. Проверьте его в игре перед использованием."
-    AppLanguage.ZH -> "未验证的文本比例：不会计算部队数量。使用前请在游戏中核实。"
-    AppLanguage.IT -> "Rapporto testuale non verificato: non viene calcolato il numero di truppe. Verificalo nel gioco prima di usarlo."
+    AppLanguage.FR -> "Les pourcentages ou effectifs éventuellement écrits dans le texte ne sont pas validés ; aucun effectif n’est calculé. Vérifie-les en jeu."
+    AppLanguage.EN -> "Any percentages or troop counts written in the text are unverified; no counts are calculated. Check them in-game."
+    AppLanguage.DE -> "Prozent- oder Truppenangaben im Text sind ungeprüft; es werden keine Truppenzahlen berechnet. Vor der Nutzung im Spiel prüfen."
+    AppLanguage.TR -> "Metindeki yüzde veya birlik sayıları doğrulanmamıştır; birlik sayısı hesaplanmaz. Kullanmadan önce oyunda kontrol et."
+    AppLanguage.RU -> "Проценты или численность в тексте не проверены; расчет войск не выполняется. Проверьте данные в игре."
+    AppLanguage.ZH -> "文本中的百分比或兵力数量未经验证；不会计算部队数量。使用前请在游戏中核实。"
+    AppLanguage.IT -> "Percentuali o quantità di truppe nel testo non sono verificate; non viene calcolato alcun numero. Controllale nel gioco."
 }
 
 internal fun averageGorillaDamage(damages: Iterable<Long>): java.math.BigInteger? {
@@ -445,12 +445,12 @@ internal fun AdviceScreenExtracted(
                         if (res.ratioTroupesStructure == null) {
                             res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
                                 Text("${gt("Ratio textuel non vérifié", "Unverified text ratio", "Ungeprüftes Textverhältnis", "Doğrulanmamış metin oranı", "Непроверенное текстовое соотношение", "未验证的文本比例", "Rapporto testuale non verificato")} : $ratio")
-                                Text(
-                                    unstructuredTroopRatioWarning(currentLang),
-                                    color = Color(0xFFFBBF24),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
                             }
+                            Text(
+                                unstructuredTroopRatioWarning(currentLang),
+                                color = Color(0xFFFBBF24),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }

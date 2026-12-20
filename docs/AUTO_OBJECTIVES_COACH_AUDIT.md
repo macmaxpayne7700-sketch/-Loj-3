@@ -312,3 +312,8 @@ Ajout d'un test exhaustif couvrant les 5 151 compositions de pourcentages valide
 L'audit a relevé que le champ supprimait silencieusement les caractères non numériques et tronquait la saisie à 15 chiffres. Une entrée collée comme 1.5 pouvait ainsi devenir 15. Le champ conserve maintenant la saisie entière, utilise un clavier numérique et signale les valeurs invalides ; le calcul n'accepte qu'un entier positif strictement convertible en Long. Aucune décimale ou séparateur n'est réinterprété.
 
 Tests ajoutés pour Long.MAX_VALUE, les saisies invalides et les dépassements de capacité. Tests non exécutés ; aucun workflow ni APK lancé/construit.
+
+
+### Garde-fou supplémentaire sur les ratios textuels (20 décembre 2026)
+
+Quand le Coach ne fournit pas de ratio structuré validable, l'écran affiche désormais un avertissement explicite même si le champ de ratio textuel est vide. Il précise que tout pourcentage ou effectif éventuellement présent dans la synthèse ou la composition reste non vérifié et qu'aucun effectif n'est calculé. Le ratio textuel, s'il existe, reste visible mais étiqueté comme non vérifié. L'avertissement est localisé dans les sept langues actives. Les ratios structurés continuent de passer par la validation stricte avant affichage ou calcul.
