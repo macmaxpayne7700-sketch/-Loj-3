@@ -743,7 +743,7 @@ fun constrainAdviceTargetsToOwnedRoster(
             } else {
                 val hero = matches.single()
                 val skillsNeedReview = hero.competences.isEmpty() ||
-                    hero.competences.any { it.incertain || it.niveau.isBlank() }
+                    hero.competences.any { it.incertain || it.niveau.isBlank() || it.niveau.equals("inconnu", ignoreCase = true) || it.niveau.equals("unknown", ignoreCase = true) }
                 if (hero.incertain || skillsNeedReview) {
                     targetNeedsReview = true
                     recommendationNeedsReview = true
@@ -774,8 +774,34 @@ fun constrainAdviceTargetsToOwnedRoster(
         }
     }
 
-    if (!removedUnownedTarget && !ambiguousTarget && !targetNeedsReview) {
+    val robotName = advice.robotRecommande?.trim()?.takeIf { it.isNotBlank() }
+    val robotMatches = robotName?.let { name ->
+        robots.filter { canonicalRobotIdentity(it.nom) == canonicalRobotIdentity(name) }
+    }
+    val robotWasRemoved = robotName != null && robotMatches.orEmpty().size != 1
+    val robotNeedsReview = robotMatches?.singleOrNull()?.let { robot ->
+        robot.incertain || robot.competences.isEmpty() ||
+            robot.competences.any { skill ->
+                skill.incertain || skill.niveau.isBlank() ||
+                    skill.niveau.equals("inconnu", ignoreCase = true) ||
+                    skill.niveau.equals("unknown", ignoreCase = true)
+            }
+    } == true
+
+    if (!removedUnownedTarget && !ambiguousTarget && !targetNeedsReview &&
+        !robotWasRemoved && !robotNeedsReview
+    ) {
         return advice.copy(recommandations = recommendations)
+    }
+
+    val robotWarning = when (language) {
+        AppLanguage.FR -> if (robotWasRemoved) "Robot recommandé retiré : absent du profil ou nom ambigu." else "Robot possédé, mais fiche ou compétences à vérifier."
+        AppLanguage.IT -> if (robotWasRemoved) "Robot consigliato rimosso: assente dal profilo o nome ambiguo." else "Robot posseduto, ma scheda o abilità da verificare."
+        AppLanguage.DE -> if (robotWasRemoved) "Empfohlener Roboter entfernt: nicht im Profil oder mehrdeutiger Name." else "Roboter vorhanden, aber Datenblatt oder Fähigkeiten prüfen."
+        AppLanguage.TR -> if (robotWasRemoved) "Önerilen robot kaldırıldı: profilde yok veya adı belirsiz." else "Robot profilde var, ancak kayıt veya beceriler doğrulanmalı."
+        AppLanguage.RU -> if (robotWasRemoved) "Рекомендованный робот удалён: его нет в профиле или имя неоднозначно." else "Робот есть в профиле, но его данные или навыки нужно проверить."
+        AppLanguage.ZH -> if (robotWasRemoved) "已移除推荐机器人：档案中不存在或名称有歧义。" else "机器人已拥有，但资料或技能仍需核实。"
+        AppLanguage.EN -> if (robotWasRemoved) "Recommended robot removed: absent from the profile or name is ambiguous." else "Robot is owned, but its record or skills need verification."
     }
 
     val warning = when (language) {
@@ -788,8 +814,11 @@ fun constrainAdviceTargetsToOwnedRoster(
         AppLanguage.EN -> "Profile check: heroes absent from the roster or with ambiguous names were excluded; missing or uncertain skills still need verification."
     }
     return advice.copy(
+        robotRecommande = if (robotWasRemoved) null else advice.robotRecommande,
         recommandations = recommendations,
-        informationsIncertaines = (advice.informationsIncertaines + warning).distinct()
+        informationsIncertaines = (advice.informationsIncertaines + warning)
+            .let { messages -> if (robotWasRemoved || robotNeedsReview) messages + robotWarning else messages }
+            .distinct()
     )
 }
 

@@ -119,4 +119,59 @@ class TacticalAdviceRosterGuardTest {
         assertTrue(result.recommandations[0].incertain)
         assertFalse(result.recommandations[1].incertain)
     }
+
+    @Test
+    fun removesRecommendedRobotThatIsNotOwned() {
+        val result = constrainAdviceTargetsToOwnedRoster(
+            TacticalAdviceResult(robotRecommande = "Phantom Cat"),
+            emptyList(),
+            listOf(RobotRecord(nom = "Hercules")),
+            AppLanguage.FR
+        )
+        assertEquals(null, result.robotRecommande)
+        assertTrue(result.informationsIncertaines.any { it.contains("Robot recommandé retiré") })
+    }
+
+    @Test
+    fun keepsOwnedRobotButFlagsUnverifiedSkills() {
+        val result = constrainAdviceTargetsToOwnedRoster(
+            TacticalAdviceResult(robotRecommande = "Hercules Alpha"),
+            emptyList(),
+            listOf(RobotRecord(
+                nom = "Hercules α",
+                competences = listOf(RobotSkill(nom = "Skill 1", niveau = "Inconnu"))
+            )),
+            AppLanguage.IT
+        )
+        assertEquals("Hercules Alpha", result.robotRecommande)
+        assertTrue(result.informationsIncertaines.any { it.contains("abilità") })
+    }
+
+    @Test
+    fun removesAmbiguousRobotNameInsteadOfChoosingOne() {
+        val result = constrainAdviceTargetsToOwnedRoster(
+            TacticalAdviceResult(robotRecommande = "Hercules"),
+            emptyList(),
+            listOf(RobotRecord(nom = "Hercules"), RobotRecord(nom = "Hercules")),
+            AppLanguage.EN
+        )
+        assertEquals(null, result.robotRecommande)
+        assertTrue(result.informationsIncertaines.any { it.contains("ambiguous") })
+    }
+
+    @Test
+    fun preservesVerifiedOwnedRobotRecommendation() {
+        val result = constrainAdviceTargetsToOwnedRoster(
+            TacticalAdviceResult(robotRecommande = "Hercules"),
+            emptyList(),
+            listOf(RobotRecord(
+                nom = "Hercules",
+                competences = listOf(RobotSkill(nom = "Skill 1", niveau = "10"))
+            )),
+            AppLanguage.EN
+        )
+        assertEquals("Hercules", result.robotRecommande)
+        assertTrue(result.informationsIncertaines.isEmpty())
+    }
+
 }

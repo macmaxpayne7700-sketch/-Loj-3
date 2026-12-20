@@ -192,3 +192,19 @@ Commits `f0cacd2` et `ec8d577` : correction d'une régression dans `applyManualR
 Désormais, un robot déjà confirmé conserve son état confirmé lors d'une modification partielle si aucune nouvelle donnée incertaine n'est introduite. Les nouvelles compétences non vérifiées restent incertaines et déclenchent toujours l'alerte. Un test de non-régression couvre la modification du niveau d'un robot confirmé sans dégrader la compétence vérifiée.
 
 Test ajouté mais non exécuté. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — contrôle des recommandations tactiques et des robots (20 décembre 2026)
+
+Audit du parcours `GeminiAssistantRepository.fetchTacticalAdvice` et du garde-fou `constrainAdviceTargetsToOwnedRoster` : les héros cibles structurés étaient déjà filtrés par le roster actif, mais le champ `robotRecommande` n'était pas contrôlé. Un robot absent ou ambigu pouvait donc rester affiché comme recommandé.
+
+Correctif ajouté sur `android/rebuild-from-main` :
+- Le robot recommandé est maintenant rapproché de `robots` du profil actif avec l'identité canonique (accents, casse, alias).
+- Un robot absent ou dont le nom correspond à plusieurs fiches est retiré de la recommandation et signalé dans la langue active.
+- Un robot possédé dont la fiche ou les compétences sont incertaines reste affiché, mais avec un avertissement explicite.
+- Les niveaux de compétence « Inconnu/Unknown » sont considérés comme non vérifiés, pour les robots comme pour les héros.
+- Tests ajoutés pour robot absent, doublon ambigu, compétence inconnue et robot confirmé.
+
+Limite conservée : le texte libre de synthèse/composition ne peut pas être filtré de façon sûre par simple correspondance de noms. Le backend doit continuer à recevoir le roster du profil actif ; l'UI doit afficher les avertissements de confiance. Les ratios de troupes ne sont pas déclarés optimaux par ce garde-fou et restent à valider selon le mode et les rapports en jeu.
+
+Tests ajoutés mais non exécutés. Aucun workflow ni APK lancé.
