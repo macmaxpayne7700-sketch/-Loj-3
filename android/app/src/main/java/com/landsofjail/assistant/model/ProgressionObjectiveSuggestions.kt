@@ -87,7 +87,7 @@ fun addConfirmedBuildingObjectivesAutomatically(
     createdAtEpochMillis: Long
 ): ProgressionPlayerProfile {
     require(createdAtEpochMillis >= 0L)
-    val confirmed = suggestNextBuildingObjectives(profile).filter { it.levelConfirmed }
+    val confirmed = suggestNextBuildingObjectives(profile).filter { it.levelConfirmed }.take(3)
     if (confirmed.isEmpty()) return profile
 
     val objectives = confirmed.fold(profile.objectives) { current, suggestion ->
