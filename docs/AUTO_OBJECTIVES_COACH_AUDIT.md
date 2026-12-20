@@ -305,3 +305,10 @@ L'audit a révélé que le garde-fou après réponse ne suffisait pas : le backe
 Audit statique de `RallyTroopRatio.kt` et de l'écran tactique : les ratios structurés sont validés avant affichage ; les effectifs sont calculés en arithmétique entière `BigInteger`, puis répartis par plus grands restes avec priorité stable Boucliers/Bombardiers/Tireurs en cas d'égalité. Le total est conservé exactement, y compris pour `Long.MAX_VALUE`. Une capacité vide, invalide ou nulle ne produit pas d'effectifs affichés ; les valeurs négatives sont rejetées par le calcul.
 
 Ajout d'un test exhaustif couvrant les 5 151 compositions de pourcentages valides et dix capacités limites (de 0 à `Long.MAX_VALUE`). Il vérifie le total exact et que chaque effectif est à moins d'une troupe de sa part théorique. Test ajouté mais non exécuté ; aucun workflow ni APK lancé/construit.
+
+
+## Mise à jour — validation de la capacité de marche saisie (20 décembre 2026)
+
+L'audit a relevé que le champ supprimait silencieusement les caractères non numériques et tronquait la saisie à 15 chiffres. Une entrée collée comme 1.5 pouvait ainsi devenir 15. Le champ conserve maintenant la saisie entière, utilise un clavier numérique et signale les valeurs invalides ; le calcul n'accepte qu'un entier positif strictement convertible en Long. Aucune décimale ou séparateur n'est réinterprété.
+
+Tests ajoutés pour Long.MAX_VALUE, les saisies invalides et les dépassements de capacité. Tests non exécutés ; aucun workflow ni APK lancé/construit.

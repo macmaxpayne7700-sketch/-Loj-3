@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -25,6 +27,10 @@ import java.util.UUID
 
 internal fun isTrialCagePositionSupported(position: String): Boolean =
     position == "leader" || position == "joiner"
+
+internal fun parsePositiveMarchCapacity(value: String): Long? =
+    value.trim().takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
+        ?.toLongOrNull()?.takeIf { it > 0L }
 
 internal fun unstructuredTroopRatioWarning(language: AppLanguage): String = when (language) {
     AppLanguage.FR -> "Ratio textuel non vérifié : aucun effectif n’est calculé. Vérifie-le en jeu avant de l’utiliser."
@@ -330,9 +336,11 @@ internal fun AdviceScreenExtracted(
             if (selectedMode == AdviceMode.TRIAL_CAGE || selectedMode == AdviceMode.TURMOIL_SURGE) {
                 OutlinedTextField(
                     value = marchCapacity,
-                    onValueChange = { onMarchCapacityChange(it.filter(Char::isDigit).take(15)) },
+                    onValueChange = onMarchCapacityChange,
                     label = { Text(gt("Capacité de marche (troupes)", "March capacity (troops)", "Marschkapazität (Truppen)", "Yürüyüş kapasitesi (birlik)", "Вместимость марша (войска)", "行军容量（部队）", "Capacità della marcia (truppe)")) },
                     supportingText = { Text(gt("Indique le nombre maximal de troupes que tu peux envoyer.", "Enter the maximum number of troops you can send.", "Gib die maximale Anzahl sendbarer Truppen ein.", "Gönderebileceğin en yüksek birlik sayısını gir.", "Укажи максимальное число войск для отправки.", "输入可派遣部队的最大数量。", "Indica il numero massimo di truppe che puoi inviare.")) },
+                    isError = marchCapacity.isNotBlank() && parsePositiveMarchCapacity(marchCapacity) == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
@@ -452,7 +460,7 @@ internal fun AdviceScreenExtracted(
                 val validatedRatio = runCatching {
                     RallyTroopRatio(candidate.shieldPercent, candidate.bomberPercent, candidate.shooterPercent)
                 }.getOrNull()
-                val capacity = marchCapacity.toLongOrNull()?.takeIf { it > 0L }
+                val capacity = parsePositiveMarchCapacity(marchCapacity)
                 val allocation = if (validatedRatio != null) {
                     capacity?.let { total -> calculateRallyTroopAllocation(total, validatedRatio) }
                 } else null
