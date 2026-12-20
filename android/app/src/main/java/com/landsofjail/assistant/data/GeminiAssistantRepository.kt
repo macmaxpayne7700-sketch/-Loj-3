@@ -283,8 +283,8 @@ class GeminiAssistantRepository(
                     language = apiLang,
                     playerRole = playerRole.name.lowercase(),
                     playerRoleLabel = playerRole.labelFr,
-                    heroes = heroes,
-                    robots = robots,
+                    heroes = trustedHeroesForTacticalAdvice(heroes),
+                    robots = trustedRobotsForTacticalAdvice(robots),
                     powerText = powerText,
                     eventPosition = eventContext.eventPosition,
                     marchCapacity = eventContext.marchCapacity,
@@ -311,7 +311,7 @@ class GeminiAssistantRepository(
                     mode = mode,
                     language = language,
                     playerRole = playerRole,
-                    heroes = heroes,
+                    heroes = trustedHeroesForTacticalAdvice(heroes),
                     gorillaName = gorillaName
                 )
             }

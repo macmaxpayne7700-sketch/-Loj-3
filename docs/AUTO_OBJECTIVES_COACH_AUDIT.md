@@ -293,3 +293,8 @@ Le contrôle du champ `robotRecommande` ne suffisait pas : le nom du robot pouva
 ## Mise à jour — puissance transmise au Coach tactique (20 décembre 2026)
 
 Audit des deux parcours de demande de conseil : génération manuelle et actualisation après capture. Ils transmettaient auparavant `puissanceTotaleTexte` même lorsque le relevé de puissance était marqué incertain. Ajout de `trustedPowerText` : la puissance n'est désormais transmise au moteur tactique que si le relevé est non incertain et non vide. Les deux parcours utilisent ce contrôle. Trois cas de test couvrent puissance incertaine, valeur confirmée et valeur vide/absente. Tests non exécutés.
+
+
+## Mise à jour — filtrage des fiches envoyées au moteur tactique (20 décembre 2026)
+
+L'audit a révélé que le garde-fou après réponse ne suffisait pas : le backend recevait encore le roster complet, y compris les compétences OCR non confirmées. Les requêtes tactiques (API et fallback documentaire) transmettent désormais uniquement les héros et robots dont la fiche et toutes les compétences sont confirmées, avec niveaux renseignés et connus. Les données originales du profil ne sont ni supprimées ni modifiées ; le garde-fou après réponse continue de contrôler les cibles contre le roster complet. Deux tests de régression ajoutés. Tests non exécutés.

@@ -236,6 +236,31 @@ data class HeroSkill(
  * Stable hero identity across case, accents and OCR punctuation differences.
  * Unknown names remain distinct; blank names are rejected by the merge.
  */
+/**
+ * Only send fully reviewed roster entries to the tactical engine. The local
+ * profile remains untouched; uncertain OCR rows stay available for user review.
+ */
+fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
+    heroes.filter { hero ->
+        !hero.incertain && hero.competences.isNotEmpty() &&
+            hero.competences.all { skill ->
+                !skill.incertain && skill.niveau.isNotBlank() &&
+                    !skill.niveau.equals("inconnu", true) &&
+                    !skill.niveau.equals("unknown", true)
+            }
+    }
+
+fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord> =
+    robots.filter { robot ->
+        !robot.incertain && !robot.niveau.isNullOrBlank() &&
+            robot.competences.isNotEmpty() &&
+            robot.competences.all { skill ->
+                !skill.incertain && skill.niveau.isNotBlank() &&
+                    !skill.niveau.equals("inconnu", true) &&
+                    !skill.niveau.equals("unknown", true)
+            }
+    }
+
 fun canonicalHeroIdentity(name: String): String =
     java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")

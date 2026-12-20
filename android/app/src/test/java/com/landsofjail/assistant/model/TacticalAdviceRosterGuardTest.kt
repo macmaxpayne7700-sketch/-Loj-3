@@ -66,6 +66,36 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun tacticalRequestExcludesHeroesWithUnverifiedSkills() {
+        val verified = HeroRecord(
+            nom = "ADA",
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("Skill", "5"))
+        )
+        val uncertain = verified.copy(
+            nom = "EDWIN",
+            competences = listOf(HeroSkill("Skill", "Inconnu", incertain = true)),
+            incertain = true
+        )
+        assertEquals(listOf(verified), trustedHeroesForTacticalAdvice(listOf(verified, uncertain)))
+    }
+
+    @Test
+    fun tacticalRequestExcludesRobotsWithMissingOrUnverifiedSkills() {
+        val verified = RobotRecord(
+            nom = "Hercules Alpha",
+            niveau = "10",
+            competences = listOf(RobotSkill("Skill", "5"))
+        )
+        val uncertain = verified.copy(
+            nom = "Phantom Cat",
+            competences = listOf(RobotSkill("Skill", "Inconnu", incertain = true))
+        )
+        val missing = verified.copy(nom = "Missing Skill", competences = emptyList())
+        assertEquals(listOf(verified), trustedRobotsForTacticalAdvice(listOf(verified, uncertain, missing)))
+    }
+
+    @Test
     fun hidesFreeTextRecommendationWhenItTargetsUnownedHero() {
         val input = TacticalAdviceResult(
             recommandations = listOf(
