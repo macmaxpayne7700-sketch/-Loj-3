@@ -814,12 +814,15 @@ fun constrainAdviceTargetsToOwnedRoster(
         AppLanguage.ZH -> "档案检查：已排除档案中不存在或名称有歧义的英雄；缺失或不确定的技能仍需核实。"
         AppLanguage.EN -> "Profile check: heroes absent from the roster or with ambiguous names were excluded; missing or uncertain skills still need verification."
     }
+    val profileWarnings = buildList {
+        if (removedUnownedTarget || ambiguousTarget || targetNeedsReview) add(warning)
+        if (robotWasRemoved || robotNeedsReview) add(robotWarning)
+    }
+
     return advice.copy(
         robotRecommande = if (robotWasRemoved) null else advice.robotRecommande,
         recommandations = recommendations,
-        informationsIncertaines = (advice.informationsIncertaines + warning)
-            .let { messages -> if (robotWasRemoved || robotNeedsReview) messages + robotWarning else messages }
-            .distinct()
+        informationsIncertaines = (advice.informationsIncertaines + profileWarnings).distinct()
     )
 }
 
