@@ -132,4 +132,37 @@ class ScreenshotAnalysisSupplementTest {
         assertTrue(merged.heros.single().incertain)
         assertFalse(merged.heros.single().niveau != null)
     }
+
+    @Test
+    fun confirmedResourceReadingWinsOverEarlierUncertainAlias() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Essence", "80", 80.0, incertain = true),
+                ResourceRecord("Gasoline", "100", 100.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertEquals("Gasoline", normalized.ressources.single().nom)
+        assertEquals(100.0, normalized.ressources.single().quantiteNumerique!!, 0.0)
+        assertFalse(normalized.ressources.single().incertain)
+    }
+
+    @Test
+    fun conflictingConfirmedResourceReadingsAreFlaggedForReview() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Essence", "100", 100.0, incertain = false),
+                ResourceRecord("Gasoline", "90", 90.0, incertain = false)
+            )
+        )
+
+        val normalized = supplementScreenshotAnalysis(remote, ScreenshotAnalysis())
+
+        assertEquals(1, normalized.ressources.size)
+        assertTrue(normalized.ressources.single().incertain)
+        assertTrue(normalized.ressources.single().raisonIncertitude.orEmpty().contains("Conflicting"))
+    }
 }
