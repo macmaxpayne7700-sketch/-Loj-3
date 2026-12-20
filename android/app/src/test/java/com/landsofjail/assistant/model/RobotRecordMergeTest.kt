@@ -319,4 +319,30 @@ class RobotRecordMergeTest {
         assertFalse(created.competences.single().incertain)
     }
 
+    @Test
+    fun partialEditOfTrustedRobotDoesNotDowngradeExistingConfirmedFields() {
+        val previous = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            puissance = "80000",
+            rarete = "Epic",
+            competences = listOf(RobotSkill("War", "10"))
+        )
+
+        val edited = applyManualRobotEdit(
+            previous = previous,
+            name = "Ranger",
+            level = "61",
+            power = "80000",
+            rarity = "Epic",
+            skills = listOf(RobotSkill("War", "10")),
+            confirmAllData = false
+        )
+
+        assertFalse(edited.incertain)
+        assertFalse(edited.competences.single().incertain)
+        assertEquals("61", edited.niveau)
+        assertEquals("10", edited.competences.single().niveau)
+    }
+
 }
