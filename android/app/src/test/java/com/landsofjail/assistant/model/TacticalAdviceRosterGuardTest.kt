@@ -182,9 +182,13 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
-    fun keepsOwnedRobotButFlagsUnverifiedSkills() {
+    fun suppressesOwnedRobotRecommendationWhenSkillsAreUnverified() {
         val result = constrainAdviceTargetsToOwnedRoster(
-            TacticalAdviceResult(robotRecommande = "Hercules Alpha"),
+            TacticalAdviceResult(
+                robotRecommande = "Hercules Alpha",
+                synthese = "Use Hercules Alpha",
+                compositionRecommandee = "Hercules Alpha"
+            ),
             emptyList(),
             AppLanguage.IT,
             listOf(RobotRecord(
@@ -192,7 +196,9 @@ class TacticalAdviceRosterGuardTest {
                 competences = listOf(RobotSkill(nom = "Skill 1", niveau = "Inconnu"))
             ))
         )
-        assertEquals("Hercules Alpha", result.robotRecommande)
+        assertEquals(null, result.robotRecommande)
+        assertFalse(result.synthese.contains("Hercules Alpha"))
+        assertTrue(result.synthese.contains("Robot non consigliato"))
         assertTrue(result.informationsIncertaines.any { it.contains("abilità") })
     }
 
