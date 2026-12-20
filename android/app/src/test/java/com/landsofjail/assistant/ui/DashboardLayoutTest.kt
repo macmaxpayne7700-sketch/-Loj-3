@@ -63,4 +63,37 @@ class DashboardLayoutTest {
         assertEquals(false, dashboardCaptureActionsUseStackedLayout(900))
     }
 
+
+    @Test
+    fun dashboardCoachPriorityLabelsCoverAllSevenSupportedLanguages() {
+        assertEquals("Priorités du Coach", dashboardText(
+            AppLanguage.FR, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("Coach priorities", dashboardText(
+            AppLanguage.EN, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("Coach-Prioritäten", dashboardText(
+            AppLanguage.DE, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("Koç öncelikleri", dashboardText(
+            AppLanguage.TR, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("Приоритеты помощника", dashboardText(
+            AppLanguage.RU, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("教练优先事项", dashboardText(
+            AppLanguage.ZH, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+        assertEquals("Priorità del Coach", dashboardText(
+            AppLanguage.IT, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
+        ))
+    }
+
 }
