@@ -194,6 +194,34 @@ enum class AdviceMode(
     }
 }
 
+/** Event-only inputs sent to the tactical advice endpoint after mode validation. */
+data class TacticalAdviceRequestContext(
+    val eventPosition: String,
+    val marchCapacity: Long?,
+    val gorillaName: String?
+)
+
+fun normalizeTacticalAdviceRequestContext(
+    mode: AdviceMode,
+    eventPosition: String,
+    marchCapacity: Long?,
+    gorillaName: String?
+): TacticalAdviceRequestContext {
+    val safePosition = when (mode) {
+        AdviceMode.TRIAL_CAGE ->
+            eventPosition.takeIf { it == "leader" || it == "joiner" } ?: "joiner"
+        AdviceMode.TURMOIL_SURGE ->
+            eventPosition.takeIf { it in setOf("garrison", "reinforcement", "turret") } ?: "reinforcement"
+        else -> "joiner"
+    }
+    val supportsMarchCapacity = mode == AdviceMode.TRIAL_CAGE || mode == AdviceMode.TURMOIL_SURGE
+    return TacticalAdviceRequestContext(
+        eventPosition = safePosition,
+        marchCapacity = marchCapacity?.takeIf { supportsMarchCapacity && it > 0L },
+        gorillaName = gorillaName?.trim()?.takeIf { mode == AdviceMode.GORILLA_LEGION && it.isNotEmpty() }
+    )
+}
+
 @Serializable
 data class HeroSkill(
     val nom: String,

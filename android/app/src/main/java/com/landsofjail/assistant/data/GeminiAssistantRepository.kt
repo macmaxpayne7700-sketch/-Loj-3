@@ -261,6 +261,12 @@ class GeminiAssistantRepository(
                 else -> language.code
             }
             val backendAttempt = runCatching {
+                val eventContext = normalizeTacticalAdviceRequestContext(
+                    mode = mode,
+                    eventPosition = eventPosition,
+                    marchCapacity = marchCapacity,
+                    gorillaName = gorillaName
+                )
                 val payload = AdviceRequestPayload(
                     mode = mode.apiId,
                     language = apiLang,
@@ -269,9 +275,9 @@ class GeminiAssistantRepository(
                     heroes = heroes,
                     robots = robots,
                     powerText = powerText,
-                    eventPosition = eventPosition,
-                    marchCapacity = marchCapacity,
-                    gorillaName = gorillaName
+                    eventPosition = eventContext.eventPosition,
+                    marchCapacity = eventContext.marchCapacity,
+                    gorillaName = eventContext.gorillaName
                 )
                 val request = Request.Builder()
                     .url("$backendBaseUrl/api/advice")

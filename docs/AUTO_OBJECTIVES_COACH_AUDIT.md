@@ -257,3 +257,10 @@ Correction issue d'un audit statique du cycle de vie des coroutines ; aucun test
 Le changement de profil, la restauration d'une archive ZIP et la restauration d'un profil cloud réinitialisent maintenant le contexte temporaire du Coach tactique : mode Cage par défaut, position participant, capacité de marche vide, gorille non sélectionné et ancien résultat effacé. Ces sélections ne sont pas des données du joueur et ne doivent pas être réutilisées silencieusement pour le profil suivant.
 
 Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a été exécuté, aucun APK construit.
+
+
+## Mise à jour — validation des paramètres envoyés au Coach tactique (20 décembre 2026)
+
+Le dépôt Android normalise maintenant le contexte juste avant l'appel à l'API : la Cage n'accepte que les positions leader/participant ; le Tumulte n'accepte que garnison/renfort/tourelles ; la capacité de marche n'est envoyée que pour ces deux événements et si elle est strictement positive ; le nom du gorille n'est transmis que pour la Légion des gorilles, après suppression des espaces superflus. Les autres modes ne reçoivent plus de paramètres d'événement résiduels.
+
+Un test unitaire dédié couvre ces règles. Le test a été ajouté mais n'a pas encore été exécuté ; aucun workflow ni APK n'a été lancé/construit.
