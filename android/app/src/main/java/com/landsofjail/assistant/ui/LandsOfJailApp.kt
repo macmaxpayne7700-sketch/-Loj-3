@@ -1874,7 +1874,7 @@ fun LandsOfJailAssistantApp(
         }
         val needsLocalSupplement = remote == null ||
             remote.puissance == null || remote.ressources.isEmpty() ||
-            remote.heros.isEmpty() || remote.robots.isEmpty()
+            remote.heros.isEmpty() || remote.robots.isEmpty() || remote.niveauxBatiments.isEmpty()
         if (!needsLocalSupplement && remote != null) return remote
 
         val bitmap = runCatching {
