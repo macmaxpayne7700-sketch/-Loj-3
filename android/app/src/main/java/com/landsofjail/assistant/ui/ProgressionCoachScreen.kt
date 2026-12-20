@@ -245,41 +245,6 @@ fun ProgressionCoachScreen(
 
     val automaticSuggestions = suggestNextBuildingObjectives(profile)
 
-    // Confirmed profile levels can safely create the next-step objective without
-    // a second tap. Uncertain OCR suggestions remain review-only below.
-    LaunchedEffect(profileLoaded, profile) {
-        if (!profileLoaded) return@LaunchedEffect
-        val confirmedSuggestions = suggestNextBuildingObjectives(profile)
-            .filter { it.levelConfirmed }
-        if (confirmedSuggestions.isNotEmpty()) {
-            val now = System.currentTimeMillis()
-            val objectives = confirmedSuggestions.fold(profile.objectives) { current, suggestion ->
-                upsertProgressionObjective(
-                    current,
-                    ProgressionObjective(
-                        id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
-                        domain = ProgressionDomain.BUILDING,
-                        targetId = suggestion.buildingId,
-                        targetLevel = suggestion.targetLevel,
-                        createdAtEpochMillis = now
-                    )
-                )
-            }
-            if (objectives != profile.objectives) {
-                persistProfileChange(
-                    profile.copy(objectives = objectives, updatedAtEpochMillis = now),
-                    text(fr = "Objectifs confirmés ajoutés automatiquement.",
-                        en = "Confirmed objectives added automatically.",
-                        de = "Bestätigte Ziele automatisch hinzugefügt.",
-                        tr = "Onaylanan hedefler otomatik eklendi.",
-                        ru = "Подтверждённые цели добавлены автоматически.",
-                        zh = "已自动添加已确认的目标。",
-                        it = "Obiettivi confermati aggiunti automaticamente.")
-                )
-            }
-        }
-    }
-
     fun suggestedBuildingName(id: String): String = when (id) {
         "warden_office" -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
         "lab" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
@@ -298,7 +263,7 @@ fun ProgressionCoachScreen(
 
     // Keep the coach inventory synchronized with every new resource capture.
     // Empty or uncertain OCR observations cannot erase confirmed quantities.
-    LaunchedEffect(profileId, resources, profileLoaded) {
+    LaunchedEffect(profileId, resources, profileLoaded, profile) {
         if (!profileLoaded) return@LaunchedEffect
         val now = System.currentTimeMillis()
         val observedStocks = resources.mapNotNull { resource ->
@@ -308,15 +273,45 @@ fun ProgressionCoachScreen(
             )
         }
         val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-        if (mergedStocks != profile.resourceStocks) {
-            val updatedProfile = profile.copy(resourceStocks = mergedStocks, updatedAtEpochMillis = now)
-            persistProfileChange(
-                updatedProfile,
+
+        // Auto-create only from a confirmed level. Uncertain OCR remains a
+        // review prompt and can never silently become an active objective.
+        val confirmedSuggestions = suggestNextBuildingObjectives(profile)
+            .filter { it.levelConfirmed }
+        val objectives = confirmedSuggestions.fold(profile.objectives) { current, suggestion ->
+            upsertProgressionObjective(
+                current,
+                ProgressionObjective(
+                    id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = suggestion.buildingId,
+                    targetLevel = suggestion.targetLevel,
+                    createdAtEpochMillis = now
+                )
+            )
+        }
+
+        if (mergedStocks != profile.resourceStocks || objectives != profile.objectives) {
+            val updatedProfile = profile.copy(
+                resourceStocks = mergedStocks,
+                objectives = objectives,
+                updatedAtEpochMillis = now
+            )
+            val message = if (objectives != profile.objectives) {
+                text(fr = "Objectifs confirmés ajoutés automatiquement.",
+                    en = "Confirmed objectives added automatically.",
+                    de = "Bestätigte Ziele automatisch hinzugefügt.",
+                    tr = "Onaylanan hedefler otomatik eklendi.",
+                    ru = "Подтверждённые цели добавлены автоматически.",
+                    zh = "已自动添加已确认的目标。",
+                    it = "Obiettivi confermati aggiunti automaticamente.")
+            } else {
                 text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
                     de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
                     ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
                     it = "Inventario del Coach salvato.")
-            )
+            }
+            persistProfileChange(updatedProfile, message)
         }
     }
 
