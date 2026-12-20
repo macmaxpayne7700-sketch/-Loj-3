@@ -36,6 +36,25 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun hidesFreeTextRecommendationWhenItTargetsUnownedHero() {
+        val input = TacticalAdviceResult(
+            recommandations = listOf(
+                AdviceRecommendation(
+                    titre = "Test",
+                    detail = "Use an unowned hero in the front row",
+                    herosCibles = listOf("Unknown Hero")
+                )
+            )
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, emptyList(), AppLanguage.FR)
+        val recommendation = result.recommandations.single()
+        assertTrue(recommendation.herosCibles.isEmpty())
+        assertFalse(recommendation.detail.contains("unowned hero", ignoreCase = true))
+        assertTrue(recommendation.detail.contains("Recommandation masquée"))
+        assertTrue(recommendation.incertain)
+    }
+
+    @Test
     fun removesTargetWhenMultipleRosterRowsNormalizeToSameHeroName() {
         val heroes = listOf(
             HeroRecord(nom = "Émilie", niveauTexte = "50", competences = listOf(HeroSkill(nom = "Skill", niveau = "5"))),

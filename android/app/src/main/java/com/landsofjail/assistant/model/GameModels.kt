@@ -799,7 +799,17 @@ fun constrainAdviceTargetsToOwnedRoster(
                 AppLanguage.ZH -> if (targetWasRemoved) "已移除目标：该英雄不在所选档案中。" else "请核实档案中的英雄技能或等级。"
                 AppLanguage.EN -> if (targetWasRemoved) "Target removed: hero is not in the selected profile." else "Verify the hero's skills or levels in the profile."
             }
+            val safeDetail = if (targetWasRemoved) when (language) {
+                AppLanguage.FR -> "Recommandation masquée : elle cite un héros absent ou ambigu dans le profil actif. Actualisez le roster avant de demander un nouveau conseil."
+                AppLanguage.EN -> "Recommendation hidden: it names a hero missing from or ambiguous in the active profile. Refresh the roster before requesting new advice."
+                AppLanguage.DE -> "Empfehlung ausgeblendet: Sie nennt einen Helden, der im aktiven Profil fehlt oder mehrdeutig ist. Aktualisiere das Heldenverzeichnis und fordere den Rat erneut an."
+                AppLanguage.TR -> "Öneri gizlendi: etkin profilde bulunmayan veya adı belirsiz bir kahramanı içeriyor. Yeni tavsiye istemeden önce kadroyu yenileyin."
+                AppLanguage.RU -> "Рекомендация скрыта: в ней указан герой, отсутствующий в активном профиле или имеющий неоднозначное имя. Обновите список героев и запросите совет снова."
+                AppLanguage.ZH -> "已隐藏该建议：其中提到的英雄不在当前档案中或名称存在歧义。请刷新英雄名单后重新获取建议。"
+                AppLanguage.IT -> "Raccomandazione nascosta: cita un eroe assente o ambiguo nel profilo attivo. Aggiorna il roster prima di richiedere un nuovo consiglio."
+            } else recommendation.detail
             recommendation.copy(
+                detail = safeDetail,
                 herosCibles = allowedTargets,
                 incertain = true,
                 raisonIncertitude = listOfNotNull(recommendation.raisonIncertitude?.takeIf { it.isNotBlank() }, reason)

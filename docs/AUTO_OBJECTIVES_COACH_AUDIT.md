@@ -278,3 +278,8 @@ Test unitaire ajouté pour vérifier que l'avertissement existe dans les sept la
 L'écran tactique ne présente plus un ratio textuel libre comme un ratio validé : lorsqu'aucun ratio structuré n'est fourni, le texte reçu est explicitement étiqueté « non vérifié » et un avertissement localisé précise qu'aucun effectif n'est calculé et qu'une vérification en jeu est nécessaire. Les ratios structurés continuent de passer par la validation stricte (trois valeurs entre 0 et 100, somme de 100) avant affichage et calcul des effectifs.
 
 Test unitaire ajouté pour la présence de l'avertissement dans les sept langues. Test non exécuté ; aucun workflow ni APK lancé.
+
+
+## Mise à jour — blocage des conseils texte ciblant un héros absent (20 décembre 2026)
+
+Le garde-fou du roster filtrait déjà les cibles structurées, mais le texte libre d'une recommandation pouvait encore citer un héros absent ou ambigu. Désormais, lorsqu'une cible structurée est retirée, le détail libre de cette recommandation est remplacé par un message localisé indiquant qu'elle est masquée et que le roster doit être actualisé. Le titre reste disponible pour identifier la recommandation, mais aucun conseil opérationnel contenant la cible rejetée n'est affiché. Test de régression ajouté ; non exécuté.
