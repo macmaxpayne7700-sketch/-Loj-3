@@ -222,3 +222,10 @@ Contrôles du lot :
 Limite à poursuivre : les textes libres de composition et les ratios structurés renvoyés par le backend restent des propositions ; les rapports de combat du joueur sont nécessaires pour confirmer les meilleurs ratios réels. Les entrées de rôle, position leader/participant et capacité de marche sont transmises à la requête Coach ; les recommandations doivent rester conditionnées à ces paramètres.
 
 Tests non exécutés. Aucun workflow ni APK lancé.
+
+
+## Mise à jour — validation des ratios tactiques affichés (20 décembre 2026)
+
+Commit `ac11401` : un ratio structuré reçu du Coach est maintenant validé avant tout affichage. Les trois valeurs doivent être comprises entre 0 et 100 et leur somme doit être exactement 100. Si le ratio est invalide, l'interface masque les pourcentages et les effectifs calculés et affiche un avertissement localisé dans les sept langues actives. Le texte brut de ratio ne sert plus de contournement lorsqu'un ratio structuré est présent mais invalide. Un ratio valide reste utilisable pour calculer les effectifs à partir de la capacité de marche.
+
+Aucun test automatisé ni workflow n'a été exécuté pour ce changement. Aucun APK n'a été construit.
