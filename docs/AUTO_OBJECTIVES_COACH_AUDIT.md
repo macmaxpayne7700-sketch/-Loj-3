@@ -229,3 +229,10 @@ Tests non exécutés. Aucun workflow ni APK lancé.
 Commit `ac11401` : un ratio structuré reçu du Coach est maintenant validé avant tout affichage. Les trois valeurs doivent être comprises entre 0 et 100 et leur somme doit être exactement 100. Si le ratio est invalide, l'interface masque les pourcentages et les effectifs calculés et affiche un avertissement localisé dans les sept langues actives. Le texte brut de ratio ne sert plus de contournement lorsqu'un ratio structuré est présent mais invalide. Un ratio valide reste utilisable pour calculer les effectifs à partir de la capacité de marche.
 
 Aucun test automatisé ni workflow n'a été exécuté pour ce changement. Aucun APK n'a été construit.
+
+
+## Mise à jour — annulation des demandes de conseils tactiques (20 décembre 2026)
+
+Commit `a6c1746` : la requête Android vers `/api/advice` utilise désormais l'appel HTTP suspendu annulable déjà présent dans le dépôt. Si l'écran ou la coroutine est annulé, l'appel réseau est annulé et le mode de secours par guides Internet n'est pas lancé. L'annulation est propagée au lieu d'être convertie en erreur ordinaire dans le `Result`. Les erreurs réseau ordinaires continuent, elles, à pouvoir déclencher le mode de secours explicitement incertain.
+
+Correction issue d'un audit statique ; aucun test automatisé, workflow ou APK n'a été exécuté/construit.
