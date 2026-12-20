@@ -54,6 +54,17 @@ private const val GUIDE_CACHE_TTL_NANOS = 15L * 60L * 1_000_000_000L
 private const val MAX_GUIDE_CACHE_ENTRIES = 12
 private const val MAX_HERO_DETAILS_CACHE_ENTRIES = 64
 
+/** The Internet-guide fallback is documentary, not a personalized tactical calculation. */
+internal fun directGuideFallbackWarning(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Mode guides de secours : les héros, leur rôle, la position d’événement et la capacité de marche ne sont pas comparés. Aucun classement personnalisé ni effectif/ratio adapté n’est calculé."
+    AppLanguage.EN -> "Guide fallback: heroes, player role, event position and march capacity are not evaluated. No personalized ranking or event-specific troop ratio/count is calculated."
+    AppLanguage.DE -> "Ersatzmodus mit Guides: Helden, Spielerrolle, Eventposition und Marschkapazität werden nicht ausgewertet. Es werden weder eine personalisierte Rangliste noch ein ereignisspezifisches Truppenverhältnis oder Truppenzahlen berechnet."
+    AppLanguage.TR -> "Yedek kılavuz modu: Kahramanlar, oyuncu rolü, etkinlik konumu ve yürüyüş kapasitesi değerlendirilmez. Kişiselleştirilmiş sıralama veya etkinliğe özel birlik oranı/sayısı hesaplanmaz."
+    AppLanguage.RU -> "Режим запасных руководств: герои, роль игрока, позиция в событии и вместимость марша не анализируются. Персональный рейтинг и состав/численность войск для конкретного события не рассчитываются."
+    AppLanguage.ZH -> "攻略备用模式：不会评估英雄、玩家角色、活动位置或行军容量，也不会计算个性化排名或针对该活动的兵种比例/数量。"
+    AppLanguage.IT -> "Modalità guide di riserva: eroi, ruolo del giocatore, posizione nell’evento e capacità di marcia non vengono valutati. Non vengono calcolati classifiche personalizzate né rapporti o quantità di truppe specifici per l’evento."
+}
+
 class GeminiAssistantRepository(
     private val backendBaseUrl: String
 ) {
@@ -583,15 +594,7 @@ class GeminiAssistantRepository(
 
         // Direct guide retrieval is not a hero-ranking engine. Never attach the
         // first three roster entries to unrelated articles as if they were selected.
-        val fallbackHeroRankingWarning = when (language) {
-            AppLanguage.FR -> "Mode guides hors ligne : les compétences et niveaux du roster n'ont pas été comparés. Aucun meilleur héros ni ratio optimal personnalisé n'est calculé."
-            AppLanguage.IT -> "Modalità guide di riserva: abilità e livelli degli eroi non sono stati confrontati. Non è stata calcolata una classifica personalizzata né un rapporto truppe ottimale."
-            AppLanguage.EN -> "Guide fallback: roster skills and levels were not compared. No personalized best-hero ranking or optimal troop ratio was calculated."
-            AppLanguage.DE -> "Guide-Fallback: Heldenfähigkeiten und -stufen wurden nicht verglichen. Es wurde keine personalisierte Heldenrangliste oder optimale Truppenquote berechnet."
-            AppLanguage.TR -> "Kılavuz yedeği: kahraman becerileri ve seviyeleri karşılaştırılmadı. Kişiselleştirilmiş en iyi kahraman sıralaması veya en iyi birlik oranı hesaplanmadı."
-            AppLanguage.RU -> "Режим справочников: навыки и уровни героев не сравнивались. Персональный рейтинг лучших героев и оптимальное соотношение войск не рассчитаны."
-            AppLanguage.ZH -> "攻略备用模式：尚未比较英雄技能和等级，因此未计算个性化最佳英雄排名或最佳兵种比例。"
-        }
+        val fallbackHeroRankingWarning = directGuideFallbackWarning(language)
         val recommendations = collected.take(4).map { post ->
             AdviceRecommendation(
                 titre = post.title.ifBlank { modeLabel },

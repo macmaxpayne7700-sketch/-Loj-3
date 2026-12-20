@@ -264,3 +264,10 @@ Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a é
 Le dépôt Android normalise maintenant le contexte juste avant l'appel à l'API : la Cage n'accepte que les positions leader/participant ; le Tumulte n'accepte que garnison/renfort/tourelles ; la capacité de marche n'est envoyée que pour ces deux événements et si elle est strictement positive ; le nom du gorille n'est transmis que pour la Légion des gorilles, après suppression des espaces superflus. Les autres modes ne reçoivent plus de paramètres d'événement résiduels.
 
 Un test unitaire dédié couvre ces règles. Le test a été ajouté mais n'a pas encore été exécuté ; aucun workflow ni APK n'a été lancé/construit.
+
+
+## Mise à jour — transparence du mode guides de secours (20 décembre 2026)
+
+Le mode de secours Internet du Coach affiche des guides documentaires et ne calcule pas une recommandation tactique personnalisée. Son avertissement localisé dans les sept langues précise maintenant que les héros, le rôle, la position dans l'événement et la capacité de marche ne sont pas évalués ; aucun classement personnalisé ni ratio/effectif propre à l'événement n'est calculé. Cela évite de confondre l'affichage du rôle choisi avec une analyse réellement adaptée à ce rôle.
+
+Test unitaire ajouté pour vérifier que l'avertissement existe dans les sept langues actives. Test non exécuté ; aucun workflow ni APK lancé.
