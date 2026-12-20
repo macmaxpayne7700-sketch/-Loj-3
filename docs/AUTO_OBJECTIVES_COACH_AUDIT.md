@@ -1,13 +1,25 @@
 # Objectifs automatiques du Coach — audit et critères
 
-Date : 19 décembre 2026  
+Date : 20 décembre 2026  
 Branche : `android/rebuild-from-main`
 
-## Constat actuel
+## État vérifié dans le code
 
-L'écran `ProgressionCoachScreen` est bien accessible depuis `Ressources → Coach` (`ResourcesScreen.kt`, sous-onglet `ResourceSubTab.COACH`). Il ne faut donc pas le présenter comme absent de la navigation. Le Coach synchronise automatiquement les stocks reconnus du profil actif et calcule des suggestions de prochains niveaux de bâtiments via `suggestNextBuildingObjectives(profile)`. Ces suggestions restent toutefois à valider manuellement avec un bouton ; elles ne sont pas encore converties automatiquement en objectifs actifs. Les trois objectifs personnels de `Ressources → Objectifs` restent une saisie distincte. Le tableau de bord ne présente pas encore les objectifs prioritaires du Coach.
+- `ProgressionCoachScreen` est accessible depuis `Ressources → Coach`.
+- À l'ouverture du Coach, le profil local est chargé par `ProgressionProfileMigration.load`.
+- Les stocks de ressources reconnus sont fusionnés avec les stocks du profil. Les observations vides ou incertaines ne remplacent pas une quantité confirmée.
+- `suggestNextBuildingObjectives(profile)` propose le niveau de bâtiment suivant uniquement si la ligne de catalogue est complète et ses coûts suffisamment fiables.
+- `addConfirmedBuildingObjectivesAutomatically(profile, now)` crée jusqu'à trois objectifs de bâtiment uniquement à partir de niveaux confirmés. La création est idempotente et conserve les objectifs déjà présents.
+- Les observations OCR incertaines restent des propositions « à vérifier » et ne deviennent pas des objectifs actifs sans confirmation.
+- Le tableau de bord affiche déjà une carte « Priorités du Coach » avec jusqu'à trois suggestions et un raccourci vers `Ressources → Coach`.
 
-## Comportement attendu
+## Limite restante importante
+
+La génération et la sauvegarde des objectifs confirmés sont déclenchées par le `LaunchedEffect` de `ProgressionCoachScreen`. Elles ne sont donc pas encore centralisées dans le pipeline commun de capture/profil. Une capture validée ne garantit pas à elle seule la création immédiate d'un objectif si le Coach n'est pas ouvert. Le tableau de bord affiche les suggestions calculées à partir du profil, mais cela ne remplace pas ce déclenchement central.
+
+Les objectifs personnels saisis dans `Ressources → Objectifs` restent distincts des objectifs automatiques de bâtiments.
+
+## Comportement cible
 
 Le Coach doit générer des objectifs à partir des données réellement connues du profil actif, et non de valeurs génériques :
 
@@ -19,15 +31,16 @@ Le Coach doit générer des objectifs à partir des données réellement connues
 - progression des événements et tâches réellement suivies ;
 - capacité de marche et effectifs connus, si ces données sont disponibles.
 
-Chaque objectif doit inclure : priorité, raison, données utilisées, progression actuelle, cible, échéance éventuelle, date de calcul et confiance. Les objectifs incertains doivent rester en attente de confirmation plutôt que d'afficher une fausse progression.
+Chaque objectif doit inclure priorité, raison, données utilisées, progression actuelle, cible, échéance éventuelle, date de calcul et confiance. Les objectifs incertains doivent rester en attente de confirmation plutôt que d'afficher une fausse progression.
 
-## Cycle de mise à jour
+## Cycle de mise à jour à terminer
 
-1. Recalculer après une capture validée, une modification du profil ou une synchronisation réussie.
-2. Ne pas écraser une correction manuelle sans conserver l'origine et l'historique.
-3. Dédupliquer les objectifs équivalents, même si les libellés de ressources diffèrent selon la langue.
-4. Si les données sont insuffisantes, expliquer ce qui manque et proposer une capture ou une saisie ciblée.
-5. Le Coach doit expliquer pourquoi un objectif est prioritaire et ce qui débloque la prochaine étape.
+1. Déclencher le recalcul après une capture validée et une modification du profil, même si l'écran Coach n'est pas ouvert.
+2. Centraliser la règle de génération et de sauvegarde afin d'éviter deux implémentations divergentes.
+3. Ne pas écraser une correction manuelle sans conserver son origine et son historique.
+4. Dédupliquer les objectifs équivalents, même si les libellés diffèrent selon la langue.
+5. Si les données sont insuffisantes, expliquer ce qui manque et proposer une capture ou une saisie ciblée.
+6. Afficher pourquoi un objectif est prioritaire et ce qui débloque la prochaine étape.
 
 ## Interface
 
@@ -50,6 +63,7 @@ Chaque objectif doit inclure : priorité, raison, données utilisées, progressi
 - Profil vide : aucun objectif chiffré fictif ; explication des données manquantes.
 - Profil partiel : objectifs limités aux données confirmées.
 - Mise à jour OCR : progression recalculée sans doublons de ressources.
+- Capture validée sans ouvrir l'écran Coach : objectif recalculé et sauvegardé.
 - Changement de profil actif : objectifs isolés par profil, sans fuite entre comptes.
 - Hors ligne : dernière génération connue clairement datée, pas de fausse synchronisation.
 - Sept langues actives : libellés, états, raisons et erreurs traduits.
@@ -57,4 +71,4 @@ Chaque objectif doit inclure : priorité, raison, données utilisées, progressi
 
 ## Statut
 
-Document de cadrage et d'acceptation. Le Coach de progression, la synchronisation automatique des stocks et les suggestions automatiques de bâtiments existent déjà dans le sous-onglet Ressources → Coach. En revanche, la création automatique des objectifs actifs, leur priorisation transversale à partir des données fiables (puissance, héros, robots, événements, troupes), leur affichage sur le tableau de bord, les tests d'intégration et la validation sur appareil restent à faire.
+Les suggestions de bâtiments, la création automatique des objectifs confirmés à l'ouverture du Coach, la protection des observations incertaines et la carte de priorités du tableau de bord sont présentes dans le code. La centralisation du déclenchement après capture/profil, la priorisation transversale à partir des données fiables (puissance, héros, robots, événements, troupes), les tests d'intégration et la validation sur appareil restent à faire. Les tests existants ne sont pas considérés comme exécutés tant qu'un rapport CI ne le confirme pas.
