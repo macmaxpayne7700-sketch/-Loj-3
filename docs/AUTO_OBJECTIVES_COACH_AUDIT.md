@@ -243,3 +243,10 @@ Correction issue d'un audit statique ; aucun test automatisé, workflow ou APK n
 Commit `671ef08` : la synthèse du mode de secours affichait auparavant le rôle du joueur avec son libellé français, même lorsque l'application était en anglais, allemand, turc, russe, chinois ou italien. Le libellé est maintenant localisé dans les sept langues actives pour les cinq rôles. Le champ `playerRoleLabel` envoyé au backend reste volontairement français et le code enum `playerRole` demeure transmis séparément pour conserver le contrat d'API.
 
 Correction issue d'un audit statique ; aucun test automatisé ni workflow n'a été exécuté, aucun APK construit.
+
+
+## Mise à jour — isolation des réponses tactiques entre profils (20 décembre 2026)
+
+Commit `1e2deb3` : une demande de conseils tactiques pouvait se terminer après un changement de profil et afficher tardivement le résultat de l'ancien profil dans le profil nouvellement actif. Le retour des demandes manuelles et des rafraîchissements après capture est maintenant appliqué uniquement si l'identifiant du profil actif correspond toujours à celui capturé au lancement de la demande. Les erreurs tardives sont également ignorées pour ne pas polluer le profil suivant.
+
+Correction issue d'un audit statique du cycle de vie des coroutines ; aucun test automatisé, workflow ou APK n'a été exécuté/construit.
