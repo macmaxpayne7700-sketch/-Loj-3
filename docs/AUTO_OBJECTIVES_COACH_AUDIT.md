@@ -271,3 +271,10 @@ Un test unitaire dédié couvre ces règles. Le test a été ajouté mais n'a pa
 Le mode de secours Internet du Coach affiche des guides documentaires et ne calcule pas une recommandation tactique personnalisée. Son avertissement localisé dans les sept langues précise maintenant que les héros, le rôle, la position dans l'événement et la capacité de marche ne sont pas évalués ; aucun classement personnalisé ni ratio/effectif propre à l'événement n'est calculé. Cela évite de confondre l'affichage du rôle choisi avec une analyse réellement adaptée à ce rôle.
 
 Test unitaire ajouté pour vérifier que l'avertissement existe dans les sept langues actives. Test non exécuté ; aucun workflow ni APK lancé.
+
+
+## Mise à jour — ratios de troupes non structurés (20 décembre 2026)
+
+L'écran tactique ne présente plus un ratio textuel libre comme un ratio validé : lorsqu'aucun ratio structuré n'est fourni, le texte reçu est explicitement étiqueté « non vérifié » et un avertissement localisé précise qu'aucun effectif n'est calculé et qu'une vérification en jeu est nécessaire. Les ratios structurés continuent de passer par la validation stricte (trois valeurs entre 0 et 100, somme de 100) avant affichage et calcul des effectifs.
+
+Test unitaire ajouté pour la présence de l'avertissement dans les sept langues. Test non exécuté ; aucun workflow ni APK lancé.

@@ -26,6 +26,16 @@ import java.util.UUID
 internal fun isTrialCagePositionSupported(position: String): Boolean =
     position == "leader" || position == "joiner"
 
+internal fun unstructuredTroopRatioWarning(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Ratio textuel non vérifié : aucun effectif n’est calculé. Vérifie-le en jeu avant de l’utiliser."
+    AppLanguage.EN -> "Unverified text ratio: no troop counts are calculated. Check it in-game before using it."
+    AppLanguage.DE -> "Ungeprüftes Textverhältnis: Es werden keine Truppenzahlen berechnet. Vor der Verwendung im Spiel überprüfen."
+    AppLanguage.TR -> "Doğrulanmamış metin oranı: birlik sayısı hesaplanmaz. Kullanmadan önce oyun içinde kontrol et."
+    AppLanguage.RU -> "Непроверенное текстовое соотношение: численность войск не рассчитана. Проверьте его в игре перед использованием."
+    AppLanguage.ZH -> "未验证的文本比例：不会计算部队数量。使用前请在游戏中核实。"
+    AppLanguage.IT -> "Rapporto testuale non verificato: non viene calcolato il numero di truppe. Verificalo nel gioco prima di usarlo."
+}
+
 internal fun averageGorillaDamage(damages: Iterable<Long>): java.math.BigInteger? {
     var total = java.math.BigInteger.ZERO
     var count = 0L
@@ -426,7 +436,12 @@ internal fun AdviceScreenExtracted(
                         Text(gt("Composition", "Lineup", "Aufstellung", "Dizilim", "Состав", "阵容", "Composizione") + " : ${res.compositionRecommandee}")
                         if (res.ratioTroupesStructure == null) {
                             res.ratioTroupes?.takeIf { it.isNotBlank() }?.let { ratio ->
-                                Text("${gt("Ratio de troupes", "Troop ratio", "Truppenverhältnis", "Birlik oranı", "Соотношение войск", "部队比例", "Rapporto delle truppe")} : $ratio")
+                                Text("${gt("Ratio textuel non vérifié", "Unverified text ratio", "Ungeprüftes Textverhältnis", "Doğrulanmamış metin oranı", "Непроверенное текстовое соотношение", "未验证的文本比例", "Rapporto testuale non verificato")} : $ratio")
+                                Text(
+                                    unstructuredTroopRatioWarning(currentLang),
+                                    color = Color(0xFFFBBF24),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                             }
                         }
                     }
