@@ -164,3 +164,15 @@ Deux tests ciblent la conservation d'une puissance vérifiée et l'actualisation
 Le Coach tactique lit déjà directement `heroes`, `robots` et `currentPower` du profil de jeu. Le profil de progression bâtiment n'est pas utilisé comme deuxième source de ces données. La puissance, les héros et les robots restent donc séparés du calculateur de stocks/niveaux, tout en étant accessibles aux conseils tactiques.
 
 **Validation restante :** exécuter la suite de tests et lint lorsque les lots fonctionnels et visuels seront terminés ; contrôler les recommandations en situation réelle. Aucun workflow ni APK déclenché.
+
+
+## Mise à jour — roster fiable transmis aux conseils après capture (20 décembre 2026)
+
+Commit `6652c30` : après validation d'une capture, le rafraîchissement automatique des conseils tactiques utilise désormais `mergeHeroRecords` et `mergeRobotRecords` au lieu d'une déduplication simple par nom en minuscules.
+
+- Les alias normalisés ne sont pas transmis comme des doublons au Coach.
+- Les valeurs et compétences déjà vérifiées gardent la priorité sur les lectures OCR incertaines.
+- Les champs manquants dans la nouvelle capture restent conservés selon les règles de fusion dédiées.
+- Le Coach tactique reçoit ainsi le même roster fusionné et protégé que l'écran de profil, plutôt qu'une liste recomposée différemment.
+
+Aucun test n'a été exécuté pour ce commit. Suite complète, lint et validation sur appareil restent à faire après les lots fonctionnels et visuels. Aucun workflow ni APK lancé.
