@@ -700,6 +700,13 @@ fun mergePowerMetric(existing: PowerMetric?, incoming: PowerMetric): PowerMetric
     )
 }
 
+/** Tactical requests may use only a player power value that has been reviewed. */
+fun trustedPowerText(metric: PowerMetric?): String? = metric
+    ?.takeUnless { it.incertain }
+    ?.puissanceTotaleTexte
+    ?.trim()
+    ?.takeIf { it.isNotBlank() }
+
 @Serializable
 data class UncertainItem(
     val champ: String,

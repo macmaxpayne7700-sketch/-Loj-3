@@ -288,3 +288,8 @@ Le garde-fou du roster filtrait déjà les cibles structurées, mais le texte li
 ## Mise à jour — blocage des recommandations de robots non fiables (20 décembre 2026)
 
 Le contrôle du champ `robotRecommande` ne suffisait pas : le nom du robot pouvait encore apparaître dans la synthèse ou la composition libre. Désormais, si le robot est absent/ambigu du profil actif ou si sa fiche/une compétence n'est pas vérifiée, le nom recommandé est supprimé et les champs de synthèse/composition sont remplacés par un avertissement localisé. Deux tests de régression couvrent robot absent et compétences incertaines. Tests non exécutés.
+
+
+## Mise à jour — puissance transmise au Coach tactique (20 décembre 2026)
+
+Audit des deux parcours de demande de conseil : génération manuelle et actualisation après capture. Ils transmettaient auparavant `puissanceTotaleTexte` même lorsque le relevé de puissance était marqué incertain. Ajout de `trustedPowerText` : la puissance n'est désormais transmise au moteur tactique que si le relevé est non incertain et non vide. Les deux parcours utilisent ce contrôle. Trois cas de test couvrent puissance incertaine, valeur confirmée et valeur vide/absente. Tests non exécutés.

@@ -13,6 +13,18 @@ class PowerMetricMergeTest {
     }
 
     @Test
+    fun tacticalPowerTextIsUnavailableForUncertainCapture() {
+        assertEquals(null, trustedPowerText(PowerMetric("8.1M", 8_100_000L, incertain = true)))
+    }
+
+    @Test
+    fun tacticalPowerTextUsesOnlyReviewedNonBlankValue() {
+        assertEquals("12.4M", trustedPowerText(PowerMetric(" 12.4M ", 12_400_000L)))
+        assertEquals(null, trustedPowerText(PowerMetric("   ", incertain = false)))
+        assertEquals(null, trustedPowerText(null))
+    }
+
+    @Test
     fun trustedCaptureUpdatesPowerAndRetainsFieldsNotVisibleOnScreen() {
         val previous = PowerMetric("12.4M", 12_400_000L, "18", incertain = false)
         val fresh = PowerMetric("13.2M", 13_200_000L, null, incertain = false)
