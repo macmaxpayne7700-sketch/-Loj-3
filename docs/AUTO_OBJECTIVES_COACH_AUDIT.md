@@ -86,3 +86,17 @@ Lecture statique de `LandsOfJailOcrParser.kt`, `GameModels.kt` et du parcours de
 **Conclusion de sécurité :** ne pas créer un objectif automatique à partir de `niveauPrisonOuQG` tant que le parseur n'associe pas sans ambiguïté cette valeur au bon compte, au bon écran et à un niveau confirmé. Il faut d'abord étendre le modèle de capture avec des observations de bâtiments traçables, puis les fusionner dans le profil Coach du même identifiant de compte, sous le verrou de stockage existant. Les niveaux incertains doivent rester en revue.
 
 Ce point précise la limite du cycle de mise à jour ci-dessus : le déclenchement central ne suffit pas à lui seul ; la capture ne transporte pas encore les niveaux de bâtiments comme données structurées. Aucun code applicatif modifié, aucun test exécuté, aucun workflow ni APK lancé pendant cet audit.
+
+## Audit complémentaire — persistance et verrouillage du Coach (20 décembre 2026)
+
+Lecture de `ProgressionProfileMigration.kt` et `ProgressionCoachScreen.kt` :
+
+- Le profil Coach est stocké séparément du `SavedPlayerProfile`, sous la clé SharedPreferences `progression_profile_<profileId>`. Il possède aussi un marqueur de migration par profil.
+- `ProgressionProfileMigration.load(context, profileId)` valide l'identifiant de profil, effectue la migration historique si nécessaire, puis lit/initialise le profil sous `BackupStorageCoordinator.withExclusive`.
+- L'enregistrement actuel est assuré par `saveProgressionProfile`, fonction privée de l'écran Coach. Elle valide l'identifiant et les horodatages, puis écrit le JSON et le marqueur de migration sous le même verrou. Cette fonction privée ne peut donc pas être appelée directement par le pipeline de capture.
+- L'effet de synchronisation des ressources et de création des objectifs automatiques est lui aussi situé dans `ProgressionCoachScreen`. Il se déclenche quand l'écran Coach est composé et que son profil est chargé.
+- Le pipeline `mergeNewAnalysis()` est synchrone et met à jour l'état Compose du compte actif. Il ne peut pas appeler directement une API suspendue de migration/lecture du Coach sans orchestration coroutine et contrôle de l'identité du profil au moment de la sauvegarde.
+
+**Étape technique nécessaire avant centralisation :** déplacer la validation et l'écriture du profil Coach dans une API de couche data (suspendue ou explicitement verrouillée), puis faire partager cette API par l'écran Coach et le pipeline de capture. Le travail doit capturer le `profileId` au moment de la capture, vérifier qu'il est toujours celui attendu avant commit, fusionner avec le profil Coach le plus récent sous le verrou et ne jamais remplacer un niveau confirmé par une lecture incertaine. Ne pas imbriquer deux appels à `BackupStorageCoordinator.withExclusive`.
+
+Aucun changement applicatif dans cet audit : la centralisation nécessite d'abord une API de persistance partagée et le modèle structuré de niveaux de bâtiments décrit dans la section précédente. Aucun test exécuté, aucun workflow ni APK lancé.
