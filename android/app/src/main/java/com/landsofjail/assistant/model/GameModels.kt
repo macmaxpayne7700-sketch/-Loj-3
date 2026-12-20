@@ -220,13 +220,12 @@ fun mergeHeroRecords(
     val merged = linkedMapOf<String, HeroRecord>()
     fun merge(old: HeroRecord, fresh: HeroRecord): HeroRecord {
         if (!old.incertain && fresh.incertain) return old
-        val oldSkills = old.competences.associateBy { canonicalHeroIdentity(it.nom) }
         val skills = linkedMapOf<String, HeroSkill>()
         (old.competences + fresh.competences).forEach { skill ->
             val key = canonicalHeroIdentity(skill.nom)
             if (key.isBlank()) return@forEach
             val previous = skills[key]
-            if (previous == null || (previous.incertain && !skill.incertain)) {
+            if (previous == null || !skill.incertain) {
                 skills[key] = skill
             } else if (previous.description.isNullOrBlank() && !skill.description.isNullOrBlank()) {
                 skills[key] = previous.copy(description = skill.description)

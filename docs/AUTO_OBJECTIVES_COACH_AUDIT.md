@@ -138,3 +138,18 @@ Le parcours de capture validée transmet maintenant aussi les lignes de ressourc
 - Un test unitaire couvre la priorité manuelle, les lignes incertaines et les doublons contradictoires.
 
 **Périmètre restant :** puissance, héros et robots restent gérés par le profil de jeu / leurs écrans dédiés ; leur raccord éventuel au profil de progression Coach doit être défini champ par champ pour ne pas inventer des mesures ou écraser des confirmations. Le recalcul des objectifs après capture est déjà déclenché. Tests non exécutés ; aucun workflow ni APK.
+
+
+## Mise à jour — protection de la fiche héros pendant les captures (20 décembre 2026)
+
+Commit `b181152` : le rapprochement du roster héros n'utilise plus une simple map basée sur le nom en minuscules.
+
+- Identité normalisée (accents, casse et ponctuation) pour éviter les doublons évidents.
+- Une nouvelle ligne OCR incertaine ne remplace plus une fiche déjà vérifiée.
+- Une capture validée peut actualiser le niveau et enrichir la fiche sans effacer les champs absents de la capture.
+- Les compétences sont fusionnées séparément ; une compétence incertaine ne remplace pas une compétence déjà vérifiée.
+- Trois tests ciblent la conservation des données vérifiées, l'enrichissement et les alias.
+
+Le Coach tactique reçoit déjà le roster héros/robots et la puissance depuis le profil de jeu via l'écran Conseils. Ces données ne sont donc pas recopiées artificiellement dans le profil du calculateur de bâtiments. Le rapprochement des robots possède déjà une fusion dédiée et des tests OCR/identité.
+
+**À vérifier ensuite :** le cycle complet d'actualisation des héros et robots après capture, les conflits de niveaux/compétences et la cohérence des données affichées dans les conseils. Tests non exécutés ; aucun workflow ni APK.
