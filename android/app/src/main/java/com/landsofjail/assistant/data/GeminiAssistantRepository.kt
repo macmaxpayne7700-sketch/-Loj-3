@@ -486,6 +486,55 @@ class GeminiAssistantRepository(
         return collected.toList()
     }
 
+    private fun localizedPlayerRoleLabel(role: PlayerRole, language: AppLanguage): String =
+        when (role) {
+            PlayerRole.LEADER_RALLIEMENT -> when (language) {
+                AppLanguage.FR -> "Leader de ralliement"
+                AppLanguage.EN -> "Rally leader"
+                AppLanguage.DE -> "Sammelführer"
+                AppLanguage.TR -> "Seferberlik lideri"
+                AppLanguage.RU -> "Лидер сбора"
+                AppLanguage.ZH -> "集结队长"
+                AppLanguage.IT -> "Leader di raduno"
+            }
+            PlayerRole.ASSAUT_DPS -> when (language) {
+                AppLanguage.FR -> "Assaut / DPS"
+                AppLanguage.EN -> "Assault / DPS"
+                AppLanguage.DE -> "Angriff / DPS"
+                AppLanguage.TR -> "Taarruz / DPS"
+                AppLanguage.RU -> "Штурм / урон"
+                AppLanguage.ZH -> "突击 / 输出"
+                AppLanguage.IT -> "Assalto / DPS"
+            }
+            PlayerRole.DEFENSEUR_GARNISON -> when (language) {
+                AppLanguage.FR -> "Défenseur / Garnison"
+                AppLanguage.EN -> "Defender / Garrison"
+                AppLanguage.DE -> "Verteidiger / Garnison"
+                AppLanguage.TR -> "Savunma / Garnizon"
+                AppLanguage.RU -> "Защита / гарнизон"
+                AppLanguage.ZH -> "防守 / 驻军"
+                AppLanguage.IT -> "Difensore / Guarnigione"
+            }
+            PlayerRole.SOUTIEN_CONTROLE -> when (language) {
+                AppLanguage.FR -> "Soutien / Contrôle"
+                AppLanguage.EN -> "Support / Control"
+                AppLanguage.DE -> "Unterstützung / Kontrolle"
+                AppLanguage.TR -> "Destek / Kontrol"
+                AppLanguage.RU -> "Поддержка / контроль"
+                AppLanguage.ZH -> "支援 / 控制"
+                AppLanguage.IT -> "Supporto / Controllo"
+            }
+            PlayerRole.POLYVALENT_F2P -> when (language) {
+                AppLanguage.FR -> "Polyvalent / F2P"
+                AppLanguage.EN -> "Versatile / F2P"
+                AppLanguage.DE -> "Vielseitig / F2P"
+                AppLanguage.TR -> "Çok yönlü / F2P"
+                AppLanguage.RU -> "Универсал / F2P"
+                AppLanguage.ZH -> "多面手 / F2P"
+                AppLanguage.IT -> "Versatile / F2P"
+            }
+        }
+
     private fun fetchDirectInternetGuides(
         mode: AdviceMode,
         language: AppLanguage,
@@ -585,15 +634,7 @@ class GeminiAssistantRepository(
                 }
             }
         }
-        val synthText = when (language) {
-            AppLanguage.FR -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.TR -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.RU -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.ZH -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.DE -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.IT -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-            AppLanguage.EN -> "$modeLabel (${playerRole.labelFr}) — $tacticalBase"
-        }
+        val synthText = "$modeLabel (${localizedPlayerRoleLabel(playerRole, language)}) — $tacticalBase"
 
         val compText = if (heroNames.isNotEmpty()) {
             when (language) {
