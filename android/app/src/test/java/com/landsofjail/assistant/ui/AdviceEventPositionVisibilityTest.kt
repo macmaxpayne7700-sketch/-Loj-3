@@ -1,7 +1,9 @@
 package com.landsofjail.assistant.ui
 
 import com.landsofjail.assistant.model.AdviceMode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,5 +19,26 @@ class AdviceEventPositionVisibilityTest {
             AdviceMode.GORILLA_LEGION,
             AdviceMode.GOLD_HUNTER
         ).forEach { mode -> assertFalse(showsCagePositionSelector(mode)) }
+    }
+
+    @Test
+    fun cageSelectionFallsBackToVisibleJoinerAfterSwitchingFromAnotherEvent() {
+        assertEquals("joiner", displayedTacticalEventPosition(AdviceMode.TRIAL_CAGE, "turret"))
+        assertEquals("leader", displayedTacticalEventPosition(AdviceMode.TRIAL_CAGE, "leader"))
+        assertEquals("joiner", displayedTacticalEventPosition(AdviceMode.TRIAL_CAGE, "joiner"))
+    }
+
+    @Test
+    fun turmoilSelectionFallsBackToVisibleReinforcementAfterSwitchingFromCage() {
+        assertEquals("reinforcement", displayedTacticalEventPosition(AdviceMode.TURMOIL_SURGE, "leader"))
+        assertEquals("reinforcement", displayedTacticalEventPosition(AdviceMode.TURMOIL_SURGE, "joiner"))
+        assertEquals("garrison", displayedTacticalEventPosition(AdviceMode.TURMOIL_SURGE, "garrison"))
+        assertEquals("reinforcement", displayedTacticalEventPosition(AdviceMode.TURMOIL_SURGE, "reinforcement"))
+        assertEquals("turret", displayedTacticalEventPosition(AdviceMode.TURMOIL_SURGE, "turret"))
+    }
+
+    @Test
+    fun unrelatedModesDoNotDisplayEventPosition() {
+        assertNull(displayedTacticalEventPosition(AdviceMode.SVS, "leader"))
     }
 }

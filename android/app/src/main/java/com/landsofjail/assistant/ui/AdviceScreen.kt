@@ -31,6 +31,17 @@ internal fun isTrialCagePositionSupported(position: String): Boolean =
 internal fun showsCagePositionSelector(mode: AdviceMode): Boolean =
     mode == AdviceMode.TRIAL_CAGE
 
+/** Keep the visible event selection aligned with the same fallback sent to the API. */
+internal fun displayedTacticalEventPosition(mode: AdviceMode, position: String): String? =
+    when (mode) {
+        AdviceMode.TRIAL_CAGE ->
+            position.takeIf { isTrialCagePositionSupported(it) } ?: "joiner"
+        AdviceMode.TURMOIL_SURGE ->
+            position.takeIf { it == "garrison" || it == "reinforcement" || it == "turret" }
+                ?: "reinforcement"
+        else -> null
+    }
+
 internal fun parsePositiveMarchCapacity(value: String): Long? =
     value.trim().takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }
         ?.toLongOrNull()?.takeIf { it > 0L }
@@ -289,26 +300,27 @@ internal fun AdviceScreenExtracted(
                     }
                 }
             }
+            val displayedEventPosition = displayedTacticalEventPosition(selectedMode, eventPosition)
             if (selectedMode == AdviceMode.TURMOIL_SURGE) {
                 Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务", "Missione nel Tumulto"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
                         FilterChip(
-                            selected = eventPosition == "garrison",
+                            selected = displayedEventPosition == "garrison",
                             onClick = { onEventPositionChange("garrison") },
                             label = { Text(gt("Ma garnison", "My garrison", "Eigene Garnison", "Kendi garnizonum", "Мой гарнизон", "我的驻军", "La mia guarnigione")) }
                         )
                     }
                     item {
                         FilterChip(
-                            selected = eventPosition == "reinforcement",
+                            selected = displayedEventPosition == "reinforcement",
                             onClick = { onEventPositionChange("reinforcement") },
                             label = { Text(gt("Renfort allié", "Ally reinforcement", "Verbündeten verstärken", "Müttefik takviyesi", "Подкрепление союзнику", "支援盟友", "Rinforzo alleato")) }
                         )
                     }
                     item {
                         FilterChip(
-                            selected = eventPosition == "turret",
+                            selected = displayedEventPosition == "turret",
                             onClick = { onEventPositionChange("turret") },
                             label = { Text(gt("Tourelles", "Turrets", "Türme", "Kuleler", "Турели", "炮塔防守", "Torrette")) }
                         )
@@ -329,8 +341,8 @@ internal fun AdviceScreenExtracted(
             } else if (showsCagePositionSelector(selectedMode)) {
                 Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = eventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
-                    FilterChip(selected = eventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者", "Partecipante")) })
+                    FilterChip(selected = displayedEventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
+                    FilterChip(selected = displayedEventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者", "Partecipante")) })
                 }
             }
             if (selectedMode == AdviceMode.TRIAL_CAGE || selectedMode == AdviceMode.TURMOIL_SURGE) {
@@ -349,7 +361,7 @@ internal fun AdviceScreenExtracted(
             Button(
                 onClick = onGenerateAdvice,
                 enabled = !isLoading && (selectedMode != AdviceMode.TRIAL_CAGE ||
-                    isTrialCagePositionSupported(eventPosition))
+                    displayedEventPosition != null)
             ) {
                 Text(
                     if (isLoading) {

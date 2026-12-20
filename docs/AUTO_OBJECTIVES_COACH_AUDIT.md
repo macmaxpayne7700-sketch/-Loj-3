@@ -327,3 +327,12 @@ Le contrôle Android des données transmises au Coach et le contrôle final des 
 ### Correction des positions proposées selon l'événement (20 décembre 2026)
 
 L'écran Coach n'affiche plus les choix génériques « leader / participant / solo » pour Crystal Clash, Sandsea Conquest, SvS et Gold Hunter : le modèle de requête ne consommait pas ces positions pour ces événements. La Cage conserve ses deux choix spécifiques (leader / participant) et le Tumulte conserve ses trois missions dédiées (ma garnison / renfort allié / tourelles). Cela évite de présenter des paramètres sans effet sur la requête tactique. Aucun test exécuté ; aucun workflow ni APK lancé.
+
+
+## Mise à jour — cohérence de la position affichée entre Cage et Tumulte (20 décembre 2026)
+
+Audit du changement d'événement : la valeur conservée dans l'écran pouvait provenir d'un autre mode. Par exemple, après Cage/Leader, le Tumulte ne sélectionnait visuellement aucune mission alors que la normalisation réseau retombait sur Renfort allié. Le problème inverse pouvait aussi laisser la Cage sans position sélectionnée après un passage par le Tumulte.
+
+Ajout de `displayedTacticalEventPosition` : la position visuellement sélectionnée utilise maintenant le même repli que le contexte envoyé à l'API (Participant pour la Cage, Renfort allié pour le Tumulte lorsque la valeur précédente n'est pas valide). Les choix explicitement valides restent conservés quand on revient à un événement. Les autres événements n'affichent aucune position générique.
+
+Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non exécutés ; aucun workflow ni APK lancé.
