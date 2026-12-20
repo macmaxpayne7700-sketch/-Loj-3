@@ -100,3 +100,18 @@ Lecture de `ProgressionProfileMigration.kt` et `ProgressionCoachScreen.kt` :
 **Étape technique nécessaire avant centralisation :** déplacer la validation et l'écriture du profil Coach dans une API de couche data (suspendue ou explicitement verrouillée), puis faire partager cette API par l'écran Coach et le pipeline de capture. Le travail doit capturer le `profileId` au moment de la capture, vérifier qu'il est toujours celui attendu avant commit, fusionner avec le profil Coach le plus récent sous le verrou et ne jamais remplacer un niveau confirmé par une lecture incertaine. Ne pas imbriquer deux appels à `BackupStorageCoordinator.withExclusive`.
 
 Aucun changement applicatif dans cet audit : la centralisation nécessite d'abord une API de persistance partagée et le modèle structuré de niveaux de bâtiments décrit dans la section précédente. Aucun test exécuté, aucun workflow ni APK lancé.
+
+
+## Mise à jour — pont de capture vers le profil Coach (20 décembre 2026)
+
+Les audits précédents ci-dessus décrivent l'état avant le commit `3e7f1b5`. Le raccord de persistance des niveaux de bâtiments est maintenant présent :
+
+- Après confirmation explicite de la capture dans la fenêtre de vérification, `LandsOfJailApp` transmet les observations structurées au profil Coach identifié par le même `profileId` que le profil de jeu enregistré.
+- Le changement de profil est bloqué pendant la revue de capture ; l'identifiant utilisé pour les deux écritures est donc celui capturé au début de la confirmation.
+- `ProgressionProfileStore.update` relit le profil Coach le plus récent, applique la transformation sous `BackupStorageCoordinator.withExclusive`, valide la propriété et les horodatages, puis commit le profil.
+- `recordBuildingLevelCapture` stocke les lectures OCR sous `progression:level:<buildingId>`, avec provenance `AUTOMATIC_UNCERTAIN` lorsque la lecture n'est pas confirmée. La confiance OCR est conservée et les confirmations manuelles gardent leur priorité.
+- Un test unitaire couvre la conservation d'un niveau manuel confirmé et l'enregistrement distinct d'une nouvelle lecture OCR incertaine.
+
+**Limite qui reste :** ce pont persiste les niveaux après validation de la capture, mais ne déclenche pas encore à lui seul la génération centrale des objectifs. Les objectifs confirmés sont toujours générés à l'ouverture de l'écran Coach. Les niveaux OCR incertains restent des propositions à vérifier, pas des objectifs actifs.
+
+Tests ajoutés mais non exécutés. Aucun workflow ni APK lancé.
