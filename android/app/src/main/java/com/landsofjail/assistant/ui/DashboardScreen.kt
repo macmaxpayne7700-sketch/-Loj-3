@@ -67,6 +67,7 @@ internal fun DashboardScreenExtracted(
     onOpenHeroes: () -> Unit,
     onOpenRobots: () -> Unit,
     onOpenResources: () -> Unit,
+    onOpenCoachResources: () -> Unit,
     onOpenEvents: () -> Unit,
     onOpenCodes: () -> Unit,
     onOpenIdeas: () -> Unit,
@@ -243,7 +244,7 @@ internal fun DashboardScreenExtracted(
 
         if (coachProfileLoaded && coachSuggestions.isNotEmpty()) {
             item {
-                Card(Modifier.fillMaxWidth().clickable(onClick = onOpenResources), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))) {
+                Card(Modifier.fillMaxWidth().clickable(onClick = onOpenCoachResources), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))) {
                     Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(dashboardText(currentLang, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten", "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = dashboardGold)

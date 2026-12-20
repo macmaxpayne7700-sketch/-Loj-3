@@ -51,9 +51,10 @@ internal fun ResourcesScreenExtracted(
     pauseRoutineAutosave: Boolean,
     onForticladLevelChange: (Int) -> Unit,
     onForticladBuildingsChange: (Map<String, ForticladBuildingProgress>) -> Unit,
-    onForticladLabProgressChange: (Map<String, ForticladLabProgress>) -> Unit
+    onForticladLabProgressChange: (Map<String, ForticladLabProgress>) -> Unit,
+    initialSubTab: ResourceSubTab = ResourceSubTab.INVENTAIRE
 ) {
-    var subTab by remember { mutableStateOf(ResourceSubTab.INVENTAIRE) }
+    var subTab by remember(profileId, initialSubTab) { mutableStateOf(initialSubTab) }
     var showProgressionCoachHelp by remember { mutableStateOf(false) }
     var selectedLabTroop by remember { mutableStateOf("shieldbearer") }
     var targetBuildingLvl by remember { mutableIntStateOf(16) }

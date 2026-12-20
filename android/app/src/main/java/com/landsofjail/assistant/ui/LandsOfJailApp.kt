@@ -1060,6 +1060,7 @@ fun LandsOfJailAssistantApp(
         mutableStateOf(AppLanguage.entries.firstOrNull { it.code == initialProfile?.languageCode } ?: AppLanguage.FR)
     }
     var currentTab by remember { mutableStateOf(AssistantTab.TABLEAU) }
+    var resourceInitialSubTab by remember { mutableStateOf(ResourceSubTab.INVENTAIRE) }
     LaunchedEffect(allianceNotificationRequestCount) {
         if (allianceNotificationRequestCount > 0) currentTab = AssistantTab.ALLIANCE
     }
@@ -2937,7 +2938,8 @@ fun LandsOfJailAssistantApp(
                         onPickImage = { imagePicker.launch(arrayOf("image/*")) },
                         onOpenHeroes = { currentTab = AssistantTab.HEROS },
                         onOpenRobots = { currentTab = AssistantTab.ROBOTS },
-                        onOpenResources = { currentTab = AssistantTab.RESSOURCES },
+                        onOpenResources = { resourceInitialSubTab = ResourceSubTab.INVENTAIRE; currentTab = AssistantTab.RESSOURCES },
+                        onOpenCoachResources = { resourceInitialSubTab = ResourceSubTab.COACH; currentTab = AssistantTab.RESSOURCES },
                         onOpenEvents = { currentTab = AssistantTab.CONSEILS },
                         onOpenCodes = { currentTab = AssistantTab.CODES },
                         onOpenIdeas = { currentTab = AssistantTab.IDEES },
@@ -2948,7 +2950,7 @@ fun LandsOfJailAssistantApp(
                         updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it }
                     }
                     AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
-                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, activeProfileId, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it })
+                    AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, activeProfileId, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it }, resourceInitialSubTab)
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
