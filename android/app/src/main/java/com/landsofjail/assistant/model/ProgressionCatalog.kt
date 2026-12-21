@@ -13,7 +13,33 @@ data class ProgressionCatalogRecord(
     val sourceLabel: String,
     val sourceUrl: String,
     val checkedOn: String
+) {
+    /**
+     * Structured form of an explicitly written "Building Lv.N" note.
+     * This is metadata only: callers must still compare it with a confirmed
+     * player level. Unrecognized or ambiguous notes remain unparsed.
+     */
+    val structuredPrerequisites: List<ProgressionCatalogPrerequisite>
+        get() = prerequisiteNotes.mapNotNull(::parseProgressionCatalogPrerequisite)
+}
+
+data class ProgressionCatalogPrerequisite(
+    val buildingId: String,
+    val minimumLevel: Int
 )
+
+internal fun parseProgressionCatalogPrerequisite(note: String): ProgressionCatalogPrerequisite? {
+    val match = Regex("^(.+?)\\s+Lv\\.(\\d+)$", RegexOption.IGNORE_CASE)
+        .matchEntire(note.trim()) ?: return null
+    val rawBuilding = match.groupValues[1].trim()
+    val level = match.groupValues[2].toIntOrNull()?.takeIf { it > 0 } ?: return null
+    val numberedCell = Regex("^Cell\\s+(\\d+)$", RegexOption.IGNORE_CASE)
+        .matchEntire(rawBuilding)
+    val buildingId = numberedCell?.let { "cell_${it.groupValues[1]}" }
+        ?: canonicalProgressionBuildingId(rawBuilding)
+    if (buildingId.isBlank() || buildingId == "lv") return null
+    return ProgressionCatalogPrerequisite(buildingId, level)
+}
 
 object ProgressionCatalog {
     const val LAB_BUILDING_SOURCE = "https://lojwiki.com/buildings/lab/"
