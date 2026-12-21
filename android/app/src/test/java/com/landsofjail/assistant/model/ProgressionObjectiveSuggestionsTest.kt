@@ -230,4 +230,41 @@ class ProgressionObjectiveSuggestionsTest {
         assertEquals(1_400L, suggestion.observedAtEpochMillis)
     }
 
+
+    @Test
+    fun automaticGoalsDoNotBecomePrimaryWhenPlayerHasNotChosenAPriority() {
+        val existingSecondary = ProgressionObjective(
+            id = "player-goal-secondary",
+            domain = ProgressionDomain.POWER,
+            targetId = "account_power",
+            targetLevel = 10
+        )
+        val profile = ProgressionPlayerProfile(
+            profileId = "no-player-priority",
+            objectives = listOf(existingSecondary),
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 1_500L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 1_600L)
+
+        assertTrue(updated.objectives.all { !it.isPrimary })
+        assertEquals(null, updated.primaryObjective)
+        assertTrue(updated.objectives.any { it.id == "player-goal-secondary" })
+        assertTrue(updated.objectives.any { it.targetId == "warden_office" })
+    }
+
+    @Test
+    fun firstAutomaticallyCreatedGoalIsNotSilentlyMarkedAsPrimary() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "first-auto-goal",
+            levels = listOf(ProgressionLevelRecord("warden_office", 1, true, 1_700L))
+        )
+
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 1_800L)
+
+        assertEquals(1, updated.objectives.size)
+        assertFalse(updated.objectives.single().isPrimary)
+        assertEquals(null, updated.primaryObjective)
+    }
+
 }
