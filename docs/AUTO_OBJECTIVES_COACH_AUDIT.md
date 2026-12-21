@@ -358,3 +358,12 @@ Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non 
 - À la réception, la réponse (ou l'erreur) n'est appliquée que si tous ces paramètres correspondent encore au contexte courant. Un changement pendant l'appel réseau ne peut donc plus réafficher un conseil calculé pour l'ancienne position, l'ancien événement ou un autre profil.
 - Ajout de tests unitaires couvrant l'identité du contexte et les changements de position, événement, capacité, profil, rôle, langue et gorille.
 - Tests non exécutés à ce stade ; aucun workflow lancé et aucun APK généré.
+
+
+## 21 décembre 2026 — cohérence du Coach avec les données du profil
+
+- Étendu le contexte anti-réponse-périmée aux instantanés du roster de héros, du roster de robots et de la puissance fiable. Une réponse en cours est rejetée si ces données changent avant son retour.
+- Les changements manuels de rôle, de fiche héros ou de robots effacent aussi le conseil déjà affiché.
+- Toute capture acceptée invalide le résultat précédent avant la nouvelle actualisation automatique.
+- Tests ajoutés pour les changements de roster et de puissance.
+- Tests non exécutés ; aucun workflow lancé et aucun APK généré.

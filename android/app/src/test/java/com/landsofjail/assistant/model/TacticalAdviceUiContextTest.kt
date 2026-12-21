@@ -12,7 +12,10 @@ class TacticalAdviceUiContextTest {
         playerRole = PlayerRole.LEADER_RALLIEMENT,
         eventPosition = "leader",
         marchCapacity = 120_000L,
-        gorillaName = null
+        gorillaName = null,
+        heroRosterSnapshot = "heroes-v1",
+        robotRosterSnapshot = "robots-v1",
+        powerSnapshot = "12.5M"
     )
 
     @Test
@@ -36,6 +39,13 @@ class TacticalAdviceUiContextTest {
         assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(profileId = "profile-b")))
         assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(playerRole = PlayerRole.ASSAUT_DPS)))
         assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(language = AppLanguage.IT)))
+    }
+
+    @Test
+    fun changedRosterOrPowerRejectsLateResponse() {
+        assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(heroRosterSnapshot = "heroes-v2")))
+        assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(robotRosterSnapshot = "robots-v2")))
+        assertFalse(isTacticalAdviceUiContextCurrent(baseline, baseline.copy(powerSnapshot = "13M")))
     }
 
     @Test

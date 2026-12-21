@@ -209,7 +209,10 @@ data class TacticalAdviceUiContext(
     val playerRole: PlayerRole,
     val eventPosition: String,
     val marchCapacity: Long?,
-    val gorillaName: String?
+    val gorillaName: String?,
+    val heroRosterSnapshot: String,
+    val robotRosterSnapshot: String,
+    val powerSnapshot: String
 )
 
 fun isTacticalAdviceUiContextCurrent(

@@ -1838,6 +1838,8 @@ fun LandsOfJailAssistantApp(
     }
 
     fun mergeNewAnalysis(result: ScreenshotAnalysis) {
+        // Any accepted capture can change the tactical inputs; invalidate displayed advice.
+        adviceResult = null
         analyses = prependOrReplaceById(analyses, result, ScreenshotAnalysis::id)
         result.puissance?.let { currentPower = mergePowerMetric(currentPower, it) }
         if (result.heros.isNotEmpty()) {
@@ -2915,7 +2917,7 @@ fun LandsOfJailAssistantApp(
                             )
                         },
                         playerRole = playerRole,
-                        onSelectRole = { playerRole = it },
+                        onSelectRole = { playerRole = it; adviceResult = null },
                         currentPower = currentPower,
                         heroesCount = heroes.size,
                         robotsCount = robots.size,
@@ -2937,9 +2939,9 @@ fun LandsOfJailAssistantApp(
                         onOpenSettings = { currentTab = AssistantTab.PARAMETRES }
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { index, original, updated ->
-                        updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it }
+                        updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it; adviceResult = null }
                     }
-                    AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it }, language = currentLang)
+                    AssistantTab.ROBOTS -> RobotsScreenExtracted(robots = robots, onRobotsChange = { robots = it; adviceResult = null }, language = currentLang)
                     AssistantTab.RESSOURCES -> ResourcesScreenExtracted(currentLang, activeProfileId, currentPower, resources, forticladLevel, forticladBuildings, forticladLabProgress, eventRecords, { eventRecords = it }, svsPreparationChecks, { svsPreparationChecks = it }, objectivePower, { objectivePower = it }, objectiveTroops, { objectiveTroops = it }, objectiveResources, { objectiveResources = it }, backupRestoreGeneration, pauseProfileAutosave, { forticladLevel = it }, { forticladBuildings = it }, { forticladLabProgress = it }, resourceInitialSubTab)
                     AssistantTab.CONSEILS -> AdviceScreenExtracted(
                         currentLang = currentLang,
@@ -2985,7 +2987,10 @@ fun LandsOfJailAssistantApp(
                                     playerRole = playerRole,
                                     eventPosition = selectedEventPosition,
                                     marchCapacity = marchCapacityInput.toLongOrNull(),
-                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                    gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
+                                    heroRosterSnapshot = heroes.toString(),
+                                    robotRosterSnapshot = robots.toString(),
+                                    powerSnapshot = trustedPowerText(currentPower)
                                 )
                                 try {
                                     errorMessage = null
@@ -3317,7 +3322,10 @@ fun LandsOfJailAssistantApp(
                                                 playerRole = playerRole,
                                                 eventPosition = selectedEventPosition,
                                                 marchCapacity = marchCapacityInput.toLongOrNull(),
-                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
+                                                heroRosterSnapshot = heroes.toString(),
+                                                robotRosterSnapshot = robots.toString(),
+                                                powerSnapshot = trustedPowerText(currentPower)
                                             )
                                             fun currentAdviceContext() = TacticalAdviceUiContext(
                                                 profileId = activeProfileId,
@@ -3326,7 +3334,10 @@ fun LandsOfJailAssistantApp(
                                                 playerRole = playerRole,
                                                 eventPosition = selectedEventPosition,
                                                 marchCapacity = marchCapacityInput.toLongOrNull(),
-                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
+                                                heroRosterSnapshot = heroes.toString(),
+                                                robotRosterSnapshot = robots.toString(),
+                                                powerSnapshot = trustedPowerText(currentPower)
                                             )
                                             try {
                                                 repository.fetchTacticalAdvice(
