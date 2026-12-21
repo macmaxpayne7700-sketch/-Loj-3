@@ -11,7 +11,7 @@ internal fun rethrowFatalCaptureTempCleanupFailure(error: Throwable) {
 }
 
 internal object CaptureTempFileCleanup {
-    private const val DEFAULT_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
+    private const val DEFAULT_MAX_AGE_MILLIS = 48L * 60L * 60L * 1000L
 
     fun deleteAbandoned(
         directory: File,

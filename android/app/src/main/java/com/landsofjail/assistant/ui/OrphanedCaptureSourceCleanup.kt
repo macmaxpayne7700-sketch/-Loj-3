@@ -12,7 +12,7 @@ import java.io.File
  */
 internal object OrphanedCaptureSourceCleanup {
     private const val DIRECTORY = "captures"
-    private const val DEFAULT_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
+    private const val DEFAULT_MAX_AGE_MILLIS = 48L * 60L * 60L * 1000L
     private val ownedFileName = Regex("capture_[0-9]+_[0-9]+\\.jpg")
 
     fun deleteAbandoned(

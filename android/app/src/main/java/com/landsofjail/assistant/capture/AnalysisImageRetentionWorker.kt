@@ -8,6 +8,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.ui.OrphanedAnalysisCaptureCleanup
+import com.landsofjail.assistant.ui.OrphanedCaptureSourceCleanup
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /** Periodic local-only retention pass; it continues while the app process is closed. */
@@ -24,6 +26,14 @@ class AnalysisImageRetentionWorker(
             )
             OrphanedAnalysisCaptureCleanup.deleteAbandoned(
                 applicationContext, queues, profiles,
+                maxAgeMillis = 48L * 60L * 60L * 1000L
+            )
+            CaptureTempFileCleanup.deleteAbandoned(
+                File(applicationContext.filesDir, "captures"),
+                maxAgeMillis = 48L * 60L * 60L * 1000L
+            )
+            OrphanedCaptureSourceCleanup.deleteAbandoned(
+                applicationContext, queues,
                 maxAgeMillis = 48L * 60L * 60L * 1000L
             )
         }
