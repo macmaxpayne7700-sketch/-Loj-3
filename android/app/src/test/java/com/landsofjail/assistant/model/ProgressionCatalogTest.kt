@@ -224,4 +224,45 @@ class ProgressionCatalogTest {
         assertTrue(ProgressionCatalog.wardensOffice.none { it.step.toLevel > 30 })
     }
 
+
+    @Test
+    fun everyPublishedCatalogRowHasUniqueIdentityValidAmountsAndTraceableProvenance() {
+        val catalogs = listOf(
+            ProgressionCatalog.labBuilding,
+            ProgressionCatalog.wardensOffice,
+            ProgressionCatalog.kitchenBuilding,
+            ProgressionCatalog.cellBuilding,
+            ProgressionCatalog.factoryBuilding,
+            ProgressionCatalog.utilityRoomBuilding,
+            ProgressionCatalog.guardRoomBuilding,
+            ProgressionCatalog.showerRoomBuilding,
+            ProgressionCatalog.playgroundBuilding,
+            ProgressionCatalog.laundryBuilding,
+            ProgressionCatalog.inventoryBuilding,
+            ProgressionCatalog.gateBuilding
+        )
+        val rows = catalogs.flatten()
+
+        assertTrue(rows.isNotEmpty())
+        assertEquals(rows.size, rows.map { it.step.id }.toSet().size)
+        rows.forEach { row ->
+            assertTrue(row.step.id.isNotBlank())
+            assertTrue(row.step.itemName.isNotBlank())
+            assertTrue(row.step.fromLevel >= 0)
+            assertTrue(row.step.toLevel > row.step.fromLevel)
+            assertTrue(row.sourceLabel.isNotBlank())
+            assertTrue(row.checkedOn.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
+            assertTrue(isSafeProgressionSourceUrl(row.sourceUrl))
+            assertEquals(row.sourceUrl, row.step.costs.mapNotNull { it.sourceUrl }.distinct().singleOrNull())
+            assertTrue(row.step.durationSeconds == null || row.step.durationSeconds > 0L)
+            assertTrue(row.step.costs.isNotEmpty())
+            assertTrue(row.step.costs.all { cost ->
+                cost.resourceId.isNotBlank() &&
+                    cost.quantity > 0L &&
+                    cost.sourceUrl == row.sourceUrl &&
+                    cost.confidence == CostConfidence.COMMUNITY_REFERENCE
+            })
+        }
+    }
+
 }
