@@ -174,6 +174,7 @@ internal object OrphanedAnalysisCaptureCleanup {
         val raw = profilePreferences.all["player_profiles_v1"] as? String ?: return 0
         val profiles = runCatching { JSONArray(raw) }.getOrElse { return 0 }
         val filesToDelete = linkedSetOf<File>()
+        val retainedPaths = linkedSetOf<String>()
         var changed = false
         val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE else nowMillis - maxAgeMillis
         if (cutoff == Long.MIN_VALUE) return 0
@@ -187,14 +188,17 @@ internal object OrphanedAnalysisCaptureCleanup {
                 if (uriText.isBlank()) continue
                 val timestamp = analysis.opt("analyzedAtIso") as? String ?: continue
                 val analyzedAt = try { Instant.parse(timestamp).toEpochMilli() } catch (_: Exception) { continue }
-                if (analyzedAt >= cutoff) continue
                 val uri = Uri.parse(uriText)
                 if (uri.scheme != "file" || !uri.isHierarchical || !uri.authority.isNullOrEmpty() ||
                     uri.query != null || uri.fragment != null || uri.path.isNullOrBlank() ||
                     uriText.any { it.isISOControl() }) continue
                 val file = runCatching { File(uri.path!!).canonicalFile }.getOrElse { return 0 }
                 if (file.parentFile != canonicalDirectory || !file.isFile ||
-                    !ownedFileName.matches(file.name) || file.path in queued) continue
+                    !ownedFileName.matches(file.name)) continue
+                if (analyzedAt >= cutoff || file.path in queued) {
+                    retainedPaths += file.path
+                    continue
+                }
                 analysis.put("imageUriString", "")
                 filesToDelete += file
                 changed = true
@@ -203,7 +207,7 @@ internal object OrphanedAnalysisCaptureCleanup {
         if (!changed) return 0
         val committed = profilePreferences.edit().putString("player_profiles_v1", profiles.toString()).commit()
         if (!committed) return 0
-        return filesToDelete.count { file ->
+        return filesToDelete.filterNot { it.path in retainedPaths }.count { file ->
             runCatching { file.delete() }.getOrElse { error ->
                 rethrowFatalCaptureCleanupFailure(error); false
             }
