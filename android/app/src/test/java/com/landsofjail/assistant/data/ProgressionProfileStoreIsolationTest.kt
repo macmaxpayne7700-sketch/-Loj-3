@@ -72,4 +72,29 @@ class ProgressionProfileStoreIsolationTest {
         assertEquals(null, prefs.getString("progression_profile_player_a", null))
         assertEquals(null, prefs.getString("progression_profile_player_b", null))
     }
+
+    @Test
+    fun saveRejectsOlderSnapshotInsteadOfReplacingNewerProfileData() = runBlocking {
+        val latest = ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.recordManualLevelValue("warden_office", 14, 200L)
+                .copy(updatedAtEpochMillis = 200L)
+        }
+        val staleSnapshot = latest.copy(
+            updatedAtEpochMillis = 100L,
+            levels = emptyList()
+        )
+
+        val failure = runCatching {
+            ProgressionProfileStore.save(context, staleSnapshot)
+        }
+
+        assertTrue(failure.isFailure)
+        val persisted = ProgressionProfileCodec.decodeOrNull(
+            context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+                .getString("progression_profile_player_a", null),
+            "player_a"
+        )!!
+        assertEquals(14, persisted.confirmedLevel("warden_office"))
+        assertEquals(200L, persisted.updatedAtEpochMillis)
+    }
 }
