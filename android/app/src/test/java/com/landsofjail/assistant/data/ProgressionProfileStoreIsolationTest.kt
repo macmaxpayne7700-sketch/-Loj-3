@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import com.landsofjail.assistant.model.ProgressionProfileCodec
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
