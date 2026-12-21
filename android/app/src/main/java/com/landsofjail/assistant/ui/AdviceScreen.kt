@@ -172,13 +172,13 @@ internal fun AdviceScreenExtracted(
             Spacer(Modifier.height(6.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         selectedMode.titleFor(currentLang),
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFF59E0B)
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         selectedMode.briefFor(currentLang),
@@ -189,7 +189,7 @@ internal fun AdviceScreenExtracted(
             Spacer(Modifier.height(6.dp))
             Text(gt("Rôle", "Role", "Rolle", "Rol", "Роль", "定位", "Ruolo") + " : ${roleLabel()}", style = MaterialTheme.typography.bodySmall)
             if (selectedMode == AdviceMode.GORILLA_LEGION) {
-                Text(gt("Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda görünen goril", "Горилла, показанная в игре", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Gorille affiché dans le jeu", "Gorilla shown in the game", "Im Spiel angezeigter Gorilla", "Oyunda görünen goril", "Горилла, показанная в игре", "游戏中显示的大猩猩", "Gorilla mostrato nel gioco"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 val gorillaOptions = listOf(
                     "Space Gorilla", "Wise Gorilla", "Cyber Gorilla", "Primal Gorilla",
                     "Armed Gorilla", "Treasure Gorilla", "Gorilla Warlord / High Chieftain"
@@ -207,13 +207,13 @@ internal fun AdviceScreenExtracted(
                         }
                     }
                 }
-                Text(gt("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "Выбери точное отображаемое название, а не только день недели.", "请选择游戏中显示的准确名称，不要只根据星期判断。", "Scegli il nome esatto mostrato nel gioco: non basarti solo sul giorno della settimana."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                Text(gt("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "Выбери точное отображаемое название, а не только день недели.", "请选择游戏中显示的准确名称，不要只根据星期判断。", "Scegli il nome esatto mostrato nel gioco: non basarti solo sul giorno della settimana."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF161E2E))
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(gt("Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "Журнал урона горилле", "大猩猩伤害记录", "Registro dei danni al Gorilla"), fontWeight = FontWeight.SemiBold, color = Color(0xFFF59E0B))
+                        Text(gt("Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "Журнал урона горилле", "大猩猩伤害记录", "Registro dei danni al Gorilla"), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                         Text(gt("Enregistre tes essais pour comparer les compositions sur ce même gorille.", "Record attempts to compare lineups against this same gorilla.", "Speichere Versuche, um Aufstellungen gegen denselben Gorilla zu vergleichen.", "Aynı gorile karşı dizilimleri karşılaştırmak için denemelerini kaydet.", "记录挑战，以比较对同一只大猩猩的阵容效果。", "记录挑战结果，以比较针对同一只大猩猩的阵容。", "Registra i tentativi per confrontare le formazioni contro lo stesso Gorilla."), style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(value = gorillaDamageInput, onValueChange = { gorillaDamageInput = it.filter(Char::isDigit) }, label = { Text(gt("Dégâts infligés", "Damage dealt", "Verursachter Schaden", "Verilen hasar", "Нанесённый урон", "造成伤害", "Danni inflitti")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Text(gt("Ratio Boucliers / Bombardiers / Tireurs (%)", "Shieldbearers / Bombers / Shooters ratio (%)", "Verhältnis Schildträger / Bomber / Schützen (%)", "Kalkanlı / Bombacı / Nişancı oranı (%)", "Соотношение щитоносцев / бомбардировщиков / стрелков (%)", "盾卫 / 轰炸兵 / 射手比例（%）", "Rapporto Scudieri / Bombardieri / Tiratori (%)"), style = MaterialTheme.typography.labelMedium)
@@ -259,24 +259,24 @@ internal fun AdviceScreenExtracted(
                         val bestRun = gorillaRuns.filter { it.gorilla == selectedGorilla }.maxByOrNull { it.damage }
                         Text(gt("Meilleur résultat", "Best result", "Bestes Ergebnis", "En iyi sonuç", "Лучший результат", "最佳结果", "Miglior risultato") + " — $selectedGorilla", fontWeight = FontWeight.Medium)
                         if (bestRun == null) {
-                            Text(gt("Aucun essai enregistré pour ce gorille.", "No attempts recorded for this gorilla.", "Keine Versuche für diesen Gorilla gespeichert.", "Bu goril için kayıtlı deneme yok.", "Для этой гориллы попыток пока нет.", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gt("Aucun essai enregistré pour ce gorille.", "No attempts recorded for this gorilla.", "Keine Versuche für diesen Gorilla gespeichert.", "Bu goril için kayıtlı deneme yok.", "Для этой гориллы попыток пока нет.", "尚未记录这只大猩猩的挑战。", "Nessun tentativo registrato per questo Gorilla."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
-                            Text("${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
+                            Text("${numberFormat.format(bestRun.damage)} dégâts · ${bestRun.shield}/${bestRun.bomber}/${bestRun.shooter} · ${bestRun.date}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                         }
                         val comparableRuns = gorillaRuns
                             .filter { it.bonus.isNotBlank() }
                             .groupBy { Triple(it.gorilla, it.bonus.trim().lowercase(), "${it.shield}/${it.bomber}/${it.shooter}") }
                             .filterValues { it.size >= 2 }
                         Text(gt("Comparaison des ratios (même gorille et même bonus)", "Ratio comparison (same gorilla and bonus)", "Verhältnisvergleich (gleicher Gorilla und Bonus)", "Oran karşılaştırması (aynı goril ve bonus)", "Сравнение соотношений (та же горилла и бонус)", "比例比较（相同大猩猩和增益）", "Confronto dei rapporti (stesso Gorilla e stesso bonus)"), fontWeight = FontWeight.Medium)
-                        Text(gt("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", "Average shown after at least two attempts with the same declared bonus and ratio.", "Der Durchschnitt erscheint nach mindestens zwei Versuchen mit demselben angegebenen Bonus und Verhältnis.", "Aynı belirtilen bonus ve oranla en az iki denemeden sonra ortalama gösterilir.", "至少有两次使用相同声明增益和比例的尝试后才显示平均值。", "至少有两次使用相同增益和比例的挑战后才显示平均值。", "La media viene mostrata dopo almeno due tentativi con lo stesso bonus dichiarato e lo stesso rapporto."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                        Text(gt("Moyenne affichée après au moins deux essais avec le même bonus déclaré et le même ratio.", "Average shown after at least two attempts with the same declared bonus and ratio.", "Der Durchschnitt erscheint nach mindestens zwei Versuchen mit demselben angegebenen Bonus und Verhältnis.", "Aynı belirtilen bonus ve oranla en az iki denemeden sonra ortalama gösterilir.", "至少有两次使用相同声明增益和比例的尝试后才显示平均值。", "至少有两次使用相同增益和比例的挑战后才显示平均值。", "La media viene mostrata dopo almeno due tentativi con lo stesso bonus dichiarato e lo stesso rapporto."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (comparableRuns.isEmpty()) {
-                            Text(gt("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnitte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "填写相同增益并添加两次可比较的尝试，以查看平均值。", "添加两次使用相同增益的可比较挑战，以查看平均值。", "Aggiungi due tentativi confrontabili indicando lo stesso bonus per visualizzare le medie."), style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
+                            Text(gt("Ajoute deux essais comparables en renseignant le même bonus pour voir les moyennes.", "Add two comparable attempts with the same bonus to see averages.", "Füge zwei vergleichbare Versuche mit demselben Bonus hinzu, um Durchschnitte zu sehen.", "Ortalamaları görmek için aynı bonusla iki karşılaştırılabilir deneme ekle.", "填写相同增益并添加两次可比较的尝试，以查看平均值。", "添加两次使用相同增益的可比较挑战，以查看平均值。", "Aggiungi due tentativi confrontabili indicando lo stesso bonus per visualizzare le medie."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             comparableRuns.forEach { (key, group) ->
                                 val average = averageGorillaDamage(group.map { it.damage }) ?: java.math.BigInteger.ZERO
                                 val best = group.maxOf { it.damage }
                                 Text("${key.first} · ${group.first().bonus} · Ratio ${key.third}", style = MaterialTheme.typography.bodySmall)
-                                Text(gt("Moyenne", "Average", "Durchschnitt", "Ortalama", "Среднее", "平均", "Media") + " : ${numberFormat.format(average)} · " + gt("Meilleur", "Best", "Bestes", "En iyi", "Лучший", "最佳", "Migliore") + " : ${numberFormat.format(best)} · ${group.size} " + gt("essais", "attempts", "Versuche", "deneme", "попыток", "次挑战", "tentativi"), color = Color(0xFFFBBF24), style = MaterialTheme.typography.bodySmall)
+                                Text(gt("Moyenne", "Average", "Durchschnitt", "Ortalama", "Среднее", "平均", "Media") + " : ${numberFormat.format(average)} · " + gt("Meilleur", "Best", "Bestes", "En iyi", "Лучший", "最佳", "Migliore") + " : ${numberFormat.format(best)} · ${group.size} " + gt("essais", "attempts", "Versuche", "deneme", "попыток", "次挑战", "tentativi"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         Text(gt("Historique", "History", "Verlauf", "Geçmiş", "История", "历史", "Cronologia") + " : ${gorillaRuns.size} " + gt("essai(s)", "attempt(s)", "Versuch(e)", "deneme", "попыток", "次挑战", "tentativo/i"), fontWeight = FontWeight.Medium)
@@ -307,7 +307,7 @@ internal fun AdviceScreenExtracted(
             }
             val displayedEventPosition = displayedTacticalEventPosition(selectedMode, eventPosition)
             if (selectedMode == AdviceMode.TURMOIL_SURGE) {
-                Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务", "Missione nel Tumulto"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Mission dans le Tumulte", "Turmoil assignment", "Aufgabe im Tumult", "Kargaşa görevi", "Задача в Смута", "动乱任务", "Missione nel Tumulto"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
                         FilterChip(
@@ -341,10 +341,10 @@ internal fun AdviceScreenExtracted(
                         "教练会分别处理驻军、增援和炮塔防守，不会强行给出未经验证的兵种比例。"
                     , "Il Coach distinguerà guarnigione, rinforzi e difesa delle torrette. Non imporrà rapporti non verificati."),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF94A3B8)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else if (showsCagePositionSelector(selectedMode)) {
-                Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = Color(0xFF94A3B8))
+                Text(gt("Position dans l’événement", "Event position", "Ereignisposition", "Etkinlik konumu", "Позиция в событии", "活动位置", "Ruolo nell'evento"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = displayedEventPosition == "leader", onClick = { onEventPositionChange("leader") }, label = { Text(gt("Leader", "Leader", "Anführer", "Lider", "Лидер", "队长", "Capo")) })
                     FilterChip(selected = displayedEventPosition == "joiner", onClick = { onEventPositionChange("joiner") }, label = { Text(gt("Participant", "Participant", "Teilnehmer", "Katılımcı", "Участник", "参与者", "Partecipante")) })
@@ -459,7 +459,7 @@ internal fun AdviceScreenExtracted(
                                             Text(
                                                 dt,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = Color(0xFF94A3B8)
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         }
                                     }
