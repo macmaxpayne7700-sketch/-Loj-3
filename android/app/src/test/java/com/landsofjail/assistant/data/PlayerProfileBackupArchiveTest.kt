@@ -121,14 +121,9 @@ class PlayerProfileBackupArchiveTest {
 
             assertEquals(1, restored.profiles)
             assertEquals(accountSnapshotBeforeRestore, accountPrefs.all.toMap())
-            assertEquals(
-                destinationProfile.id,
-                prefs.getString("active_profile_id", null).let {
-                    // The imported archive replaces player data, not account credentials.
-                    assertEquals(sourceProfile.id, it)
-                    destinationProfile.id
-                }.let { prefs.getString("active_profile_id", null) }
-            )
+            // The archive restores the source profile while leaving the separate
+            // destination authentication namespace unchanged.
+            assertEquals(sourceProfile.id, prefs.getString("active_profile_id", null))
             val legacyAccount = prefs.getString("legacy_account_preferences_v1", "").orEmpty()
             listOf(
                 "source-auth-token", "source-api-key", "source-session-cookie",
