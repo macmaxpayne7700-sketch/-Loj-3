@@ -136,13 +136,47 @@ class HeroProfileUpdateSafetyTest {
     }
 
     @Test
-    fun screenshotReviewAcceptsCompleteHeroAndSkills() {
+    fun screenshotReviewPreservesSkillUncertaintyEvenWhenLevelIsPresent() {
         val reviewed = preserveHeroReviewUncertainty(
             HeroRecord(
                 nom = "Ada",
                 niveau = 80,
                 niveauTexte = "80",
-                competences = listOf(HeroSkill("War skill", "10", incertain = true))
+                competences = listOf(
+                    HeroSkill("War skill", "10", incertain = true, raisonIncertitude = "OCR peu fiable")
+                )
+            )
+        )
+        assertTrue(reviewed.incertain)
+        assertTrue(reviewed.competences.single().incertain)
+        assertEquals("OCR peu fiable", reviewed.raisonIncertitude)
+        assertEquals("OCR peu fiable", reviewed.competences.single().raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewPreservesHeroUncertaintyWhenAllVisibleValuesArePresent() {
+        val reviewed = preserveHeroReviewUncertainty(
+            HeroRecord(
+                nom = "Ada",
+                niveau = 80,
+                niveauTexte = "80",
+                incertain = true,
+                raisonIncertitude = "Puissance OCR à vérifier",
+                competences = listOf(HeroSkill("War skill", "10"))
+            )
+        )
+        assertTrue(reviewed.incertain)
+        assertEquals("Puissance OCR à vérifier", reviewed.raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewKeepsCompleteTrustedHeroConfirmed() {
+        val reviewed = preserveHeroReviewUncertainty(
+            HeroRecord(
+                nom = "Ada",
+                niveau = 80,
+                niveauTexte = "80",
+                competences = listOf(HeroSkill("War skill", "10"))
             )
         )
         assertFalse(reviewed.incertain)
