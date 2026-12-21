@@ -19,13 +19,13 @@ class DashboardLayoutTest {
         assertEquals(3, dashboardShortcutColumnCount(1200))
     }
     @Test
-    fun dashboardStatsUseTwoColumnsOnPhonesAndFourOnTablets() {
+    fun dashboardStatsUseTwoColumnsOnPhonesAndThreeOnTablets() {
         assertEquals(2, dashboardStatColumnCount(360))
         assertEquals(2, dashboardStatColumnCount(600))
         assertEquals(2, dashboardStatColumnCount(719))
-        assertEquals(4, dashboardStatColumnCount(720))
-        assertEquals(4, dashboardStatColumnCount(900))
-        assertEquals(4, dashboardStatColumnCount(1200))
+        assertEquals(3, dashboardStatColumnCount(720))
+        assertEquals(3, dashboardStatColumnCount(900))
+        assertEquals(3, dashboardStatColumnCount(1200))
     }
 
     @Test
