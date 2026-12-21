@@ -687,7 +687,7 @@ internal fun DashboardScreenExtracted(
                             }
                         } else {
                             Row(
-                                modifier = Modifier.weight(1f),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (!isMonitoringRunning) {
