@@ -115,7 +115,7 @@ object FcmPushManager {
 
     fun registerToken(context: Context, token: String) {
         if (token.isBlank() || !hasNotificationPermission(context)) return
-        if (SupabaseAuthRepository(context.applicationContext).currentSession() == null) return
+        if (!hasActiveFcmAccountSession(context)) return
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val deviceId = preferences.getString(DEVICE_ID, null) ?: runCatching {
             UUID.randomUUID().toString().also {
