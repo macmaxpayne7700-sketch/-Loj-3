@@ -26,6 +26,26 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun retryResetsOnlyFailedItemsAndPreservesCompletedSkippedAndWaitingEntries() {
+        val queue = listOf(
+            AndroidQueuedUri("failed", Uri.parse("file:///failed.jpg"), "Failed", 73, "error", "Network error"),
+            AndroidQueuedUri("done", Uri.parse("file:///done.jpg"), "Done", 100, "done", "Validated"),
+            AndroidQueuedUri("skipped", Uri.parse("file:///skipped.jpg"), "Skipped", 100, "skipped", "Ignored"),
+            AndroidQueuedUri("waiting", Uri.parse("file:///waiting.jpg"), "Waiting", 0, "waiting")
+        )
+
+        val retried = resetFailedCaptureQueueItems(queue)
+
+        assertEquals("waiting", retried[0].status)
+        assertEquals(0, retried[0].progress)
+        assertEquals(null, retried[0].summary)
+        assertEquals(queue[0].id, retried[0].id)
+        assertEquals(queue[0].uri, retried[0].uri)
+        assertEquals(queue[0].sourceUriString, retried[0].sourceUriString)
+        assertEquals(queue.drop(1), retried.drop(1))
+    }
+
+    @Test
     fun captureCopyHandlesStreamsThatReturnZeroBeforeData() {
         val bytes = byteArrayOf(4, 5, 6, 7)
         val source = object : InputStream() {
