@@ -103,7 +103,7 @@ internal fun collectQueuedAnalysisImagePaths(
  */
 internal object OrphanedAnalysisCaptureCleanup {
     private const val DIRECTORY = "analysis-captures"
-    private const val DEFAULT_MAX_AGE_MILLIS = 24L * 60L * 60L * 1000L
+    private const val DEFAULT_MAX_AGE_MILLIS = 48L * 60L * 60L * 1000L
     private val ownedFileName = Regex(
         "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|jpeg|png|webp|heic|heif|gif|bmp|avif|img)"
     )
