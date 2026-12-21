@@ -704,49 +704,75 @@ internal fun CloudPlayerProfileBackupCard(
                         scope.launch {
                             busy = true
                             message = null
-                            val destination = File.createTempFile("loj-cloud-restore-", ".zip", context.cacheDir)
-                            val result = auth.downloadPlayerProfileArchive(archive, destination)
-                            result.onSuccess { verifiedFile ->
-                                selectedArchive = null
-                                val restoreStarted = onRestoreArchive(verifiedFile)
-                                if (restoreStarted) {
-                                    message = say(
-                                        "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
-                                        "Archive downloaded and SHA-256 verified. Local restore started.",
-                                        "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
-                                        "Arşiv indirildi ve SHA-256 doğrulandı. Yerel geri yükleme başlatıldı.",
-                                        "Архив загружен, SHA-256 проверен. Локальное восстановление запущено.",
-                                        "备份已下载并通过 SHA-256 验证。已启动本地恢复。",
-                                        "Archivio scaricato e SHA-256 verificato. Ripristino locale avviato."
-                                    )
-                                    isError = false
-                                } else {
-                                    verifiedFile.delete()
-                                    message = say(
-                                        "Restauration refusée : termine les opérations en cours sur cette tablette puis réessaie.",
-                                        "Restore rejected: finish ongoing operations on this tablet and try again.",
-                                        "Wiederherstellung abgelehnt: Beende laufende Vorgänge auf diesem Tablet und versuche es erneut.",
-                                        "Geri yükleme reddedildi: tabletteki işlemleri bitirip yeniden dene.",
-                                        "Восстановление отклонено: заверши текущие операции на планшете и повтори попытку.",
-                                        "恢复已拒绝：请先完成平板上的操作，然后重试。",
-                                        "Ripristino rifiutato: termina le operazioni in corso sul tablet e riprova."
+                            var destination: File? = null
+                            var restoreAccepted = false
+                            try {
+                                destination = File.createTempFile("loj-cloud-restore-", ".zip", context.cacheDir)
+                                val result = auth.downloadPlayerProfileArchive(archive, destination)
+                                result.onSuccess { verifiedFile ->
+                                    val restoreStarted = onRestoreArchive(verifiedFile)
+                                    if (restoreStarted) {
+                                        restoreAccepted = true
+                                        selectedArchive = null
+                                        message = say(
+                                            "Archive téléchargée et SHA-256 vérifié. Restauration locale lancée.",
+                                            "Archive downloaded and SHA-256 verified. Local restore started.",
+                                            "Archiv heruntergeladen und SHA-256 geprüft. Lokale Wiederherstellung gestartet.",
+                                            "Arşiv indirildi ve SHA-256 doğrulandı. Yerel geri yükleme başlatıldı.",
+                                            "Архив загружен, SHA-256 проверен. Локальное восстановление запущено.",
+                                            "备份已下载并通过 SHA-256 验证。已启动本地恢复。",
+                                            "Archivio scaricato e SHA-256 verificato. Ripristino locale avviato."
+                                        )
+                                        isError = false
+                                    } else {
+                                        message = say(
+                                            "Restauration refusée : termine les opérations en cours sur cette tablette puis réessaie.",
+                                            "Restore rejected: finish ongoing operations on this tablet and try again.",
+                                            "Wiederherstellung abgelehnt: Beende laufende Vorgänge auf diesem Tablet und versuche es erneut.",
+                                            "Geri yükleme reddedildi: tabletteki işlemleri bitirip yeniden dene.",
+                                            "Восстановление отклонено: заверши текущие операции на планшете и повтори попытку.",
+                                            "恢复已拒绝：请先完成平板上的操作，然后重试。",
+                                            "Ripristino rifiutato: termina le operazioni in corso sul tablet e riprova."
+                                        )
+                                        isError = true
+                                    }
+                                }.onFailure { failure ->
+                                    if (failure is CancellationException ||
+                                        failure is VirtualMachineError ||
+                                        failure is ThreadDeath ||
+                                        failure is LinkageError
+                                    ) throw failure
+                                    message = failure.message ?: say(
+                                        "Téléchargement de la sauvegarde impossible.",
+                                        "Backup download failed.",
+                                        "Backup-Download fehlgeschlagen.",
+                                        "Yedek indirilemedi.",
+                                        "Не удалось скачать резервную копию.",
+                                        "备份下载失败。",
+                                        "Download del backup non riuscito."
                                     )
                                     isError = true
                                 }
-                            }.onFailure {
-                                destination.delete()
-                                message = it.message ?: say(
-                                    "Téléchargement de la sauvegarde impossible.",
-                                    "Backup download failed.",
-                                    "Backup-Download fehlgeschlagen.",
-                                    "Yedek indirilemedi.",
-                                    "Не удалось скачать резервную копию.",
-                                    "备份下载失败。",
-                                    "Download del backup non riuscito."
+                            } catch (failure: Throwable) {
+                                if (failure is CancellationException ||
+                                    failure is VirtualMachineError ||
+                                    failure is ThreadDeath ||
+                                    failure is LinkageError
+                                ) throw failure
+                                message = failure.message ?: say(
+                                    "Restauration ZIP impossible. Le fichier temporaire a été nettoyé.",
+                                    "ZIP restore failed. The temporary file was cleaned up.",
+                                    "ZIP-Wiederherstellung fehlgeschlagen. Die temporäre Datei wurde bereinigt.",
+                                    "ZIP geri yüklemesi başarısız. Geçici dosya temizlendi.",
+                                    "Восстановление ZIP не удалось. Временный файл удалён.",
+                                    "ZIP 恢复失败。临时文件已清理。",
+                                    "Ripristino ZIP non riuscito. Il file temporaneo è stato eliminato."
                                 )
                                 isError = true
+                            } finally {
+                                if (!restoreAccepted) destination?.delete()
+                                busy = false
                             }
-                            busy = false
                         }
                     }
                 ) { Text(say("Confirmer la restauration", "Confirm restore", "Wiederherstellung bestätigen", "Geri yüklemeyi onayla", "Подтвердить восстановление", "确认恢复", "Conferma ripristino")) }
