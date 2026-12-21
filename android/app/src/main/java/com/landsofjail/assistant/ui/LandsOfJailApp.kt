@@ -1399,10 +1399,12 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             refreshGiftCodes()
         }
     }
-    var selectedAdviceMode by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
-    var selectedEventPosition by remember { mutableStateOf("joiner") }
-    var marchCapacityInput by remember { mutableStateOf("") }
-    var selectedGorilla by remember { mutableStateOf("") }
+    // Tactical Coach inputs belong to the selected player. Never carry calculator
+    // selections or a march-capacity value into another player's advice session.
+    var selectedAdviceMode by remember(activeProfileId) { mutableStateOf(AdviceMode.TRIAL_CAGE) }
+    var selectedEventPosition by remember(activeProfileId) { mutableStateOf("joiner") }
+    var marchCapacityInput by remember(activeProfileId) { mutableStateOf("") }
+    var selectedGorilla by remember(activeProfileId) { mutableStateOf("") }
     var adviceResult by remember { mutableStateOf<TacticalAdviceResult?>(null) }
     var isFetchingAdvice by remember { mutableStateOf(false) }
     var gorillaRuns by remember {
