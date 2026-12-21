@@ -44,6 +44,10 @@ Correction apportée le 22/12/2026 : `LandsOfJailApp.kt` impose maintenant une s
 5. Ajouter des tests de couverture et de non-régression pour chaque écran et message critique.
 6. Préserver les préférences linguistiques des profils existants et un fallback sûr.
 
+## Complément — paramètres et repli italien (22/12/2026)
+
+L'audit du helper de traduction de `SettingsScreen.kt` a révélé qu'un argument italien facultatif (`it = en`) permettait à une chaîne oubliée de retomber silencieusement en anglais. La dernière chaîne concernée, dans l'aide de détection en arrière-plan, a reçu sa traduction italienne. L'argument italien est maintenant obligatoire pour chaque appel à ce helper : une traduction manquante provoquera une erreur de compilation plutôt qu'un repli silencieux. Le contrôle statique des appels a trouvé et corrigé une seule occurrence incomplète. Compilation non exécutée.
+
 ## Statut vérifié
 
 - Enum cible : **7 langues présentes**.
