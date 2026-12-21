@@ -61,6 +61,69 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun olderOcrCaptureCannotReplaceNewerConfirmedResourceStock() {
+        val newer = ProgressionPlayerProfile(profileId = "main").recordResourceCaptureBatch(
+            listOf(ResourceRecord("Bois", "1 500", 1500.0, false)),
+            500L
+        )
+        val older = newer.recordResourceCaptureBatch(
+            listOf(ResourceRecord("Bois", "900", 900.0, false)),
+            400L
+        )
+
+        assertEquals(1_500L, older.confirmedStock("wood"))
+        assertEquals(500L, older.resourceStocks.single { it.resourceId == "wood" }.updatedAtEpochMillis)
+        assertEquals("1500", older.calculatorObservations.last {
+            it.fieldKey == "progression:stock:wood" &&
+                it.source == CalculatorValueSource.AUTOMATIC_VALIDATED
+        }.value)
+    }
+
+    @Test
+    fun laterOcrCaptureCannotOverridePlayerConfirmedBuildingLevel() {
+        val manual = ProgressionPlayerProfile(profileId = "main")
+            .recordManualLevelValue("warden_office", 18, 500L)
+        val laterOcr = manual.recordCalculatorObservation(
+            CalculatorFieldObservation(
+                fieldKey = "progression:level:warden_office",
+                value = "21",
+                source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                updatedAtEpochMillis = 900L,
+                confidence = 0.99f,
+                manualOverride = false
+            )
+        )
+
+        assertEquals(18, laterOcr.confirmedLevel("warden_office"))
+    }
+
+    @Test
+    fun outOfOrderBuildingCapturesResolveToNewestCaptureTimestamp() {
+        val newer = ProgressionPlayerProfile(profileId = "main").recordCalculatorObservation(
+            CalculatorFieldObservation(
+                fieldKey = "progression:level:warden_office",
+                value = "20",
+                source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                updatedAtEpochMillis = 800L,
+                confidence = 0.95f,
+                manualOverride = false
+            )
+        )
+        val older = newer.recordCalculatorObservation(
+            CalculatorFieldObservation(
+                fieldKey = "progression:level:warden_office",
+                value = "17",
+                source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                updatedAtEpochMillis = 700L,
+                confidence = 0.95f,
+                manualOverride = false
+            )
+        )
+
+        assertEquals(20, older.confirmedLevel("warden_office"))
+    }
+
+    @Test
     fun blankResourceIdsCannotBeReadOrWrittenThroughPublicProfileMethods() {
         val profile = ProgressionPlayerProfile(profileId = "main")
 
