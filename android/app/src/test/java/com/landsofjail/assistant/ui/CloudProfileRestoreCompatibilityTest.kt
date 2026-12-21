@@ -141,4 +141,64 @@ class CloudProfileRestoreCompatibilityTest {
         assertTrue(restore.indexOf("finally") < restore.indexOf("busy = false"))
     }
 
+
+    @Test
+    fun individualCloudRestoreChecksTheLiveSessionAndOwnerInsideTheSessionLock() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        val restoreStart = app.indexOf("fun restoreCloudPlayerProfile(")
+        val restoreEnd = app.indexOf("fun restoreMissingCloudProfiles(", restoreStart)
+        assertTrue(restoreStart >= 0)
+        assertTrue(restoreEnd > restoreStart)
+        val restore = app.substring(restoreStart, restoreEnd)
+        val lockStart = restore.indexOf("authRepository.withSessionLock")
+        val lockEnd = restore.indexOf("check(editor.commit())", lockStart)
+        assertTrue("Individual restore must hold the session lock through local commit", lockStart >= 0 && lockEnd > lockStart)
+        val guardedRestore = restore.substring(lockStart, lockEnd)
+        assertTrue(guardedRestore.contains("authRepository.currentSession()?.user_id"))
+        assertTrue(guardedRestore.contains("cloudOwnerUserId = cloudOwnerUserId"))
+        assertTrue(guardedRestore.contains("authenticatedUserId = authenticatedUserId"))
+        assertTrue(guardedRestore.contains("assignRestoredCloudProfile"))
+        assertTrue(guardedRestore.contains("ownershipStore.writeTo(editor, acceptedOwnership.registry)"))
+    }
+
+    @Test
+    fun groupedCloudRestoreRechecksAccountBeforePlanningAndCommitsAllProfilesTogether() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        val restoreStart = app.indexOf("fun restoreMissingCloudProfiles(")
+        val restoreEnd = app.indexOf("LaunchedEffect(", restoreStart)
+        assertTrue(restoreStart >= 0)
+        assertTrue(restoreEnd > restoreStart)
+        val restore = app.substring(restoreStart, restoreEnd)
+        val lockStart = restore.indexOf("authRepository.withSessionLock")
+        val sessionCheck = restore.indexOf("require(currentUserId == expectedUserId)", lockStart)
+        val planStart = restore.indexOf("planCloudProfileRestore(", sessionCheck)
+        val commit = restore.indexOf("check(editor.commit())", planStart)
+        assertTrue("Grouped restore must lock the session", lockStart >= 0)
+        assertTrue("Grouped restore must recheck the account under lock", sessionCheck > lockStart)
+        assertTrue("Cloud rows must be planned only after account recheck", planStart > sessionCheck)
+        assertTrue("All profile data and ownership must commit atomically", commit > planStart)
+        val guardedRestore = restore.substring(lockStart, commit)
+        assertTrue(guardedRestore.contains("assignRestoredCloudProfile"))
+        assertTrue(guardedRestore.contains("ownershipStore.writeTo(editor, updatedRegistry)"))
+        assertTrue(guardedRestore.contains("putString(\"player_profiles_v1\""))
+    }
+
+    @Test
+    fun groupedCloudRestoreDoesNotPublishSyncBaselinesBeforeProfileOwnershipCommit() {
+        val app = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt"
+        )
+        val restoreStart = app.indexOf("fun restoreMissingCloudProfiles(")
+        val restoreEnd = app.indexOf("LaunchedEffect(", restoreStart)
+        val restore = app.substring(restoreStart, restoreEnd)
+        val commit = restore.indexOf("check(editor.commit())")
+        val baseline = restore.indexOf("syncStatusStore.write(", commit)
+        assertTrue("Local restore commit must exist", commit >= 0)
+        assertTrue("Cloud revision baselines must be persisted only after local commit", baseline > commit)
+    }
+
 }
