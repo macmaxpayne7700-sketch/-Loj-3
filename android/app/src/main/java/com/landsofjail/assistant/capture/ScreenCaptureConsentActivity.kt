@@ -10,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.isValidSupabaseUserId
+import com.landsofjail.assistant.data.isSupabaseAccessTokenValid
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,7 +82,9 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         val session = SupabaseAuthRepository(this).currentSession()
-        val authenticated = session != null && isValidSupabaseUserId(session.user_id)
+        val authenticated = session != null &&
+            isValidSupabaseUserId(session.user_id) &&
+            isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
         if (authenticated && result.resultCode == Activity.RESULT_OK && result.data != null) {
             GameForegroundMonitorService.runSingleCapture(
                 context = applicationContext,
@@ -96,7 +99,10 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val session = SupabaseAuthRepository(this).currentSession()
-        if (session == null || !isValidSupabaseUserId(session.user_id)) {
+        if (session == null ||
+            !isValidSupabaseUserId(session.user_id) ||
+            !isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
+        ) {
             finish()
             return
         }
