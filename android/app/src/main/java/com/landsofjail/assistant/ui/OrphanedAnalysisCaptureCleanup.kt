@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import android.net.Uri
 import org.json.JSONArray
 import java.io.File
+import java.time.Instant
+import java.time.format.DateTimeParseException
 
 internal fun rethrowFatalCaptureCleanupFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
@@ -141,6 +143,71 @@ internal object OrphanedAnalysisCaptureCleanup {
             nowMillis = nowMillis,
             maxAgeMillis = maxAgeMillis
         )
+    }
+
+    /**
+     * Clears only the stored image pointer for completed analyses older than 48 h.
+     * OCR fields remain untouched. Queue references and malformed snapshots abort
+     * the pass; profile JSON is committed before owned image files are deleted.
+     */
+    fun purgeExpiredAnalysisImages(
+        context: Context,
+        queuePreferences: SharedPreferences,
+        profilePreferences: SharedPreferences,
+        nowMillis: Long = System.currentTimeMillis(),
+        maxAgeMillis: Long = ANALYSIS_IMAGE_RETENTION_MILLIS
+    ): Int {
+        require(maxAgeMillis > 0L)
+        val queueSnapshot = queuePreferences.all
+        if (queueSnapshot.keys.any { it.startsWith("queue_corrupt_backup_") }) return 0
+        val directory = File(context.filesDir, DIRECTORY)
+        if (!directory.isDirectory) return 0
+        val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
+            rethrowFatalCaptureCleanupFailure(error); return 0
+        }
+        val queued = linkedSetOf<String>()
+        queueSnapshot.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
+            .forEach { key ->
+                val refs = collectQueuedAnalysisImagePaths(queueSnapshot[key], canonicalDirectory) ?: return 0
+                queued += refs
+            }
+        val raw = profilePreferences.all["player_profiles_v1"] as? String ?: return 0
+        val profiles = runCatching { JSONArray(raw) }.getOrElse { return 0 }
+        val filesToDelete = linkedSetOf<File>()
+        var changed = false
+        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE else nowMillis - maxAgeMillis
+        if (cutoff == Long.MIN_VALUE) return 0
+
+        for (profileIndex in 0 until profiles.length()) {
+            val profile = profiles.optJSONObject(profileIndex) ?: return 0
+            val analyses = profile.opt("analyses") as? JSONArray ?: if (profile.has("analyses")) return 0 else continue
+            for (analysisIndex in 0 until analyses.length()) {
+                val analysis = analyses.optJSONObject(analysisIndex) ?: return 0
+                val uriText = analysis.opt("imageUriString") as? String ?: if (analysis.has("imageUriString")) return 0 else continue
+                if (uriText.isBlank()) continue
+                val timestamp = analysis.opt("analyzedAtIso") as? String ?: continue
+                val analyzedAt = try { Instant.parse(timestamp).toEpochMilli() } catch (_: Exception) { continue }
+                if (analyzedAt >= cutoff) continue
+                val uri = Uri.parse(uriText)
+                if (uri.scheme != "file" || !uri.isHierarchical || !uri.authority.isNullOrEmpty() ||
+                    uri.query != null || uri.fragment != null || uri.path.isNullOrBlank() ||
+                    uriText.any { it.isISOControl() }) continue
+                val file = runCatching { File(uri.path!!).canonicalFile }.getOrElse { return 0 }
+                if (file.parentFile != canonicalDirectory || !file.isFile ||
+                    !ownedFileName.matches(file.name) || file.path in queued) continue
+                analysis.put("imageUriString", "")
+                filesToDelete += file
+                changed = true
+            }
+        }
+        if (!changed) return 0
+        val committed = profilePreferences.edit().putString("player_profiles_v1", profiles.toString()).commit()
+        if (!committed) return 0
+        return filesToDelete.count { file ->
+            runCatching { file.delete() }.getOrElse { error ->
+                rethrowFatalCaptureCleanupFailure(error); false
+            }
+        }
     }
 
     internal fun deleteUnreferenced(

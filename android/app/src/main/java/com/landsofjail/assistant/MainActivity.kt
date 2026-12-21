@@ -11,12 +11,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.landsofjail.assistant.capture.CaptureInboxQuarantine
+import com.landsofjail.assistant.capture.AnalysisImageRetentionWorker
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
@@ -54,6 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SeasonalLauncherIcon.refresh(this)
+        AnalysisImageRetentionWorker.schedule(this)
         enableEdgeToEdge()
         // Restore shares that were received before a process restart but not yet
         // copied into the durable analysis queue.

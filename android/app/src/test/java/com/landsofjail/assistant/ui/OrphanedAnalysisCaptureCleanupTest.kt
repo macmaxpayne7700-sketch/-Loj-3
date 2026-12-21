@@ -12,6 +12,40 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class OrphanedAnalysisCaptureCleanupTest {
     @Test
+    fun expiresOnlyOldProcessedImagesAndKeepsOcrDataAndQueuedImages() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val prefs = context.getSharedPreferences("loj_assistant", 0)
+        val queues = context.getSharedPreferences("capture_analysis_queue_v1", 0)
+        val now = System.currentTimeMillis()
+        val oldFile = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(1)) }
+        val queuedFile = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(2)) }
+        val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
+        val raw = org.json.JSONArray().put(org.json.JSONObject().put("id","p1").put("analyses",
+            org.json.JSONArray()
+                .put(org.json.JSONObject().put("analyzedAtIso",oldIso).put("imageUriString",oldFile.toURI().toString()).put("resumeCapture","OCR OK"))
+                .put(org.json.JSONObject().put("analyzedAtIso",oldIso).put("imageUriString",queuedFile.toURI().toString()).put("resumeCapture","Queued OCR"))
+        )).toString()
+        prefs.edit().putString("player_profiles_v1",raw).commit()
+        queues.edit().putString("queue_profile-123",org.json.JSONArray().put(org.json.JSONObject().put("uri",queuedFile.toURI().toString())).toString()).commit()
+        try {
+            val deleted = OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(context,queues,prefs,now)
+            assertEquals(1,deleted)
+            assertFalse(oldFile.exists())
+            assertTrue(queuedFile.exists())
+            val stored = org.json.JSONArray(prefs.getString("player_profiles_v1","[]")!!)
+                .getJSONObject(0).getJSONArray("analyses")
+            assertEquals("",stored.getJSONObject(0).getString("imageUriString"))
+            assertEquals("OCR OK",stored.getJSONObject(0).getString("resumeCapture"))
+            assertEquals(queuedFile.toURI().toString(),stored.getJSONObject(1).getString("imageUriString"))
+        } finally {
+            oldFile.delete(); queuedFile.delete(); dir.deleteRecursively()
+            prefs.edit().remove("player_profiles_v1").commit()
+            queues.edit().clear().commit()
+        }
+    }
+
+    @Test
     fun deletesOnlyOldUnreferencedFilesCreatedByCaptureStaging() {
         val directory = createTempDir(prefix = "analysis-captures-test")
         try {
