@@ -79,4 +79,30 @@ class SeasonalLauncherIconTest {
         assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_autumn, SeasonalLauncherIcon.drawableForMonth(10))
     }
 
+    @Test
+    fun eachLauncherAliasReferencesItsOwnDetailedSeasonalArtwork() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val project = roots.firstOrNull {
+            java.io.File(it, "android/app/src/main/res/mipmap-anydpi-v26").isDirectory
+        } ?: error("Cannot locate Android resources")
+        listOf("winter", "spring", "summer", "autumn").forEach { season ->
+            val adaptiveIcon = java.io.File(
+                project,
+                "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_${season}.xml"
+            ).readText()
+            val artwork = java.io.File(
+                project,
+                "android/app/src/main/res/drawable-nodpi/wolf_launcher_${season}.webp"
+            )
+            assertEquals(
+                "Launcher alias must use its matching seasonal wolf",
+                true,
+                adaptiveIcon.contains("@drawable/wolf_launcher_${season}")
+            )
+            assertEquals("Seasonal wolf artwork must be present", true, artwork.isFile)
+            assertEquals("Seasonal wolf artwork must not be empty", true, artwork.length() > 1000L)
+        }
+    }
+
 }
