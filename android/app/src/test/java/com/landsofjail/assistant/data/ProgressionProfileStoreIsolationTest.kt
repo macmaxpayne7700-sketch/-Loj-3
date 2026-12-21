@@ -1,0 +1,75 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import com.landsofjail.assistant.model.ProgressionProfileCodec
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ProgressionProfileStoreIsolationTest {
+    private lateinit var context: Context
+
+    @Before
+    fun setUp() {
+        context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+            .edit()
+            .remove("progression_profile_player_a")
+            .remove("progression_profile_player_b")
+            .remove("progression_profile_migrated_player_a")
+            .remove("progression_profile_migrated_player_b")
+            .commit()
+    }
+
+    @Test
+    fun sameBuildingAndResourceKeysRemainIsolatedAcrossPersistedProfiles() = runBlocking {
+        ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.recordManualLevelValue("warden_office", 14, 100L)
+                .recordManualResourceValue("wood", 1_400L, 110L)
+        }
+        ProgressionProfileStore.update(context, "player_b") { profile ->
+            profile.recordManualLevelValue("warden_office", 7, 100L)
+                .recordManualResourceValue("wood", 700L, 110L)
+        }
+
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val playerA = ProgressionProfileCodec.decodeOrNull(
+            prefs.getString("progression_profile_player_a", null), "player_a"
+        )!!
+        val playerB = ProgressionProfileCodec.decodeOrNull(
+            prefs.getString("progression_profile_player_b", null), "player_b"
+        )!!
+
+        assertEquals(14, playerA.confirmedLevel("warden_office"))
+        assertEquals(1_400L, playerA.confirmedStock("wood"))
+        assertEquals(7, playerB.confirmedLevel("warden_office"))
+        assertEquals(700L, playerB.confirmedStock("wood"))
+        assertNotEquals(
+            prefs.getString("progression_profile_player_a", null),
+            prefs.getString("progression_profile_player_b", null)
+        )
+    }
+
+    @Test
+    fun updateCannotWriteAnotherProfilesSnapshotUnderRequestedProfileKey() = runBlocking {
+        val failure = runCatching {
+            ProgressionProfileStore.update(context, "player_a") { profile ->
+                profile.copy(profileId = "player_b")
+            }
+        }
+
+        assertTrue(failure.isFailure)
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        assertEquals(null, prefs.getString("progression_profile_player_a", null))
+        assertEquals(null, prefs.getString("progression_profile_player_b", null))
+    }
+}
