@@ -92,8 +92,11 @@ begin
     end if;
 
     select exists(select 1 from public.alliances a where a.id=v_req.alliance_id and a.created_by=auth.uid()) into v_owner;
-    if p_approved_rank not in ('R1','R2','R3','R4') then
-      raise exception 'R5 must be transferred by the current R5 after the player joins as R4';
+    if p_approved_rank not in ('R1','R2','R3','R4','R5') then
+      raise exception 'Invalid approved rank';
+    end if;
+    if p_approved_rank='R5' and not v_owner then
+      raise exception 'Only alliance owner can assign R5';
     end if;
     insert into public.alliance_members(alliance_id,user_id,game_rank)
     values(v_req.alliance_id,v_req.user_id,p_approved_rank)
