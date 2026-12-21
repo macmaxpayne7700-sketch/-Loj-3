@@ -99,6 +99,50 @@ class ProgressionProfileStoreIsolationTest {
     }
 
     @Test
+    fun automaticResourceRefreshUsesLatestProfileAndPreservesManualPrimaryGoal() = runBlocking {
+        ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        id = "player-choice",
+                        domain = com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        targetId = "main_lab",
+                        targetLevel = 12,
+                        isPrimary = true,
+                        createdAtEpochMillis = 300L
+                    )
+                ),
+                updatedAtEpochMillis = 300L
+            )
+        }
+
+        // Model the resource/OCR refresh as a store transaction: its transform
+        // receives the latest persisted profile, not a Compose snapshot captured earlier.
+        ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock(
+                        resourceId = "wood",
+                        quantity = 1_500L,
+                        confirmed = true,
+                        updatedAtEpochMillis = 400L
+                    )
+                ),
+                updatedAtEpochMillis = 400L
+            )
+        }
+
+        val persisted = ProgressionProfileCodec.decodeOrNull(
+            context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+                .getString("progression_profile_player_a", null),
+            "player_a"
+        )!!
+        assertEquals("player-choice", persisted.primaryObjective?.id)
+        assertEquals(1_500L, persisted.confirmedStock("wood"))
+        assertEquals(400L, persisted.updatedAtEpochMillis)
+    }
+
+    @Test
     fun saveRejectsChangedSnapshotWithEqualTimestampInsteadOfOverwritingManualPriority() = runBlocking {
         val selected = ProgressionProfileStore.update(context, "player_a") { profile ->
             profile.copy(
