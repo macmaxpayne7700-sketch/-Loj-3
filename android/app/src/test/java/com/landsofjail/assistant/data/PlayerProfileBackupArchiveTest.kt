@@ -3678,4 +3678,65 @@ class PlayerProfileBackupArchiveTest {
         }
     }
 
+
+    @Test
+    fun explicitlyChosenCoachPrimaryGoalSurvivesZipExportAndRestore() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profileId = "profile-main"
+        val player = SavedPlayerProfile(id = profileId, name = "Profil principal")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(player)))
+            .putString("active_profile_id", profileId)
+            .commit())
+
+        val selectedGoal = com.landsofjail.assistant.model.ProgressionObjective(
+            id = "selected-research",
+            domain = com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+            targetId = "main_lab",
+            targetLevel = 11,
+            isPrimary = true,
+            createdAtEpochMillis = 123_400L
+        )
+        val secondaryGoal = com.landsofjail.assistant.model.ProgressionObjective(
+            id = "secondary-building",
+            domain = com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+            targetId = "warden_office",
+            targetLevel = 18,
+            isPrimary = false,
+            createdAtEpochMillis = 123_500L
+        )
+        val coach = ProgressionPlayerProfile(
+            profileId = profileId,
+            objectives = listOf(selectedGoal, secondaryGoal),
+            updatedAtEpochMillis = 123_600L
+        )
+        prefs.edit()
+            .putString("progression_profile_$profileId", ProgressionProfileCodec.encode(coach))
+            .putBoolean("progression_profile_migrated_$profileId", true)
+            .commit()
+
+        val archive = File(context.cacheDir, "coach-primary-roundtrip.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+            prefs.edit()
+                .remove("progression_profile_$profileId")
+                .remove("progression_profile_migrated_$profileId")
+                .commit()
+
+            PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+            val restored = ProgressionProfileCodec.decodeOrNull(
+                prefs.getString("progression_profile_$profileId", null), profileId
+            )!!
+            assertEquals("selected-research", restored.primaryObjective?.id)
+            assertEquals(listOf("selected-research"), restored.objectives
+                .filter { it.isPrimary }.map { it.id })
+            assertEquals(11, restored.primaryObjective?.targetLevel)
+            assertEquals("secondary-building", restored.objectives.single {
+                !it.isPrimary
+            }.id)
+        } finally {
+            archive.delete()
+        }
+    }
 }
