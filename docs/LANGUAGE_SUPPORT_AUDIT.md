@@ -29,7 +29,7 @@ L'italien est donc bien présent dans l'enum cible. Le présent audit remplace l
 
 La branche cible possède `SupabaseAccountCard.kt`, appelé depuis `SettingsScreen.kt`. La carte comprend inscription/connexion, session, déconnexion et champs de profil/alliance à la création du compte.
 
-En revanche, l'audit du flux racine `LandsOfJailApp.kt` et de `MainActivity.kt` n'a pas établi de garde d'accès qui impose connexion/inscription au premier lancement. L'authentification est disponible dans les paramètres ; le parcours demandé de première ouverture (choix de langue puis compte, joueur, serveur, alliance et rang) reste donc à intégrer ou à confirmer par un parcours dédié. Ne pas confondre présence de la carte de compte et écran d'accueil obligatoire.
+Correction apportée le 22/12/2026 : `LandsOfJailApp.kt` impose maintenant une session Supabase valide et vérifiée avant de monter l'interface authentifiée. Sans session, seule la carte inscription/connexion est affichée ; après déconnexion, expiration ou invalidation de session, l'accès à toutes les fonctions est fermé. Le mode découverte de deux minutes a été retiré du code actif. La langue de la porte d'entrée est actuellement déterminée depuis la langue de l'appareil ; le choix explicite de langue avant inscription reste à traiter dans le parcours de première ouverture.
 
 ## Notifications
 
@@ -50,5 +50,5 @@ En revanche, l'audit du flux racine `LandsOfJailApp.kt` et de `MainActivity.kt` 
 - Italien : **présent et sélectionnable par l'enum** ; couverture complète de chaque écran non certifiée par cet audit.
 - Japonais / coréen : **absents de l'enum cible** ; présence partielle dans FCM et dans une branche historique divergente.
 - Carte de compte dans les paramètres : **présente**.
-- Connexion/inscription imposée au tout premier lancement : **non établie / à traiter**.
+- Connexion/inscription imposée avant toute fonction : **implémentée dans la porte d'entrée racine ; tests ajoutés mais non exécutés**.
 - Tests, lint, build et APK dans ce sous-lot : **non exécutés**.
