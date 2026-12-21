@@ -561,7 +561,9 @@ fun ProgressionCoachScreen(
                             val target = targetLevel.toIntOrNull()
                             val current = currentLevel.toIntOrNull()
                             if (targetId.isNotBlank() && target != null && current != null && target > current) {
-                                val id = "${selectedDomain.name.lowercase()}-${targetId.trim().lowercase()}-$target"
+                                val selectedDomainAtSubmit = selectedDomain
+                                val targetIdAtSubmit = targetId.trim()
+                                val id = "${selectedDomainAtSubmit.name.lowercase()}-${targetIdAtSubmit.lowercase()}-$target"
                                 val now = System.currentTimeMillis()
                                 screenScope.launch {
                                     val observedStocks = resources.mapNotNull { resource ->
@@ -573,13 +575,13 @@ fun ProgressionCoachScreen(
                                     val saved = persistLatestProfileChange(
                                         transform = { latest ->
                                             val withLevel = latest.recordManualLevelValue(
-                                                targetId.trim(), current, now
+                                                targetIdAtSubmit, current, now
                                             )
                                             withLevel.copy(
                                                 objectives = upsertProgressionObjective(
                                                     withLevel.objectives,
                                                     ProgressionObjective(
-                                                        id, selectedDomain, targetId.trim(), target,
+                                                        id, selectedDomainAtSubmit, targetIdAtSubmit, target,
                                                         createdAtEpochMillis = now
                                                     )
                                                 ),
