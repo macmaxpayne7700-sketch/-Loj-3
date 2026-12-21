@@ -473,6 +473,25 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun confirmedBuildingLevelIncludesValidatedOcrAndSharesConflictRules() {
+        val validated = ProgressionPlayerProfile(profileId = "main")
+            .recordBuildingLevelCapture(
+                listOf(BuildingLevelObservation("gate", 12, true, 0.96f)),
+                500L
+            )
+
+        assertEquals(12, validated.confirmedLevel("gate"))
+        assertEquals(12, validated.confirmedBuildingLevel("gate"))
+
+        val conflict = validated.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("porte", 13, true, 0.96f)),
+            500L
+        )
+        assertNull(conflict.confirmedLevel("gate"))
+        assertNull(conflict.confirmedBuildingLevel("gate"))
+    }
+
+    @Test
     fun confirmedLevelIsUnknownWhenOnlyUnconfirmedObservationsExist() {
         val profile = ProgressionPlayerProfile(
             profileId = "main",
