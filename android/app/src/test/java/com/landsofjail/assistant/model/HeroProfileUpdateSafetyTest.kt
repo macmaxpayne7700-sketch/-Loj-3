@@ -112,6 +112,45 @@ class HeroProfileUpdateSafetyTest {
     }
 
     @Test
+    fun screenshotReviewDoesNotConfirmHeroWithMissingLevel() {
+        val reviewed = preserveHeroReviewUncertainty(
+            HeroRecord(nom = "Ada", niveau = null, niveauTexte = "Inconnu")
+        )
+        assertTrue(reviewed.incertain)
+        assertEquals("Niveau du héros non confirmé", reviewed.raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewKeepsHeroUncertainWhenSkillLevelIsMissing() {
+        val reviewed = preserveHeroReviewUncertainty(
+            HeroRecord(
+                nom = "Ada",
+                niveau = 80,
+                niveauTexte = "80",
+                competences = listOf(HeroSkill("War skill", "Unknown"))
+            )
+        )
+        assertTrue(reviewed.incertain)
+        assertTrue(reviewed.competences.single().incertain)
+        assertEquals("Compétence du héros à vérifier", reviewed.raisonIncertitude)
+    }
+
+    @Test
+    fun screenshotReviewAcceptsCompleteHeroAndSkills() {
+        val reviewed = preserveHeroReviewUncertainty(
+            HeroRecord(
+                nom = "Ada",
+                niveau = 80,
+                niveauTexte = "80",
+                competences = listOf(HeroSkill("War skill", "10", incertain = true))
+            )
+        )
+        assertFalse(reviewed.incertain)
+        assertFalse(reviewed.competences.single().incertain)
+        assertNull(reviewed.raisonIncertitude)
+    }
+
+    @Test
     fun invalidHeroIndexIsRejectedWithoutChangingTheRoster() {
         val hero = HeroRecord(nom = "Ada", niveauTexte = "Niv. 10")
         assertNull(updateHeroAtIndex(listOf(hero), 1, hero, hero.copy(niveau = 11)))
