@@ -111,6 +111,7 @@ internal fun DashboardScreenExtracted(
         colorScheme = darkColorScheme(
             primary = dashboardGold, onPrimary = dashboardNavy,
             secondary = dashboardIce, onSecondary = dashboardNavy,
+            tertiary = dashboardGold,
             background = dashboardNavy, onBackground = dashboardWhite,
             surface = dashboardPanel, onSurface = dashboardWhite,
             surfaceVariant = dashboardPanel, onSurfaceVariant = Color(0xFFBED0E3),
@@ -181,7 +182,7 @@ internal fun DashboardScreenExtracted(
                                 Brush.horizontalGradient(
                                     colors = listOf(
                                         dashboardGold.copy(alpha = 0.72f),
-                                        Color(0xFF55C8FF),
+                                        dashboardIce,
                                         dashboardGold.copy(alpha = 0.72f)
                                     )
                                 )
