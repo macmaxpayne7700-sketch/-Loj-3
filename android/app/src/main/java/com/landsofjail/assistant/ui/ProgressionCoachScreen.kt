@@ -746,9 +746,10 @@ fun ProgressionCoachScreen(
                             val catalogRows = buildingCatalog
                                 .filter { it.step.toLevel > buildingCurrentLevel && it.step.toLevel <= supportedBuildingGoal.targetLevel }
                             val steps = catalogRows.map { it.step }
-                            val normalizedStocks = profile.resourceStocks.map {
-                                it.copy(resourceId = canonicalProgressionResourceId(it.resourceId))
-                            }
+                            // Feed the calculator only values selected by the profile's
+                            // provenance policy: manual overrides and validated captures.
+                            // Raw OCR rows may contain uncertain or conflicting values.
+                            val normalizedStocks = profile.calculatorResourceStocks()
                             val plan = ProgressionCoach.calculate(steps, normalizedStocks)
                             val prerequisiteSummary = catalogRows.flatMap { it.prerequisiteNotes }.distinct()
                             if (prerequisiteSummary.isNotEmpty()) {
