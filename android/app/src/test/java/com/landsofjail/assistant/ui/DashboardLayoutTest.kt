@@ -139,7 +139,8 @@ class DashboardLayoutTest {
         }.firstOrNull { it.isFile }?.readText()
             ?: error("Cannot locate DashboardScreen.kt")
         assertTrue("Coach progression must be observed while the dashboard is resumed", screen.contains("repeatOnLifecycle(Lifecycle.State.RESUMED)"))
-        assertTrue("Coach progression must be reloaded from the active profile", screen.contains("ProgressionProfileMigration.load(context, profileId)"))
+        assertTrue("Coach progression must use the injectable loader for the active profile", screen.contains("coachObjectivesLoader(context, profileId)"))
+        assertTrue("The default loader must still read the active profile progression", screen.contains("ProgressionProfileMigration.load(appContext, activeProfileId)"))
         assertTrue("Lifecycle owner changes must restart the Coach refresh effect", screen.contains("LaunchedEffect(context, lifecycleOwner, profileId)"))
     }
 
