@@ -91,6 +91,26 @@ class ProgressionObjectiveSuggestionsTest {
     }
 
     @Test
+    fun approvedCaptureExposesUncertainBuildingLevelForCoachReviewWithoutActivatingGoal() {
+        val profile = ProgressionPlayerProfile(profileId = "capture-review-01")
+            .recordBuildingLevelCapture(
+                listOf(BuildingLevelObservation("warden_office", 1, confidence = 0.62f)),
+                capturedAtEpochMillis = 750L
+            )
+
+        val suggestion = suggestNextBuildingObjectives(profile).single {
+            it.buildingId == "warden_office"
+        }
+        val updated = addConfirmedBuildingObjectivesAutomatically(profile, 800L)
+
+        assertEquals(1, suggestion.currentLevel)
+        assertEquals(2, suggestion.targetLevel)
+        assertFalse(suggestion.levelConfirmed)
+        assertEquals(750L, suggestion.observedAtEpochMillis)
+        assertTrue(updated.objectives.isEmpty())
+    }
+
+    @Test
     fun uncertainOcrLevelNeverCreatesAnActiveObjectiveAutomatically() {
         val profile = ProgressionPlayerProfile(
             profileId = "auto-uncertain",
