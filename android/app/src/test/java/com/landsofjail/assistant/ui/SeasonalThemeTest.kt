@@ -59,13 +59,24 @@ class SeasonalThemeTest {
             "MainActivitySummer" to 0xFFFBBF24,
             "MainActivityAutumn" to 0xFFF97316
         )
+        val expectedSecondaryByAlias = mapOf(
+            "MainActivityWinter" to 0xFF8DDCFF,
+            "MainActivitySpring" to 0xFFA7F3D0,
+            "MainActivitySummer" to 0xFFFFE7A3,
+            "MainActivityAutumn" to 0xFFFDBA74
+        )
 
         (1..12).forEach { month ->
             val alias = SeasonalLauncherIcon.aliasForMonth(month)
             assertEquals(
-                "Dashboard accent and launcher icon disagree for month $month",
+                "Dashboard primary accent and launcher icon disagree for month $month",
                 expectedAccentByAlias.getValue(alias),
                 seasonalAccentArgbForMonth(month)
+            )
+            assertEquals(
+                "Dashboard secondary highlight and launcher icon disagree for month $month",
+                expectedSecondaryByAlias.getValue(alias),
+                seasonalSecondaryArgbForMonth(month)
             )
         }
     }
