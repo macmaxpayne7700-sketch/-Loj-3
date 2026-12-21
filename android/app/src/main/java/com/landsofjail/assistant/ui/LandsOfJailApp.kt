@@ -996,6 +996,7 @@ fun LandsOfJailAssistantApp(
             } else {
                 // A failed refresh never opens the app on the strength of a stale local token.
                 GuestAccessGate.expire(context)
+                guestWindow = GuestAccessGate.evaluate(context)
                 authenticatedUserId = null
             }
             while (authenticatedUserId != null && sessionVerified) {
@@ -1008,6 +1009,7 @@ fun LandsOfJailAssistantApp(
                     sessionVerified = true
                 } else {
                     GuestAccessGate.expire(context)
+                    guestWindow = GuestAccessGate.evaluate(context)
                     authenticatedUserId = null
                     sessionVerified = false
                 }
