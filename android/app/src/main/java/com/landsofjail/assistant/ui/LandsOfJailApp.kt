@@ -967,6 +967,9 @@ fun LandsOfJailAssistantApp(
     DisposableEffect(lifecycleOwner, authRepository) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                // Close the authenticated UI and defer side effects until this resumed
+                // session has been refreshed or its unexpired JWT has been revalidated.
+                sessionVerified = false
                 val previousUserId = authenticatedUserId
                 val resumedUserId = authRepository.currentSession()?.user_id?.takeIf {
                     com.landsofjail.assistant.data.isValidSupabaseUserId(it)
