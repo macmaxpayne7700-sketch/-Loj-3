@@ -731,13 +731,15 @@ internal fun DashboardScreenExtracted(
                                 ) {
                                     Text(
                                         dashboardPendingImportsLabel(currentLang, pendingImportsCount),
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Button(
                                         onClick = onAnalyzeImportedImages,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(analyzeLabel)
+                                        Text(analyzeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             } else {
