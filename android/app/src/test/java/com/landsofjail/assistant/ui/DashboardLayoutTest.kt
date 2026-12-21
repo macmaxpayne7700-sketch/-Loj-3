@@ -149,4 +149,20 @@ class DashboardLayoutTest {
         assertTrue("Action labels must remain centered when wrapped", captureActions.contains("textAlign = TextAlign.Center"))
     }
 
+
+    @Test
+    fun powerSummaryReservesSpaceForVerificationChipOnNarrowScreens() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val powerSummary = screen.substringAfter("// Résumé du profil")
+            .substringBefore("// Vue d'ensemble")
+        assertTrue("Power details must take only the remaining row width", powerSummary.contains("modifier = Modifier.weight(1f)"))
+        assertTrue("Long power values must not force the card wider", powerSummary.contains("maxLines = 1") && powerSummary.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Prison/HQ details must wrap or truncate safely", powerSummary.contains("maxLines = 2"))
+    }
+
 }
