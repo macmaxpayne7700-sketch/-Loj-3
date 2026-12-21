@@ -124,6 +124,31 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun outOfOrderApprovedBuildingCapturesKeepNewestValidatedLevel() {
+        val newer = ProgressionPlayerProfile(profileId = "main").recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation(
+                buildingId = "warden_office",
+                level = 20,
+                confidence = 0.96f,
+                confirmed = true
+            )),
+            800L
+        )
+        val older = newer.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation(
+                buildingId = "Bureau du directeur",
+                level = 17,
+                confidence = 0.97f,
+                confirmed = true
+            )),
+            700L
+        )
+
+        assertEquals(20, older.confirmedLevel("warden_office"))
+        assertEquals(20, older.confirmedBuildingLevel("warden_office"))
+    }
+
+    @Test
     fun blankResourceIdsCannotBeReadOrWrittenThroughPublicProfileMethods() {
         val profile = ProgressionPlayerProfile(profileId = "main")
 
