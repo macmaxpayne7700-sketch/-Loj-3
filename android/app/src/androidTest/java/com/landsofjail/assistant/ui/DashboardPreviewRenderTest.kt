@@ -69,7 +69,7 @@ class DashboardPreviewRenderTest {
         // Vérifier que le rôle du joueur est bien présenté dans le même suivi que les objectifs du Coach.
         composeRule.onNodeWithText("Suivi du Coach").performScrollTo().assertExists()
         composeRule.onNodeWithText("Rôle du joueur").performScrollTo().assertExists()
-        composeRule.onNodeWithText("Polyvalent F2P").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Progression équilibrée et gestion stricte des ressources.").performScrollTo().assertExists()
 
         // Revenir au haut du tableau de bord avant de produire la capture destinée à validation visuelle.
         composeRule.onNodeWithText("LAND OF JAIL").performScrollTo()
