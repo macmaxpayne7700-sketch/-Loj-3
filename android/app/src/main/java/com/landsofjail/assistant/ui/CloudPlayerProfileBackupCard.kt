@@ -707,8 +707,9 @@ internal fun CloudPlayerProfileBackupCard(
                             var destination: File? = null
                             var restoreAccepted = false
                             try {
-                                destination = File.createTempFile("loj-cloud-restore-", ".zip", context.cacheDir)
-                                val result = auth.downloadPlayerProfileArchive(archive, destination)
+                                val tempFile = File.createTempFile("loj-cloud-restore-", ".zip", context.cacheDir)
+                                destination = tempFile
+                                val result = auth.downloadPlayerProfileArchive(archive, tempFile)
                                 result.onSuccess { verifiedFile ->
                                     val restoreStarted = onRestoreArchive(verifiedFile)
                                     if (restoreStarted) {
