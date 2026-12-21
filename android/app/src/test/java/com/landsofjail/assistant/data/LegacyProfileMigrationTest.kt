@@ -34,6 +34,46 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class LegacyProfileMigrationTest {
     @Test
+    fun legacyProgressFieldsFillOnlyMissingValuesInPartiallyPopulatedProfile() {
+        val existing = SavedPlayerProfile(
+            id = "profile_12345678",
+            name = "Profil",
+            svsPreparationChecks = listOf(true, false, false, false, false),
+            objectivePower = "45M",
+            objectiveTroops = "",
+            objectiveResources = ""
+        )
+
+        val migrated = mergeLegacyProfileProgress(
+            profile = existing,
+            legacyChecks = listOf(false, true, true, false, true),
+            legacyPower = "99M",
+            legacyTroops = "80M",
+            legacyResources = "700M"
+        )
+
+        assertEquals(existing.svsPreparationChecks, migrated.svsPreparationChecks)
+        assertEquals("45M", migrated.objectivePower)
+        assertEquals("80M", migrated.objectiveTroops)
+        assertEquals("700M", migrated.objectiveResources)
+    }
+
+    @Test
+    fun legacyProgressChecksAreImportedWhenCurrentProfileHasNoChecks() {
+        val existing = SavedPlayerProfile(id = "profile_12345678", name = "Profil")
+        val legacyChecks = listOf(true, false, true, false, true)
+
+        val migrated = mergeLegacyProfileProgress(
+            existing, legacyChecks, "10M", "20M", "30M"
+        )
+
+        assertEquals(legacyChecks, migrated.svsPreparationChecks)
+        assertEquals("10M", migrated.objectivePower)
+        assertEquals("20M", migrated.objectiveTroops)
+        assertEquals("30M", migrated.objectiveResources)
+    }
+
+    @Test
     fun legacyFloatInventoryValuesAreAcceptedOnlyWithinExactIntegerRange() {
         assertEquals(16_777_215L, parseLegacyInventoryStockValue(16_777_215f))
         assertEquals(null, parseLegacyInventoryStockValue(16_777_216f))
