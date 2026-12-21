@@ -367,3 +367,12 @@ Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non 
 - Toute capture acceptée invalide le résultat précédent avant la nouvelle actualisation automatique.
 - Tests ajoutés pour les changements de roster et de puissance.
 - Tests non exécutés ; aucun workflow lancé et aucun APK généré.
+
+
+### Audit complémentaire — texte libre des recommandations (21/12/2026)
+
+- Les contrôles précédents validaient les cibles structurées, mais pouvaient laisser le nom d'un héros possédé avec compétences incertaines dans le titre ou le détail d'une carte.
+- Les cartes concernées sont désormais neutralisées dans leurs champs visibles (titre et détail), en plus du marquage d'incertitude.
+- Si un robot recommandé est absent, ambigu ou non vérifié, les cartes de recommandations sont également neutralisées : aucun nom de robot non fiable ne reste dans les titres, détails ou cibles.
+- Deux tests de régression ajoutés dans TacticalAdviceRosterGuardTest.kt.
+- Tests non exécutés : conformément à la consigne, aucun workflow ni APK intermédiaire n'est lancé avant la fin des corrections et la validation du visuel.

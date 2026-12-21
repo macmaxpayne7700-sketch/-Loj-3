@@ -853,7 +853,7 @@ fun constrainAdviceTargetsToOwnedRoster(
                 AppLanguage.ZH -> if (targetWasRemoved) "已移除目标：该英雄不在所选档案中。" else "请核实档案中的英雄技能或等级。"
                 AppLanguage.EN -> if (targetWasRemoved) "Target removed: hero is not in the selected profile." else "Verify the hero's skills or levels in the profile."
             }
-            val safeDetail = if (targetWasRemoved) when (language) {
+            val safeDetail = if (targetWasRemoved || recommendationNeedsReview) when (language) {
                 AppLanguage.FR -> "Recommandation masquée : elle cite un héros absent ou ambigu dans le profil actif. Actualisez le roster avant de demander un nouveau conseil."
                 AppLanguage.EN -> "Recommendation hidden: it names a hero missing from or ambiguous in the active profile. Refresh the roster before requesting new advice."
                 AppLanguage.DE -> "Empfehlung ausgeblendet: Sie nennt einen Helden, der im aktiven Profil fehlt oder mehrdeutig ist. Aktualisiere das Heldenverzeichnis und fordere den Rat erneut an."
@@ -863,6 +863,15 @@ fun constrainAdviceTargetsToOwnedRoster(
                 AppLanguage.IT -> "Raccomandazione nascosta: cita un eroe assente o ambiguo nel profilo attivo. Aggiorna il roster prima di richiedere un nuovo consiglio."
             } else recommendation.detail
             recommendation.copy(
+                titre = when (language) {
+                    AppLanguage.FR -> "Conseil à vérifier"
+                    AppLanguage.EN -> "Advice to verify"
+                    AppLanguage.DE -> "Empfehlung prüfen"
+                    AppLanguage.TR -> "Doğrulanacak öneri"
+                    AppLanguage.RU -> "Рекомендацию нужно проверить"
+                    AppLanguage.ZH -> "需要核实的建议"
+                    AppLanguage.IT -> "Consiglio da verificare"
+                },
                 detail = safeDetail,
                 herosCibles = allowedTargets,
                 incertain = true,
@@ -932,7 +941,15 @@ fun constrainAdviceTargetsToOwnedRoster(
         robotRecommande = if (robotCannotBeTrusted) null else advice.robotRecommande,
         synthese = if (robotCannotBeTrusted) safeRobotText.orEmpty() else advice.synthese,
         compositionRecommandee = if (robotCannotBeTrusted) safeRobotText.orEmpty() else advice.compositionRecommandee,
-        recommandations = recommendations,
+        recommandations = if (robotCannotBeTrusted) recommendations.map { recommendation ->
+            recommendation.copy(
+                titre = safeRobotText.orEmpty(),
+                detail = safeRobotText.orEmpty(),
+                herosCibles = emptyList(),
+                incertain = true,
+                raisonIncertitude = safeRobotText
+            )
+        } else recommendations,
         informationsIncertaines = (advice.informationsIncertaines + profileWarnings).distinct()
     )
 }

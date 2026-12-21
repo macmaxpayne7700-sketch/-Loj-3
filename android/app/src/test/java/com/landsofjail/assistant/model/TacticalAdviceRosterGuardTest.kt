@@ -67,6 +67,52 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun masksFreeTextWhenOwnedHeroSkillsAreUnverified() {
+        val owned = HeroRecord(
+            nom = "ADA",
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("Skill", "Inconnu", incertain = true))
+        )
+        val input = TacticalAdviceResult(
+            recommandations = listOf(
+                AdviceRecommendation(
+                    titre = "Use ADA first",
+                    detail = "ADA should lead the attack",
+                    herosCibles = listOf("ADA")
+                )
+            )
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, listOf(owned), AppLanguage.FR)
+        val recommendation = result.recommandations.single()
+        assertFalse(recommendation.titre.contains("ADA"))
+        assertFalse(recommendation.detail.contains("ADA"))
+        assertTrue(recommendation.titre.contains("vérifier", ignoreCase = true))
+        assertTrue(recommendation.incertain)
+    }
+
+    @Test
+    fun masksRobotNameFromRecommendationCardsWhenRobotIsUnverified() {
+        val input = TacticalAdviceResult(
+            robotRecommande = "Phantom Cat",
+            recommandations = listOf(
+                AdviceRecommendation(
+                    titre = "Choose Phantom Cat",
+                    detail = "Phantom Cat has the best bonus"
+                )
+            )
+        )
+        val robot = RobotRecord(
+            nom = "Phantom Cat",
+            competences = listOf(RobotSkill("Skill", "Inconnu", incertain = true))
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, emptyList(), AppLanguage.FR, listOf(robot))
+        val recommendation = result.recommandations.single()
+        assertFalse(recommendation.titre.contains("Phantom Cat"))
+        assertFalse(recommendation.detail.contains("Phantom Cat"))
+        assertTrue(recommendation.incertain)
+    }
+
+    @Test
     fun tacticalRequestExcludesHeroesWithUnverifiedSkills() {
         val verified = HeroRecord(
             nom = "ADA",
