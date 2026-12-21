@@ -73,6 +73,16 @@ internal fun progressionLocale(language: AppLanguage): java.util.Locale = when (
 internal fun progressionNumberFormat(language: AppLanguage): NumberFormat =
     NumberFormat.getIntegerInstance(progressionLocale(language))
 
+internal fun progressionPrerequisiteDisclaimer(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Ces prérequis sont des indications de référence ; leurs niveaux ne sont pas encore vérifiés automatiquement sur votre profil."
+    AppLanguage.EN -> "These prerequisites are reference notes; their levels are not yet checked automatically against your profile."
+    AppLanguage.DE -> "Diese Voraussetzungen sind Referenzhinweise; ihre Stufen werden noch nicht automatisch mit deinem Profil abgeglichen."
+    AppLanguage.TR -> "Bu ön koşullar bilgilendirme amaçlıdır; seviyeleri profilinizle henüz otomatik olarak karşılaştırılmaz."
+    AppLanguage.RU -> "Это справочные требования; их уровни пока не сверяются автоматически с вашим профилем."
+    AppLanguage.ZH -> "这些前置条件仅供参考；目前尚未根据您的个人档案自动核验其等级。"
+    AppLanguage.IT -> "Questi prerequisiti sono indicazioni di riferimento; i livelli non sono ancora verificati automaticamente sul tuo profilo."
+}
+
 internal fun progressionLoadFailureMessage(language: AppLanguage): String = when (language) {
     AppLanguage.FR -> "Impossible de charger les données du Coach. Les anciennes données sont conservées."
     AppLanguage.EN -> "Unable to load Coach data. Previous data has been preserved."
@@ -761,6 +771,13 @@ fun ProgressionCoachScreen(
                                     zh = "前置条件：${prerequisiteSummary.joinToString()}",
                                     it = "Prerequisiti: ${prerequisiteSummary.joinToString()}"),
                                     style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (prerequisiteSummary.isNotEmpty()) {
+                                Text(
+                                    text = progressionPrerequisiteDisclaimer(language),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                             Text(text(fr = "$buildingDisplayName : $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
                                 en = "$buildingDisplayName: $buildingCurrentLevel → ${supportedBuildingGoal.targetLevel}",
