@@ -267,7 +267,7 @@ internal fun SupabaseAccountCard(
                                     session = activeSession
                                     message = outcome.message
                                     isError = false
-                                    if (activeSession != null) FcmPushManager.syncToken(context)
+                                    // Root access gate schedules FCM only after the session is verified.
                                     // Only an immediate, authenticated signup can offer guest-profile linking.
                                     // Email-confirmation-pending signups have no session and are deliberately deferred.
                                     if (activeSession != null) {
