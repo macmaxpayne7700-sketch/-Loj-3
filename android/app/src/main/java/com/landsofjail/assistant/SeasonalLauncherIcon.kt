@@ -38,11 +38,20 @@ internal object SeasonalLauncherIcon {
     internal fun enabledAliasesForMonth(month: Int): Set<String> =
         setOf(aliasForMonth(month))
 
+    /**
+     * Enables the new season before disabling the previous alias, so a month
+     * boundary never leaves the launcher temporarily without an active icon.
+     */
+    internal fun aliasUpdateOrderForMonth(month: Int): List<String> {
+        val selected = aliasForMonth(month)
+        return listOf(selected) + aliases.filterNot { it == selected }
+    }
+
     fun refresh(context: Context) {
         val month = Calendar.getInstance().get(Calendar.MONTH) + 1
         val enabledAliases = enabledAliasesForMonth(month)
         val packageManager = context.packageManager
-        aliases.forEach { alias ->
+        aliasUpdateOrderForMonth(month).forEach { alias ->
             val state = if (alias in enabledAliases) {
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED
             } else {
