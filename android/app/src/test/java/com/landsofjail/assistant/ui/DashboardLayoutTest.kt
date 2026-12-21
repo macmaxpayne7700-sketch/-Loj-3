@@ -97,4 +97,24 @@ class DashboardLayoutTest {
         ))
     }
 
+    @Test
+    fun prisonBannerAppearsBeforePlayerIdentityAndCoachOnDashboard() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val banner = screen.indexOf("val bannerHeight = dashboardBannerHeightDp")
+        val player = screen.indexOf("// Game identity is sourced")
+        val coach = screen.indexOf("dashboardCoachTitle(")
+        assertTrue("Prison banner must be present", banner >= 0)
+        assertTrue("Player identity must be present", player >= 0)
+        assertTrue("Coach card must be present", coach >= 0)
+        assertTrue("Prison banner should lead the dashboard content", banner < player)
+        assertTrue("Player identity should precede the Coach card", player < coach)
+        assertTrue("Capture history must not be a dashboard shortcut", !screen.contains("Retrouver les captures analysées"))
+        assertTrue("Capture history must not be a dashboard statistic", !screen.contains("analysesCount"))
+    }
+
 }
