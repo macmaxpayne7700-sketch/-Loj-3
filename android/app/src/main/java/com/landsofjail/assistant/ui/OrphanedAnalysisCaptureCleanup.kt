@@ -186,8 +186,6 @@ internal object OrphanedAnalysisCaptureCleanup {
                 val analysis = analyses.optJSONObject(analysisIndex) ?: return 0
                 val uriText = analysis.opt("imageUriString") as? String ?: if (analysis.has("imageUriString")) return 0 else continue
                 if (uriText.isBlank()) continue
-                val timestamp = analysis.opt("analyzedAtIso") as? String ?: continue
-                val analyzedAt = try { Instant.parse(timestamp).toEpochMilli() } catch (_: Exception) { continue }
                 val uri = Uri.parse(uriText)
                 if (uri.scheme != "file" || !uri.isHierarchical || !uri.authority.isNullOrEmpty() ||
                     uri.query != null || uri.fragment != null || uri.path.isNullOrBlank() ||
@@ -195,7 +193,11 @@ internal object OrphanedAnalysisCaptureCleanup {
                 val file = runCatching { File(uri.path!!).canonicalFile }.getOrElse { return 0 }
                 if (file.parentFile != canonicalDirectory || !file.isFile ||
                     !ownedFileName.matches(file.name)) continue
-                if (analyzedAt >= cutoff || file.path in queued) {
+                val timestamp = analysis.opt("analyzedAtIso") as? String
+                val analyzedAt = timestamp?.let {
+                    runCatching { Instant.parse(it).toEpochMilli() }.getOrNull()
+                }
+                if (analyzedAt == null || analyzedAt >= cutoff || file.path in queued) {
                     retainedPaths += file.path
                     continue
                 }
