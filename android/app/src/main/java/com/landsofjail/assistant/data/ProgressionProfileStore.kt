@@ -122,8 +122,12 @@ object ProgressionProfileStore {
                 ProgressionProfileCodec.decodeOrNull(it, profile.profileId)
                     ?: error("Profil Coach invalide ou associé à un autre compte.")
             }
-            require(current == null || profile.updatedAtEpochMillis >= current.updatedAtEpochMillis) {
-                "Une sauvegarde ancienne ne peut pas remplacer le profil Coach actuel."
+            require(
+                current == null ||
+                    profile == current ||
+                    profile.updatedAtEpochMillis > current.updatedAtEpochMillis
+            ) {
+                "Une sauvegarde ancienne ou concurrente ne peut pas remplacer le profil Coach actuel."
             }
             check(
                 prefs.edit()
