@@ -932,6 +932,87 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zipRoundTripPreservesDistinctConfirmedCoachProgressForEveryPlayerProfile() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profileMain = SavedPlayerProfile(id = "profile-main", name = "Profil principal")
+        val profileAlt = SavedPlayerProfile(id = "profile-alt", name = "Profil secondaire")
+        val mainCoach = ProgressionPlayerProfile(profileId = profileMain.id)
+            .recordManualLevelValue("wardens_office", 17, 1_700L)
+            .recordManualResourceValue("wood", 17_000L, 1_710L)
+            .copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        id = "main-primary",
+                        domain = com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        targetId = "wardens_office",
+                        targetLevel = 20,
+                        isPrimary = true,
+                        createdAtEpochMillis = 1_720L
+                    )
+                ),
+                updatedAtEpochMillis = 1_720L
+            )
+        val altCoach = ProgressionPlayerProfile(profileId = profileAlt.id)
+            .recordManualLevelValue("wardens_office", 8, 2_700L)
+            .recordManualResourceValue("wood", 8_000L, 2_710L)
+            .copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        id = "alt-primary",
+                        domain = com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        targetId = "main_lab",
+                        targetLevel = 11,
+                        isPrimary = true,
+                        createdAtEpochMillis = 2_720L
+                    )
+                ),
+                updatedAtEpochMillis = 2_720L
+            )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profileMain, profileAlt)))
+            .putString("active_profile_id", profileMain.id)
+            .putString("progression_profile_${profileMain.id}", ProgressionProfileCodec.encode(mainCoach))
+            .putString("progression_profile_${profileAlt.id}", ProgressionProfileCodec.encode(altCoach))
+            .putBoolean("progression_profile_migrated_${profileMain.id}", true)
+            .putBoolean("progression_profile_migrated_${profileAlt.id}", true)
+            .commit()
+
+        val archive = File(context.cacheDir, "distinct-coach-progress-roundtrip.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        // Simulate a clean destination tablet with unrelated local progression.
+        val tabletOnly = ProgressionPlayerProfile(profileId = "tablet-only")
+            .recordManualLevelValue("wardens_office", 99, 9_900L)
+        prefs.edit()
+            .putString("player_profiles_v1", "[]")
+            .putString("active_profile_id", "tablet-only")
+            .putString("progression_profile_tablet-only", ProgressionProfileCodec.encode(tabletOnly))
+            .putBoolean("progression_profile_migrated_tablet-only", true)
+            .remove("progression_profile_${profileMain.id}")
+            .remove("progression_profile_${profileAlt.id}")
+            .remove("progression_profile_migrated_${profileMain.id}")
+            .remove("progression_profile_migrated_${profileAlt.id}")
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        val restoredMain = ProgressionProfileCodec.decodeOrNull(
+            prefs.getString("progression_profile_${profileMain.id}", null), profileMain.id
+        )!!
+        val restoredAlt = ProgressionProfileCodec.decodeOrNull(
+            prefs.getString("progression_profile_${profileAlt.id}", null), profileAlt.id
+        )!!
+        assertEquals(17, restoredMain.confirmedLevel("wardens_office"))
+        assertEquals(17_000L, restoredMain.confirmedStock("wood"))
+        assertEquals("main-primary", restoredMain.primaryObjective?.id)
+        assertEquals(8, restoredAlt.confirmedLevel("wardens_office"))
+        assertEquals(8_000L, restoredAlt.confirmedStock("wood"))
+        assertEquals("alt-primary", restoredAlt.primaryObjective?.id)
+        assertEquals(profileMain.id, prefs.getString("active_profile_id", null))
+        assertEquals(null, prefs.getString("progression_profile_tablet-only", null))
+    }
+
+    @Test
     fun zipRestoreReplacesPerProfileCoachDataAndRemovesTabletOnlyProfiles() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val sourceProfiles = listOf(
