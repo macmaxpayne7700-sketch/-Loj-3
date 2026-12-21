@@ -1141,6 +1141,7 @@ fun LandsOfJailAssistantApp(
                     SupabaseAccountCard(
                         language = gateLanguage,
                         onAuthenticatedSession = onAuthenticated,
+                        onSignedOut = onSignedOut,
                         authGateOnly = true
                     )
                 }
