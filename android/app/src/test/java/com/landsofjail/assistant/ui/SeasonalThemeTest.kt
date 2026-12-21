@@ -71,6 +71,18 @@ class SeasonalThemeTest {
     }
 
     @Test
+    fun globalAppThemeUsesBothSeasonalAccentsForItsPrimaryAndTertiaryRoles() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val app = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate LandsOfJailApp.kt")
+        assertTrue("Primary theme role must use the seasonal accent", app.contains("primary = seasonalAccent"))
+        assertTrue("Tertiary theme role must use the coordinated seasonal secondary", app.contains("tertiary = seasonalSecondary"))
+    }
+
+    @Test
     fun rejectsMonthsOutsideCalendarRange() {
         listOf(-1, 0, 13).forEach { month ->
             assertThrows(IllegalArgumentException::class.java) {
