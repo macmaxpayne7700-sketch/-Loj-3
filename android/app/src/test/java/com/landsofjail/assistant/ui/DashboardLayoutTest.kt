@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import com.landsofjail.assistant.model.AppLanguage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DashboardLayoutTest {
@@ -130,6 +131,22 @@ class DashboardLayoutTest {
         assertTrue("Player identity should precede the Coach card", player < coach)
         assertTrue("Capture history must not be a dashboard shortcut", !screen.contains("Retrouver les captures analysées"))
         assertTrue("Capture history must not be a dashboard statistic", !screen.contains("analysesCount"))
+    }
+
+
+    @Test
+    fun localizedCaptureActionsShareWidthAndAllowWrappedLabels() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val captureActions = screen.substringAfter("val narrowActions = dashboardCaptureActionsUseStackedLayout(maxWidth.value.toInt())")
+            .substringBefore("if (isGameForeground)")
+        assertEquals("Both localized actions must share the available row width", 2, Regex("modifier = Modifier.weight\\(1f\\)").findAll(captureActions).count())
+        assertTrue("Long translated action labels must wrap to two lines", captureActions.contains("maxLines = 2"))
+        assertTrue("Action labels must remain centered when wrapped", captureActions.contains("textAlign = TextAlign.Center"))
     }
 
 }
