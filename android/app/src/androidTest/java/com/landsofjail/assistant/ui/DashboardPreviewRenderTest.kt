@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
@@ -63,6 +64,15 @@ class DashboardPreviewRenderTest {
 
         composeRule.onNodeWithText("LAND OF JAIL").assertExists()
         composeRule.onNodeWithText("Joueur Démo").assertExists()
+        composeRule.waitForIdle()
+
+        // Vérifier que le rôle du joueur est bien présenté dans le même suivi que les objectifs du Coach.
+        composeRule.onNodeWithText("Suivi du Coach").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Rôle du joueur").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Polyvalent F2P").performScrollTo().assertExists()
+
+        // Revenir au haut du tableau de bord avant de produire la capture destinée à validation visuelle.
+        composeRule.onNodeWithText("LAND OF JAIL").performScrollTo()
         composeRule.waitForIdle()
 
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
