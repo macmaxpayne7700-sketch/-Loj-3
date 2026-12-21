@@ -449,7 +449,7 @@ fun ProgressionPlayerProfile.latestBuildingObservation(itemId: String): Progress
         .singleOrNull() ?: return null
 
     // A later validated/manual value supersedes an older uncertain OCR hint.
-    val confirmedTimestamp = maxOfOrNull(
+    val confirmedTimestamp = listOfNotNull(
         levels.asSequence()
             .filter { it.confirmed && canonicalProgressionBuildingId(it.itemId) == key }
             .maxOfOrNull { it.updatedAtEpochMillis },
@@ -460,7 +460,7 @@ fun ProgressionPlayerProfile.latestBuildingObservation(itemId: String): Progress
                     it.source != CalculatorValueSource.AUTOMATIC_UNCERTAIN
             }
             .maxOfOrNull { it.updatedAtEpochMillis }
-    )
+    ).maxOrNull()
     if (confirmedTimestamp != null && confirmedTimestamp >= latestTimestamp) return null
     return ProgressionLevelRecord(key, latest, confirmed = false, latestTimestamp)
 }
