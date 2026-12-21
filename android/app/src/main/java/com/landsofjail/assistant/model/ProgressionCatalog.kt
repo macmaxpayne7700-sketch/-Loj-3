@@ -42,6 +42,35 @@ internal fun parseProgressionCatalogPrerequisite(note: String): ProgressionCatal
     if (buildingId.isBlank() || buildingId == "lv") return null
     return ProgressionCatalogPrerequisite(buildingId, level)
 }
+ 
+enum class ProgressionPrerequisiteState { SATISFIED, BELOW_REQUIRED, UNKNOWN }
+
+data class ProgressionPrerequisiteCheck(
+    val prerequisite: ProgressionCatalogPrerequisite,
+    val confirmedLevel: Int?,
+    val state: ProgressionPrerequisiteState
+)
+
+/**
+ * Only confirmed profile values may satisfy a catalogue prerequisite.
+ * Missing, conflicting, or OCR-uncertain levels remain UNKNOWN.
+ */
+fun evaluateProgressionPrerequisites(
+    prerequisites: List<ProgressionCatalogPrerequisite>,
+    profile: ProgressionPlayerProfile
+): List<ProgressionPrerequisiteCheck> = prerequisites.map { prerequisite ->
+    val level = profile.confirmedLevel(prerequisite.buildingId)
+    ProgressionPrerequisiteCheck(
+        prerequisite = prerequisite,
+        confirmedLevel = level,
+        state = when {
+            level == null -> ProgressionPrerequisiteState.UNKNOWN
+            level >= prerequisite.minimumLevel -> ProgressionPrerequisiteState.SATISFIED
+            else -> ProgressionPrerequisiteState.BELOW_REQUIRED
+        }
+    )
+}
+
 
 object ProgressionCatalog {
     const val LAB_BUILDING_SOURCE = "https://lojwiki.com/buildings/lab/"
