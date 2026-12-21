@@ -98,6 +98,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerRoleSelectorIsVisibleAndUsesExistingTacticalRoleCallback() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("The selected role description must be visible", screen.contains("dashboardRoleDescription(playerRole, currentLang)"))
+        assertTrue("Every supported role must be selectable", screen.contains("PlayerRole.entries.chunked(2)") && screen.contains("onClick = { onSelectRole(role) }"))
+        assertTrue("The role selector must use the localized labels", screen.contains("dashboardRoleLabel(role, currentLang)"))
+    }
+
+    @Test
     fun prisonBannerAppearsBeforePlayerIdentityAndCoachOnDashboard() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
             .take(6)

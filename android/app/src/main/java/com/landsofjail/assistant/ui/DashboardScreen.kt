@@ -302,6 +302,57 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        // Le rôle choisi est déjà stocké dans le profil et transmis au Coach tactique.
+        // Le rendre modifiable ici évite de laisser un paramètre essentiel caché.
+        item {
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    Text(
+                        dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家定位", "Ruolo del giocatore"),
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = dashboardGold
+                    )
+                    Text(
+                        dashboardRoleDescription(playerRole, currentLang),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    PlayerRole.entries.chunked(2).forEach { roleRow ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            roleRow.forEach { role ->
+                                FilterChip(
+                                    selected = playerRole == role,
+                                    onClick = { onSelectRole(role) },
+                                    modifier = Modifier.weight(1f),
+                                    label = {
+                                        Text(
+                                            dashboardRoleLabel(role, currentLang),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                )
+                            }
+                            if (roleRow.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+
         if (coachProfileLoaded && coachSuggestions.isNotEmpty()) {
             item {
                 Card(Modifier.fillMaxWidth().clickable(onClick = onOpenCoachResources), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))) {
