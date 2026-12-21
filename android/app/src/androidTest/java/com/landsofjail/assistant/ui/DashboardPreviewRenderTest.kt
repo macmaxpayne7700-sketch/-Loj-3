@@ -63,28 +63,49 @@ class DashboardPreviewRenderTest {
         }
 
         composeRule.onNodeWithText("LAND OF JAIL").assertExists()
+        composeRule.onNodeWithText("ASSISTANT LAND OF JAIL").assertExists()
         composeRule.onNodeWithText("Joueur Démo").assertExists()
         composeRule.waitForIdle()
 
-        // Vérifier que le rôle du joueur est bien présenté dans le même suivi que les objectifs du Coach.
+        // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
+        composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
+        listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
+            composeRule.onNodeWithText(label).performScrollTo().assertExists()
+        }
+
+        // Vérifier que le rôle du joueur reste présenté dans le suivi du Coach.
         composeRule.onNodeWithText("Suivi du Coach").performScrollTo().assertExists()
         composeRule.onNodeWithText("Rôle du joueur").performScrollTo().assertExists()
         composeRule.onNodeWithText("Progression équilibrée et gestion stricte des ressources.").performScrollTo().assertExists()
 
-        // Revenir au haut du tableau de bord avant de produire la capture destinée à validation visuelle.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        // Première capture : identité, bannière prison et mascotte Coach.
         composeRule.onNodeWithText("LAND OF JAIL").performScrollTo()
         composeRule.waitForIdle()
-
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
-            assertTrue("La capture Compose doit avoir une largeur exploitable", bitmap.width >= 320)
-            assertTrue("La capture Compose doit avoir une hauteur exploitable", bitmap.height >= 480)
-            val context = InstrumentationRegistry.getInstrumentation().targetContext
+            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
+            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
             context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture PNG doit être écrite", bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
         } finally {
-            bitmap.recycle()
+            headerBitmap.recycle()
+        }
+
+        // Deuxième capture : les huit raccourcis et leurs accents colorés.
+        composeRule.onNodeWithText("Accès rapide").performScrollTo()
+        composeRule.waitForIdle()
+        val shortcutsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
+            assertTrue("La capture des raccourcis doit avoir une hauteur exploitable", shortcutsBitmap.height >= 480)
+            context.openFileOutput("dashboard-shortcuts-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture des raccourcis PNG doit être écrite", shortcutsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            shortcutsBitmap.recycle()
         }
     }
 }
