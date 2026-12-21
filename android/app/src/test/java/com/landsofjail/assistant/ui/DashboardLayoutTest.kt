@@ -111,6 +111,8 @@ class DashboardLayoutTest {
         assertTrue("Role selection and goals must share the Coach tracking card", tracking.contains("Suivi du Coach") && tracking.contains("Rôle du joueur") && tracking.contains("Objectifs et priorités"))
         assertTrue("All five player roles must remain selectable", tracking.contains("PlayerRole.entries.chunked(2)") && tracking.contains("onClick = { onSelectRole(role) }"))
         assertTrue("Coach objective suggestions must remain in the same card", tracking.contains("coachSuggestions.take(3)"))
+        assertTrue("Long Coach objective labels must wrap to at most two lines", tracking.contains("maxLines = 2") && tracking.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Review status must stay on one truncated line", tracking.contains("maxLines = 1") && tracking.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("Coach tracking header must expose a 48dp accessible button target", tracking.contains("heightIn(min = 48.dp)") && tracking.contains("role = Role.Button"))
     }
 
