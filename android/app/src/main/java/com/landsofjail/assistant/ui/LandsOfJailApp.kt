@@ -593,6 +593,15 @@ internal data class AndroidQueuedUri(
     val sourceUriString: String? = null
 )
 
+internal fun resetFailedCaptureQueueItems(queue: List<AndroidQueuedUri>): List<AndroidQueuedUri> =
+    queue.map { item ->
+        if (item.status == "error") item.copy(
+            status = "waiting",
+            progress = 0,
+            summary = null
+        ) else item
+    }
+
 internal fun areSharedScreenshotUrisDurablyQueued(
     sharedUris: List<Uri>,
     queuedItems: List<AndroidQueuedUri>
@@ -3040,13 +3049,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                             )
                             if (!isQueueStaging && !isQueueRunning && failed > 0) {
                                 TextButton(onClick = {
-                                    val retry = analysisQueue.map { item ->
-                                        if (item.status == "error") item.copy(
-                                            status = "waiting",
-                                            progress = 0,
-                                            summary = null
-                                        ) else item
-                                    }
+                                    val retry = resetFailedCaptureQueueItems(analysisQueue)
                                     if (replaceAnalysisQueue(retry)) enqueueUrisSequentially(emptyList())
                                 }) {
                                     Text(
