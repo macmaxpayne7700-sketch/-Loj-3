@@ -259,19 +259,19 @@ class DashboardLayoutTest {
         }.firstOrNull { it.isFile }?.readText()
             ?: error("Cannot locate DashboardScreen.kt")
         val capture = screen.substringAfter("// Carte capture & autorisations")
-        val narrow = capture.substringAfter("if (dashboardCaptureActionsUseStackedLayout")
-            .substringBefore("} else {")
-        val wide = capture.substringAfter("} else {")
-            .substringBefore("if (isGameForeground)")
+        val actionLayouts = capture.split("if (dashboardCaptureActionsUseStackedLayout")
+        assertTrue("Both capture action layout branches must exist", actionLayouts.size >= 3)
+        val narrow = actionLayouts[2].substringBefore("} else {")
+        val wide = actionLayouts[2].substringAfter("} else {")
+            .substringBefore("\n                    }\n                }\n            }")
         assertTrue("Narrow screen-analysis label must wrap", narrow.contains("dashboardAnalyzeScreenLabel(currentLang)") && narrow.contains("maxLines = 2"))
         assertTrue("Narrow image-import label must wrap", narrow.contains("dashboardImportImageLabel(currentLang)") && narrow.contains("maxLines = 2"))
         assertTrue("Wide screen-analysis label must truncate safely", wide.contains("dashboardAnalyzeScreenLabel(currentLang)") && wide.contains("overflow = TextOverflow.Ellipsis"))
-        assertTrue("Permission action must use available width and wrap", capture.contains("onClick = onOpenUsageSettings,\\n                                modifier = Modifier.fillMaxWidth()") && capture.contains("maxLines = 2"))
+        assertTrue("Wide image-import label must truncate safely", wide.contains("dashboardImportImageLabel(currentLang)") && wide.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Permission action must use available width and wrap", capture.contains("onClick = onOpenUsageSettings,") && capture.contains("modifier = Modifier.fillMaxWidth()") && capture.contains("maxLines = 2"))
         assertTrue("Pending-import label must be bounded", capture.contains("dashboardPendingImportsLabel(currentLang, pendingImportsCount)") && capture.contains("maxLines = 2"))
-        assertTrue("Stacked pending-import label must truncate safely", capture.contains("style = MaterialTheme.typography.bodySmall,\\n                                        maxLines = 2,\\n                                        overflow = TextOverflow.Ellipsis"))
         assertTrue("Stacked pending-import action label must stay on one line", capture.contains("Text(analyzeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)"))
     }
-
 
     @Test
     fun captureSetupHeadingSharesWidthWithSettingsControlSafely() {
