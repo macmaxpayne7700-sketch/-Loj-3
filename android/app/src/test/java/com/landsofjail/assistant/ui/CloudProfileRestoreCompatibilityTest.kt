@@ -68,4 +68,20 @@ class CloudProfileRestoreCompatibilityTest {
         assertTrue(restore.contains("syncBaselinesSaved"))
     }
 
+    @Test
+    fun manualCloudBackupRechecksOwnershipUnderTheArchiveRestoreLockBeforeUpload() {
+        val card = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        val uploadStart = card.indexOf("val sync = withContext(Dispatchers.IO)")
+        val uploadEnd = card.indexOf("val syncError = sync.exceptionOrNull()", uploadStart)
+        assertTrue("Manual upload must have a guarded sync block", uploadStart >= 0)
+        assertTrue("Guarded sync block boundary must exist", uploadEnd > uploadStart)
+        val upload = card.substring(uploadStart, uploadEnd)
+        assertTrue(upload.contains("BackupStorageCoordinator.withExclusive"))
+        assertTrue(upload.contains("ProfileOwnershipStore(prefs).canSync"))
+        assertTrue(upload.indexOf("ProfileOwnershipStore(prefs).canSync") <
+            upload.indexOf("auth.syncGameAccountProfile"))
+    }
+
 }
