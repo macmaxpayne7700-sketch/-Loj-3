@@ -36,6 +36,8 @@ import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.PlayerResourceStock
 import com.landsofjail.assistant.model.ProgressionCatalog
 import com.landsofjail.assistant.model.ProgressionCoach
+import com.landsofjail.assistant.model.ProgressionPrerequisiteState
+import com.landsofjail.assistant.model.evaluateProgressionPrerequisites
 import com.landsofjail.assistant.model.canonicalProgressionResourceId
 import com.landsofjail.assistant.model.canonicalProgressionBuildingId
 import com.landsofjail.assistant.model.suggestNextBuildingObjectives
