@@ -385,4 +385,41 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertFalse("Sign-out must not clear other accounts' pending sync state", signOut.contains("cloud_profile_sync_status_v1"))
     }
 
+    @Test
+    fun finalUploadRechecksOwnershipAndRepositoryBindsBearerAndRowToExpectedAccount() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val finalGuard = worker.indexOf("if (!ownership.canSync(profileId, expectedUserId))")
+        val remoteCall = worker.indexOf("auth.syncGameAccountProfile(", finalGuard)
+        assertTrue("Ownership must be checked immediately before the remote operation", finalGuard >= 0 && remoteCall > finalGuard)
+        val call = worker.substring(remoteCall, worker.indexOf("\n                            )", remoteCall))
+        assertTrue(call.contains("expectedUserId = expectedUserId"))
+        val syncStart = repository.indexOf("suspend fun syncGameAccountProfile(")
+        val syncEnd = repository.indexOf("\n    /**", syncStart)
+        assertTrue(syncStart >= 0 && syncEnd > syncStart)
+        val sync = repository.substring(syncStart, syncEnd)
+        assertTrue(sync.contains("val active = refreshSession().getOrThrow()"))
+        assertTrue(sync.contains("CloudProfileBatchIdentity(expectedUserId).requireSameAccount(active.user_id)"))
+        assertTrue(sync.contains("&user_id=eq.${queryValue(active.user_id)}"))
+        assertTrue(sync.contains("put(\"user_id\", active.user_id)"))
+        assertTrue(sync.contains("Bearer ${active.access_token}"))
+    }
+
+    @Test
+    fun progressionSnapshotIsBoundToTheSameLocalPlayerProfileId() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        assertTrue(worker.contains("require(progression.profileId == profile.id)"))
+        assertTrue(worker.contains("CloudGameAccountProfilePayload("))
+        val payload = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudGameAccountProfilePayload.kt"
+        )
+        assertTrue(payload.contains("require(progressionProfile == null || progressionProfile.profileId == playerProfile.id)"))
+    }
+
 }
