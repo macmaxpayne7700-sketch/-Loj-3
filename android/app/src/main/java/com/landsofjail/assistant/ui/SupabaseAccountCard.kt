@@ -43,7 +43,8 @@ private fun localizedUiText(
 internal fun SupabaseAccountCard(
     language: AppLanguage,
     onAuthenticatedSession: (String) -> Unit = {},
-    onSignedOut: () -> Unit = {}
+    onSignedOut: () -> Unit = {},
+    authGateOnly: Boolean = false
 ) {
     val currentLang = language
     val context = LocalContext.current
@@ -60,9 +61,9 @@ internal fun SupabaseAccountCard(
     var message by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
-    LaunchedEffect(session?.user_id) {
+    LaunchedEffect(session?.user_id, authGateOnly) {
         val expectedUserId = session?.user_id
-        if (expectedUserId.isNullOrBlank()) {
+        if (authGateOnly || expectedUserId.isNullOrBlank()) {
             developerAccess = null
         } else {
             developerAccess = localizedUiText(
@@ -90,8 +91,8 @@ internal fun SupabaseAccountCard(
         }
     }
 
-    val savedAllianceAtStart = remember {
-        runCatching {
+    val savedAllianceAtStart = remember(authGateOnly) {
+        if (authGateOnly) AllianceWorkspace() else runCatching {
             profileJson.decodeFromString<AllianceWorkspace>(
                 profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
             )
@@ -118,10 +119,10 @@ internal fun SupabaseAccountCard(
             )
             if (session != null) {
                 Text(localizedAppText(localizedAppText("Session enregistrée : ${session?.email.orEmpty()}")), color = Color(0xFF86EFAC), style = MaterialTheme.typography.bodyMedium)
-                developerAccess?.let { accessLabel ->
+                if (!authGateOnly) developerAccess?.let { accessLabel ->
                     Text(accessLabel, style = MaterialTheme.typography.labelMedium, color = Color(0xFFB8C3D1))
                 }
-                Text(
+                if (!authGateOnly) Text(
                     localizedUiText(currentLang, "Les droits développeur sont vérifiés sur le compte connecté ; le rang R1 à R5 de l'alliance ne les accorde pas.", "Developer access is checked on the signed-in account; alliance ranks R1–R5 do not grant it.", "Entwicklerrechte werden für das angemeldete Konto geprüft; Allianzränge R1–R5 gewähren sie nicht.", "Geliştirici erişimi bağlı hesapta doğrulanır; R1–R5 ittifak rütbeleri bu erişimi vermez.", "Права разработчика проверяются для аккаунта; ранг альянса R1–R5 их не предоставляет.", "开发者权限按登录账户验证；联盟 R1–R5 职级不会授予该权限。", "I diritti sviluppatore sono verificati sull'account connesso; i ranghi alleanza R1–R5 non li concedono."),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF94A3B8)
@@ -141,8 +142,8 @@ internal fun SupabaseAccountCard(
                                         session = refreshed
                                         onAuthenticatedSession(refreshed.user_id)
                                         val expectedUserId = refreshed.user_id
-                                        val developerResult = auth.isAppDeveloper()
-                                        if (auth.currentSession()?.user_id == expectedUserId) {
+                                        val developerResult = if (authGateOnly) null else auth.isAppDeveloper().getOrNull()
+                                        if (!authGateOnly && auth.currentSession()?.user_id == expectedUserId && developerResult != null) {
                                             developerAccess = developerResult.fold(
                                                 onSuccess = { allowed ->
                                                     if (allowed) localizedUiText(currentLang, "Accès développeur confirmé", "Developer access confirmed", "Entwicklerzugriff bestätigt", "Geliştirici erişimi doğrulandı", "Доступ разработчика подтверждён", "开发者权限已确认", "Accesso sviluppatore confermato")
@@ -191,7 +192,7 @@ internal fun SupabaseAccountCard(
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (createAccount) {
+                if (createAccount && !authGateOnly) {
                     HorizontalDivider(color = Color(0xFF334155))
                     Text(localizedAppText(localizedAppText("Profil joueur et alliance")), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(localizedAppText(localizedAppText("Ces informations sont enregistrées pendant la création du compte. Tu n'auras pas à refaire une inscription dans l'espace Alliance.")), style = MaterialTheme.typography.bodySmall, color = Color(0xFFB8C3D1))
@@ -242,7 +243,7 @@ internal fun SupabaseAccountCard(
                             scope.launch {
                                 busy = true
                                 message = null
-                                if (createAccount) {
+                                if (createAccount && !authGateOnly) {
                                     val player = savedAllianceAtStart.ownProfile.copy(
                                         id = savedAllianceAtStart.ownProfile.id.ifBlank { UUID.randomUUID().toString() },
                                         playerName = signupPlayerName.trim(),
@@ -272,12 +273,12 @@ internal fun SupabaseAccountCard(
                                     if (activeSession != null) {
                                         onAuthenticatedSession(activeSession.user_id)
                                     }
-                                    val savedAlliance = runCatching {
+                                    val savedAlliance = if (authGateOnly) AllianceWorkspace() else runCatching {
                                         profileJson.decodeFromString<AllianceWorkspace>(
                                             profilePrefs.getString("alliance_workspace", "{}") ?: "{}"
                                         )
                                     }.getOrDefault(AllianceWorkspace())
-                                    if (activeSession != null &&
+                                    if (!authGateOnly && activeSession != null &&
                                         profilePrefs.getString("cloud_alliance_id", "").isNullOrBlank() &&
                                         savedAlliance.ownProfile.playerName.isNotBlank() &&
                                         savedAlliance.server.isNotBlank() &&
@@ -314,7 +315,7 @@ internal fun SupabaseAccountCard(
                             }
                         },
                         enabled = !busy && email.isNotBlank() && password.length >= 8 &&
-                            (!createAccount || (signupPlayerName.isNotBlank() && signupServer.isNotBlank() && signupAllianceTag.isNotBlank()))
+                            (!createAccount || authGateOnly || (signupPlayerName.isNotBlank() && signupServer.isNotBlank() && signupAllianceTag.isNotBlank()))
                     ) {
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
