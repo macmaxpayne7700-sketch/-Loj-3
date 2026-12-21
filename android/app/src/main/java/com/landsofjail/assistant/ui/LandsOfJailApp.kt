@@ -942,7 +942,8 @@ fun LandsOfJailAssistantApp(
     onConsumeSharedUris: (List<Uri>) -> Unit,
     capturedScreenPayload: CapturedScreenPayload?,
     onConsumeCapturedScreen: () -> Unit,
-    allianceNotificationRequestCount: Int = 0
+    allianceNotificationRequestCount: Int = 0,
+    onAuthenticatedAccessGranted: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1057,6 +1058,15 @@ fun LandsOfJailAssistantApp(
                 kotlinx.coroutines.delay(1000L)
                 guestWindow = GuestAccessGate.evaluate(context)
             }
+        }
+    }
+
+    LaunchedEffect(authenticatedUserId, sessionVerified) {
+        val userId = authenticatedUserId
+        if (sessionVerified && userId != null &&
+            com.landsofjail.assistant.data.isValidSupabaseUserId(userId)
+        ) {
+            onAuthenticatedAccessGranted(userId)
         }
     }
 
