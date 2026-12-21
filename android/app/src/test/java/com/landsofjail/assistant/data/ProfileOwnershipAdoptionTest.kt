@@ -126,6 +126,29 @@ class ProfileOwnershipAdoptionTest {
     }
 
     @Test
+    fun accountSwitchDuringBackupVerificationBlocksOwnershipCommit() {
+        val (profile, file, report) = prepareBackup()
+        val otherUserId = "223e4567-e89b-12d3-a456-426614174000"
+        var sessionReads = 0
+
+        val result = ProfileOwnershipAdoption.adoptAfterVerifiedBackup(
+            context, profile.id, Uri.fromFile(file), report.verifiedArchiveSha256,
+            report.profileFingerprints.getValue(profile.id), explicitlyConfirmed = true
+        ) {
+            sessionReads++
+            if (sessionReads == 1) userId else otherUserId
+        }
+
+        assertEquals(AdoptionBlock.SESSION_MISMATCH, (result as AdoptionResult.Blocked).reason)
+        assertTrue("The session must be rechecked immediately before the ownership write.", sessionReads >= 2)
+        assertEquals(
+            PlayerProfileOwnership.UnclaimedLegacy,
+            ProfileOwnershipStore(context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE))
+                .read().ownerOf(profile.id)
+        )
+    }
+
+    @Test
     fun fatalSessionProviderFailureIsRethrown() {
         val (profile, file, report) = prepareBackup()
         val fatal = OutOfMemoryError("session provider failed")
