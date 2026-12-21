@@ -74,13 +74,13 @@ internal fun progressionNumberFormat(language: AppLanguage): NumberFormat =
     NumberFormat.getIntegerInstance(progressionLocale(language))
 
 internal fun progressionPrerequisiteDisclaimer(language: AppLanguage): String = when (language) {
-    AppLanguage.FR -> "Ces prérequis sont des indications de référence ; leurs niveaux ne sont pas encore vérifiés automatiquement sur votre profil."
-    AppLanguage.EN -> "These prerequisites are reference notes; their levels are not yet checked automatically against your profile."
-    AppLanguage.DE -> "Diese Voraussetzungen sind Referenzhinweise; ihre Stufen werden noch nicht automatisch mit deinem Profil abgeglichen."
-    AppLanguage.TR -> "Bu ön koşullar bilgilendirme amaçlıdır; seviyeleri profilinizle henüz otomatik olarak karşılaştırılmaz."
-    AppLanguage.RU -> "Это справочные требования; их уровни пока не сверяются автоматически с вашим профилем."
-    AppLanguage.ZH -> "这些前置条件仅供参考；目前尚未根据您的个人档案自动核验其等级。"
-    AppLanguage.IT -> "Questi prerequisiti sono indicazioni di riferimento; i livelli non sono ancora verificati automaticamente sul tuo profilo."
+    AppLanguage.FR -> "Les niveaux reconnus sont comparés aux niveaux confirmés du profil. Les notes non reconnues restent à vérifier."
+    AppLanguage.EN -> "Recognized requirements are compared with confirmed profile levels. Unrecognized notes still need review."
+    AppLanguage.DE -> "Erkannte Anforderungen werden mit bestätigten Profilstufen verglichen. Nicht erkannte Hinweise müssen geprüft werden."
+    AppLanguage.TR -> "Tanınan gereksinimler profilin doğrulanmış seviyeleriyle karşılaştırılır. Tanınmayan notlar incelenmelidir."
+    AppLanguage.RU -> "Распознанные требования сверяются с подтверждёнными уровнями профиля. Нераспознанные заметки требуют проверки."
+    AppLanguage.ZH -> "可识别的要求会与档案中的已确认等级比较；无法识别的备注仍需检查。"
+    AppLanguage.IT -> "I requisiti riconosciuti vengono confrontati con i livelli confermati del profilo. Le note non riconosciute richiedono una verifica."
 }
 
 internal fun progressionLoadFailureMessage(language: AppLanguage): String = when (language) {
@@ -772,7 +772,7 @@ fun ProgressionCoachScreen(
                                     it = "Prerequisiti: ${prerequisiteSummary.joinToString()}"),
                                     style = MaterialTheme.typography.bodySmall)
                             }
-                            if (prerequisiteSummary.isNotEmpty()) {
+                            if (catalogRows.any { it.structuredPrerequisites.size < it.prerequisiteNotes.size }) {
                                 Text(
                                     text = progressionPrerequisiteDisclaimer(language),
                                     style = MaterialTheme.typography.labelSmall,
@@ -823,19 +823,54 @@ fun ProgressionCoachScreen(
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 }
-                                catalogRows.firstOrNull { it.step.id == step.id }
-                                    ?.prerequisiteNotes
-                                    ?.takeIf { it.isNotEmpty() }
-                                    ?.let { prerequisites ->
-                                        Text(text(fr = "Prérequis : ${prerequisites.joinToString()}",
-                                            en = "Prerequisites: ${prerequisites.joinToString()}",
-                                            de = "Voraussetzungen: ${prerequisites.joinToString()}",
-                                            tr = "Ön koşullar: ${prerequisites.joinToString()}",
-                                            ru = "Требования: ${prerequisites.joinToString()}",
-                                            zh = "前置条件：${prerequisites.joinToString()}",
-                                            it = "Prerequisiti: ${prerequisites.joinToString()}"),
-                                            style = MaterialTheme.typography.labelSmall)
+                                val catalogRow = catalogRows.firstOrNull { it.step.id == step.id }
+                                catalogRow?.prerequisiteNotes?.takeIf { it.isNotEmpty() }?.let { prerequisites ->
+                                    Text(text(fr = "Prérequis : ${prerequisites.joinToString()}",
+                                        en = "Prerequisites: ${prerequisites.joinToString()}",
+                                        de = "Voraussetzungen: ${prerequisites.joinToString()}",
+                                        tr = "Ön koşullar: ${prerequisites.joinToString()}",
+                                        ru = "Требования: ${prerequisites.joinToString()}",
+                                        zh = "前置条件：${prerequisites.joinToString()}",
+                                        it = "Prerequisiti: ${prerequisites.joinToString()}"),
+                                        style = MaterialTheme.typography.labelSmall)
+                                }
+                                catalogRow?.let { row ->
+                                    evaluateProgressionPrerequisites(row.structuredPrerequisites, profile).forEach { check ->
+                                        val requirement = "${check.prerequisite.buildingId} Lv.${check.prerequisite.minimumLevel}"
+                                        val statusText = when (check.state) {
+                                            ProgressionPrerequisiteState.SATISFIED -> text(
+                                                "Confirmé : ${check.confirmedLevel}",
+                                                "Confirmed: ${check.confirmedLevel}",
+                                                "Bestätigt: ${check.confirmedLevel}",
+                                                "Doğrulandı: ${check.confirmedLevel}",
+                                                "Подтверждено: ${check.confirmedLevel}",
+                                                "已确认：${check.confirmedLevel}",
+                                                "Confermato: ${check.confirmedLevel}")
+                                            ProgressionPrerequisiteState.BELOW_REQUIRED -> text(
+                                                "Insuffisant : niveau ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "Below requirement: level ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "Nicht ausreichend: Level ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "Yetersiz: seviye ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "Недостаточно: уровень ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "未达标：等级 ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}",
+                                                "Insufficiente: livello ${check.confirmedLevel} / ${check.prerequisite.minimumLevel}")
+                                            ProgressionPrerequisiteState.UNKNOWN -> text(
+                                                "À vérifier : niveau non confirmé",
+                                                "Needs review: level not confirmed",
+                                                "Zu prüfen: Level nicht bestätigt",
+                                                "Kontrol edilmeli: seviye doğrulanmadı",
+                                                "Требуется проверка: уровень не подтверждён",
+                                                "待核实：等级尚未确认",
+                                                "Da verificare: livello non confermato")
+                                        }
+                                        Text(
+                                            text = "${requirement} — ${statusText}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (check.state == ProgressionPrerequisiteState.BELOW_REQUIRED)
+                                                MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
+                                }
                             }
                             plan.requirements.forEach { requirement ->
                                 val label = when (requirement.resourceId) {
