@@ -113,6 +113,21 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun coachPriorityRowsExposeBuildingLevelsAndReviewStatusAsOneAccessibleItem() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        val priority = coach.substringAfter("coachSuggestions.take(3).forEach")
+            .substringBefore("Ouvrir le Coach pour les détails et la validation")
+        assertTrue("A priority row should be exposed as one TalkBack item", priority.contains("Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}"))
+        assertTrue("Building and current/target levels must remain in the spoken label", priority.contains("building + \" · \" + suggestion.currentLevel + \" → \" + suggestion.targetLevel"))
+        assertTrue("Unconfirmed levels must carry a visible review status", priority.contains("if (!suggestion.levelConfirmed)") && priority.contains("À vérifier"))
+        assertTrue("Decorative flag icon must not be announced separately", priority.contains("Icon(Icons.Outlined.Flag, contentDescription = null"))
+    }
+
+    @Test
     fun nonTabletWidthsKeepCompactTwoColumnLayout() {
         assertEquals(2, dashboardShortcutColumnCount(0))
         assertEquals(2, dashboardShortcutColumnCount(320))
