@@ -72,7 +72,11 @@ internal fun DashboardScreenExtracted(
     onOpenCodes: () -> Unit,
     onOpenIdeas: () -> Unit,
     onOpenAlliance: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    // Injectable to let preview/tests render with fixture data without reading a real profile.
+    coachObjectivesLoader: suspend (android.content.Context, String) -> List<ProgressionObjectiveSuggestion> = { appContext, activeProfileId ->
+        suggestNextBuildingObjectives(ProgressionProfileMigration.load(appContext, activeProfileId))
+    }
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -86,8 +90,7 @@ internal fun DashboardScreenExtracted(
             coachProfileLoaded = false
             coachSuggestions = emptyList()
             try {
-                val profile = ProgressionProfileMigration.load(context, profileId)
-                coachSuggestions = suggestNextBuildingObjectives(profile)
+                coachSuggestions = coachObjectivesLoader(context, profileId)
                 coachProfileLoaded = true
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
