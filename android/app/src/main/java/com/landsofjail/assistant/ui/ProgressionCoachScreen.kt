@@ -317,7 +317,7 @@ fun ProgressionCoachScreen(
 
     fun suggestedBuildingName(id: String): String = when (id) {
         "warden_office" -> text("Bureau du directeur", "Warden's Office", "Büro des Direktors", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
-        "lab" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+        "lab", "laboratory" -> text("Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
         "gate" -> text("Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
         "kitchen" -> text("Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
         "cell" -> text("Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
@@ -325,6 +325,8 @@ fun ProgressionCoachScreen(
         "utility_room" -> text("Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
         "guard_room" -> text("Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
         "warehouse" -> text("Entrepôt", "Inventory", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+        "supply_center" -> text("Centre de ravitaillement", "Supply Center", "Versorgungszentrum", "İkmal Merkezi", "Центр снабжения", "补给中心", "Centro rifornimenti")
+        "shower_room_1" -> text("Salle de douche 1", "Shower Room 1", "Duschraum 1", "Duş Odası 1", "Душевая 1", "淋浴间 1", "Sala docce 1")
         "laundry" -> text("Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
         "playground" -> text("Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
         "shower_room" -> text("Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
@@ -838,7 +840,7 @@ fun ProgressionCoachScreen(
                                 }
                                 catalogRow?.let { row ->
                                     evaluateProgressionPrerequisites(row.structuredPrerequisites, profile).forEach { check ->
-                                        val requirement = "${check.prerequisite.buildingId} Lv.${check.prerequisite.minimumLevel}"
+                                        val requirement = "${suggestedBuildingName(check.prerequisite.buildingId)} Lv.${check.prerequisite.minimumLevel}"
                                         val statusText = when (check.state) {
                                             ProgressionPrerequisiteState.SATISFIED -> text(
                                                 "Confirmé : ${check.confirmedLevel}",
