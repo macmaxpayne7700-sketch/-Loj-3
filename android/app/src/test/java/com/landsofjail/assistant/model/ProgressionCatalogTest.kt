@@ -318,6 +318,34 @@ class ProgressionCatalogTest {
     }
 
     @Test
+    fun objectiveTargetLevelAloneDoesNotSatisfyAnotherBuildingsPrerequisite() {
+        val labLevelTen = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        val profile = ProgressionPlayerProfile(
+            profileId = "objective-is-not-confirmation",
+            objectives = listOf(
+                ProgressionObjective(
+                    id = "planned-office-level-ten",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "warden_office",
+                    targetLevel = 10
+                )
+            )
+        )
+
+        val check = evaluateProgressionPrerequisites(
+            labLevelTen.structuredPrerequisites,
+            profile
+        ).single()
+
+        assertEquals(ProgressionPrerequisiteState.UNKNOWN, check.state)
+        assertEquals(null, check.confirmedLevel)
+        assertTrue(labLevelTen.step.id in ProgressionCoach.calculate(
+            gateCatalogStepsByProfile(listOf(labLevelTen), profile),
+            emptyList()
+        ).blockedStepIds)
+    }
+
+    @Test
     fun crossBuildingStepInSamePlanDoesNotSatisfyConfirmedCataloguePrerequisite() {
         val labLevelTen = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
         val officeLevelTen = ProgressionCatalog.wardensOffice.single { it.step.toLevel == 10 }
