@@ -165,4 +165,20 @@ class DashboardLayoutTest {
         assertTrue("Prison/HQ details must wrap or truncate safely", powerSummary.contains("maxLines = 2"))
     }
 
+
+    @Test
+    fun activePlayerIdentityKeepsServerAllianceAndRankInsideAvailableWidth() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités")
+        assertTrue("Alliance name must take the remaining row width", identity.contains("modifier = Modifier.weight(1f)"))
+        assertTrue("Server label must truncate safely", identity.contains("dashboardText(currentLang, \"Serveur $server\"") && identity.contains("maxLines = 1"))
+        assertTrue("Alliance rank must not wrap into an extra row", identity.contains("allianceRank") && identity.contains("overflow = TextOverflow.Ellipsis"))
+    }
+
 }
