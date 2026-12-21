@@ -47,6 +47,23 @@ internal fun selectUnambiguousPrimaryOrSingleObjective(
     }
 }
 
+/**
+ * Applies an explicit player choice and guarantees that exactly the selected
+ * objective is primary. Unknown IDs are rejected instead of silently clearing
+ * or redirecting the player's selection.
+ */
+internal fun selectPrimaryProgressionObjective(
+    objectives: List<ProgressionObjective>,
+    selectedObjectiveId: String
+): List<ProgressionObjective> {
+    require(objectives.any { it.id == selectedObjectiveId }) {
+        "L'objectif sélectionné n'existe plus."
+    }
+    return objectives.map { objective ->
+        objective.copy(isPrimary = objective.id == selectedObjectiveId)
+    }
+}
+
 
 @Serializable
 data class ProgressionLevelRecord(
