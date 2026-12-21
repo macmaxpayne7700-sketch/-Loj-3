@@ -2257,6 +2257,44 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun legacyZipWithoutProgressSnapshotClearsDestinationGoalsAndCoachState() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        assertTrue(prefs.edit()
+            .putString("goal_power", "999M")
+            .putString("goal_troops", "800M")
+            .putString("goal_resources", "700M")
+            .putBoolean("svs_prep_check_0", true)
+            .putString("progression_profile_profile-main", ProgressionProfileCodec.encode(
+                ProgressionPlayerProfile(
+                    profileId = "profile-main",
+                    levels = listOf(
+                        com.landsofjail.assistant.model.ProgressionLevelRecord(
+                            "warden_office", 30, true, 100L
+                        )
+                    )
+                )
+            ))
+            .putBoolean("progression_profile_migrated_profile-main", true)
+            .putBoolean("profile_progress_migrated_v1", false)
+            .commit())
+
+        val editor = prefs.edit()
+        PlayerProfileBackupArchive.clearLegacyProgressForArchiveWithoutSnapshot(
+            editor,
+            prefs.all.keys
+        )
+        assertTrue(editor.commit())
+
+        assertFalse(prefs.contains("goal_power"))
+        assertFalse(prefs.contains("goal_troops"))
+        assertFalse(prefs.contains("goal_resources"))
+        assertFalse(prefs.contains("svs_prep_check_0"))
+        assertFalse(prefs.contains("progression_profile_profile-main"))
+        assertFalse(prefs.contains("progression_profile_migrated_profile-main"))
+        assertTrue(prefs.getBoolean("profile_progress_migrated_v1", false))
+    }
+
+    @Test
     fun localProgressRollbackRemovesImportedCoachKeysAndPreservesOriginalTypes() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         assertTrue(
