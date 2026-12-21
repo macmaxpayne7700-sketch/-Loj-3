@@ -36,7 +36,9 @@ internal fun parseProgressionCatalogPrerequisite(note: String): ProgressionCatal
     val numberedCell = Regex("^Cell\\s+(\\d+)$", RegexOption.IGNORE_CASE)
         .matchEntire(rawBuilding)
     val buildingId = numberedCell?.let { "cell_${it.groupValues[1]}" }
-        ?: canonicalProgressionBuildingId(rawBuilding)
+        ?: if (rawBuilding.equals("Warden's Office", ignoreCase = true) ||
+            rawBuilding.equals("Warden’s Office", ignoreCase = true)
+        ) "warden_office" else canonicalProgressionBuildingId(rawBuilding)
     if (buildingId.isBlank() || buildingId == "lv") return null
     return ProgressionCatalogPrerequisite(buildingId, level)
 }
