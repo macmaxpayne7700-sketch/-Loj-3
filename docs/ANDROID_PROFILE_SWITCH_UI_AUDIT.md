@@ -18,3 +18,22 @@ Les minuteurs de routine hors-jeu restent volontairement app-wide : ils représe
 - Tests non exécutés.
 - Aucun build Android, aperçu PNG, workflow ou APK lancé.
 - Audit ciblé sur l’écran Ressources ; il ne certifie pas tous les états temporaires des autres écrans.
+
+## Complément — Coach tactique, héros et robots
+
+### Correction
+Les quatre paramètres temporaires du Coach tactique sont maintenant indexés sur `activeProfileId` : mode d'événement, position, capacité de marche et gorille sélectionné. Un changement de profil repart ainsi sur les valeurs neutres du Coach au lieu de reprendre les choix du joueur précédent.
+
+### Vérifications statiques
+- Le changement de joueur revient au tableau de bord et efface le résultat de conseil courant.
+- Les réponses tardives du Coach sont comparées à leur contexte complet, dont l'identifiant du profil et les données de héros/robots/puissance ; une réponse d'un ancien profil n'est pas affichée.
+- Les détails asynchrones d'un héros sont acceptés uniquement si la requête correspond toujours au héros sélectionné.
+- Les écrans Héros, Robots et Conseils sont quittés lors du changement de profil (retour au tableau de bord) ; leurs états de formulaire locaux ne restent donc pas montés entre deux profils.
+
+### Tests ajoutés
+- Paramètres du Coach tactique liés au profil.
+- Retour au tableau de bord et garde contre les réponses tardives.
+- Protection des détails asynchrones du héros.
+
+### Limites
+Tests toujours non exécutés ; pas de build, workflow, aperçu PNG ni APK.
