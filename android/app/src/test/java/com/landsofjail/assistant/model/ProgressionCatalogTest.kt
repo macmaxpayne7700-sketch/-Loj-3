@@ -295,6 +295,17 @@ class ProgressionCatalogTest {
     }
 
     @Test
+    fun laboratoryAliasesResolveToTheSameConfirmedBuildingLevel() {
+        assertEquals("lab", canonicalProgressionBuildingId("Lab"))
+        assertEquals("lab", canonicalProgressionBuildingId("Laboratory"))
+        val profile = ProgressionPlayerProfile(
+            profileId = "lab-alias",
+            levels = listOf(ProgressionLevelRecord("Laboratory", 4, true, 10L))
+        )
+        assertEquals(4, profile.confirmedLevel("lab"))
+    }
+
+    @Test
     fun prerequisitesAreSatisfiedOnlyByConfirmedProfileLevels() {
         val prerequisite = ProgressionCatalogPrerequisite("warden_office", 10)
         val satisfied = ProgressionPlayerProfile(
