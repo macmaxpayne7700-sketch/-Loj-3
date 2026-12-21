@@ -21,7 +21,6 @@ import com.landsofjail.assistant.capture.AnalysisImageRetentionWorker
 import com.landsofjail.assistant.capture.ScreenCaptureConsentActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.CloudProfileAutoSyncWorker
-import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.GeminiAssistantRepository
 import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.ui.LandsOfJailAssistantApp
