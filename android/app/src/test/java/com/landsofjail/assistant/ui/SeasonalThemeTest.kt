@@ -96,6 +96,19 @@ class SeasonalThemeTest {
     }
 
     @Test
+    fun improvementSignInPromptUsesTheSeasonalThemeAccent() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/ImprovementRequestsScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate ImprovementRequestsScreen.kt")
+        val signInPrompt = screen.substringAfter("if (session == null) {").substringBefore("} else {")
+        assertTrue("The sign-in prompt must follow the active seasonal accent", signInPrompt.contains("color = MaterialTheme.colorScheme.primary"))
+        assertTrue("The sign-in prompt must not use a fixed gold accent", !signInPrompt.contains("Color(0xFFFBBF24)"))
+    }
+
+    @Test
     fun rejectsMonthsOutsideCalendarRange() {
         listOf(-1, 0, 13).forEach { month ->
             assertThrows(IllegalArgumentException::class.java) {
