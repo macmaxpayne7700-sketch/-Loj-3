@@ -72,6 +72,26 @@ fun evaluateProgressionPrerequisites(
 }
 
 
+/**
+ * Converts unresolved external catalogue requirements into missing graph edges.
+ * The existing calculator then blocks those steps (and excludes their costs)
+ * until every parsed prerequisite is confirmed. Unparsed notes also fail closed.
+ */
+fun gateCatalogStepsByProfile(
+    rows: List<ProgressionCatalogRecord>,
+    profile: ProgressionPlayerProfile
+): List<ProgressionStep> = rows.map { row ->
+    val checks = evaluateProgressionPrerequisites(row.structuredPrerequisites, profile)
+    val hasUnparsedNotes = row.structuredPrerequisites.size < row.prerequisiteNotes.size
+    val hasUnmetOrUnknown = checks.any { it.state != ProgressionPrerequisiteState.SATISFIED }
+    if (hasUnparsedNotes || hasUnmetOrUnknown) {
+        row.step.copy(prerequisites = row.step.prerequisites + "__catalog_profile_gate__")
+    } else {
+        row.step
+    }
+}
+
+
 object ProgressionCatalog {
     const val LAB_BUILDING_SOURCE = "https://lojwiki.com/buildings/lab/"
     const val SOURCE_CHECKED_ON = "2026-11-25"
