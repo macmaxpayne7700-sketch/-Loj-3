@@ -138,4 +138,29 @@ class BackupCaptureQueueGuardTest {
         assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
+
+    @Test
+    fun completedStatusDoesNotHideMissingIdentityOrCaptureUri() {
+        val malformedQueues = listOf(
+            """[{"uri":"file:///data/capture.jpg","status":"done"}]""",
+            """[{"id":"one","status":"done"}]""",
+            """[{"id":"one","uri":"content://provider/capture.jpg","status":"done"}]"""
+        )
+
+        malformedQueues.forEach { raw ->
+            preferences.edit().putString("queue_profile-main", raw).commit()
+            assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+        }
+    }
+
+    @Test
+    fun duplicateQueueIdsBlockBackupEvenWhenItemsAreCompleted() {
+        preferences.edit().putString(
+            "queue_profile-main",
+            """[{"id":"same","uri":"file:///data/one.jpg","status":"done"},{"id":"same","uri":"file:///data/two.jpg","status":"skipped"}]"""
+        ).commit()
+
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
 }
