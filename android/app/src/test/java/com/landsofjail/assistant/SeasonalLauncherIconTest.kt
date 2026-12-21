@@ -61,6 +61,16 @@ class SeasonalLauncherIconTest {
     }
 
     @Test
+    fun seasonalRefreshEnablesTheNewAliasBeforeDisablingPreviousAliases() {
+        for (month in 1..12) {
+            val order = SeasonalLauncherIcon.aliasUpdateOrderForMonth(month)
+            assertEquals(4, order.size)
+            assertEquals(4, order.toSet().size)
+            assertEquals(SeasonalLauncherIcon.aliasForMonth(month), order.first())
+        }
+    }
+
+    @Test
     fun enabledAliasSelectionRejectsInvalidMonths() {
         assertThrows(IllegalArgumentException::class.java) {
             SeasonalLauncherIcon.enabledAliasesForMonth(0)
