@@ -3,11 +3,45 @@ package com.landsofjail.assistant.ui
 import android.content.Context
 import android.os.SystemClock
 import android.provider.Settings
+import com.landsofjail.assistant.model.AppLanguage
 
 internal data class GuestAccessWindow(
     val remainingMillis: Long,
     val expired: Boolean
 )
+
+internal fun guestAccessLabel(language: AppLanguage, remainingSeconds: Long): String {
+    val time = "${remainingSeconds / 60}:${(remainingSeconds % 60).toString().padStart(2, '0')}"
+    return when (language) {
+        AppLanguage.FR -> "Mode découverte · $time restantes"
+        AppLanguage.EN -> "Discovery mode · $time remaining"
+        AppLanguage.DE -> "Entdeckungsmodus · $time verbleibend"
+        AppLanguage.TR -> "Keşif modu · $time kaldı"
+        AppLanguage.RU -> "Режим ознакомления · осталось $time"
+        AppLanguage.ZH -> "体验模式 · 还剩 $time"
+        AppLanguage.IT -> "Modalità scoperta · restano $time"
+    }
+}
+
+internal fun authGateTitle(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "Connexion obligatoire"
+    AppLanguage.EN -> "Sign-in required"
+    AppLanguage.DE -> "Anmeldung erforderlich"
+    AppLanguage.TR -> "Giriş gerekli"
+    AppLanguage.RU -> "Требуется вход"
+    AppLanguage.ZH -> "需要登录"
+    AppLanguage.IT -> "Accesso richiesto"
+}
+
+internal fun authGateMessage(language: AppLanguage): String = when (language) {
+    AppLanguage.FR -> "La période de découverte de deux minutes est terminée. Connecte-toi ou crée un compte pour continuer."
+    AppLanguage.EN -> "Your two-minute discovery period has ended. Sign in or create an account to continue."
+    AppLanguage.DE -> "Deine zweiminütige Testphase ist beendet. Melde dich an oder erstelle ein Konto, um fortzufahren."
+    AppLanguage.TR -> "İki dakikalık keşif süren sona erdi. Devam etmek için giriş yap veya hesap oluştur."
+    AppLanguage.RU -> "Двухминутный ознакомительный период завершён. Войдите или создайте аккаунт, чтобы продолжить."
+    AppLanguage.ZH -> "两分钟体验时间已结束。请登录或创建账户以继续使用。"
+    AppLanguage.IT -> "Il periodo di prova di due minuti è terminato. Accedi o crea un account per continuare."
+}
 
 internal fun guestAccessRemainingMillis(
     storedRemainingMillis: Long,
