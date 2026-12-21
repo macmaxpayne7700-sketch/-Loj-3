@@ -71,6 +71,29 @@ class SeasonalLauncherIconTest {
     }
 
     @Test
+    fun manifestRegistersFourSeasonalLauncherAliasesWithOneDefaultAndRefreshesOnResume() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val project = roots.firstOrNull {
+            java.io.File(it, "android/app/src/main/AndroidManifest.xml").isFile
+        } ?: error("Cannot locate Android manifest")
+        val manifest = java.io.File(project, "android/app/src/main/AndroidManifest.xml").readText()
+        val aliases = Regex("""<activity-alias\b[^>]*>""").findAll(manifest).map { it.value }.toList()
+        assertEquals("All four seasonal launcher aliases must be registered", 4, aliases.size)
+        val enabled = aliases.filter { it.contains("android:enabled=" + "\"true\"") }
+        assertEquals("Exactly one seasonal launcher must be enabled in the manifest by default", 1, enabled.size)
+        assertTrue("Winter must be the default launcher icon in December", enabled.single().contains(".MainActivityWinter") && enabled.single().contains("@mipmap/ic_launcher_winter"))
+        val seasons = listOf("winter" to "Winter", "spring" to "Spring", "summer" to "Summer", "autumn" to "Autumn")
+        seasons.forEach { (season, alias) ->
+            assertTrue("Missing launcher alias for $season", aliases.any {
+                it.contains(".MainActivity$alias") && it.contains("@mipmap/ic_launcher_$season")
+            })
+        }
+        val activity = java.io.File(project, "android/app/src/main/java/com/landsofjail/assistant/MainActivity.kt").readText()
+        assertEquals("Seasonal icon must refresh at startup and when the app returns to foreground", 2,
+            Regex("""SeasonalLauncherIcon\.refresh\(this\)""").findAll(activity).count())
+    }
+
+    @Test
     fun coachMascotUsesTheMatchingSeasonalWolfDrawable() {
         assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_winter, SeasonalLauncherIcon.drawableForMonth(12))
         assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_winter, SeasonalLauncherIcon.drawableForMonth(1))
