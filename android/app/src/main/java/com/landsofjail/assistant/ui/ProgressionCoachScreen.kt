@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,6 +184,32 @@ fun ProgressionCoachScreen(
             throw cancelled
         } catch (error: Exception) {
             statusMessage = progressionLoadFailureMessage(language)
+        }
+    }
+
+    // ZIP restore replaces the Coach preference snapshot atomically. Observe that
+    // exact per-profile key so an already-mounted screen cannot keep displaying
+    // (or later autosaving) the pre-restore in-memory copy.
+    DisposableEffect(context, profileId) {
+        val preferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val restoredProfileKey = "progression_profile_$profileId"
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == restoredProfileKey) {
+                try {
+                    profile = ProgressionProfileMigration.load(context, profileId)
+                    profileLoaded = true
+                    statusMessage = ""
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    profileLoaded = false
+                    statusMessage = progressionLoadFailureMessage(language)
+                }
+            }
+        }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose {
+            preferences.unregisterOnSharedPreferenceChangeListener(listener)
         }
     }
     val supportedBuildingGoals = profile.objectives.filter {
