@@ -65,7 +65,16 @@ internal fun SupabaseAccountCard(
     val profileJson = remember { Json { ignoreUnknownKeys = true } }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var session by remember { mutableStateOf(auth.currentSession()) }
+    var session by remember(authGateOnly) {
+        mutableStateOf(
+            auth.currentSession()?.takeIf { current ->
+                !authGateOnly || com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
+                    current.access_token,
+                    System.currentTimeMillis()
+                )
+            }
+        )
+    }
     var developerAccess by remember { mutableStateOf<String?>(null) }
     var createAccount by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -169,7 +178,15 @@ internal fun SupabaseAccountCard(
                                         isError = false
                                     }
                                     .onFailure {
-                                        if (auth.currentSession() == null) session = null
+                                        val stored = auth.currentSession()
+                                        if (stored == null ||
+                                            (authGateOnly && !com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
+                                                stored.access_token,
+                                                System.currentTimeMillis()
+                                            ))
+                                        ) {
+                                            session = null
+                                        }
                                         message = localizedFailureMessage(currentLang, it, "Actualisation impossible.")
                                         isError = true
                                     }
