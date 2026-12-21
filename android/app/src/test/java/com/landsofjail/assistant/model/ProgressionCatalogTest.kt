@@ -318,6 +318,33 @@ class ProgressionCatalogTest {
     }
 
     @Test
+    fun blockedCataloguePrerequisiteAlsoBlocksEveryDownstreamStepAndCost() {
+        val row = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        val downstream = ProgressionStep(
+            id = "lab-follow-up",
+            domain = ProgressionDomain.BUILDING,
+            itemName = "Lab follow-up",
+            fromLevel = 10,
+            toLevel = 11,
+            costs = listOf(ResourceCost("wood", 500L, CostConfidence.COMMUNITY_REFERENCE)),
+            prerequisites = listOf(row.step.id),
+            durationSeconds = 60L
+        )
+        val profile = ProgressionPlayerProfile(profileId = "downstream-gate")
+        val plan = ProgressionCoach.calculate(
+            gateCatalogStepsByProfile(listOf(row), profile) + downstream,
+            emptyList()
+        )
+
+        assertTrue(row.step.id in plan.blockedStepIds)
+        assertTrue(downstream.id in plan.blockedStepIds)
+        assertTrue(row.step.id in plan.unknownStepIds)
+        assertTrue(downstream.id in plan.unknownStepIds)
+        assertTrue(plan.requirements.isEmpty())
+        assertEquals(null, plan.totalKnownDurationSeconds)
+    }
+
+    @Test
     fun unparsedCataloguePrerequisiteFailsClosedInsteadOfBeingIgnored() {
         val original = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
         val row = original.copy(prerequisiteNotes = original.prerequisiteNotes + "Special condition")
