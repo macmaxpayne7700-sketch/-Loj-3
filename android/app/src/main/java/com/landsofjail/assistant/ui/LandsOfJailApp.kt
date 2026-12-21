@@ -1203,15 +1203,12 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                 val legacyTroops = profilePreferences.getString("goal_troops", "") ?: ""
                 val legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
                 val migratedProfiles = migrated.map { profile ->
-                    if (profile.id == activeId &&
-                        profile.svsPreparationChecks.all { !it } &&
-                        profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
-                        profile.objectiveResources.isBlank()
-                    ) profile.copy(
-                        svsPreparationChecks = legacyChecks,
-                        objectivePower = legacyPower,
-                        objectiveTroops = legacyTroops,
-                        objectiveResources = legacyResources
+                    if (profile.id == activeId) mergeLegacyProfileProgress(
+                        profile = profile,
+                        legacyChecks = legacyChecks,
+                        legacyPower = legacyPower,
+                        legacyTroops = legacyTroops,
+                        legacyResources = legacyResources
                     ) else profile
                 }
                 check(profilePreferences.edit()
@@ -1550,17 +1547,14 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         val hasLegacyProgress = legacyProgressKeys.any(profilePreferences::contains)
         val restored = if (hasLegacyProgress) {
             val migrated = restoredFromArchive.map { profile ->
-                if (profile.id == restoredActiveId &&
-                    profile.svsPreparationChecks.all { !it } &&
-                    profile.objectivePower.isBlank() && profile.objectiveTroops.isBlank() &&
-                    profile.objectiveResources.isBlank()
-                ) profile.copy(
-                    svsPreparationChecks = (0..4).map {
+                if (profile.id == restoredActiveId) mergeLegacyProfileProgress(
+                    profile = profile,
+                    legacyChecks = (0..4).map {
                         profilePreferences.getBoolean("svs_prep_check_$it", false)
                     },
-                    objectivePower = profilePreferences.getString("goal_power", "") ?: "",
-                    objectiveTroops = profilePreferences.getString("goal_troops", "") ?: "",
-                    objectiveResources = profilePreferences.getString("goal_resources", "") ?: ""
+                    legacyPower = profilePreferences.getString("goal_power", "") ?: "",
+                    legacyTroops = profilePreferences.getString("goal_troops", "") ?: "",
+                    legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
                 ) else profile
             }
             check(profilePreferences.edit()
