@@ -210,13 +210,27 @@ class CloudProfileAutoSyncWorker(
                 }
                 val syncClaimedAt = statusStore.read(profileId, expectedUserId)?.updatedAtMs
                     ?: throw IOException("Impossible de confirmer le statut de synchronisation.")
-                val sync = auth.syncGameAccountProfile(
-                    profileId = profileId,
-                    profileName = profileName,
-                    stateJson = stateJson,
-                    expectedUserId = expectedUserId,
-                    expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
-                )
+                // Serialize the final ownership check and remote write with ZIP restore.
+                // Restore clears ownership under this same lock. Holding it through the
+                // request closes the window where a prepared snapshot could be uploaded
+                // after the profile has been imported and detached from this account.
+                val sync = withContext(Dispatchers.IO) {
+                    BackupStorageCoordinator.withExclusive {
+                        if (!ownership.canSync(profileId, expectedUserId)) {
+                            null
+                        } else {
+                            runBlocking {
+                                auth.syncGameAccountProfile(
+                                    profileId = profileId,
+                                    profileName = profileName,
+                                    stateJson = stateJson,
+                                    expectedUserId = expectedUserId,
+                                    expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                                )
+                            }
+                        }
+                    }
+                } ?: continue
                 val syncError = sync.exceptionOrNull()
                 if (syncError != null) {
                     val state = if (isCloudSyncConflict(syncError)) {
