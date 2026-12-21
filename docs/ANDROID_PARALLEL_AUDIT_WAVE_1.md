@@ -103,3 +103,36 @@ Statut : audit initial favorable pour le tableau de bord et les messages Coach e
 5. G : dresser la matrice de couverture de toutes les chaînes UI et notifications pour les sept langues.
 
 Aucun test n'est déclaré réussi : les tests cités existent dans le dépôt mais n'ont pas été exécutés. Aucun APK intermédiaire ou final n'a été construit.
+
+
+## Addendum — audits complémentaires (22 décembre 2026)
+
+### H — Authentification obligatoire
+- Le parcours invité de deux minutes a été supprimé conformément à la décision produit la plus récente.
+- L'accès au contenu applicatif est conditionné à un identifiant Supabase authentifié et à une session vérifiée ; au retour dans l'application, l'accès est suspendu pendant la revalidation.
+- Les textes du sas d'authentification existent dans les sept langues UI.
+- Les anciens fichiers du mode invité ont été retirés.
+- Limite restante : le choix explicite de la langue avant l'inscription/connexion n'est pas encore implémenté ; le sas suit actuellement la langue système.
+- Tests ajoutés, mais non exécutés.
+
+### G — Traductions italiennes des paramètres
+- Le traducteur local de `SettingsScreen.kt` exige maintenant un argument italien explicite : aucun appel ne peut retomber silencieusement sur l'anglais.
+- La chaîne d'aide sur la détection en arrière-plan a reçu sa traduction italienne.
+- Le scan statique des appels de ce traducteur avait révélé cette seule omission.
+- Tests/build non exécutés.
+
+### B — Vérification approfondie des échecs ZIP et des restaurations
+Fichiers réinspectés : `PlayerProfileBackupArchive.kt` et `PlayerProfileBackupArchiveTest.kt`.
+
+Contrôles statiques confirmés :
+- Le flux physique de l'archive est limité, y compris les octets de bourrage après les entrées ZIP ; `skip`, `mark` et `reset` ne permettent pas de contourner le compteur.
+- Les entrées d'image sont écrites en flux vers des fichiers temporaires et nettoyées si la lecture ZIP échoue.
+- Les fichiers restaurés sont copiés, synchronisés et vérifiés avant leur renommage vers leur nom final fondé sur SHA-256.
+- Les fichiers préexistants sont réutilisés uniquement après vérification ; une image locale corrompue n'est pas remplacée.
+- Si l'écriture des préférences échoue, l'ancien état est rétabli. Si le rollback échoue également, les fichiers restaurés sont conservés par sécurité, car l'état durable peut être incertain.
+- Les tests présents couvrent notamment les limites physiques, les flux interrompus, le nettoyage des temporaires, les images existantes corrompues, le rollback confirmé et le rollback lui-même en échec.
+
+Décision : aucun changement de code supplémentaire n'est justifié par cet audit statique. Les tests correspondants restent à exécuter sur Android ; les scénarios d'espace disque réellement insuffisant et le transfert physique téléphone-tablette restent à valider sur appareil.
+
+### État d'exécution
+Cette vague demeure un audit statique et des ajouts de tests/documentation. Aucun test Gradle, build Android, workflow GitHub Actions, rendu PNG, APK ou transfert réel n'a été exécuté dans le cadre de cet addendum.
