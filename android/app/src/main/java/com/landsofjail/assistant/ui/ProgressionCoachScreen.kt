@@ -144,8 +144,17 @@ fun ProgressionCoachScreen(
 
     fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String): Boolean {
         return try {
-            saveProgressionProfile(context, updatedProfile)
-            profile = updatedProfile
+            // Manual edits (including choosing the primary goal) must advance the
+            // profile revision; otherwise the store correctly rejects a changed
+            // snapshot whose timestamp is identical to the currently persisted one.
+            val persistedProfile = updatedProfile.copy(
+                updatedAtEpochMillis = maxOf(
+                    updatedProfile.updatedAtEpochMillis,
+                    System.currentTimeMillis()
+                )
+            )
+            saveProgressionProfile(context, persistedProfile)
+            profile = persistedProfile
             statusMessage = successMessage
             true
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
