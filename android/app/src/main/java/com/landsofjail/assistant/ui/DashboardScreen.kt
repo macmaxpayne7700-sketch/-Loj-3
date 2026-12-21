@@ -520,7 +520,12 @@ internal fun DashboardScreenExtracted(
                                     ) {
                                         Icon(stat.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                         Text(stat.value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                                        Text(stat.title, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                                        Text(
+                                            stat.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
@@ -865,7 +870,8 @@ private fun DashboardShortcutCard(
                 title,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 2
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 description,
