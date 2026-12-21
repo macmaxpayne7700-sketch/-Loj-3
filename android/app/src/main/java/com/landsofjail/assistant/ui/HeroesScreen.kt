@@ -79,7 +79,7 @@ internal fun HeroesScreenExtracted(
 
     val ownedByName = remember(heroes) {
         heroes.withIndex().associate { indexed ->
-            indexed.value.nom.lowercase().filter(Char::isLetterOrDigit) to (indexed.index to indexed.value)
+            canonicalHeroIdentity(indexed.value.nom) to (indexed.index to indexed.value)
         }
     }
     val visibleEntries = remember(catalog, heroes) {
@@ -94,8 +94,8 @@ internal fun HeroesScreenExtracted(
                 wikiUrl = hero.wikiUrl.orEmpty()
             )
         }
-        source.distinctBy { it.slug }.sortedByDescending { entry ->
-            ownedByName.containsKey(entry.nom.lowercase().filter(Char::isLetterOrDigit))
+        source.distinctBy { canonicalHeroIdentity(it.nom) }.sortedByDescending { entry ->
+            ownedByName.containsKey(canonicalHeroIdentity(entry.nom))
         }
     }
 
@@ -199,7 +199,7 @@ internal fun HeroesScreenExtracted(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(visibleEntries, key = { it.slug }) { entry ->
-                    val ownedEntry = ownedByName[entry.nom.lowercase().filter(Char::isLetterOrDigit)]
+                    val ownedEntry = ownedByName[canonicalHeroIdentity(entry.nom)]
         val owned = ownedEntry?.second
                     Card(
                         modifier = Modifier

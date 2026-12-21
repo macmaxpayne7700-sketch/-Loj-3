@@ -283,13 +283,16 @@ fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord>
             }
     }
 
-fun canonicalHeroIdentity(name: String): String =
-    java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
+fun canonicalHeroIdentity(name: String): String {
+    val normalized = java.text.Normalizer.normalize(name.trim(), java.text.Normalizer.Form.NFD)
         .replace(Regex("\\p{Mn}+"), "")
         .lowercase()
         .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim()
         .replace(Regex("\\s+"), " ")
+    // The game/catalog uses both labels for the same hero; keep one roster identity.
+    return if (normalized == "ryuichi" || normalized == "ryuichi ito") "ryuichi" else normalized
+}
 
 /**
  * Merge a new capture into the saved roster without allowing an uncertain OCR

@@ -68,4 +68,30 @@ class HeroRosterMergeTest {
         assertEquals("51", merged.single().niveauTexte)
         assertTrue(canonicalHeroIdentity("Élodie!") == canonicalHeroIdentity("elodie"))
     }
+    @Test
+    fun ryuichiAndRyuichiItoAreOneHeroAndKeepReviewedData() {
+        val reviewed = HeroRecord(
+            nom = "Ryuichi",
+            niveau = 80,
+            niveauTexte = "80",
+            etoiles = "5",
+            puissanceHero = "1.2M",
+            incertain = false
+        )
+        val importedAlias = HeroRecord(
+            nom = "Ryuichi Ito",
+            niveau = null,
+            niveauTexte = "",
+            incertain = true,
+            raisonIncertitude = "OCR incomplet"
+        )
+
+        val merged = mergeHeroRecords(listOf(reviewed), listOf(importedAlias))
+
+        assertEquals(1, merged.size)
+        assertEquals(reviewed, merged.single())
+        assertEquals("ryuichi", canonicalHeroIdentity("Ryuichi Ito"))
+        assertEquals(canonicalHeroIdentity("Ryuichi"), canonicalHeroIdentity("Ryuichi Ito"))
+    }
+
 }
