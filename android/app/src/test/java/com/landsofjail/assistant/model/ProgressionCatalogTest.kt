@@ -294,4 +294,48 @@ class ProgressionCatalogTest {
         )
     }
 
+    @Test
+    fun prerequisitesAreSatisfiedOnlyByConfirmedProfileLevels() {
+        val prerequisite = ProgressionCatalogPrerequisite("warden_office", 10)
+        val satisfied = ProgressionPlayerProfile(
+            profileId = "p1",
+            levels = listOf(ProgressionLevelRecord("Warden's Office", 10, true, 100L))
+        )
+        val below = ProgressionPlayerProfile(
+            profileId = "p2",
+            levels = listOf(ProgressionLevelRecord("warden_office", 9, true, 100L))
+        )
+        val uncertain = ProgressionPlayerProfile(
+            profileId = "p3",
+            levels = listOf(ProgressionLevelRecord("warden_office", 30, false, 100L))
+        )
+        val missing = ProgressionPlayerProfile(profileId = "p4")
+
+        assertEquals(ProgressionPrerequisiteState.SATISFIED,
+            evaluateProgressionPrerequisites(listOf(prerequisite), satisfied).single().state)
+        assertEquals(10, evaluateProgressionPrerequisites(listOf(prerequisite), satisfied).single().confirmedLevel)
+        assertEquals(ProgressionPrerequisiteState.BELOW_REQUIRED,
+            evaluateProgressionPrerequisites(listOf(prerequisite), below).single().state)
+        assertEquals(ProgressionPrerequisiteState.UNKNOWN,
+            evaluateProgressionPrerequisites(listOf(prerequisite), uncertain).single().state)
+        assertEquals(ProgressionPrerequisiteState.UNKNOWN,
+            evaluateProgressionPrerequisites(listOf(prerequisite), missing).single().state)
+    }
+
+    @Test
+    fun equalTimestampConflictingConfirmedPrerequisiteLevelsRemainUnknown() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "p5",
+            levels = listOf(
+                ProgressionLevelRecord("warden_office", 9, true, 100L),
+                ProgressionLevelRecord("Warden's Office", 11, true, 100L)
+            )
+        )
+        val check = evaluateProgressionPrerequisites(
+            listOf(ProgressionCatalogPrerequisite("warden_office", 10)), profile
+        ).single()
+        assertEquals(null, check.confirmedLevel)
+        assertEquals(ProgressionPrerequisiteState.UNKNOWN, check.state)
+    }
+
 }
