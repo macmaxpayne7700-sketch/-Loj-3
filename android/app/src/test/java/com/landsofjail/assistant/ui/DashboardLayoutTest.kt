@@ -226,11 +226,10 @@ class DashboardLayoutTest {
             ?: error("Cannot locate DashboardScreen.kt")
         val monitoring = screen.substringAfter("val narrowActions = dashboardCaptureActionsUseStackedLayout")
             .substringBefore("if (isGameForeground)")
-        val wideLayout = monitoring.substringAfter("} else {")
-        assertTrue("Wide monitoring row must occupy the card width", wideLayout.contains("modifier = Modifier.fillMaxWidth()"))
-        assertTrue("Start monitoring action must fill the row", wideLayout.contains("enabled = hasUsagePermission,\n                                        modifier = Modifier.fillMaxWidth()"))
-        assertTrue("Stop monitoring action must fill the row", wideLayout.contains("onClick = onStopMonitoring,\n                                        modifier = Modifier.fillMaxWidth()"))
-        assertTrue("Translated monitoring labels must wrap to two lines", wideLayout.contains("maxLines = 2") && wideLayout.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Wide monitoring row must occupy the card width", monitoring.contains("Row(\\n                                modifier = Modifier.fillMaxWidth(),\\n                                horizontalArrangement = Arrangement.spacedBy(8.dp)"))
+        assertTrue("Start monitoring action must fill the row", monitoring.contains("enabled = hasUsagePermission,\\n                                        modifier = Modifier.fillMaxWidth()"))
+        assertTrue("Stop monitoring action must fill the row", monitoring.contains("onClick = onStopMonitoring,\\n                                        modifier = Modifier.fillMaxWidth()"))
+        assertTrue("Translated monitoring labels must wrap to two lines", monitoring.contains("maxLines = 2") && monitoring.contains("overflow = TextOverflow.Ellipsis"))
     }
 
 }
