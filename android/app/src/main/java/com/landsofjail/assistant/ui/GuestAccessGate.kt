@@ -72,7 +72,7 @@ internal object GuestAccessGate {
             .putLong(KEY_REMAINING, remaining)
             .putLong(KEY_LAST_WALL, maxOf(lastWall, wallNow))
             .putBoolean(KEY_EXPIRED, expired)
-        if (rebootDetected) editor.putLong(KEY_BASELINE_ELAPSED, elapsedNow)
+        editor.putLong(KEY_BASELINE_ELAPSED, elapsedNow)
         check(editor.commit()) { "Impossible d'enregistrer l'état de l'accès découverte." }
         return GuestAccessWindow(remaining, expired)
     }
