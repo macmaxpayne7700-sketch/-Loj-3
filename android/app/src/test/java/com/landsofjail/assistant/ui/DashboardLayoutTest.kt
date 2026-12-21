@@ -232,4 +232,21 @@ class DashboardLayoutTest {
         assertTrue("Translated monitoring labels must wrap to two lines", monitoring.contains("maxLines = 2") && monitoring.contains("overflow = TextOverflow.Ellipsis"))
     }
 
+
+    @Test
+    fun dashboardIdentityFallsBackToLocalProfileNameWhenGameNameIsBlank() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités")
+        assertTrue("Local profile name must be the fallback identity", screen.contains("val displayedPlayerName = playerName.ifBlank { profileName }"))
+        assertTrue("Identity card must appear when only the local profile name is available", identity.contains("if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank())"))
+        assertTrue("Avatar initial must use the displayed fallback name", identity.contains("displayedPlayerName.trim().firstOrNull()?.uppercaseChar()?.toString()"))
+        assertTrue("Identity title must use the displayed fallback name", identity.contains("displayedPlayerName,"))
+    }
+
 }
