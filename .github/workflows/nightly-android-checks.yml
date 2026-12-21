@@ -13,10 +13,10 @@ concurrency:
 
 jobs:
   unit-tests:
-    name: Exécuter les tests unitaires Android (sans APK)
+    name: Tests Android et capture Compose (sans APK distribuable)
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Récupérer la branche Android active
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           : "${ANDROID_HOME:?ANDROID_HOME doit être défini par le runner GitHub}"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
           SDKMANAGER_STATUS=${PIPESTATUS[1]}
@@ -56,13 +56,49 @@ jobs:
         working-directory: android
         run: gradle testDebugUnitTest --no-daemon --stacktrace
 
+      - name: Créer et démarrer un émulateur Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          EMULATOR="$ANDROID_HOME/emulator/emulator"
+          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-preview --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          nohup "$EMULATOR" -avd dashboard-preview -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data >/tmp/dashboard-emulator.log 2>&1 &
+          adb wait-for-device
+          for attempt in $(seq 1 60); do
+            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell input keyevent 82
+
+      - name: Exécuter le rendu Compose instrumenté
+        working-directory: android
+        run: gradle connectedDebugAndroidTest --no-daemon --stacktrace
+
+      - name: Récupérer la capture réelle du tableau de bord
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dashboard-preview
+          adb shell run-as com.landsofjail.assistant cat files/dashboard-preview.png > dashboard-preview/dashboard-preview.png
+          test -s dashboard-preview/dashboard-preview.png
+          file dashboard-preview/dashboard-preview.png
+
+      - name: Publier uniquement la capture PNG
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-compose-preview
+          path: dashboard-preview/dashboard-preview.png
+          if-no-files-found: error
+          retention-days: 7
       - name: Résumé du contrôle sans APK
         if: always()
         run: |
           {
-            echo "## Contrôle Android — tests uniquement"
+            echo "## Contrôle Android — tests et capture Compose"
             echo "- Branche contrôlée : android/rebuild-from-main"
             echo "- Déclenchement : manuel uniquement"
-            echo "- Aucun assemblage APK et aucun artefact APK dans ce workflow"
+            echo "- Aucun APK distribuable publié ; les APK techniques temporaires du test instrumenté ne sont pas archivés"
             echo "- L'APK final sera produit séparément, après validation des corrections et tests"
           } >> "$GITHUB_STEP_SUMMARY"
