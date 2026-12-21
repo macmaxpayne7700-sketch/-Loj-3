@@ -952,6 +952,7 @@ fun LandsOfJailAssistantApp(
             com.landsofjail.assistant.data.isValidSupabaseUserId(it)
         })
     }
+    var sessionVerified by remember { mutableStateOf(false) }
     var guestWindow by remember { mutableStateOf(GuestAccessGate.evaluate(context)) }
 
     DisposableEffect(lifecycleOwner, authRepository) {
@@ -971,22 +972,32 @@ fun LandsOfJailAssistantApp(
         if (authenticatedUserId != null) {
             // Refresh on entry and every 45 minutes. Invalid refresh tokens clear the
             // encrypted local session in SupabaseAuthRepository and return to the gate.
+            sessionVerified = false
             val initialRefresh = authRepository.refreshSession()
-            if (initialRefresh.isSuccess) {
+            if (initialRefresh.isSuccess &&
+                com.landsofjail.assistant.data.isValidSupabaseUserId(initialRefresh.getOrNull()?.user_id)
+            ) {
                 authenticatedUserId = initialRefresh.getOrNull()?.user_id
-            } else if (authRepository.currentSession() == null) {
+                sessionVerified = true
+            } else {
+                // A failed refresh never opens the app on the strength of a stale local token.
                 authenticatedUserId = null
             }
-            while (authenticatedUserId != null) {
+            while (authenticatedUserId != null && sessionVerified) {
                 kotlinx.coroutines.delay(45L * 60L * 1000L)
                 val refreshed = authRepository.refreshSession()
-                if (refreshed.isSuccess) {
+                if (refreshed.isSuccess &&
+                    com.landsofjail.assistant.data.isValidSupabaseUserId(refreshed.getOrNull()?.user_id)
+                ) {
                     authenticatedUserId = refreshed.getOrNull()?.user_id
-                } else if (authRepository.currentSession() == null) {
+                    sessionVerified = true
+                } else {
                     authenticatedUserId = null
+                    sessionVerified = false
                 }
             }
         } else {
+            sessionVerified = false
             while (guestWindow.remainingMillis > 0L && !guestWindow.expired) {
                 kotlinx.coroutines.delay(1000L)
                 guestWindow = GuestAccessGate.evaluate(context)
@@ -997,14 +1008,18 @@ fun LandsOfJailAssistantApp(
     val onAuthenticated = { userId: String ->
         if (com.landsofjail.assistant.data.isValidSupabaseUserId(userId)) {
             authenticatedUserId = userId
+            sessionVerified = false
         }
     }
     val onSignedOut = {
         authenticatedUserId = null
+        sessionVerified = false
         guestWindow = GuestAccessGate.evaluate(context)
     }
 
-    if (authenticatedUserId != null || (!guestWindow.expired && guestWindow.remainingMillis > 0L)) {
+    if ((authenticatedUserId != null && sessionVerified) ||
+        (authenticatedUserId == null && !guestWindow.expired && guestWindow.remainingMillis > 0L)
+    ) {
         Box(Modifier.fillMaxSize()) {
             AuthenticatedLandsOfJailAssistantApp(
                 repository = repository,
