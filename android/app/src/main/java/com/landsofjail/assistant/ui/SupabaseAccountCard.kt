@@ -38,6 +38,18 @@ private fun localizedUiText(
     AppLanguage.IT -> it
 }
 
+private fun accountCardText(
+    language: AppLanguage,
+    authGateOnly: Boolean,
+    fr: String,
+    en: String,
+    de: String,
+    tr: String,
+    ru: String,
+    zh: String,
+    it: String
+): String = if (authGateOnly) localizedUiText(language, fr, en, de, tr, ru, zh, it) else localizedAppText(fr)
+
 @Composable
 internal fun SupabaseAccountCard(
     language: AppLanguage,
@@ -110,14 +122,14 @@ internal fun SupabaseAccountCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(localizedAppText(localizedAppText("Compte & sauvegarde cloud")), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(accountCardText(currentLang, authGateOnly, "Compte", "Account", "Konto", "Hesap", "Аккаунт", "账户", "Account"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                localizedAppText("Connecte ton compte pour synchroniser ton profil de joueur et tes héros dans l'espace cloud sécurisé."),
+                accountCardText(currentLang, authGateOnly, "Connecte-toi ou crée un compte pour continuer.", "Sign in or create an account to continue.", "Melde dich an oder erstelle ein Konto, um fortzufahren.", "Devam etmek için giriş yap veya hesap oluştur.", "Войдите или создайте аккаунт, чтобы продолжить.", "请登录或创建账户以继续。", "Accedi o crea un account per continuare."),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color(0xFFB8C3D1)
             )
             if (session != null) {
-                Text(localizedAppText(localizedAppText("Session enregistrée : ${session?.email.orEmpty()}")), color = Color(0xFF86EFAC), style = MaterialTheme.typography.bodyMedium)
+                Text(accountCardText(currentLang, authGateOnly, "Session enregistrée : ${session?.email.orEmpty()}", "Signed-in session: ${session?.email.orEmpty()}", "Angemeldete Sitzung: ${session?.email.orEmpty()}", "Açık oturum: ${session?.email.orEmpty()}", "Активный сеанс: ${session?.email.orEmpty()}", "已登录账户：${session?.email.orEmpty()}", "Sessione attiva: ${session?.email.orEmpty()}"), color = Color(0xFF86EFAC), style = MaterialTheme.typography.bodyMedium)
                 if (!authGateOnly) developerAccess?.let { accessLabel ->
                     Text(accessLabel, style = MaterialTheme.typography.labelMedium, color = Color(0xFFB8C3D1))
                 }
@@ -166,18 +178,18 @@ internal fun SupabaseAccountCard(
                         },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text(localizedAppText(localizedAppText("Actualiser"))) }
+                    ) { Text(accountCardText(currentLang, authGateOnly, "Actualiser", "Refresh", "Aktualisieren", "Yenile", "Обновить", "刷新", "Aggiorna")) }
                     OutlinedButton(
                         onClick = { confirmSignOut = true },
                         enabled = !busy,
                         modifier = Modifier.weight(1f)
-                    ) { Text(localizedAppText(localizedAppText("Déconnexion"))) }
+                    ) { Text(accountCardText(currentLang, authGateOnly, "Déconnexion", "Sign out", "Abmelden", "Çıkış yap", "Выйти", "退出登录", "Esci")) }
                 }
             } else {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it.trim() },
-                    label = { Text(localizedAppText(localizedAppText("Adresse e-mail"))) },
+                    label = { Text(accountCardText(currentLang, authGateOnly, "Adresse e-mail", "Email address", "E-Mail-Adresse", "E-posta adresi", "Электронная почта", "电子邮箱", "Indirizzo e-mail")) },
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
@@ -185,7 +197,7 @@ internal fun SupabaseAccountCard(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(localizedAppText(localizedAppText("Mot de passe (8 caractères minimum)"))) },
+                    label = { Text(accountCardText(currentLang, authGateOnly, "Mot de passe (8 caractères minimum)", "Password (at least 8 characters)", "Passwort (mindestens 8 Zeichen)", "Şifre (en az 8 karakter)", "Пароль (не менее 8 символов)", "密码（至少 8 个字符）", "Password (almeno 8 caratteri)")) },
                     singleLine = true,
                     enabled = !busy,
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
@@ -234,7 +246,7 @@ internal fun SupabaseAccountCard(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { createAccount = !createAccount; message = null }, enabled = !busy) {
-                        Text(if (createAccount) localizedAppText(localizedAppText("J'ai déjà un compte")) else localizedAppText(localizedAppText("Créer un compte")))
+                        Text(if (createAccount) accountCardText(currentLang, authGateOnly, "J'ai déjà un compte", "I already have an account", "Ich habe bereits ein Konto", "Zaten hesabım var", "У меня уже есть аккаунт", "我已有账户", "Ho già un account") else accountCardText(currentLang, authGateOnly, "Créer un compte", "Create an account", "Konto erstellen", "Hesap oluştur", "Создать аккаунт", "创建账户", "Crea un account"))
                     }
                     Spacer(Modifier.weight(1f))
                     Button(
@@ -319,7 +331,7 @@ internal fun SupabaseAccountCard(
                         if (busy) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         } else {
-                            Text(if (createAccount) localizedAppText(localizedAppText("S'inscrire")) else localizedAppText(localizedAppText("Se connecter")))
+                            Text(if (createAccount) accountCardText(currentLang, authGateOnly, "S'inscrire", "Sign up", "Registrieren", "Kaydol", "Зарегистрироваться", "注册", "Registrati") else accountCardText(currentLang, authGateOnly, "Se connecter", "Sign in", "Anmelden", "Giriş yap", "Войти", "登录", "Accedi"))
                         }
                     }
                 }
@@ -337,7 +349,7 @@ internal fun SupabaseAccountCard(
                         },
                         enabled = !busy
                     ) {
-                        Text(localizedAppText(localizedAppText("Renvoyer l'e-mail de confirmation")))
+                        Text(accountCardText(currentLang, authGateOnly, "Renvoyer l'e-mail de confirmation", "Resend confirmation email", "Bestätigungs-E-Mail erneut senden", "Onay e-postasını yeniden gönder", "Повторно отправить письмо подтверждения", "重新发送确认邮件", "Invia di nuovo l'e-mail di conferma"))
                     }
                 }
             }
