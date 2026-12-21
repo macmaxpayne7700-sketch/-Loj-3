@@ -150,7 +150,7 @@ internal fun SupabaseAccountCard(
                                                     else localizedUiText(currentLang, "Compte standard", "Standard account", "Standardkonto", "Standart hesap", "Обычная учётная запись", "普通账户", "Account standard")
                                                 },
                                                 onFailure = {
-                                                    localizedUiText(currentLang, "Droits développeur non vérifiés", "Developer access not verified", "Entwicklerzugriff nicht doğrulanamadı", "Geliştirici erişimi doğrulanamadı", "Права разработчика не проверены", "开发者权限尚未验证", "Accesso sviluppatore non verificato")
+                                                    localizedUiText(currentLang, "Droits développeur non vérifiés", "Developer access not verified", "Entwicklerzugriff nicht überprüft", "Geliştirici erişimi doğrulanamadı", "Права разработчика не проверены", "开发者权限尚未验证", "Accesso sviluppatore non verificato")
                                                 }
                                             )
                                         }
