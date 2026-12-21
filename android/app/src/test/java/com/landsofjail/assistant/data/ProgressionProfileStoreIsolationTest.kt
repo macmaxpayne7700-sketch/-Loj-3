@@ -97,4 +97,50 @@ class ProgressionProfileStoreIsolationTest {
         assertEquals(14, persisted.confirmedLevel("warden_office"))
         assertEquals(200L, persisted.updatedAtEpochMillis)
     }
+
+    @Test
+    fun saveRejectsChangedSnapshotWithEqualTimestampInsteadOfOverwritingManualPriority() = runBlocking {
+        val selected = ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        id = "goal-selected",
+                        domain = com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        targetId = "main_lab",
+                        targetLevel = 12,
+                        isPrimary = true,
+                        createdAtEpochMillis = 300L
+                    )
+                ),
+                updatedAtEpochMillis = 300L
+            )
+        }
+        val staleConcurrentSnapshot = selected.copy(
+            objectives = listOf(
+                selected.objectives.single().copy(isPrimary = false),
+                com.landsofjail.assistant.model.ProgressionObjective(
+                    id = "goal-stale",
+                    domain = com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                    targetId = "warden_office",
+                    targetLevel = 20,
+                    isPrimary = true,
+                    createdAtEpochMillis = 300L
+                )
+            )
+        )
+
+        val failure = runCatching {
+            ProgressionProfileStore.save(context, staleConcurrentSnapshot)
+        }
+
+        assertTrue(failure.isFailure)
+        val persisted = ProgressionProfileCodec.decodeOrNull(
+            context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+                .getString("progression_profile_player_a", null),
+            "player_a"
+        )!!
+        assertEquals("goal-selected", persisted.primaryObjective?.id)
+        assertEquals(selected.objectives, persisted.objectives)
+        assertEquals(300L, persisted.updatedAtEpochMillis)
+    }
 }
