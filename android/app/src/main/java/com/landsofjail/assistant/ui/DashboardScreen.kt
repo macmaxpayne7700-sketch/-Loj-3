@@ -324,7 +324,7 @@ internal fun DashboardScreenExtracted(
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().clickable(onClick = onOpenCoachResources),
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
