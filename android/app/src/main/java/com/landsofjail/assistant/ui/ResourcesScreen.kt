@@ -56,18 +56,20 @@ internal fun ResourcesScreenExtracted(
     initialSubTab: ResourceSubTab = ResourceSubTab.INVENTAIRE
 ) {
     var subTab by remember(profileId, initialSubTab) { mutableStateOf(initialSubTab) }
-    var showProgressionCoachHelp by remember { mutableStateOf(false) }
-    var selectedLabTroop by remember { mutableStateOf("shieldbearer") }
-    var targetBuildingLvl by remember { mutableIntStateOf(16) }
-    var starFrom by remember { mutableIntStateOf(0) }
-    var starTo by remember { mutableIntStateOf(4) }
-    var ownedShardsText by remember { mutableStateOf("0") }
-    var tomeFrom by remember { mutableIntStateOf(0) }
-    var tomeTo by remember { mutableIntStateOf(5) }
-    var selectedTrackedEvent by remember { mutableStateOf(AdviceMode.TRIAL_CAGE) }
-    var eventDateInput by remember { mutableStateOf("") }
-    var eventScoreInput by remember { mutableStateOf("") }
-    var eventNotesInput by remember { mutableStateOf("") }
+    // These are temporary controls for the selected player's calculators and event form.
+    // Key them by profile so a profile switch cannot display the previous player's inputs.
+    var showProgressionCoachHelp by remember(profileId) { mutableStateOf(false) }
+    var selectedLabTroop by remember(profileId) { mutableStateOf("shieldbearer") }
+    var targetBuildingLvl by remember(profileId) { mutableIntStateOf(16) }
+    var starFrom by remember(profileId) { mutableIntStateOf(0) }
+    var starTo by remember(profileId) { mutableIntStateOf(4) }
+    var ownedShardsText by remember(profileId) { mutableStateOf("0") }
+    var tomeFrom by remember(profileId) { mutableIntStateOf(0) }
+    var tomeTo by remember(profileId) { mutableIntStateOf(5) }
+    var selectedTrackedEvent by remember(profileId) { mutableStateOf(AdviceMode.TRIAL_CAGE) }
+    var eventDateInput by remember(profileId) { mutableStateOf("") }
+    var eventScoreInput by remember(profileId) { mutableStateOf("") }
+    var eventNotesInput by remember(profileId) { mutableStateOf("") }
 
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
