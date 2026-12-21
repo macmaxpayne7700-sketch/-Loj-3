@@ -295,6 +295,46 @@ class ProgressionCatalogTest {
     }
 
     @Test
+    fun catalogStepsAreBlockedUntilEveryPrerequisiteIsConfirmedAndCostsAreExcluded() {
+        val row = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        val missingProfile = ProgressionPlayerProfile(profileId = "missing-prerequisite")
+        val gated = gateCatalogStepsByProfile(listOf(row), missingProfile)
+        val plan = ProgressionCoach.calculate(gated, emptyList())
+
+        assertTrue(row.step.id in plan.blockedStepIds)
+        assertTrue(plan.requirements.isEmpty())
+        assertEquals(null, plan.totalKnownDurationSeconds)
+
+        val satisfiedProfile = ProgressionPlayerProfile(
+            profileId = "satisfied-prerequisite",
+            levels = listOf(ProgressionLevelRecord("Warden's Office", 10, true, 100L))
+        )
+        val readyPlan = ProgressionCoach.calculate(
+            gateCatalogStepsByProfile(listOf(row), satisfiedProfile), emptyList()
+        )
+        assertTrue(row.step.id !in readyPlan.blockedStepIds)
+        assertEquals(row.step.costs.sumOf { it.quantity }, readyPlan.requirements.sumOf { it.required })
+        assertEquals(row.step.durationSeconds, readyPlan.totalKnownDurationSeconds)
+    }
+
+    @Test
+    fun unparsedCataloguePrerequisiteFailsClosedInsteadOfBeingIgnored() {
+        val original = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        val row = original.copy(prerequisiteNotes = original.prerequisiteNotes + "Special condition")
+        val gated = gateCatalogStepsByProfile(
+            listOf(row),
+            ProgressionPlayerProfile(
+                profileId = "known-level",
+                levels = listOf(ProgressionLevelRecord("Warden's Office", 10, true, 100L))
+            )
+        )
+        val plan = ProgressionCoach.calculate(gated, emptyList())
+
+        assertTrue(row.step.id in plan.blockedStepIds)
+        assertTrue(plan.requirements.isEmpty())
+    }
+
+    @Test
     fun laboratoryAliasesResolveToTheSameConfirmedBuildingLevel() {
         assertEquals("lab", canonicalProgressionBuildingId("Lab"))
         assertEquals("lab", canonicalProgressionBuildingId("Laboratory"))
