@@ -103,6 +103,43 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun conflictKeepsLastAcknowledgedRevisionForSafeManualRecovery() {
+        val store = CloudProfileSyncStatusStore(preferences()) { 100L }
+        assertTrue(store.write(
+            profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED,
+            remoteRevision = "remote-rev-17"
+        ))
+
+        assertTrue(store.write(
+            profileId, accountA, CloudProfileSyncStatusStore.State.CONFLICT,
+            message = "Conflit de révision"
+        ))
+
+        val conflict = store.read(profileId, accountA)
+        assertEquals(CloudProfileSyncStatusStore.State.CONFLICT, conflict?.state)
+        assertEquals("remote-rev-17", conflict?.remoteRevision)
+        assertEquals("Conflit de révision", conflict?.message)
+    }
+
+    @Test
+    fun newerQueuedEditCannotBeAcknowledgedByOlderInFlightUpload() {
+        val store = CloudProfileSyncStatusStore(preferences()) { 100L }
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        val oldClaim = store.read(profileId, accountA)!!.updatedAtMs
+
+        // A second local edit arrives while the first network request is still in flight.
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        assertFalse(store.writeSyncedIfClaimUnchanged(
+            profileId, accountA, oldClaim, "remote-rev-from-old-upload"
+        ))
+
+        val pending = store.read(profileId, accountA)
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, pending?.state)
+        assertNull("An older upload must not acknowledge a newer local snapshot", pending?.remoteRevision)
+    }
+
+    @Test
     fun conflictAndErrorRemainDistinctFromSuccess() {
         val store = CloudProfileSyncStatusStore(preferences())
         assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.CONFLICT, "CAS conflict"))
