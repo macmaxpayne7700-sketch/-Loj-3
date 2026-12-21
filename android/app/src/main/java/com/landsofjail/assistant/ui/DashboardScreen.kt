@@ -392,11 +392,11 @@ internal fun DashboardScreenExtracted(
                                     "gate" -> dashboardText(currentLang, "Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
                                     "kitchen" -> dashboardText(currentLang, "Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
                                     "cell" -> dashboardText(currentLang, "Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
-                                    "factory" -> dashboardText(currentLang, "Usine", "Factory", "Fabrik", "Fabrika", "Завод", "Завod", "Fabbrica")
+                                    "factory" -> dashboardText(currentLang, "Usine", "Factory", "Fabrik", "Fabrika", "Завод", "工厂", "Fabbrica")
                                     "utility_room" -> dashboardText(currentLang, "Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
                                     "guard_room" -> dashboardText(currentLang, "Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
                                     "warehouse" -> dashboardText(currentLang, "Entrepôt", "Warehouse", "Lager", "Depo", "Склад", "仓库", "Magazzino")
-                                    "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "淋浴间", "Lavanderia")
+                                    "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
                                     "playground" -> dashboardText(currentLang, "Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
                                     "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
                                     else -> suggestion.buildingId
