@@ -116,9 +116,18 @@ object ProgressionProfileStore {
         val prefs = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
         val encoded = ProgressionProfileCodec.encode(profile)
         BackupStorageCoordinator.withExclusive {
+            val key = "progression_profile_${profile.profileId}"
+            val currentEncoded = prefs.getString(key, null)
+            val current = currentEncoded?.let {
+                ProgressionProfileCodec.decodeOrNull(it, profile.profileId)
+                    ?: error("Profil Coach invalide ou associé à un autre compte.")
+            }
+            require(current == null || profile.updatedAtEpochMillis >= current.updatedAtEpochMillis) {
+                "Une sauvegarde ancienne ne peut pas remplacer le profil Coach actuel."
+            }
             check(
                 prefs.edit()
-                    .putString("progression_profile_${profile.profileId}", encoded)
+                    .putString(key, encoded)
                     .putBoolean("progression_profile_migrated_${profile.profileId}", true)
                     .commit()
             ) {
