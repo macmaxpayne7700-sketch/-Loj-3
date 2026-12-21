@@ -42,7 +42,8 @@ private fun localizedUiText(
 @Composable
 internal fun SupabaseAccountCard(
     language: AppLanguage,
-    onAuthenticatedSession: (String) -> Unit = {}
+    onAuthenticatedSession: (String) -> Unit = {},
+    onSignedOut: () -> Unit = {}
 ) {
     val currentLang = language
     val context = LocalContext.current
@@ -263,7 +264,7 @@ internal fun SupabaseAccountCard(
                                     if (activeSession != null) FcmPushManager.syncToken(context)
                                     // Only an immediate, authenticated signup can offer guest-profile linking.
                                     // Email-confirmation-pending signups have no session and are deliberately deferred.
-                                    if (createAccount && activeSession != null) {
+                                    if (activeSession != null) {
                                         onAuthenticatedSession(activeSession.user_id)
                                     }
                                     val savedAlliance = runCatching {
@@ -358,6 +359,7 @@ internal fun SupabaseAccountCard(
                             auth.signOut()
                                 .onSuccess {
                                     session = null
+                                    onSignedOut()
                                     message = localizedUiText(currentLang, "Déconnexion effectuée.", "Signed out.", "Abgemeldet.", "Oturum kapatıldı.", "Вы вышли из аккаунта.", "已退出登录。", "Disconnessione effettuata.")
                                     isError = false
                                 }
