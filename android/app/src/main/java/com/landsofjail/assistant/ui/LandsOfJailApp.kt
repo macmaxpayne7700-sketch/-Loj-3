@@ -984,8 +984,6 @@ fun LandsOfJailAssistantApp(
 
     LaunchedEffect(authenticatedUserId, resumeGeneration) {
         if (authenticatedUserId != null) {
-            // Refresh on entry and every 45 minutes. Invalid refresh tokens clear the
-            // encrypted local session in SupabaseAuthRepository and return to the gate.
             sessionVerified = false
             val initialRefresh = authRepository.refreshSession()
             if (initialRefresh.isSuccess &&
@@ -994,13 +992,44 @@ fun LandsOfJailAssistantApp(
                 authenticatedUserId = initialRefresh.getOrNull()?.user_id
                 sessionVerified = true
             } else {
-                // A failed refresh never opens the app on the strength of a stale local token.
-                GuestAccessGate.expire(context)
-                guestWindow = GuestAccessGate.evaluate(context)
-                authenticatedUserId = null
+                // A network outage must not sign out a still-valid session. The JWT expiry
+                // is checked locally; an expired or unreadable token always fails closed.
+                val stored = authRepository.currentSession()
+                val stillValid = stored?.user_id == authenticatedUserId &&
+                    com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
+                        stored.access_token,
+                        System.currentTimeMillis()
+                    )
+                if (stillValid) {
+                    sessionVerified = true
+                } else {
+                    GuestAccessGate.expire(context)
+                    guestWindow = GuestAccessGate.evaluate(context)
+                    authenticatedUserId = null
+                }
             }
+
             while (authenticatedUserId != null && sessionVerified) {
-                kotlinx.coroutines.delay(45L * 60L * 1000L)
+                val expectedUserId = authenticatedUserId ?: break
+                val stored = authRepository.currentSession()
+                if (stored?.user_id != expectedUserId) {
+                    GuestAccessGate.expire(context)
+                    guestWindow = GuestAccessGate.evaluate(context)
+                    authenticatedUserId = null
+                    sessionVerified = false
+                    break
+                }
+                val remaining = com.landsofjail.assistant.data.supabaseAccessTokenRemainingMillis(
+                    stored.access_token,
+                    System.currentTimeMillis()
+                ) ?: 0L
+                val waitMillis = if (remaining > 5L * 60L * 1000L) {
+                    remaining - 5L * 60L * 1000L
+                } else {
+                    30_000L
+                }
+                kotlinx.coroutines.delay(waitMillis.coerceAtLeast(1_000L))
+
                 val refreshed = authRepository.refreshSession()
                 if (refreshed.isSuccess &&
                     com.landsofjail.assistant.data.isValidSupabaseUserId(refreshed.getOrNull()?.user_id)
@@ -1008,10 +1037,18 @@ fun LandsOfJailAssistantApp(
                     authenticatedUserId = refreshed.getOrNull()?.user_id
                     sessionVerified = true
                 } else {
-                    GuestAccessGate.expire(context)
-                    guestWindow = GuestAccessGate.evaluate(context)
-                    authenticatedUserId = null
-                    sessionVerified = false
+                    val latest = authRepository.currentSession()
+                    val tokenStillValid = latest?.user_id == expectedUserId &&
+                        com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
+                            latest.access_token,
+                            System.currentTimeMillis()
+                        )
+                    if (!tokenStillValid) {
+                        GuestAccessGate.expire(context)
+                        guestWindow = GuestAccessGate.evaluate(context)
+                        authenticatedUserId = null
+                        sessionVerified = false
+                    }
                 }
             }
         } else {
