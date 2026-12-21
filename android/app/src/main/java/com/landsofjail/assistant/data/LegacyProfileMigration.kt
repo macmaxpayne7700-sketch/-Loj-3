@@ -17,6 +17,24 @@ import kotlinx.serialization.json.Json
  * One-time, non-destructive bridge from the older flat preference model to the
  * current multi-profile model. Legacy preferences are deliberately left in place.
  */
+internal fun mergeLegacyProfileProgress(
+    profile: SavedPlayerProfile,
+    legacyChecks: List<Boolean>,
+    legacyPower: String,
+    legacyTroops: String,
+    legacyResources: String
+): SavedPlayerProfile {
+    require(legacyChecks.size == 5) { "Les cinq étapes historiques SvS sont requises." }
+    return profile.copy(
+        svsPreparationChecks = if (profile.svsPreparationChecks.all { !it }) {
+            legacyChecks
+        } else profile.svsPreparationChecks,
+        objectivePower = profile.objectivePower.ifBlank { legacyPower },
+        objectiveTroops = profile.objectiveTroops.ifBlank { legacyTroops },
+        objectiveResources = profile.objectiveResources.ifBlank { legacyResources }
+    )
+}
+
 object LegacyProfileMigration {
     private const val LEGACY_PREFS = "lands_of_jail_account_v1"
 
