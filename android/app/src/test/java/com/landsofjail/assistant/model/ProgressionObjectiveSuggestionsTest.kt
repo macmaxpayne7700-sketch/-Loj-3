@@ -111,6 +111,49 @@ class ProgressionObjectiveSuggestionsTest {
     }
 
     @Test
+    fun confirmingCapturedLevelRemovesReviewSuggestionAndPreservesExistingPrimaryGoal() {
+        val primary = ProgressionObjective(
+            id = "existing-primary-power",
+            domain = ProgressionDomain.POWER,
+            targetId = "account_power",
+            targetLevel = 12,
+            isPrimary = true
+        )
+        val captured = ProgressionPlayerProfile(
+            profileId = "capture-confirm-flow",
+            objectives = listOf(primary)
+        ).recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("warden_office", 1, confidence = 0.62f)),
+            capturedAtEpochMillis = 1_000L
+        )
+        val review = suggestNextBuildingObjectives(captured).single {
+            it.buildingId == "warden_office"
+        }
+
+        val confirmed = captured.recordManualLevelValue(
+            review.buildingId, review.currentLevel, 1_100L
+        )
+        val objective = ProgressionObjective(
+            id = "building-warden_office-2",
+            domain = ProgressionDomain.BUILDING,
+            targetId = review.buildingId,
+            targetLevel = review.targetLevel,
+            createdAtEpochMillis = 1_100L
+        )
+        val saved = confirmed.copy(
+            objectives = upsertProgressionObjective(confirmed.objectives, objective)
+        )
+
+        assertTrue(suggestNextBuildingObjectives(saved).none {
+            it.buildingId == "warden_office"
+        })
+        assertEquals(2, saved.objectives.single {
+            it.targetId == "warden_office"
+        }.targetLevel)
+        assertEquals("existing-primary-power", saved.primaryObjective?.id)
+    }
+
+    @Test
     fun uncertainOcrLevelNeverCreatesAnActiveObjectiveAutomatically() {
         val profile = ProgressionPlayerProfile(
             profileId = "auto-uncertain",
