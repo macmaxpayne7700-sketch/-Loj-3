@@ -75,6 +75,28 @@ object ProfileOwnershipAdoption {
             return@withExclusive decision
         }
 
+        // Revalidate both mutable inputs immediately before the durable ownership write.
+        // The session or local profile may have changed while the archive was verified.
+        val latestUserId = runCatching { currentUserId() }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            null
+        } ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.SESSION_UNAVAILABLE)
+        if (!latestUserId.equals(userId, ignoreCase = true)) {
+            return@withExclusive AdoptionResult.Blocked(AdoptionBlock.SESSION_MISMATCH)
+        }
+        val latestProfiles = runCatching {
+            val raw = preferences.getString(PROFILES_KEY, "[]") ?: "[]"
+            profileJson.decodeFromString<List<SavedPlayerProfile>>(raw)
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            null
+        } ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.INVALID_PROFILE)
+        val latestProfile = latestProfiles.singleOrNull { it.id == profileId }
+            ?: return@withExclusive AdoptionResult.Blocked(AdoptionBlock.PROFILE_NOT_FOUND)
+        if (PlayerProfileBackupArchive.fingerprintProfile(latestProfile) != approvedProfileFingerprint) {
+            return@withExclusive AdoptionResult.Blocked(AdoptionBlock.SNAPSHOT_CHANGED)
+        }
+
         // The profile payload is deliberately not rewritten here; only its ownership
         // marker changes. A failed durable commit leaves the old marker authoritative.
         val committed = runCatching {
