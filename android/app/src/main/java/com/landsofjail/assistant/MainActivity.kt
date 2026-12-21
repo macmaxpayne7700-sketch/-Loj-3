@@ -65,14 +65,6 @@ class MainActivity : ComponentActivity() {
         handleShareIntent(intent)
         handleAllianceNotificationIntent(intent)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
-
         val repository = GeminiAssistantRepository(
             backendBaseUrl = "https://ais-pre-5yvyv3v3pqwxalk2bhijpo-717617057104.europe-west2.run.app"
         )
@@ -108,7 +100,21 @@ class MainActivity : ComponentActivity() {
                 },
                 capturedScreenPayload = capturedScreen,
                 onConsumeCapturedScreen = { ScreenCaptureConsentActivity.consumeCapture() },
-                allianceNotificationRequestCount = allianceNotificationRequestCount
+                allianceNotificationRequestCount = allianceNotificationRequestCount,
+                onAuthenticatedAccessGranted = { userId ->
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED
+                    ) {
+                        val permissionPrefs = getSharedPreferences("loj_notification_permission_v1", MODE_PRIVATE)
+                        if (!permissionPrefs.getBoolean("requested", false)) {
+                            permissionPrefs.edit().putBoolean("requested", true).apply()
+                            notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
+                    CloudProfileAutoSyncWorker.enqueue(this, userId)
+                    FcmPushManager.syncToken(this)
+                }
             )
         }
     }
@@ -116,12 +122,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         SeasonalLauncherIcon.refresh(this)
-        // Requeue after returning to the app (including after a network outage or process restart).
-        SupabaseAuthRepository(this).currentSession()?.user_id
-            ?.takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }
-            ?.let { CloudProfileAutoSyncWorker.enqueue(this, it) }
-        // Register or refresh this installation after notification permission/account changes.
-        FcmPushManager.syncToken(this)
+        // Authenticated cloud and push work is scheduled by the root gate only after
+        // the Supabase session has been refreshed or its JWT expiry locally validated.
     }
 
     override fun onNewIntent(intent: Intent) {
