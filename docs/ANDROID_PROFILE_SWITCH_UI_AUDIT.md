@@ -37,3 +37,20 @@ Les quatre paramètres temporaires du Coach tactique sont maintenant indexés su
 
 ### Limites
 Tests toujours non exécutés ; pas de build, workflow, aperçu PNG ni APK.
+
+## Complément — autosauvegardes et changements de profil
+
+### Audit du mécanisme existant
+Aucun défaut d'écriture croisée n'a été identifié dans le chemin audité :
+- L'effet d'autosauvegarde capture `activeProfileId` dans `profileIdToSave` avant de construire le snapshot.
+- Le snapshot est construit avec cet identifiant et remplace uniquement l'entrée de ce même profil dans la collection.
+- L'écriture durable du champ `active_profile_id` utilise également l'identifiant capturé, pas une lecture ultérieure de l'état Compose.
+- La génération de sauvegarde est contrôlée sous le verrou exclusif avant l'écriture ; une sauvegarde plus ancienne invalidée ne peut pas écraser une sauvegarde plus récente.
+- Le changement de profil invalide les générations en attente avant de changer `activeProfileId`.
+- Les opérations de sauvegarde/restauration et captures en cours bloquent le changement de profil.
+
+### Renforcement des tests
+Deux tests statiques ont été ajoutés dans `ProfileScopedDataIsolationTest` pour figer ces invariants : identité du profil capturée pour toute l'autosauvegarde et invalidation avant le changement d'identité active.
+
+### Conclusion
+Pas de modification de production supplémentaire : le mécanisme de verrouillage et de génération existant protège déjà ce scénario. La validation dynamique reste à faire sur Android ; les tests n'ont pas été exécutés dans ce lot.
