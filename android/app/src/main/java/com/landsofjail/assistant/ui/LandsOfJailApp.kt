@@ -2563,10 +2563,11 @@ private fun AuthenticatedLandsOfJailAssistantApp(
 
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     val seasonalAccent = Color(seasonalAccentArgbForMonth(currentMonth))
+    val seasonalSecondary = Color(seasonalSecondaryArgbForMonth(currentMonth))
     MaterialTheme(
         colorScheme = darkColorScheme(
             primary = seasonalAccent,
-            secondary = seasonalAccent,
+            secondary = seasonalSecondary,
             tertiary = seasonalAccent,
             background = Color(0xFF0B0F17),
             surface = Color(0xFF121826),
