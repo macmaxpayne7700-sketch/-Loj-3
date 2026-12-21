@@ -1308,4 +1308,44 @@ class ProgressionPlayerProfileTest {
         assertEquals(15, updated.levels.single { it.itemId == "warden_office" }.level)
     }
 
+
+    @Test
+    fun explicitPrimarySelectionMarksOnlyTheChosenGoalAndRejectsUnknownIds() {
+        val goals = listOf(
+            ProgressionObjective("goal-a", ProgressionDomain.BUILDING, "warden_office", 12, true),
+            ProgressionObjective("goal-b", ProgressionDomain.RESEARCH, "main_lab", 8, false),
+            ProgressionObjective("goal-c", ProgressionDomain.HERO, "ada", 5, false)
+        )
+
+        val selected = selectPrimaryProgressionObjective(goals, "goal-c")
+
+        assertEquals(listOf("goal-c"), selected.filter { it.isPrimary }.map { it.id })
+        assertEquals("goal-c", selectUnambiguousPrimaryOrSingleObjective(selected)?.id)
+        assertEquals(goals.map { it.id }, selected.map { it.id })
+        assertTrue(runCatching {
+            selectPrimaryProgressionObjective(selected, "missing-goal")
+        }.isFailure)
+        assertEquals(listOf("goal-c"), selected.filter { it.isPrimary }.map { it.id })
+    }
+
+    @Test
+    fun explicitlySelectedPrimaryGoalSurvivesProfileCodecRoundTrip() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "main",
+            objectives = selectPrimaryProgressionObjective(
+                listOf(
+                    ProgressionObjective("goal-a", ProgressionDomain.BUILDING, "warden_office", 12),
+                    ProgressionObjective("goal-b", ProgressionDomain.RESEARCH, "main_lab", 8)
+                ),
+                "goal-b"
+            )
+        )
+
+        val restored = ProgressionProfileCodec.decodeOrNull(
+            ProgressionProfileCodec.encode(profile), "main"
+        )!!
+
+        assertEquals("goal-b", restored.primaryObjective?.id)
+        assertEquals(listOf("goal-b"), restored.objectives.filter { it.isPrimary }.map { it.id })
+    }
 }
