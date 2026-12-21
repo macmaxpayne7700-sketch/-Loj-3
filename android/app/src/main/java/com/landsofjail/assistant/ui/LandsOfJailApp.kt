@@ -1379,6 +1379,25 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         objectiveResources = objectiveResources
     )
 
+    // A login performed from the root gate must offer the same verified guest-profile
+    // association as a login performed later from Settings.
+    LaunchedEffect(authenticatedUserId, activeProfileId) {
+        val userId = authenticatedUserId
+        if (userId != null &&
+            com.landsofjail.assistant.data.isValidSupabaseUserId(userId) &&
+            pendingGuestClaim == null
+        ) {
+            val owner = ProfileOwnershipStore(profilePreferences).read().ownerOf(activeProfileId)
+            if (owner == PlayerProfileOwnership.Guest) {
+                val currentName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"
+                val fingerprint = ProfileOwnershipRegistry.fingerprint(
+                    gorillaJson.encodeToString(snapshotProfile(activeProfileId, currentName))
+                )
+                pendingGuestClaim = Triple(userId, activeProfileId, fingerprint)
+            }
+        }
+    }
+
     fun switchGameProfile(target: SavedPlayerProfile) {
         // A profile switch during ZIP export could leave the just-edited profile only
         // in Compose state while the exporter snapshots the previous durable preferences.
