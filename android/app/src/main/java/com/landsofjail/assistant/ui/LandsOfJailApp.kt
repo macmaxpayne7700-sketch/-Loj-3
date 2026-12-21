@@ -3467,16 +3467,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     val previousProfile = snapshotProfile(profileIdToSave, profileName)
                                     val confirmed = review.copy(
                                         robots = reviewRobots.map(::preserveRobotReviewUncertainty),
-                                        heros = reviewHeroes.map { hero ->
-                                            hero.copy(
-                                                nom = hero.nom.trim(),
-                                                incertain = false,
-                                                raisonIncertitude = null,
-                                                competences = hero.competences.map { skill ->
-                                                    skill.copy(incertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true))
-                                                }
-                                            )
-                                        }
+                                        heros = reviewHeroes.map(::preserveHeroReviewUncertainty)
                                     )
                                     mergeNewAnalysis(confirmed)
                                     val updatedProfile = snapshotProfile(profileIdToSave, profileName)
