@@ -36,6 +36,7 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
         private val _pendingCapture = MutableStateFlow<CapturedScreenPayload?>(null)
         val pendingCapture = _pendingCapture.asStateFlow()
         private const val STATE_REQUESTED_PROFILE_ID = "screen_capture_requested_profile_id"
+        private val ownedCaptureFileName = Regex("capture_[0-9]+_[0-9]+\\.jpg")
 
         fun publishCapture(payload: CapturedScreenPayload) {
             _pendingCapture.value = payload
@@ -62,7 +63,7 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
                 val path = uri.path?.takeIf { it.startsWith("/") } ?: return false
                 val file = File(path).canonicalFile
                 val captureDirectory = File(context.filesDir, "captures").canonicalFile
-                file.takeIf { it.parentFile == captureDirectory && it.isFile }
+                file.takeIf { it.parentFile == captureDirectory && it.isFile && ownedCaptureFileName.matches(it.name) }
             }.getOrElse { error ->
                 rethrowFatalCaptureSourceDeleteFailure(error)
                 return false
