@@ -255,4 +255,111 @@ class OrphanedAnalysisCaptureCleanupTest {
             queues.edit().clear().commit()
         }
     }
+
+    @Test
+    fun retentionAcrossProfilesKeepsSharedImageWhileAnotherProfileStillReferencesIt() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val profilePreferences = context.getSharedPreferences("capture_retention_profiles_isolation_test", 0)
+        val queuePreferences = context.getSharedPreferences("capture_retention_queues_isolation_test", 0)
+        val now = System.currentTimeMillis()
+        val shared = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(3, 1, 4)) }
+        val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
+        val recentIso = java.time.Instant.ofEpochMilli(now - 2L * 60L * 60L * 1000L).toString()
+        val profiles = org.json.JSONArray()
+            .put(org.json.JSONObject().put("id", "profile-a").put("analyses", org.json.JSONArray().put(
+                org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", shared.toURI().toString())
+                    .put("resumeCapture", "OCR profil A")
+            )))
+            .put(org.json.JSONObject().put("id", "profile-b").put("analyses", org.json.JSONArray().put(
+                org.json.JSONObject().put("analyzedAtIso", recentIso)
+                    .put("imageUriString", shared.toURI().toString())
+                    .put("resumeCapture", "OCR profil B")
+            )))
+        try {
+            profilePreferences.edit().putString("player_profiles_v1", profiles.toString()).commit()
+            queuePreferences.edit().clear().commit()
+
+            val deleted = OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(
+                context, queuePreferences, profilePreferences, now
+            )
+
+            assertEquals(0, deleted)
+            assertTrue("A shared file must survive while profile B still references it", shared.exists())
+            val stored = org.json.JSONArray(profilePreferences.getString("player_profiles_v1", "[]")!!)
+            val profileAAnalysis = stored.getJSONObject(0).getJSONArray("analyses").getJSONObject(0)
+            val profileBAnalysis = stored.getJSONObject(1).getJSONArray("analyses").getJSONObject(0)
+            assertEquals("", profileAAnalysis.getString("imageUriString"))
+            assertEquals("OCR profil A", profileAAnalysis.getString("resumeCapture"))
+            assertEquals(shared.toURI().toString(), profileBAnalysis.getString("imageUriString"))
+            assertEquals("OCR profil B", profileBAnalysis.getString("resumeCapture"))
+        } finally {
+            shared.delete()
+            dir.deleteRecursively()
+            profilePreferences.edit().clear().commit()
+            queuePreferences.edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun expiringOneProfileDoesNotClearAnotherProfilesRecentCaptureOrQueuedImage() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val profilePreferences = context.getSharedPreferences("capture_retention_profiles_isolation_test_2", 0)
+        val queuePreferences = context.getSharedPreferences("capture_retention_queues_isolation_test_2", 0)
+        val now = System.currentTimeMillis()
+        val expired = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(1)) }
+        val recent = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(2)) }
+        val queued = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(3)) }
+        val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
+        val recentIso = java.time.Instant.ofEpochMilli(now - 2L * 60L * 60L * 1000L).toString()
+        val profiles = org.json.JSONArray()
+            .put(org.json.JSONObject().put("id", "profile-a").put("analyses", org.json.JSONArray().put(
+                org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", expired.toURI().toString())
+                    .put("resumeCapture", "Ancien OCR")
+            )))
+            .put(org.json.JSONObject().put("id", "profile-b").put("analyses", org.json.JSONArray()
+                .put(org.json.JSONObject().put("analyzedAtIso", recentIso)
+                    .put("imageUriString", recent.toURI().toString())
+                    .put("resumeCapture", "OCR récent"))
+                .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", queued.toURI().toString())
+                    .put("resumeCapture", "OCR en attente"))
+            ))
+        try {
+            profilePreferences.edit().putString("player_profiles_v1", profiles.toString()).commit()
+            queuePreferences.edit().putString(
+                "queue_profile-b",
+                org.json.JSONArray().put(org.json.JSONObject().put("uri", queued.toURI().toString())).toString()
+            ).commit()
+
+            val deleted = OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(
+                context, queuePreferences, profilePreferences, now
+            )
+
+            assertEquals(1, deleted)
+            assertFalse(expired.exists())
+            assertTrue(recent.exists())
+            assertTrue(queued.exists())
+            val stored = org.json.JSONArray(profilePreferences.getString("player_profiles_v1", "[]")!!)
+            val profileAAnalysis = stored.getJSONObject(0).getJSONArray("analyses").getJSONObject(0)
+            val profileBAnalyses = stored.getJSONObject(1).getJSONArray("analyses")
+            assertEquals("", profileAAnalysis.getString("imageUriString"))
+            assertEquals("Ancien OCR", profileAAnalysis.getString("resumeCapture"))
+            assertEquals(recent.toURI().toString(), profileBAnalyses.getJSONObject(0).getString("imageUriString"))
+            assertEquals("OCR récent", profileBAnalyses.getJSONObject(0).getString("resumeCapture"))
+            assertEquals(queued.toURI().toString(), profileBAnalyses.getJSONObject(1).getString("imageUriString"))
+            assertEquals("OCR en attente", profileBAnalyses.getJSONObject(1).getString("resumeCapture"))
+        } finally {
+            expired.delete()
+            recent.delete()
+            queued.delete()
+            dir.deleteRecursively()
+            profilePreferences.edit().clear().commit()
+            queuePreferences.edit().clear().commit()
+        }
+    }
+
 }
