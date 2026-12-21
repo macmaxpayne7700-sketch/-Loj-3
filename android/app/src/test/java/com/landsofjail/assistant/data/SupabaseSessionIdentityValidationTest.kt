@@ -29,6 +29,17 @@ class SupabaseSessionIdentityValidationTest {
     }
 
     @Test
+    fun accessTokenExpiryUsesEpochSecondsAndCurrentTime() {
+        assertTrue(supabaseExpiryRemainingMillis(2_000L, 1_000_000L) == 1_000_000L)
+        assertTrue(supabaseExpiryRemainingMillis(2_000L, 2_000_000L) == 0L)
+    }
+
+    @Test
+    fun accessTokenExpiryRejectsOverflow() {
+        assertTrue(supabaseExpiryRemainingMillis(Long.MAX_VALUE, 0L) == null)
+    }
+
+    @Test
     fun refreshRejectsAnInvalidStartingIdentity() {
         assertFalse(isSupabaseRefreshIdentityCurrent("", userA))
         assertFalse(isSupabaseRefreshIdentityCurrent("profile-main", null))
