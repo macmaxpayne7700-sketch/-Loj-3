@@ -30,6 +30,28 @@ class SeasonalThemeTest {
     }
 
     @Test
+    fun mapsAllMonthsToTheCoordinatedSeasonalSecondaryHighlight() {
+        val expected = mapOf(
+            1 to 0xFF8DDCFF,
+            2 to 0xFF8DDCFF,
+            3 to 0xFFA7F3D0,
+            4 to 0xFFA7F3D0,
+            5 to 0xFFA7F3D0,
+            6 to 0xFFFFE7A3,
+            7 to 0xFFFFE7A3,
+            8 to 0xFFFFE7A3,
+            9 to 0xFFFDBA74,
+            10 to 0xFFFDBA74,
+            11 to 0xFFFDBA74,
+            12 to 0xFF8DDCFF
+        )
+
+        expected.forEach { (month, color) ->
+            assertEquals("Unexpected secondary highlight for month $month", color, seasonalSecondaryArgbForMonth(month))
+        }
+    }
+
+    @Test
     fun dashboardAccentAndLauncherIconAlwaysRepresentTheSameSeason() {
         val expectedAccentByAlias = mapOf(
             "MainActivityWinter" to 0xFF60A5FA,
@@ -54,22 +76,28 @@ class SeasonalThemeTest {
             assertThrows(IllegalArgumentException::class.java) {
                 seasonalAccentArgbForMonth(month)
             }
+            assertThrows(IllegalArgumentException::class.java) {
+                seasonalSecondaryArgbForMonth(month)
+            }
         }
     }
 
     @Test
     fun everySeasonalAccentMeetsTextContrastOnTheDashboardSurface() {
-        // LandsOfJailApp uses #121826 as the dark Material surface.
         val dashboardSurface = 0xFF121826
         val minimumTextContrast = 4.5
 
         (1..12).forEach { month ->
-            val accent = seasonalAccentArgbForMonth(month)
-            val ratio = contrastRatio(accent, dashboardSurface)
-            assertTrue(
-                "Month $month accent contrast was $ratio:1; expected at least $minimumTextContrast:1",
-                ratio >= minimumTextContrast
-            )
+            listOf(
+                seasonalAccentArgbForMonth(month),
+                seasonalSecondaryArgbForMonth(month)
+            ).forEach { color ->
+                val ratio = contrastRatio(color, dashboardSurface)
+                assertTrue(
+                    "Month $month highlight contrast was $ratio:1; expected at least $minimumTextContrast:1",
+                    ratio >= minimumTextContrast
+                )
+            }
         }
     }
 
