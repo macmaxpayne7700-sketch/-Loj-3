@@ -484,14 +484,10 @@ fun ProgressionPlayerProfile.latestBuildingObservation(itemId: String): Progress
 }
 
 fun ProgressionPlayerProfile.confirmedBuildingLevel(itemId: String): Int? {
-    val key = canonicalProgressionBuildingId(itemId)
-    val confirmed = levels.filter {
-        it.confirmed && canonicalProgressionBuildingId(it.itemId) == key
-    }
-    if (confirmed.isEmpty()) return null
-    val latestTimestamp = confirmed.maxOf { it.updatedAtEpochMillis }
-    return confirmed.filter { it.updatedAtEpochMillis == latestTimestamp }
-        .map { it.level }.distinct().singleOrNull()
+    // Use the same provenance-aware resolver as the calculator. Approved OCR
+    // values marked validated live in calculatorObservations, not the legacy
+    // levels list; reading only levels would incorrectly report them as unknown.
+    return confirmedLevel(itemId)
 }
 
 /**
