@@ -129,16 +129,21 @@ object ProfileOwnershipAdoption {
                 false
             }
 
-            // WorkManager may be unavailable during process startup or in a constrained
-            // test host. Keep the durable QUEUED marker so a later recovery can retry.
-            val enqueued = runCatching { CloudProfileAutoSyncWorker.enqueue(app, userId) }
-                .getOrElse { error ->
-                    rethrowFatalOwnershipFailure(error)
-                    false
-                }
-            if (!queued && !enqueued) {
-                // Ownership remains committed. Do not report a rollback; the next normal
-                // autosave/login enqueue can still schedule this account's profiles.
+            // Never enqueue if QUEUED could not be persisted. Otherwise an older SYNCED
+            // marker for this same profile/account could make the worker skip the newly
+            // adopted snapshot. A later normal enqueue/recovery can retry after storage works.
+            val enqueued = if (queued) {
+                runCatching { CloudProfileAutoSyncWorker.enqueue(app, userId) }
+                    .getOrElse { error ->
+                        rethrowFatalOwnershipFailure(error)
+                        false
+                    }
+            } else {
+                false
+            }
+            if (!queued || !enqueued) {
+                // Ownership remains committed; failing closed is safer than uploading
+                // against an unconfirmed or stale account-scoped sync status.
             }
             decision
         }
