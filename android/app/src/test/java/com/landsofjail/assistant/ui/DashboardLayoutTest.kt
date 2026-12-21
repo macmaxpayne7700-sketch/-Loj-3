@@ -39,6 +39,33 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun shortcutAccentsMeetWcagAaForIconsAgainstDashboardPanels() {
+        val panel = 0xFF0C2A4B.toInt()
+        val accents = (0..7).map(::dashboardShortcutAccentArgb)
+        accents.forEach { accent ->
+            val ratio = contrastRatio(accent, panel)
+            assertTrue("Shortcut accent must retain at least 4.5:1 contrast: $ratio", ratio >= 4.5)
+        }
+    }
+
+    private fun contrastRatio(first: Int, second: Int): Double {
+        fun channel(value: Int): Double {
+            val normalized = value / 255.0
+            return if (normalized <= 0.04045) normalized / 12.92
+            else Math.pow((normalized + 0.055) / 1.055, 2.4)
+        }
+        fun luminance(color: Int): Double {
+            val red = channel((color shr 16) and 0xFF)
+            val green = channel((color shr 8) and 0xFF)
+            val blue = channel(color and 0xFF)
+            return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        }
+        val lighter = maxOf(luminance(first), luminance(second))
+        val darker = minOf(luminance(first), luminance(second))
+        return (lighter + 0.05) / (darker + 0.05)
+    }
+
+    @Test
     fun dashboardStatsUseTwoColumnsOnPhonesAndThreeOnTablets() {
         assertEquals(2, dashboardStatColumnCount(360))
         assertEquals(2, dashboardStatColumnCount(600))
