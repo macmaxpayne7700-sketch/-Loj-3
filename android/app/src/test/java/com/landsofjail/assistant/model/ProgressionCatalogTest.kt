@@ -276,7 +276,7 @@ class ProgressionCatalogTest {
         val officeLevelSix = ProgressionCatalog.wardensOffice.single { it.step.toLevel == 6 }
         assertEquals(
             listOf(
-                ProgressionCatalogPrerequisite("warehouse", 1),
+                ProgressionCatalogPrerequisite("supply_center", 1),
                 ProgressionCatalogPrerequisite("shower_room_1", 5)
             ),
             officeLevelSix.structuredPrerequisites
