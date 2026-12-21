@@ -17,6 +17,8 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.isValidSupabaseUserId
+import com.landsofjail.assistant.data.isSupabaseAccessTokenValid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,6 +64,13 @@ internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: Str
     }
 }
 
+internal fun hasActiveFcmAccountSession(context: Context): Boolean {
+    val session = SupabaseAuthRepository(context.applicationContext).currentSession()
+    return session != null &&
+        isValidSupabaseUserId(session.user_id) &&
+        isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
+}
+
 private fun readFcmFallbackLabels(context: Context): FcmFallbackLabels {
     val preferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
     val rawProfiles = runCatching { preferences.getString("player_profiles_v1", null) }
@@ -90,7 +99,7 @@ object FcmPushManager {
 
     fun syncToken(context: Context) {
         if (!isConfigured(context) || !hasNotificationPermission(context)) return
-        if (SupabaseAuthRepository(context.applicationContext).currentSession() == null) return
+        if (!hasActiveFcmAccountSession(context)) return
         runCatching { FirebaseMessaging.getInstance().token }
             .onSuccess { task ->
                 task.addOnSuccessListener { token -> registerToken(context.applicationContext, token) }
@@ -142,7 +151,11 @@ class FcmMessagingService : FirebaseMessagingService() {
         // server membership check but before FCM delivery; only the RLS-protected inbox
         // may reveal the announcement text.
         val messageId = message.data["message_id"].orEmpty()
-        val activeUserId = SupabaseAuthRepository(applicationContext).currentSession()?.user_id
+        val activeUserId = SupabaseAuthRepository(applicationContext).currentSession()
+            ?.takeIf {
+                isValidSupabaseUserId(it.user_id) &&
+                    isSupabaseAccessTokenValid(it.access_token, System.currentTimeMillis())
+            }?.user_id
         val recipientUserId = message.data["recipient_user_id"]
         if (!shouldDisplayAlliancePush(
                 hasNotificationPermission = FcmPushManager.hasNotificationPermission(this),
