@@ -207,6 +207,7 @@ class DashboardLayoutTest {
             ?: error("Cannot locate DashboardScreen.kt")
         val identity = screen.substringAfter("// Game identity is sourced")
             .substringBefore("// Le rôle et les priorités")
+        assertTrue("Identity metadata row must use the available card width", identity.contains("modifier = Modifier.fillMaxWidth(),\n                                horizontalArrangement = Arrangement.spacedBy(6.dp)"))
         assertTrue("Server label must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.9f)"))
         assertTrue("Alliance name must receive the largest share of the row", identity.contains("modifier = Modifier.weight(1.4f)"))
         assertTrue("Alliance rank must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.5f)"))
