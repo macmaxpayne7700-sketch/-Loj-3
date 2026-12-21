@@ -272,4 +272,21 @@ class DashboardLayoutTest {
         assertTrue("Stacked pending-import action label must stay on one line", capture.contains("Text(analyzeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)"))
     }
 
+
+    @Test
+    fun captureSetupHeadingSharesWidthWithSettingsControlSafely() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val capture = screen.substringAfter("// Carte capture & autorisations")
+        val heading = capture.substringAfter("dashboardCaptureSetupTitle(currentLang")
+            .substringBefore("if (allPermissionsGranted)")
+        assertTrue("Capture heading must share horizontal space with the settings icon", heading.contains("Modifier.weight(1f)"))
+        assertTrue("Localized capture heading must be limited to two lines", heading.contains("maxLines = 2"))
+        assertTrue("Long capture heading must truncate instead of pushing out settings", heading.contains("overflow = TextOverflow.Ellipsis"))
+    }
+
 }
