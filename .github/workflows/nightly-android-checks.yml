@@ -76,30 +76,34 @@ jobs:
         working-directory: android
         run: gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
-      - name: Récupérer la capture réelle du tableau de bord
+      - name: Récupérer les captures réelles du tableau de bord
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
           adb exec-out run-as com.landsofjail.assistant cat files/dashboard-preview.png > dashboard-preview/dashboard-preview.png
-          test -s dashboard-preview/dashboard-preview.png
+          adb exec-out run-as com.landsofjail.assistant cat files/dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
-          image = Path("dashboard-preview/dashboard-preview.png").read_bytes()
-          if image[:8] != b"\x89PNG\r\n\x1a\n":
-              raise SystemExit("La capture récupérée n'est pas un PNG valide")
-          width, height = struct.unpack(">II", image[16:24])
-          if width < 320 or height < 480:
-              raise SystemExit(f"Dimensions PNG insuffisantes : {width}x{height}")
-          print(f"Capture Compose vérifiée : {width}x{height}, {len(image)} octets")
+          for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png"):
+              path = Path("dashboard-preview") / name
+              image = path.read_bytes()
+              if image[:8] != b"\x89PNG\r\n\x1a\n":
+                  raise SystemExit(f"Capture PNG invalide : {name}")
+              width, height = struct.unpack(">II", image[16:24])
+              if width < 320 or height < 480:
+                  raise SystemExit(f"Dimensions insuffisantes pour {name} : {width}x{height}")
+              print(f"Capture Compose vérifiée : {name}, {width}x{height}, {len(image)} octets")
           PY
 
-      - name: Publier uniquement la capture PNG
+      - name: Publier les captures PNG uniquement
         uses: actions/upload-artifact@v4
         with:
-          name: dashboard-compose-preview
-          path: dashboard-preview/dashboard-preview.png
+          name: dashboard-compose-previews
+          path: |
+            dashboard-preview/dashboard-preview.png
+            dashboard-preview/dashboard-shortcuts-preview.png
           if-no-files-found: error
           retention-days: 7
       - name: Collecter les journaux si le contrôle échoue
