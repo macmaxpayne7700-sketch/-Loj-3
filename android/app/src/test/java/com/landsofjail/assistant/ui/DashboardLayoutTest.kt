@@ -128,6 +128,17 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun unknownCoachBuildingIdsUseLocalizedFallbackInsteadOfTechnicalKeys() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("Unknown building IDs must not leak technical identifiers into the dashboard", coach.contains("else -> dashboardText(currentLang, \"Bâtiment\", \"Building\", \"Gebäude\", \"Bina\", \"Здание\", \"建筑\", \"Edificio\")"))
+        assertTrue("Known building IDs must retain their localized labels", coach.contains("\"warden_office\"") && coach.contains("\"laboratory\"").not())
+    }
+
+    @Test
     fun nonTabletWidthsKeepCompactTwoColumnLayout() {
         assertEquals(2, dashboardShortcutColumnCount(0))
         assertEquals(2, dashboardShortcutColumnCount(320))
