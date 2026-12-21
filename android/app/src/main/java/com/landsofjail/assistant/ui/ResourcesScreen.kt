@@ -338,7 +338,7 @@ internal fun ResourcesScreenExtracted(
                             Text(
                                 "${buildingLabels[1]} ${targetBuildingLvl - 1}.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFFBBF24)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(
@@ -455,7 +455,7 @@ internal fun ResourcesScreenExtracted(
                             )
                             Text(
                                 "${forticladCostLabels[8]} : FC ${ownedFc?.let { (totalFc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"} · AFC ${ownedAfc?.let { (totalAfc - it).coerceAtLeast(0L) }?.let(::formatCompactFr) ?: "—"}",
-                                color = Color(0xFFFBBF24),
+                                color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
@@ -489,7 +489,7 @@ internal fun ResourcesScreenExtracted(
                                     FilterChip(selected = selectedLabTroop == id, onClick = { selectedLabTroop = id }, label = { Text(label, maxLines = 1) })
                                 }
                             }
-                            Text("${forticladLabLabels[5]} ${troopLabels.first { it.first == selectedLabTroop }.second} : ${"%,d".format(remaining)} ${forticladLabLabels[21]}", color = Color(0xFFFBBF24), fontWeight = FontWeight.Bold)
+                            Text("${forticladLabLabels[5]} ${troopLabels.first { it.first == selectedLabTroop }.second} : ${"%,d".format(remaining)} ${forticladLabLabels[21]}", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                             Text(forticladLabLabels[6], style = MaterialTheme.typography.bodySmall)
                             Text(forticladLabLabels[7], fontWeight = FontWeight.SemiBold)
                             OutlinedTextField(value = labProgress.tier1.toString(), onValueChange = { saveLabProgress(labProgress.copy(tier1 = (it.toIntOrNull() ?: 0).coerceIn(0, 5))) }, label = { Text(forticladLabLabels[8]) }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -513,7 +513,7 @@ internal fun ResourcesScreenExtracted(
                             Divider()
                             Text("${forticladLabLabels[17]} : ${"%,d".format(remaining)} ${forticladLabLabels[21]}", fontWeight = FontWeight.Bold)
                             Text("${forticladLabLabels[18]} : ${"%,d".format(allRemaining)} ${forticladLabLabels[21]}", style = MaterialTheme.typography.bodySmall)
-                            Text(forticladLabLabels[19], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                            Text(forticladLabLabels[19], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(forticladLabLabels[20], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
