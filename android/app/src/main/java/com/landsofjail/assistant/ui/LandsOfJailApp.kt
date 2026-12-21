@@ -98,7 +98,7 @@ internal fun rethrowFatalAppStorageFailure(error: Throwable) {
 }
 
 private enum class AssistantTab {
-    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, HISTORIQUE, PARAMETRES, ALLIANCE;
+    TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, PARAMETRES, ALLIANCE;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
         TABLEAU -> when (lang) {
@@ -163,15 +163,6 @@ private enum class AssistantTab {
             AppLanguage.DE -> "Ideen"
             AppLanguage.IT -> "Idee"
             AppLanguage.EN -> "Ideas"
-        }
-        HISTORIQUE -> when (lang) {
-            AppLanguage.FR -> "Historique"
-            AppLanguage.TR -> "Geçmiş"
-            AppLanguage.RU -> "История"
-            AppLanguage.ZH -> "记录"
-            AppLanguage.DE -> "Verlauf"
-            AppLanguage.IT -> "Cronologia"
-            AppLanguage.EN -> "History"
         }
         PARAMETRES -> when (lang) {
             AppLanguage.FR -> "Paramètres"
@@ -3264,7 +3255,6 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         onLinkedAllianceIdChange = { cloudAllianceId = it },
                         onSaveWorkspace = { allianceWorkspace = it }
                     )
-                    AssistantTab.HISTORIQUE -> HistoryScreenExtracted(analyses, currentLang)
                     AssistantTab.PARAMETRES -> SettingsScreenExtracted(
                         currentLang = currentLang,
                         onChangeLang = { currentLang = it },
