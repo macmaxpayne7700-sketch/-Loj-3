@@ -101,8 +101,8 @@ internal fun DashboardScreenExtracted(
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardNavy = Color(0xFF06182D)
-    val dashboardPanel = dashboardPanel
-    val dashboardPanelRaised = dashboardPanelRaised
+    val dashboardPanel = Color(0xFF0C2A4B)
+    val dashboardPanelRaised = Color(0xFF12385F)
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
     val dashboardIce = Color(0xFF8DDCFF)
