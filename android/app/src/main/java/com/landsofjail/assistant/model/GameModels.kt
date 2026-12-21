@@ -596,19 +596,25 @@ fun applyManualRobotEdit(
 fun preserveHeroReviewUncertainty(hero: HeroRecord): HeroRecord {
     val missingLevel = hero.niveau == null || hero.niveau !in 1..999
     val uncertainSkill = hero.competences.any { skill ->
-        skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true) ||
+        skill.incertain || skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true) ||
             skill.niveau.equals("Unknown", true) || skill.niveau == "-" || skill.niveau == "?"
     }
-    val uncertain = missingLevel || uncertainSkill
-    val reason = if (!uncertain) null else
-        if (missingLevel) "Niveau du héros non confirmé" else "Compétence du héros à vérifier"
+    // Accepting the screenshot review is not a full manual confirmation.
+    // Preserve OCR uncertainty even when the displayed value is syntactically complete.
+    val uncertain = hero.incertain || missingLevel || uncertainSkill
+    val reason = if (!uncertain) null else hero.raisonIncertitude
+        ?: if (missingLevel) "Niveau du héros non confirmé"
+        else hero.competences.firstOrNull { it.incertain }?.raisonIncertitude
+        ?: if (uncertainSkill) "Compétence du héros à vérifier"
+        else "Données du héros non entièrement vérifiées"
     return hero.copy(
         nom = hero.nom.trim(),
         incertain = uncertain,
         raisonIncertitude = reason,
         competences = hero.competences.map { skill ->
-            val skillUncertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true) ||
-                skill.niveau.equals("Unknown", true) || skill.niveau == "-" || skill.niveau == "?"
+            val skillUncertain = skill.incertain || skill.niveau.isBlank() ||
+                skill.niveau.equals("Inconnu", true) || skill.niveau.equals("Unknown", true) ||
+                skill.niveau == "-" || skill.niveau == "?"
             skill.copy(
                 incertain = skillUncertain,
                 raisonIncertitude = if (skillUncertain) skill.raisonIncertitude
