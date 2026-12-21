@@ -265,4 +265,33 @@ class ProgressionCatalogTest {
         }
     }
 
+    @Test
+    fun explicitCatalogPrerequisiteNotesExposeStructuredBuildingAndMinimumLevel() {
+        val labLevelTen = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        assertEquals(
+            listOf(ProgressionCatalogPrerequisite("warden_office", 10)),
+            labLevelTen.structuredPrerequisites
+        )
+
+        val officeLevelSix = ProgressionCatalog.wardensOffice.single { it.step.toLevel == 6 }
+        assertEquals(
+            listOf(
+                ProgressionCatalogPrerequisite("warehouse", 1),
+                ProgressionCatalogPrerequisite("shower_room_1", 5)
+            ),
+            officeLevelSix.structuredPrerequisites
+        )
+    }
+
+    @Test
+    fun malformedOrUnrecognizedPrerequisiteNotesAreNotInvented() {
+        assertEquals(null, parseProgressionCatalogPrerequisite("Warden's Office"))
+        assertEquals(null, parseProgressionCatalogPrerequisite("Warden's Office Lv.0"))
+        assertEquals(null, parseProgressionCatalogPrerequisite("Lv.8"))
+        assertEquals(
+            ProgressionCatalogPrerequisite("cell_3", 3),
+            parseProgressionCatalogPrerequisite("Cell 3 Lv.3")
+        )
+    }
+
 }
