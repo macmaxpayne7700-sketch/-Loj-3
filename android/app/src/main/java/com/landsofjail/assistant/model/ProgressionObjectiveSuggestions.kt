@@ -90,6 +90,12 @@ fun addConfirmedBuildingObjectivesAutomatically(
     val confirmed = suggestNextBuildingObjectives(profile).filter { it.levelConfirmed }.take(3)
     if (confirmed.isEmpty()) return profile
 
+    // Automatically generated goals must never become the player's primary
+    // objective merely because no primary was selected yet. Preserve one
+    // unambiguous pre-existing primary; otherwise leave all generated goals
+    // secondary until the player explicitly chooses a priority.
+    val existingPrimaryId = profile.objectives.filter { it.isPrimary }
+        .singleOrNull()?.id
     val objectives = confirmed.fold(profile.objectives) { current, suggestion ->
         upsertProgressionObjective(
             current,
@@ -101,6 +107,8 @@ fun addConfirmedBuildingObjectivesAutomatically(
                 createdAtEpochMillis = createdAtEpochMillis
             )
         )
+    }.map { objective ->
+        objective.copy(isPrimary = objective.id == existingPrimaryId)
     }
     return if (objectives == profile.objectives) profile else profile.copy(
         objectives = objectives,
