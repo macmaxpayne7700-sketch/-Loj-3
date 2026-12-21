@@ -215,4 +215,22 @@ class DashboardLayoutTest {
         assertTrue("Overview stat labels must truncate cleanly", stats.contains("overflow = TextOverflow.Ellipsis"))
     }
 
+
+    @Test
+    fun monitoringActionUsesFullAvailableWidthAndWrapsTranslatedLabels() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val monitoring = screen.substringAfter("val narrowActions = dashboardCaptureActionsUseStackedLayout")
+            .substringBefore("if (isGameForeground)")
+        val wideLayout = monitoring.substringAfter("} else {")
+        assertTrue("Wide monitoring row must occupy the card width", wideLayout.contains("modifier = Modifier.fillMaxWidth()"))
+        assertTrue("Start monitoring action must fill the row", wideLayout.contains("enabled = hasUsagePermission,\n                                        modifier = Modifier.fillMaxWidth()"))
+        assertTrue("Stop monitoring action must fill the row", wideLayout.contains("onClick = onStopMonitoring,\n                                        modifier = Modifier.fillMaxWidth()"))
+        assertTrue("Translated monitoring labels must wrap to two lines", wideLayout.contains("maxLines = 2") && wideLayout.contains("overflow = TextOverflow.Ellipsis"))
+    }
+
 }
