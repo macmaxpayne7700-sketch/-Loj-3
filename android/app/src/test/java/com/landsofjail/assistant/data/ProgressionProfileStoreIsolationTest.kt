@@ -187,4 +187,65 @@ class ProgressionProfileStoreIsolationTest {
         assertEquals(selected.objectives, persisted.objectives)
         assertEquals(300L, persisted.updatedAtEpochMillis)
     }
+    @Test
+    fun manualConfirmationAfterAmbiguousCaptureUsesLatestProfileAndPreservesCaptureHistory() = runBlocking {
+        val captured = ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.recordCalculatorObservation(
+                com.landsofjail.assistant.model.CalculatorFieldObservation(
+                    fieldKey = "progression:level:warden_office",
+                    value = "18",
+                    source = com.landsofjail.assistant.model.CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    updatedAtEpochMillis = 500L,
+                    confidence = 0.96f,
+                    manualOverride = false
+                )
+            ).recordCalculatorObservation(
+                com.landsofjail.assistant.model.CalculatorFieldObservation(
+                    fieldKey = "progression:level:warden_office",
+                    value = "19",
+                    source = com.landsofjail.assistant.model.CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    updatedAtEpochMillis = 500L,
+                    confidence = 0.96f,
+                    manualOverride = false
+                )
+            ).copy(updatedAtEpochMillis = 500L)
+        }
+        assertEquals(null, captured.confirmedLevel("warden_office"))
+
+        // Simulate an automatic refresh committing after the UI first rendered
+        // the ambiguous capture but before the player taps Confirm.
+        ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock(
+                        "wood", 1_200L, true, 600L
+                    )
+                ),
+                updatedAtEpochMillis = 600L
+            )
+        }
+
+        val confirmed = ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.recordManualLevelValue("warden_office", 19, 700L)
+                .copy(updatedAtEpochMillis = 700L)
+        }
+
+        assertEquals(19, confirmed.confirmedLevel("warden_office"))
+        assertEquals(1_200L, confirmed.confirmedStock("wood"))
+        assertTrue(confirmed.calculatorObservations.any {
+            it.value == "18" && it.updatedAtEpochMillis == 500L
+        })
+        assertTrue(confirmed.calculatorObservations.any {
+            it.value == "19" &&
+                it.source == com.landsofjail.assistant.model.CalculatorValueSource.AUTOMATIC_VALIDATED &&
+                it.updatedAtEpochMillis == 500L
+        })
+        assertTrue(confirmed.calculatorObservations.any {
+            it.value == "19" &&
+                it.source == com.landsofjail.assistant.model.CalculatorValueSource.MANUAL_CONFIRMATION &&
+                it.manualOverride &&
+                it.updatedAtEpochMillis == 700L
+        })
+    }
+
 }
