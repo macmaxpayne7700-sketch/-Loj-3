@@ -81,9 +81,19 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          adb shell run-as com.landsofjail.assistant cat files/dashboard-preview.png > dashboard-preview/dashboard-preview.png
+          adb exec-out run-as com.landsofjail.assistant cat files/dashboard-preview.png > dashboard-preview/dashboard-preview.png
           test -s dashboard-preview/dashboard-preview.png
-          file dashboard-preview/dashboard-preview.png
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          image = Path("dashboard-preview/dashboard-preview.png").read_bytes()
+          if image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+              raise SystemExit("La capture récupérée n'est pas un PNG valide")
+          width, height = struct.unpack(">II", image[16:24])
+          if width < 320 or height < 480:
+              raise SystemExit(f"Dimensions PNG insuffisantes : {width}x{height}")
+          print(f"Capture Compose vérifiée : {width}x{height}, {len(image)} octets")
+          PY
 
       - name: Publier uniquement la capture PNG
         uses: actions/upload-artifact@v4
