@@ -589,8 +589,10 @@ internal fun DashboardScreenExtracted(
                     ) {
                         Text(
                             dashboardCaptureSetupTitle(currentLang, permissionsGranted = allPermissionsGranted),
-                            modifier = Modifier.semantics { heading() },
-                            fontWeight = FontWeight.SemiBold
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (allPermissionsGranted) {
                             IconButton(
