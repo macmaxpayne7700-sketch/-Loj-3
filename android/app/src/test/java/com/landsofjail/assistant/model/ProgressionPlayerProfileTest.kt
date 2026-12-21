@@ -403,6 +403,51 @@ class ProgressionPlayerProfileTest {
         assertNull(profile.confirmedLevel("warden_office"))
     }
 
+    @Test
+    fun simultaneousApprovedBuildingCapturesWithDifferentLevelsRemainAmbiguous() {
+        val first = ProgressionPlayerProfile(profileId = "main").recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("warden_office", 18, 0.96f, true)), 700L
+        )
+        val second = first.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("Bureau du directeur", 19, 0.96f, true)), 700L
+        )
+
+        assertNull(second.confirmedLevel("warden_office"))
+        assertEquals(2, second.calculatorObservations.count {
+            it.fieldKey == "progression:level:warden_office" &&
+                it.updatedAtEpochMillis == 700L &&
+                it.source == CalculatorValueSource.AUTOMATIC_VALIDATED
+        })
+    }
+
+    @Test
+    fun identicalSimultaneousBuildingCapturesResolveWithoutFalseConflict() {
+        val first = ProgressionPlayerProfile(profileId = "main").recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("warden_office", 18, 0.90f, true)), 700L
+        )
+        val second = first.recordBuildingLevelCapture(
+            listOf(BuildingLevelObservation("Bureau du directeur", 18, 0.98f, true)), 700L
+        )
+
+        assertEquals(18, second.confirmedLevel("warden_office"))
+    }
+
+    @Test
+    fun simultaneousConflictingResourceRowsRemainUnconfirmed() {
+        val profile = ProgressionPlayerProfile(profileId = "main").recordResourceCaptureBatch(
+            listOf(
+                ResourceRecord("Bois", "700", 700.0, false),
+                ResourceRecord("Wood", "900", 900.0, false)
+            ),
+            700L
+        )
+
+        assertNull(profile.confirmedStock("wood"))
+        assertEquals(1, profile.resourceStocks.size)
+        assertTrue(!profile.resourceStocks.single().confirmed)
+        assertEquals(700L, profile.resourceStocks.single().updatedAtEpochMillis)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun blankBuildingLevelObservationIsRejectedAtModelBoundary() {
         ProgressionPlayerProfile(profileId = "main").recordCalculatorObservation(
