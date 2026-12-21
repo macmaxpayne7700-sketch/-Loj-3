@@ -219,4 +219,40 @@ class OrphanedAnalysisCaptureCleanupTest {
         }
         rethrowFatalCaptureCleanupFailure(IllegalStateException("ordinary cleanup failure"))
     }
+
+    @Test
+    fun malformedQueueOrProfileSnapshotAbortsRetentionWithoutDeletingImages() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val prefs = context.getSharedPreferences("loj_assistant", 0)
+        val queues = context.getSharedPreferences("capture_analysis_queue_v1", 0)
+        val now = System.currentTimeMillis()
+        val file = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(7, 6, 5)) }
+        val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
+        val profile = org.json.JSONArray().put(
+            org.json.JSONObject().put("analyses", org.json.JSONArray().put(
+                org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", file.toURI().toString())
+                    .put("resumeCapture", "OCR conservé")
+            ))
+        ).toString()
+        try {
+            prefs.edit().putString("player_profiles_v1", profile).commit()
+            queues.edit().putString("queue_profile-1", "{broken").commit()
+            assertEquals(0, OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(context, queues, prefs, now))
+            assertTrue("A malformed queue must prevent image deletion", file.exists())
+            assertEquals(profile, prefs.getString("player_profiles_v1", null))
+
+            queues.edit().clear().commit()
+            prefs.edit().putString("player_profiles_v1", "{broken").commit()
+            assertEquals(0, OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(context, queues, prefs, now))
+            assertTrue("A malformed profile snapshot must prevent image deletion", file.exists())
+            assertEquals("{broken", prefs.getString("player_profiles_v1", null))
+        } finally {
+            file.delete()
+            dir.deleteRecursively()
+            prefs.edit().remove("player_profiles_v1").commit()
+            queues.edit().clear().commit()
+        }
+    }
 }
