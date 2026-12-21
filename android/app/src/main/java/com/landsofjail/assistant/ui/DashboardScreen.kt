@@ -232,7 +232,8 @@ internal fun DashboardScreenExtracted(
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
-                                displayedPlayerName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
+                                (displayedPlayerName.ifBlank { allianceName }.ifBlank { server })
+                                    .trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
@@ -248,13 +249,15 @@ internal fun DashboardScreenExtracted(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                displayedPlayerName,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            if (displayedPlayerName.isNotBlank()) {
+                                Text(
+                                    displayedPlayerName,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
