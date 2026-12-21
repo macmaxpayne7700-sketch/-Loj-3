@@ -87,7 +87,7 @@ jobs:
           from pathlib import Path
           import struct
           image = Path("dashboard-preview/dashboard-preview.png").read_bytes()
-          if image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+          if image[:8] != b"\x89PNG\r\n\x1a\n":
               raise SystemExit("La capture récupérée n'est pas un PNG valide")
           width, height = struct.unpack(">II", image[16:24])
           if width < 320 or height < 480:
