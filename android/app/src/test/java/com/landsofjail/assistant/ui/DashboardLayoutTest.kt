@@ -249,4 +249,25 @@ class DashboardLayoutTest {
         assertTrue("Identity title must use the displayed fallback name", identity.contains("displayedPlayerName,"))
     }
 
+
+    @Test
+    fun dashboardCaptureLabelsWrapSafelyAcrossNarrowAndWideLayouts() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val capture = screen.substringAfter("// Carte capture & autorisations")
+        val narrow = capture.substringAfter("if (dashboardCaptureActionsUseStackedLayout")
+            .substringBefore("} else {")
+        val wide = capture.substringAfter("} else {")
+            .substringBefore("if (isGameForeground)")
+        assertTrue("Narrow screen-analysis label must wrap", narrow.contains("dashboardAnalyzeScreenLabel(currentLang)") && narrow.contains("maxLines = 2"))
+        assertTrue("Narrow image-import label must wrap", narrow.contains("dashboardImportImageLabel(currentLang)") && narrow.contains("maxLines = 2"))
+        assertTrue("Wide screen-analysis label must truncate safely", wide.contains("dashboardAnalyzeScreenLabel(currentLang)") && wide.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Permission action must use available width and wrap", capture.contains("onClick = onOpenUsageSettings,\\n                                modifier = Modifier.fillMaxWidth()") && capture.contains("maxLines = 2"))
+        assertTrue("Pending-import label must be bounded", capture.contains("dashboardPendingImportsLabel(currentLang, pendingImportsCount)") && capture.contains("maxLines = 2"))
+    }
+
 }
