@@ -181,4 +181,20 @@ class DashboardLayoutTest {
         assertTrue("Alliance rank must not wrap into an extra row", identity.contains("allianceRank") && identity.contains("overflow = TextOverflow.Ellipsis"))
     }
 
+
+    @Test
+    fun dashboardShortcutAndStatLabelsUseVisibleTruncation() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val shortcutCard = screen.substringAfter("private fun DashboardShortcutCard(")
+        assertTrue("Shortcut title must show truncation when translated text is too long", shortcutCard.contains("maxLines = 2") && shortcutCard.contains("overflow = TextOverflow.Ellipsis"))
+        val stats = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("item {\n            Text(dashboardText(currentLang, \"Accès rapide\"")
+        assertTrue("Overview stat labels must truncate cleanly", stats.contains("overflow = TextOverflow.Ellipsis"))
+    }
+
 }
