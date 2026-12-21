@@ -132,20 +132,27 @@ class SeasonalThemeTest {
     }
 
     @Test
-    fun everySeasonalAccentMeetsTextContrastOnTheDashboardSurface() {
-        val dashboardSurface = 0xFF121826
+    fun everySeasonalAccentMeetsTextContrastOnActualDashboardSurfaces() {
+        // Keep these values aligned with DashboardScreenExtracted's navy background
+        // and standard card surface; the old generic test color was not used by the UI.
+        val dashboardSurfaces = listOf(
+            "dashboard navy" to 0xFF06182D,
+            "dashboard card" to 0xFF0C2A4B
+        )
         val minimumTextContrast = 4.5
 
         (1..12).forEach { month ->
             listOf(
-                seasonalAccentArgbForMonth(month),
-                seasonalSecondaryArgbForMonth(month)
-            ).forEach { color ->
-                val ratio = contrastRatio(color, dashboardSurface)
-                assertTrue(
-                    "Month $month highlight contrast was $ratio:1; expected at least $minimumTextContrast:1",
-                    ratio >= minimumTextContrast
-                )
+                "primary accent" to seasonalAccentArgbForMonth(month),
+                "secondary highlight" to seasonalSecondaryArgbForMonth(month)
+            ).forEach { (label, color) ->
+                dashboardSurfaces.forEach { (surfaceName, surface) ->
+                    val ratio = contrastRatio(color, surface)
+                    assertTrue(
+                        "Month $month $label contrast on $surfaceName was $ratio:1; expected at least $minimumTextContrast:1",
+                        ratio >= minimumTextContrast
+                    )
+                }
             }
         }
     }
