@@ -874,6 +874,7 @@ fun constrainAdviceTargetsToOwnedRoster(
                 },
                 detail = safeDetail,
                 herosCibles = allowedTargets,
+                imageUrl = null,
                 incertain = true,
                 raisonIncertitude = listOfNotNull(recommendation.raisonIncertitude?.takeIf { it.isNotBlank() }, reason)
                     .distinct()
@@ -946,6 +947,7 @@ fun constrainAdviceTargetsToOwnedRoster(
                 titre = safeRobotText.orEmpty(),
                 detail = safeRobotText.orEmpty(),
                 herosCibles = emptyList(),
+                imageUrl = null,
                 incertain = true,
                 raisonIncertitude = safeRobotText
             )

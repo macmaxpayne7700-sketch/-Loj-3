@@ -376,3 +376,10 @@ Quatre scénarios de régression sont couverts par le test UI ciblé. Tests non 
 - Si un robot recommandé est absent, ambigu ou non vérifié, les cartes de recommandations sont également neutralisées : aucun nom de robot non fiable ne reste dans les titres, détails ou cibles.
 - Deux tests de régression ajoutés dans TacticalAdviceRosterGuardTest.kt.
 - Tests non exécutés : conformément à la consigne, aucun workflow ni APK intermédiaire n'est lancé avant la fin des corrections et la validation du visuel.
+
+
+### Complément de contrôle — images des recommandations (21/12/2026)
+
+- Les cartes neutralisées pour cible héros incertaine/absente ou robot non fiable ne conservent plus leur image distante : une vignette ne peut donc pas continuer à identifier visuellement une cible dont le texte a été masqué.
+- Deux tests de régression ajoutés pour vérifier la suppression de ces images.
+- Tests toujours non exécutés ; aucun workflow ni APK lancé.

@@ -113,6 +113,47 @@ class TacticalAdviceRosterGuardTest {
     }
 
     @Test
+    fun removesImageFromRecommendationWhenHeroTargetNeedsReview() {
+        val hero = HeroRecord(
+            nom = "ADA",
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("Skill", "Inconnu", incertain = true))
+        )
+        val input = TacticalAdviceResult(
+            recommandations = listOf(
+                AdviceRecommendation(
+                    titre = "ADA",
+                    detail = "Use ADA",
+                    herosCibles = listOf("ADA"),
+                    imageUrl = "https://example.com/ada.png"
+                )
+            )
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, listOf(hero), AppLanguage.EN)
+        assertNull(result.recommandations.single().imageUrl)
+    }
+
+    @Test
+    fun removesImageFromRecommendationWhenRobotIsUnverified() {
+        val robot = RobotRecord(
+            nom = "Phantom Cat",
+            competences = listOf(RobotSkill("Skill", "Inconnu", incertain = true))
+        )
+        val input = TacticalAdviceResult(
+            robotRecommande = "Phantom Cat",
+            recommandations = listOf(
+                AdviceRecommendation(
+                    titre = "Phantom Cat",
+                    detail = "Use Phantom Cat",
+                    imageUrl = "https://example.com/phantom.png"
+                )
+            )
+        )
+        val result = constrainAdviceTargetsToOwnedRoster(input, emptyList(), AppLanguage.EN, listOf(robot))
+        assertNull(result.recommandations.single().imageUrl)
+    }
+
+    @Test
     fun tacticalRequestExcludesHeroesWithUnverifiedSkills() {
         val verified = HeroRecord(
             nom = "ADA",
