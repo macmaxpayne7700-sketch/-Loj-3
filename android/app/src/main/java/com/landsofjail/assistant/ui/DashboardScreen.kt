@@ -694,7 +694,7 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
-internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 4 else 2
+internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
 internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
