@@ -809,26 +809,36 @@ fun ProgressionCoachScreen(
                                     }
                                     "$resourceLabel ${progressionNumberFormat(language).format(cost.quantity)}"
                                 }
-                                Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : $stepCosts",
-                                    en = "Lv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
-                                    de = "Lvl. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
-                                    tr = "Sv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
-                                    ru = "Ур. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
-                                    zh = "等级 ${step.fromLevel} → ${step.toLevel}：$stepCosts",
-                                    it = "Liv. ${step.fromLevel} → ${step.toLevel}: $stepCosts"),
-                                    style = MaterialTheme.typography.bodySmall)
-                                if (step.id in plan.blockedStepIds || step.id in plan.cyclicStepIds) {
+                                val stepIsBlocked = step.id in plan.blockedStepIds || step.id in plan.cyclicStepIds
+                                if (stepIsBlocked) {
+                                    Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : coûts masqués tant que le prérequis n’est pas confirmé.",
+                                        en = "Lv. ${step.fromLevel} → ${step.toLevel}: costs hidden until prerequisites are confirmed.",
+                                        de = "Lvl. ${step.fromLevel} → ${step.toLevel}: Kosten verborgen, bis Voraussetzungen bestätigt sind.",
+                                        tr = "Sv. ${step.fromLevel} → ${step.toLevel}: ön koşullar doğrulanana kadar maliyetler gizli.",
+                                        ru = "Ур. ${step.fromLevel} → ${step.toLevel}: стоимость скрыта до подтверждения требований.",
+                                        zh = "等级 ${step.fromLevel} → ${step.toLevel}：确认前置条件前隐藏费用。",
+                                        it = "Liv. ${step.fromLevel} → ${step.toLevel}: costi nascosti finché i prerequisiti non sono confermati."),
+                                        style = MaterialTheme.typography.bodySmall)
                                     Text(
-                                        text(fr = "BLOQUÉ — prérequis absent ou dépendance circulaire.",
-                                            en = "BLOCKED — missing prerequisite or dependency cycle.",
-                                            de = "GESPERRT — Voraussetzung fehlt oder Abhängigkeitszyklus.",
-                                            tr = "ENGELLENDİ — ön koşul eksik veya bağımlılık döngüsü var.",
-                                            ru = "ЗАБЛОКИРОВАНО — отсутствует требование или есть цикл зависимостей.",
-                                            zh = "已阻止 — 缺少前置条件或存在依赖循环。",
-                                            it = "BLOCCATO — prerequisito mancante o ciclo di dipendenze."),
+                                        text(fr = "BLOQUÉ — prérequis absent, insuffisant ou non confirmé.",
+                                            en = "BLOCKED — prerequisite missing, insufficient or unconfirmed.",
+                                            de = "GESPERRT — Voraussetzung fehlt, ist unzureichend oder unbestätigt.",
+                                            tr = "ENGELLENDİ — ön koşul eksik, yetersiz veya doğrulanmamış.",
+                                            ru = "ЗАБЛОКИРОВАНО — требование отсутствует, недостаточно или не подтверждено.",
+                                            zh = "已阻止 — 前置条件缺失、不足或未确认。",
+                                            it = "BLOCCATO — prerequisito mancante, insufficiente o non confermato."),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
+                                } else {
+                                    Text(text(fr = "Niv. ${step.fromLevel} → ${step.toLevel} : $stepCosts",
+                                        en = "Lv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                        de = "Lvl. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                        tr = "Sv. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                        ru = "Ур. ${step.fromLevel} → ${step.toLevel}: $stepCosts",
+                                        zh = "等级 ${step.fromLevel} → ${step.toLevel}：$stepCosts",
+                                        it = "Liv. ${step.fromLevel} → ${step.toLevel}: $stepCosts"),
+                                        style = MaterialTheme.typography.bodySmall)
                                 }
                                 val catalogRow = catalogRows.firstOrNull { it.step.id == step.id }
                                 catalogRow?.prerequisiteNotes?.takeIf { it.isNotEmpty() }?.let { prerequisites ->
