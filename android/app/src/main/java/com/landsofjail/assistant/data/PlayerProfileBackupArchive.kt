@@ -1033,6 +1033,7 @@ private data class StagedArchiveEntries(
             val previousMigrationBlock = previousSnapshot["legacy_profile_migration_blocked_v1"]
             val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
             val previousGorillaMigration = previousSnapshot["gorilla_history_profile_migrated_v1"]
+            val previousProfileProgressMigration = previousSnapshot["profile_progress_migrated_v1"]
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
                 // A source archive without an alliance ID must not inherit the destination
@@ -1056,8 +1057,13 @@ private data class StagedArchiveEntries(
                 // Older source-phone archive: force one-time conversion from its legacy timer snapshot.
                 editor.remove("routine_items_v1")
             }
-            payload.localProgressPreferencesJson?.let {
-                applyLocalProgressPreferences(editor, it, previousSnapshot.keys)
+            if (payload.localProgressPreferencesJson != null) {
+                applyLocalProgressPreferences(editor, payload.localProgressPreferencesJson, previousSnapshot.keys)
+            } else {
+                // Older ZIP versions have no local-progress snapshot. Never let their
+                // destination device's stale SvS goals or Coach records leak into the
+                // restored source profiles.
+                clearLegacyProgressForArchiveWithoutSnapshot(editor, previousSnapshot.keys)
             }
             // Never let an identifier left by the destination tablet leak into an imported profile.
             editor.remove("restored_cloud_alliance_id")
@@ -1076,6 +1082,7 @@ private data class StagedArchiveEntries(
                 restorePreferenceValue(rollback, "legacy_profile_migration_blocked_v1", previousMigrationBlock)
                 restorePreferenceValue(rollback, "profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 restorePreferenceValue(rollback, "gorilla_history_profile_migrated_v1", previousGorillaMigration)
+                restorePreferenceValue(rollback, "profile_progress_migrated_v1", previousProfileProgressMigration)
                 if (payload.legacyAccountPreferencesJson != null) {
                     restorePreferenceValue(rollback, "legacy_account_preferences_v1", previousSnapshot["legacy_account_preferences_v1"])
                 }
@@ -1085,13 +1092,11 @@ private data class StagedArchiveEntries(
                 if (payload.routineItemsJson != null || payload.legacyRoutinePreferencesJson != null) {
                     restorePreferenceValue(rollback, "routine_items_v1", previousSnapshot["routine_items_v1"])
                 }
-                if (payload.localProgressPreferencesJson != null) {
-                    restoreLocalProgressPreferenceSnapshot(
-                        rollback,
-                        previousSnapshot,
-                        prefs.all.keys
-                    )
-                }
+                restoreLocalProgressPreferenceSnapshot(
+                    rollback,
+                    previousSnapshot,
+                    prefs.all.keys
+                )
                 restorePreferenceValue(
                     rollback,
                     "restored_cloud_alliance_id",
@@ -1304,6 +1309,14 @@ private data class StagedArchiveEntries(
                 }
             }
         }
+    }
+
+    internal fun clearLegacyProgressForArchiveWithoutSnapshot(
+        editor: android.content.SharedPreferences.Editor,
+        existingKeys: Set<String>
+    ) {
+        localProgressPreferenceKeys(existingKeys).forEach(editor::remove)
+        editor.putBoolean("profile_progress_migrated_v1", true)
     }
 
     private fun applyLocalProgressPreferences(
