@@ -417,21 +417,52 @@ fun mergeProgressionLevelObservations(
 
 fun ProgressionPlayerProfile.latestBuildingObservation(itemId: String): ProgressionLevelRecord? {
     val key = canonicalProgressionBuildingId(itemId)
-    val observations = levels.filter {
-        !it.confirmed && canonicalProgressionBuildingId(it.itemId) == key
-    }
-    if (observations.isEmpty()) return null
-    val latestTimestamp = observations.maxOf { it.updatedAtEpochMillis }
-    val latest = observations.filter { it.updatedAtEpochMillis == latestTimestamp }
-        .distinctBy { it.level }
+    if (key.isBlank()) return null
+    val fieldKey = "progression:level:$key"
+
+    // New approved captures are stored in calculatorObservations. Keep reading
+    // legacy levels too so profiles created by earlier app versions still work.
+    val legacyHints = levels.asSequence()
+        .filter { !it.confirmed && canonicalProgressionBuildingId(it.itemId) == key }
+        .map {
+            CalculatorFieldObservation(
+                fieldKey = fieldKey,
+                value = it.level.toString(),
+                source = CalculatorValueSource.AUTOMATIC_UNCERTAIN,
+                updatedAtEpochMillis = it.updatedAtEpochMillis
+            )
+        }
+    val capturedHints = calculatorObservations.asSequence()
+        .filter { it.fieldKey.startsWith("progression:level:") }
+        .filter {
+            canonicalProgressionBuildingId(it.fieldKey.removePrefix("progression:level:")) == key &&
+                it.source == CalculatorValueSource.AUTOMATIC_UNCERTAIN
+        }
+        .map { it.copy(fieldKey = fieldKey) }
+    val hints = (legacyHints + capturedHints).toList()
+    if (hints.isEmpty()) return null
+
+    val latestTimestamp = hints.maxOf { it.updatedAtEpochMillis }
+    val latest = hints.filter { it.updatedAtEpochMillis == latestTimestamp }
+        .mapNotNull { it.value.toIntOrNull()?.takeIf { level -> level >= 0 } }
+        .distinct()
         .singleOrNull() ?: return null
-    val confirmedTimestamp = levels.asSequence()
-        .filter { it.confirmed && canonicalProgressionBuildingId(it.itemId) == key }
-        .maxOfOrNull { it.updatedAtEpochMillis }
-    // Once the player confirms this level, do not keep offering the same old
-    // OCR hint. A later capture can still produce a fresh suggestion.
-    if (confirmedTimestamp != null && confirmedTimestamp >= latest.updatedAtEpochMillis) return null
-    return latest
+
+    // A later validated/manual value supersedes an older uncertain OCR hint.
+    val confirmedTimestamp = maxOfOrNull(
+        levels.asSequence()
+            .filter { it.confirmed && canonicalProgressionBuildingId(it.itemId) == key }
+            .maxOfOrNull { it.updatedAtEpochMillis },
+        calculatorObservations.asSequence()
+            .filter { it.fieldKey.startsWith("progression:level:") }
+            .filter {
+                canonicalProgressionBuildingId(it.fieldKey.removePrefix("progression:level:")) == key &&
+                    it.source != CalculatorValueSource.AUTOMATIC_UNCERTAIN
+            }
+            .maxOfOrNull { it.updatedAtEpochMillis }
+    )
+    if (confirmedTimestamp != null && confirmedTimestamp >= latestTimestamp) return null
+    return ProgressionLevelRecord(key, latest, confirmed = false, latestTimestamp)
 }
 
 fun ProgressionPlayerProfile.confirmedBuildingLevel(itemId: String): Int? {
