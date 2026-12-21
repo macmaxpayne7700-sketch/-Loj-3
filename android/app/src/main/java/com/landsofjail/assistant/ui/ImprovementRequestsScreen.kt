@@ -272,7 +272,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (session == null) {
-                        Text(localizedUiText(currentLang, "Connecte-toi à ton compte pour envoyer une proposition.", "Sign in to submit a suggestion.", "Melde dich an, um einen Vorschlag einzureichen.", "Öneri göndermek için hesabına giriş yap.", "Войдите в аккаунт, чтобы отправить предложение.", "登录账号后即可提交建议。", "Accedi al tuo account per inviare un suggerimento."), color = Color(0xFFFBBF24))
+                        Text(localizedUiText(currentLang, "Connecte-toi à ton compte pour envoyer une proposition.", "Sign in to submit a suggestion.", "Melde dich an, um einen Vorschlag einzureichen.", "Öneri göndermek için hesabına giriş yap.", "Войдите в аккаунт, чтобы отправить предложение.", "登录账号后即可提交建议。", "Accedi al tuo account per inviare un suggerimento."), color = MaterialTheme.colorScheme.primary)
                     } else {
                         OutlinedTextField(
                             value = title, onValueChange = { title = it.take(120) },
