@@ -117,4 +117,25 @@ class BackupCaptureQueueGuardTest {
         assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
     }
 
+
+    @Test
+    fun unknownQueueStatusBlocksBackupInsteadOfBeingTreatedAsComplete() {
+        preferences.edit().putString(
+            "queue_profile-main",
+            """[{"id":"one","uri":"file:///data/capture.jpg","status":"processing"}]"""
+        ).commit()
+
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
+    @Test
+    fun malformedQueueEntryBlocksBackupEvenWhenOtherEntriesAreComplete() {
+        preferences.edit().putString(
+            "queue_profile-main",
+            """[{"id":"done","uri":"file:///data/done.jpg","status":"done"},null]"""
+        ).commit()
+
+        assertTrue(hasUnresolvedCaptureBackupState(preferences, sharedInboxPreferences))
+    }
+
 }
