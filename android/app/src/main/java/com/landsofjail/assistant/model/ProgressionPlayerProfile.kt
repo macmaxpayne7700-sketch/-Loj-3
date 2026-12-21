@@ -393,7 +393,7 @@ fun canonicalProgressionBuildingId(rawId: String): String {
         .replace(Regex("[^\\p{L}\\p{N}]+"), " ")
         .trim().replace(Regex("\\s+"), " ")
     return when (key) {
-        "lab", "laboratory", "laboratoire", "laboratorio", "labor", "лаборатория", "实验室" -> "laboratory"
+        "lab", "laboratory", "laboratoire", "laboratorio", "labor", "лаборатория", "实验室" -> "lab"
         "warehouse", "inventory", "entrepot", "lager", "magazzino", "depo", "склад", "仓库" -> "warehouse"
         "infirmary", "medical station", "medical", "infirmerie", "infermeria", "krankenstation", "медпункт", "医疗站" -> "infirmary"
         "comms", "communication center", "communications center", "centre des communications", "centro comunicazioni", "kommunikationszentrum", "центр связи", "通讯中心" -> "communication_center"
