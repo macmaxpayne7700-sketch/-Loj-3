@@ -28,6 +28,7 @@ import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.SupabaseAuthRepository
 import com.landsofjail.assistant.data.isValidSupabaseUserId
+import com.landsofjail.assistant.data.isSupabaseAccessTokenValid
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
@@ -197,7 +198,9 @@ class GameForegroundMonitorService : Service() {
 
     private fun hasAuthenticatedCaptureSession(): Boolean {
         val session = SupabaseAuthRepository(this).currentSession()
-        return session != null && isValidSupabaseUserId(session.user_id)
+        return session != null &&
+            isValidSupabaseUserId(session.user_id) &&
+            isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
