@@ -205,7 +205,10 @@ object ProgressionCoach {
         // Normalize localized resource names at the calculation boundary too:
         // callers outside the UI must get the same safe totals.
         // Costs flagged NEEDS_CONFIRMATION are deliberately excluded from totals.
-        val allCosts = steps.flatMap { step ->
+        // A step with an unresolved prerequisite is not part of the actionable
+        // estimate. Never include its cost as if the player could start it.
+        val actionableSteps = steps.filter { it.id !in blockedIds && it.id !in cyclicIds }
+        val allCosts = actionableSteps.flatMap { step ->
             step.costs.filter { it.confidence != CostConfidence.NEEDS_CONFIRMATION }
                 .map { it.copy(resourceId = canonicalProgressionResourceId(it.resourceId)) }
         }.groupBy { it.resourceId }
