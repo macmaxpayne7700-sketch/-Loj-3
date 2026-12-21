@@ -3679,7 +3679,23 @@ private fun GiftCodesScreenExtracted(
                 Button(onClick = onRefresh, enabled = !refreshing) {
                     if (refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(labels[1])
                 }
-                snapshot.sourceErrors.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                snapshot.sourceErrors.forEach { error ->
+                    val displayError = if (
+                        error.contains("MrGuider", ignoreCase = true) &&
+                        Regex("HTTP\\s*403", RegexOption.IGNORE_CASE).containsMatchIn(error)
+                    ) {
+                        when (language) {
+                            AppLanguage.FR -> "MrGuider est temporairement inaccessible (403). Les autres catalogues restent consultés."
+                            AppLanguage.IT -> "MrGuider è temporaneamente inaccessibile (403). Gli altri cataloghi continuano a essere consultati."
+                            AppLanguage.EN -> "MrGuider is temporarily inaccessible (403). The other catalogs are still checked."
+                            AppLanguage.DE -> "MrGuider ist vorübergehend nicht erreichbar (403). Die anderen Kataloge werden weiterhin geprüft."
+                            AppLanguage.TR -> "MrGuider geçici olarak erişilemiyor (403). Diğer kataloglar kontrol edilmeye devam ediyor."
+                            AppLanguage.RU -> "MrGuider временно недоступен (403). Остальные каталоги продолжают проверяться."
+                            AppLanguage.ZH -> "MrGuider 暂时无法访问（403）。其他代码目录仍会继续检查。"
+                        }
+                    } else error
+                    Text(displayError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         if (snapshot.entries.isEmpty()) Text(labels[4], Modifier.padding(12.dp))
