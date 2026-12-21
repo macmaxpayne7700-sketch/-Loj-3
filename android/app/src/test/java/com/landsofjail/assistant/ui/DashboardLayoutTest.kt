@@ -135,7 +135,7 @@ class DashboardLayoutTest {
         val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
             .substringBefore("// Résumé du profil")
         assertTrue("Unknown building IDs must not leak technical identifiers into the dashboard", coach.contains("else -> dashboardText(currentLang, \"Bâtiment\", \"Building\", \"Gebäude\", \"Bina\", \"Здание\", \"建筑\", \"Edificio\")"))
-        assertTrue("Known building IDs must retain their localized labels", coach.contains("\"warden_office\"") && coach.contains("\"laboratory\"").not())
+        assertTrue("Known building IDs must retain their localized labels", coach.contains("\"warden_office\"") && coach.contains("\"lab\""))
     }
 
     @Test
