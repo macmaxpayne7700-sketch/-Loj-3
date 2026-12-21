@@ -123,4 +123,22 @@ class CloudProfileRestoreCompatibilityTest {
         assertTrue(archive.contains("restorePreferenceValue(rollback, ProfileOwnershipStore.KEY"))
     }
 
+    @Test
+    fun cloudZipRestoreAlwaysReleasesBusyStateAndCleansUnacceptedTempFile() {
+        val card = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        val restoreStart = card.indexOf("var destination: File? = null")
+        val restoreEnd = card.indexOf("selectedArchive?.let", restoreStart)
+        assertTrue("ZIP restore block must exist", restoreStart >= 0)
+        assertTrue("ZIP restore block boundary must exist", restoreEnd > restoreStart)
+        val restore = card.substring(restoreStart, restoreEnd)
+        assertTrue(restore.contains("val tempFile = File.createTempFile"))
+        assertTrue(restore.contains("restoreAccepted = true"))
+        assertTrue(restore.contains("if (!restoreAccepted) destination?.delete()"))
+        assertTrue(restore.contains("finally"))
+        assertTrue(restore.contains("busy = false"))
+        assertTrue(restore.indexOf("finally") < restore.indexOf("busy = false"))
+    }
+
 }
