@@ -297,33 +297,55 @@ fun ProgressionCoachScreen(
                 canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
             )
         }
-        val mergedStocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-
-        // Auto-create only from a confirmed level. Uncertain OCR remains a
-        // review prompt and can never silently become an active objective.
-        val withAutomaticObjectives = addConfirmedBuildingObjectivesAutomatically(profile, now)
-        val objectivesChanged = withAutomaticObjectives.objectives != profile.objectives
-
-        if (mergedStocks != profile.resourceStocks || objectivesChanged) {
-            val updatedProfile = withAutomaticObjectives.copy(
-                resourceStocks = mergedStocks,
-                updatedAtEpochMillis = now
-            )
-            val message = if (objectivesChanged) {
-                text(fr = "Objectifs confirmés ajoutés automatiquement.",
-                    en = "Confirmed objectives added automatically.",
-                    de = "Bestätigte Ziele automatisch hinzugefügt.",
-                    tr = "Onaylanan hedefler otomatik eklendi.",
-                    ru = "Подтверждённые цели добавлены автоматически.",
-                    zh = "已自动添加已确认的目标。",
-                    it = "Obiettivi confermati aggiunti automaticamente.")
-            } else {
-                text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
-                    de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
-                    ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
-                    it = "Inventario del Coach salvato.")
+        // Apply automatic resource/objective refresh to the latest durable profile,
+        // never to this effect's potentially stale Compose snapshot. This serializes
+        // OCR/resource refreshes with manual priority changes through the profile store.
+        try {
+            var objectivesChanged = false
+            var inventoryChanged = false
+            val persistedProfile = ProgressionProfileStore.update(context, profileId) { latest ->
+                val mergedStocks = mergeProgressionStocks(latest.resourceStocks, observedStocks)
+                val withAutomaticObjectives = addConfirmedBuildingObjectivesAutomatically(latest, now)
+                objectivesChanged = withAutomaticObjectives.objectives != latest.objectives
+                inventoryChanged = mergedStocks != latest.resourceStocks
+                if (!objectivesChanged && !inventoryChanged) {
+                    latest
+                } else {
+                    withAutomaticObjectives.copy(
+                        resourceStocks = mergedStocks,
+                        updatedAtEpochMillis = maxOf(now, latest.updatedAtEpochMillis)
+                    )
+                }
             }
-            persistProfileChange(updatedProfile, message)
+            profile = persistedProfile
+            if (objectivesChanged || inventoryChanged) {
+                statusMessage = if (objectivesChanged) {
+                    text(fr = "Objectifs confirmés ajoutés automatiquement.",
+                        en = "Confirmed objectives added automatically.",
+                        de = "Bestätigte Ziele automatisch hinzugefügt.",
+                        tr = "Onaylanan hedefler otomatik eklendi.",
+                        ru = "Подтверждённые цели добавлены автоматически.",
+                        zh = "已自动添加已确认的目标。",
+                        it = "Obiettivi confermati aggiunti automaticamente.")
+                } else {
+                    text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
+                        de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
+                        ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
+                        it = "Inventario del Coach salvato.")
+                }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            statusMessage = when (language) {
+                AppLanguage.FR -> "Actualisation du Coach impossible. Les données précédentes sont conservées."
+                AppLanguage.EN -> "Coach refresh failed. Previous data remains intact."
+                AppLanguage.DE -> "Coach-Aktualisierung fehlgeschlagen. Vorherige Daten bleiben erhalten."
+                AppLanguage.TR -> "Koç güncellenemedi. Önceki veriler korundu."
+                AppLanguage.RU -> "Не удалось обновить помощника. Прежние данные сохранены."
+                AppLanguage.ZH -> "助手更新失败，原有数据已保留。"
+                AppLanguage.IT -> "Aggiornamento del Coach non riuscito. I dati precedenti sono stati conservati."
+            }
         }
     }
 
