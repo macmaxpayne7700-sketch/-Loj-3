@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +51,7 @@ import com.landsofjail.assistant.model.upsertProgressionObjective
 import com.landsofjail.assistant.model.removeProgressionObjective
 import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
 import com.landsofjail.assistant.model.selectPrimaryProgressionObjective
+import kotlinx.coroutines.launch
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
@@ -133,6 +135,7 @@ fun ProgressionCoachScreen(
     resources: List<ResourceRecord>
 ) {
     val context = LocalContext.current
+    val screenScope = rememberCoroutineScope()
     var profile by remember(context, profileId) {
         mutableStateOf(ProgressionPlayerProfile(profileId = profileId))
     }
@@ -425,29 +428,48 @@ fun ProgressionCoachScreen(
                                     )
                                 } else {
                                     Button(enabled = profileLoaded, onClick = {
-                                        val now = System.currentTimeMillis()
-                                        val withConfirmedLevel = profile.recordManualLevelValue(
-                                            suggestion.buildingId, suggestion.currentLevel, now
-                                        )
-                                        val objective = ProgressionObjective(
-                                            id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
-                                            domain = ProgressionDomain.BUILDING,
-                                            targetId = suggestion.buildingId,
-                                            targetLevel = suggestion.targetLevel,
-                                            createdAtEpochMillis = now
-                                        )
-                                        val updated = withConfirmedLevel.copy(
-                                            objectives = upsertProgressionObjective(withConfirmedLevel.objectives, objective),
-                                            updatedAtEpochMillis = now
-                                        )
-                                        persistProfileChange(
-                                            updated,
-                                            text(fr = "Niveau vérifié et objectif enregistré.",
-                                                en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
-                                                tr = "Seviye doğrulandı ve hedef kaydedildi.",
-                                                ru = "Уровень подтверждён, цель сохранена.",
-                                                zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
-                                        )
+                                        screenScope.launch {
+                                            val now = System.currentTimeMillis()
+                                            val objective = ProgressionObjective(
+                                                id = "building-${canonicalProgressionBuildingId(suggestion.buildingId)}-${suggestion.targetLevel}",
+                                                domain = ProgressionDomain.BUILDING,
+                                                targetId = suggestion.buildingId,
+                                                targetLevel = suggestion.targetLevel,
+                                                createdAtEpochMillis = now
+                                            )
+                                            try {
+                                                // Confirm against the latest durable profile, not the
+                                                // possibly stale Compose snapshot. This preserves OCR
+                                                // history and any concurrent resource/objective refresh.
+                                                val saved = ProgressionProfileStore.update(context, profileId) { latest ->
+                                                    val confirmed = latest.recordManualLevelValue(
+                                                        suggestion.buildingId, suggestion.currentLevel, now
+                                                    )
+                                                    confirmed.copy(
+                                                        objectives = upsertProgressionObjective(confirmed.objectives, objective),
+                                                        updatedAtEpochMillis = maxOf(now, latest.updatedAtEpochMillis)
+                                                    )
+                                                }
+                                                profile = saved
+                                                statusMessage = text(fr = "Niveau vérifié et objectif enregistré.",
+                                                    en = "Level verified and goal saved.", de = "Level bestätigt und Ziel gespeichert.",
+                                                    tr = "Seviye doğrulandı ve hedef kaydedildi.",
+                                                    ru = "Уровень подтверждён, цель сохранена.",
+                                                    zh = "等级已确认，目标已保存。", it = "Livello verificato e obiettivo salvato.")
+                                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                statusMessage = when (language) {
+                                                    AppLanguage.FR -> "Échec de l'enregistrement. Les données précédentes restent conservées."
+                                                    AppLanguage.EN -> "Save failed. Previous data remains intact."
+                                                    AppLanguage.DE -> "Speichern fehlgeschlagen. Die bisherigen Daten bleiben erhalten."
+                                                    AppLanguage.TR -> "Kaydetme başarısız. Önceki veriler korunuyor."
+                                                    AppLanguage.RU -> "Не удалось сохранить. Прежние данные сохранены."
+                                                    AppLanguage.ZH -> "保存失败，原有数据保持不变。"
+                                                    AppLanguage.IT -> "Salvataggio non riuscito. I dati precedenti sono stati mantenuti."
+                                                }
+                                            }
+                                        }
                                     }) {
                                         Text(text(fr = "Confirmer le niveau et créer l'objectif",
                                             en = "Confirm level and create goal", de = "Level bestätigen und Ziel erstellen",
