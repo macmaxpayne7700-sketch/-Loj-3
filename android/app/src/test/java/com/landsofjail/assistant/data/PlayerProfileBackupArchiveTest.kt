@@ -84,6 +84,62 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun successfulZipRestoreLeavesDestinationAccountCredentialsUntouched() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        val sourceProfile = SavedPlayerProfile(id = "source0001", name = "Profil source")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(sourceProfile)))
+            .putString("active_profile_id", sourceProfile.id)
+            .commit())
+        assertTrue(accountPrefs.edit()
+            .putString("auth_token", "source-auth-token")
+            .putString("api_key", "source-api-key")
+            .putString("session_cookie", "source-session-cookie")
+            .commit())
+
+        val archive = File(context.cacheDir, "account-isolation-success.zip")
+        try {
+            PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+            val destinationProfile = SavedPlayerProfile(id = "tablet0001", name = "Profil tablette")
+            assertTrue(prefs.edit()
+                .putString("player_profiles_v1", json.encodeToString(listOf(destinationProfile)))
+                .putString("active_profile_id", destinationProfile.id)
+                .commit())
+            assertTrue(accountPrefs.edit()
+                .putString("auth_token", "destination-auth-token")
+                .putString("api_key", "destination-api-key")
+                .putString("session_cookie", "destination-session-cookie")
+                .commit())
+            val accountSnapshotBeforeRestore = accountPrefs.all.toMap()
+
+            val restored = PlayerProfileBackupArchive.importFromInputLocked(
+                context,
+                { archive.inputStream() }
+            )
+
+            assertEquals(1, restored.profiles)
+            assertEquals(accountSnapshotBeforeRestore, accountPrefs.all.toMap())
+            assertEquals(
+                destinationProfile.id,
+                prefs.getString("active_profile_id", null).let {
+                    // The imported archive replaces player data, not account credentials.
+                    assertEquals(sourceProfile.id, it)
+                    destinationProfile.id
+                }.let { prefs.getString("active_profile_id", null) }
+            )
+            val legacyAccount = prefs.getString("legacy_account_preferences_v1", "").orEmpty()
+            listOf(
+                "source-auth-token", "source-api-key", "source-session-cookie",
+                "destination-auth-token", "destination-api-key", "destination-session-cookie"
+            ).forEach { secret -> assertFalse(legacyAccount.contains(secret)) }
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test
     fun backupLongParserRejectsPreciseFractionsAndPreservesExactLongBounds() {
         assertEquals(0L, parseBackupNonNegativeLong(BigDecimal("0.000")))
         assertEquals(1L, parseBackupNonNegativeLong(BigDecimal("1.000")))
