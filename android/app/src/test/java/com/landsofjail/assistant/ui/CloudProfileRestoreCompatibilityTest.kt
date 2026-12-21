@@ -84,4 +84,43 @@ class CloudProfileRestoreCompatibilityTest {
             upload.indexOf("auth.syncGameAccountProfile"))
     }
 
+    @Test
+    fun cloudZipRestoreVerifiesOwnerSizeHashAndSessionBeforeLocalImport() {
+        val auth = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val downloadStart = auth.indexOf("suspend fun downloadPlayerProfileArchive(")
+        val downloadEnd = auth.indexOf("\n    }", downloadStart)
+        assertTrue(downloadStart >= 0)
+        assertTrue(downloadEnd > downloadStart)
+        val download = auth.substring(downloadStart, downloadEnd)
+        assertTrue(download.contains("refreshSession().getOrThrow()"))
+        assertTrue(download.contains("archive.path.startsWith("))
+        assertTrue(download.contains("archive.sha256"))
+        assertTrue(download.contains("archive.sizeBytes"))
+        assertTrue(download.contains("isCloudArchiveSessionCurrent(active.user_id, readSession()?.user_id)"))
+
+        val card = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
+        )
+        val restoreStart = card.indexOf("val result = auth.downloadPlayerProfileArchive(archive, destination)")
+        val restoreEnd = card.indexOf("busy = false", restoreStart)
+        assertTrue(restoreStart >= 0)
+        assertTrue(restoreEnd > restoreStart)
+        val restore = card.substring(restoreStart, restoreEnd)
+        assertTrue(restore.indexOf("result.onSuccess") >= 0)
+        assertTrue(restore.indexOf("onRestoreArchive(verifiedFile)") >
+            restore.indexOf("result.onSuccess"))
+    }
+
+    @Test
+    fun cloudZipImportClearsDestinationOwnershipBeforeRestoredProfilesCanSync() {
+        val archive = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/PlayerProfileBackupArchive.kt"
+        )
+        assertTrue(archive.contains("clearProfileOwnershipForArchiveImport(editor)"))
+        assertTrue(archive.contains("ProfileOwnershipStore.KEY"))
+        assertTrue(archive.contains("restorePreferenceValue(rollback, ProfileOwnershipStore.KEY"))
+    }
+
 }
