@@ -960,6 +960,7 @@ fun LandsOfJailAssistantApp(
         })
     }
     var sessionVerified by remember { mutableStateOf(false) }
+    var resumeGeneration by remember { mutableIntStateOf(0) }
     var guestWindow by remember { mutableStateOf(GuestAccessGate.evaluate(context)) }
 
     DisposableEffect(lifecycleOwner, authRepository) {
@@ -974,13 +975,14 @@ fun LandsOfJailAssistantApp(
                 }
                 authenticatedUserId = resumedUserId
                 guestWindow = GuestAccessGate.evaluate(context)
+                resumeGeneration += 1
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(authenticatedUserId) {
+    LaunchedEffect(authenticatedUserId, resumeGeneration) {
         if (authenticatedUserId != null) {
             // Refresh on entry and every 45 minutes. Invalid refresh tokens clear the
             // encrypted local session in SupabaseAuthRepository and return to the gate.
