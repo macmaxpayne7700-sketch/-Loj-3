@@ -88,6 +88,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun overviewStatsExposeCombinedAccessibleLabelsAndBoundVisibleTitles() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("item {\n            Text(dashboardText(currentLang, \"Accès rapide\"")
+        assertTrue("Each overview card must merge its title and value into one screen-reader label", overview.contains("Modifier.weight(1f).semantics(mergeDescendants = true)") && overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)"))
+        assertTrue("Visible statistic titles must wrap to two lines and truncate safely", overview.contains("maxLines = 2") && overview.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Decorative statistic icons must not duplicate spoken content", overview.contains("Icon(stat.icon, contentDescription = null"))
+    }
+
+    @Test
     fun nonTabletWidthsKeepCompactTwoColumnLayout() {
         assertEquals(2, dashboardShortcutColumnCount(0))
         assertEquals(2, dashboardShortcutColumnCount(320))
