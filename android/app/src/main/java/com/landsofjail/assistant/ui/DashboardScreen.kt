@@ -287,7 +287,7 @@ internal fun DashboardScreenExtracted(
                             tonalElevation = 3.dp
                         ) {
                             Image(
-                                painter = painterResource(id = com.landsofjail.assistant.R.drawable.ic_launcher),
+                                painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)),
                                 contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物", "Mascotte del Coach"),
                                 modifier = Modifier.padding(5.dp).size(58.dp)
                             )
