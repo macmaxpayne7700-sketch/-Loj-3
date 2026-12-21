@@ -48,6 +48,7 @@ import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
 import com.landsofjail.assistant.model.upsertProgressionObjective
 import com.landsofjail.assistant.model.removeProgressionObjective
 import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
+import com.landsofjail.assistant.model.selectPrimaryProgressionObjective
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
@@ -531,7 +532,7 @@ fun ProgressionCoachScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = profileLoaded, onClick = {
                                 val updatedProfile = profile.copy(
-                                    objectives = profile.objectives.map { it.copy(isPrimary = it.id == goal.id) },
+                                    objectives = selectPrimaryProgressionObjective(profile.objectives, goal.id),
                                     updatedAtEpochMillis = System.currentTimeMillis()
                                 )
                                 persistProfileChange(
