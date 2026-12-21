@@ -105,7 +105,7 @@ internal fun DashboardScreenExtracted(
     val dashboardPanelRaised = Color(0xFF12385F)
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
-    val dashboardIce = Color(0xFF8DDCFF)
+    val dashboardIce = Color(seasonalSecondaryArgbForMonth(currentMonth))
     val dashboardWhite = Color(0xFFF4F7FC)
     MaterialTheme(
         colorScheme = darkColorScheme(
