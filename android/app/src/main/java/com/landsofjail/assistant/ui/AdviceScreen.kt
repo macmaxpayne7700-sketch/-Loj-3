@@ -604,7 +604,7 @@ internal fun AdviceScreenExtracted(
                             Text(
                                 src.title,
                                 fontWeight = FontWeight.Medium,
-                                color = Color(0xFFFBBF24),
+                                color = MaterialTheme.colorScheme.primary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
