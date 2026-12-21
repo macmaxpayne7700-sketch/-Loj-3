@@ -66,6 +66,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun shortcutDescriptionsCanUseThreeLinesForLongTranslations() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val card = screen.substringAfter("private fun DashboardShortcutCard(")
+        val description = card.substringAfter("Text(\n                description,").substringBefore("\n            )")
+        assertTrue("Long localized shortcut descriptions must have room for three lines", description.contains("maxLines = 3"))
+        assertTrue("Visible text must still truncate safely instead of overflowing", description.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("The complete translated title and description must remain available to screen readers", card.contains("dashboardShortcutAccessibilityLabel(title, description)"))
+    }
+
+    @Test
     fun dashboardStatsUseTwoColumnsOnPhonesAndThreeOnTablets() {
         assertEquals(2, dashboardStatColumnCount(360))
         assertEquals(2, dashboardStatColumnCount(600))
