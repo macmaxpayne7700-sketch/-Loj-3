@@ -476,7 +476,7 @@ class ProgressionPlayerProfileTest {
     fun confirmedBuildingLevelIncludesValidatedOcrAndSharesConflictRules() {
         val validated = ProgressionPlayerProfile(profileId = "main")
             .recordBuildingLevelCapture(
-                listOf(BuildingLevelObservation("gate", 12, true, 0.96f)),
+                listOf(BuildingLevelObservation(buildingId = "gate", level = 12, confidence = 0.96f, confirmed = true)),
                 500L
             )
 
@@ -484,7 +484,7 @@ class ProgressionPlayerProfileTest {
         assertEquals(12, validated.confirmedBuildingLevel("gate"))
 
         val conflict = validated.recordBuildingLevelCapture(
-            listOf(BuildingLevelObservation("porte", 13, true, 0.96f)),
+            listOf(BuildingLevelObservation(buildingId = "porte", level = 13, confidence = 0.96f, confirmed = true)),
             500L
         )
         assertNull(conflict.confirmedLevel("gate"))
