@@ -422,7 +422,7 @@ internal fun DashboardScreenExtracted(
                                     "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
                                     "playground" -> dashboardText(currentLang, "Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
                                     "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
-                                    else -> suggestion.buildingId
+                                    else -> dashboardText(currentLang, "Bâtiment", "Building", "Gebäude", "Bina", "Здание", "建筑", "Edificio")
                                 }
                                 Row(
                                     Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
