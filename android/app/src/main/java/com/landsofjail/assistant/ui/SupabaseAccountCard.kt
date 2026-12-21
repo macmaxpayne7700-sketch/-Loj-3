@@ -139,6 +139,7 @@ internal fun SupabaseAccountCard(
                                 auth.refreshSession()
                                     .onSuccess { refreshed ->
                                         session = refreshed
+                                        onAuthenticatedSession(refreshed.user_id)
                                         val expectedUserId = refreshed.user_id
                                         val developerResult = auth.isAppDeveloper()
                                         if (auth.currentSession()?.user_id == expectedUserId) {
@@ -155,7 +156,11 @@ internal fun SupabaseAccountCard(
                                         message = localizedUiText(currentLang, "Session et droits actualisés.", "Session and access refreshed.", "Sitzung und Zugriff aktualisiert.", "Oturum ve erişim yenilendi.", "Сеанс и права обновлены.", "会话和权限已刷新。", "Sessione e accessi aggiornati.")
                                         isError = false
                                     }
-                                    .onFailure { message = localizedFailureMessage(currentLang, it, "Actualisation impossible."); isError = true }
+                                    .onFailure {
+                                        if (auth.currentSession() == null) session = null
+                                        message = localizedFailureMessage(currentLang, it, "Actualisation impossible.")
+                                        isError = true
+                                    }
                                 busy = false
                             }
                         },
