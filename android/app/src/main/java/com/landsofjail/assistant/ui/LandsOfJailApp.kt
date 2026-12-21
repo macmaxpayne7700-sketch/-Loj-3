@@ -970,23 +970,16 @@ fun LandsOfJailAssistantApp(
     }
     var sessionVerified by remember { mutableStateOf(false) }
     var resumeGeneration by remember { mutableIntStateOf(0) }
-    var guestWindow by remember { mutableStateOf(GuestAccessGate.evaluate(context)) }
 
     DisposableEffect(lifecycleOwner, authRepository) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                // Close the authenticated UI and defer side effects until this resumed
-                // session has been refreshed or its unexpired JWT has been revalidated.
+                // Every return to the foreground closes app access until the session
+                // has been refreshed or its still-valid JWT has been checked locally.
                 sessionVerified = false
-                val previousUserId = authenticatedUserId
-                val resumedUserId = authRepository.currentSession()?.user_id?.takeIf {
+                authenticatedUserId = authRepository.currentSession()?.user_id?.takeIf {
                     com.landsofjail.assistant.data.isValidSupabaseUserId(it)
                 }
-                if (previousUserId != null && resumedUserId == null) {
-                    GuestAccessGate.expire(context)
-                }
-                authenticatedUserId = resumedUserId
-                guestWindow = GuestAccessGate.evaluate(context)
                 resumeGeneration += 1
             }
         }
@@ -1015,9 +1008,8 @@ fun LandsOfJailAssistantApp(
                 if (stillValid) {
                     sessionVerified = true
                 } else {
-                    GuestAccessGate.expire(context)
-                    guestWindow = GuestAccessGate.evaluate(context)
                     authenticatedUserId = null
+                    sessionVerified = false
                 }
             }
 
@@ -1025,8 +1017,6 @@ fun LandsOfJailAssistantApp(
                 val expectedUserId = authenticatedUserId ?: break
                 val stored = authRepository.currentSession()
                 if (stored?.user_id != expectedUserId) {
-                    GuestAccessGate.expire(context)
-                    guestWindow = GuestAccessGate.evaluate(context)
                     authenticatedUserId = null
                     sessionVerified = false
                     break
@@ -1056,19 +1046,14 @@ fun LandsOfJailAssistantApp(
                             System.currentTimeMillis()
                         )
                     if (!tokenStillValid) {
-                        GuestAccessGate.expire(context)
-                        guestWindow = GuestAccessGate.evaluate(context)
                         authenticatedUserId = null
                         sessionVerified = false
                     }
                 }
             }
         } else {
+            // No session means no app surface or app functionality is mounted.
             sessionVerified = false
-            while (guestWindow.remainingMillis > 0L && !guestWindow.expired) {
-                kotlinx.coroutines.delay(1000L)
-                guestWindow = GuestAccessGate.evaluate(context)
-            }
         }
     }
 
@@ -1088,43 +1073,22 @@ fun LandsOfJailAssistantApp(
         }
     }
     val onSignedOut = {
-        GuestAccessGate.expire(context)
         authenticatedUserId = null
         sessionVerified = false
-        guestWindow = GuestAccessGate.evaluate(context)
     }
 
-    if ((authenticatedUserId != null && sessionVerified) ||
-        (authenticatedUserId == null && !guestWindow.expired && guestWindow.remainingMillis > 0L)
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            AuthenticatedLandsOfJailAssistantApp(
-                repository = repository,
-                sharedScreenshotUris = sharedScreenshotUris,
-                onConsumeSharedUris = onConsumeSharedUris,
-                capturedScreenPayload = capturedScreenPayload,
-                onConsumeCapturedScreen = onConsumeCapturedScreen,
-                allianceNotificationRequestCount = allianceNotificationRequestCount,
-                authenticatedUserId = authenticatedUserId,
-                onAuthenticatedSession = onAuthenticated,
-                onSessionInvalidated = onSignedOut
-            )
-            if (authenticatedUserId == null) {
-                val seconds = ((guestWindow.remainingMillis + 999L) / 1000L).coerceAtLeast(0L)
-                Surface(
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
-                    color = Color(0xFF493A1B),
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(
-                        guestAccessLabel(gateLanguage, seconds),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-        }
+    if (authenticatedUserId != null && sessionVerified) {
+        AuthenticatedLandsOfJailAssistantApp(
+            repository = repository,
+            sharedScreenshotUris = sharedScreenshotUris,
+            onConsumeSharedUris = onConsumeSharedUris,
+            capturedScreenPayload = capturedScreenPayload,
+            onConsumeCapturedScreen = onConsumeCapturedScreen,
+            allianceNotificationRequestCount = allianceNotificationRequestCount,
+            authenticatedUserId = authenticatedUserId,
+            onAuthenticatedSession = onAuthenticated,
+            onSessionInvalidated = onSignedOut
+        )
     } else {
         MaterialTheme(colorScheme = darkColorScheme()) {
             Surface(
