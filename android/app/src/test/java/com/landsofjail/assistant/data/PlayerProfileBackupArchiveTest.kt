@@ -65,6 +65,25 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
+    fun archiveImportDoesNotReuseDestinationAccountOwnershipMarkers() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val accountId = "11111111-2222-4333-8444-555555555555"
+        prefs.edit().putString(
+            ProfileOwnershipStore.KEY,
+            """{"profile-main":"account:$accountId"}"""
+        ).commit()
+
+        clearProfileOwnershipForArchiveImport(prefs.edit()).commit()
+
+        val ownership = ProfileOwnershipStore(prefs).read()
+        assertEquals(
+            PlayerProfileOwnership.UnclaimedLegacy,
+            ownership.ownerOf("profile-main", hasLocalData = true)
+        )
+        assertFalse(ownership.canSync("profile-main", accountId))
+    }
+
+    @Test
     fun backupLongParserRejectsPreciseFractionsAndPreservesExactLongBounds() {
         assertEquals(0L, parseBackupNonNegativeLong(BigDecimal("0.000")))
         assertEquals(1L, parseBackupNonNegativeLong(BigDecimal("1.000")))
