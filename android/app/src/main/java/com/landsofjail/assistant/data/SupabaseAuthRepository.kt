@@ -54,6 +54,10 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
 internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
     expectedUserId.isNotBlank() && currentUserId == expectedUserId
 
+internal fun supabaseExpiryRemainingMillis(expiryEpochSeconds: Long, nowMillis: Long): Long? =
+    runCatching { Math.subtractExact(Math.multiplyExact(expiryEpochSeconds, 1000L), nowMillis) }
+        .getOrNull()
+
 /** Read the signed JWT expiry without trusting or accepting a malformed token. */
 internal fun supabaseAccessTokenRemainingMillis(
     accessToken: String,
@@ -68,7 +72,8 @@ internal fun supabaseAccessTokenRemainingMillis(
     val claims = Json.parseToJsonElement(String(decoded, Charsets.UTF_8)).jsonObject
     val expirySeconds = claims["exp"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
         ?: error("JWT expiry absent.")
-    Math.subtractExact(Math.multiplyExact(expirySeconds, 1000L), nowMillis)
+    supabaseExpiryRemainingMillis(expirySeconds, nowMillis)
+        ?: error("JWT expiry is outside the supported time range.")
 }.getOrNull()
 
 internal fun isSupabaseAccessTokenValid(
