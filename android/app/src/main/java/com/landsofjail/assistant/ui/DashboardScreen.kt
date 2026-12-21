@@ -58,9 +58,6 @@ internal fun DashboardScreenExtracted(
     heroesCount: Int,
     robotsCount: Int,
     resourcesCount: Int,
-    analysesCount: Int,
-    latestAnalysis: ScreenshotAnalysis?,
-    onOpenHistory: () -> Unit,
     pendingImportsCount: Int,
     onAnalyzeImportedImages: () -> Unit,
     onPickImage: () -> Unit,
@@ -308,7 +305,6 @@ internal fun DashboardScreenExtracted(
                         }
                         if (currentPower.incertain) {
                             AssistChip(
-                                onClick = onOpenHistory,
                                 label = {
                                     Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实", "Da verificare"))
                                 },
@@ -343,7 +339,6 @@ internal fun DashboardScreenExtracted(
                     DashboardStat(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), heroesCount.toString(), Icons.Outlined.Groups),
                     DashboardStat(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), robotsCount.toString(), Icons.Outlined.SmartToy),
                     DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), resourcesCount.toString(), Icons.Outlined.Inventory2),
-                    DashboardStat(dashboardText(currentLang, "Captures", "Captures", "Aufnahmen", "Ekran görüntüleri", "Снимки", "截图", "Acquisizioni"), analysesCount.toString(), Icons.Outlined.History)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     stats.chunked(columns).forEach { line ->
@@ -389,7 +384,6 @@ internal fun DashboardScreenExtracted(
                 DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议", "Idee"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议", "Invia e segui un’idea"), Icons.Outlined.Lightbulb, onOpenIdeas),
                 DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟", "Alleanza"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单", "Spazio e lista membri"), Icons.Outlined.Groups, onOpenAlliance),
                 DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限", "Lingua, account e autorizzazioni"), Icons.Outlined.Settings, onOpenSettings),
-                DashboardShortcut(dashboardText(currentLang, "Historique", "History", "Verlauf", "Geçmiş", "История", "历史记录", "Cronologia"), dashboardText(currentLang, "Retrouver les captures analysées", "Find analyzed captures", "Analysierte Aufnahmen finden", "Analiz edilen görüntüleri bul", "Найти обработанные снимки", "查看已分析截图", "Ritrova le schermate analizzate"), Icons.Outlined.History, onOpenHistory)
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
