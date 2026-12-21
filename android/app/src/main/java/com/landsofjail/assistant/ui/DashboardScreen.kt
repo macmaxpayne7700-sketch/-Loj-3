@@ -134,6 +134,69 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        item {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val bannerHeight = dashboardBannerHeightDp(maxWidth.value.toInt()).dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(bannerHeight)
+                        .clip(RoundedCornerShape(22.dp))
+                ) {
+                    Image(
+                        painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
+                        // The banner title already identifies this decorative prison artwork.
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Black.copy(alpha = 0.18f),
+                                        Color.Black.copy(alpha = 0.68f)
+                                    )
+                                )
+                            )
+                    )
+                    // Liseré saisonnier discret : reprend l'accent du thème
+                    // sans masquer l'illustration de la prison ni réduire le contraste du titre.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color(0xFFFFC857).copy(alpha = 0.72f),
+                                        Color(0xFF55C8FF),
+                                        Color(0xFFFFC857).copy(alpha = 0.72f)
+                                    )
+                                )
+                            )
+                    )
+                    Text(
+                        dashboardBannerTitle(currentLang),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .align(Alignment.Center)
+                            .padding(horizontal = 16.dp)
+                            .semantics { heading() },
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleLarge,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
         // Game identity is sourced from the active profile's alliance workspace,
         // never from a hard-coded alliance or the local profile nickname.
         if (playerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
@@ -586,68 +649,7 @@ internal fun DashboardScreenExtracted(
         }
 
 
-        item {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = dashboardBannerHeightDp(maxWidth.value.toInt()).dp
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(bannerHeight)
-                        .clip(RoundedCornerShape(22.dp))
-                ) {
-                    Image(
-                        painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
-                        // The banner title already identifies this decorative prison artwork.
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color.Black.copy(alpha = 0.18f),
-                                        Color.Black.copy(alpha = 0.68f)
-                                    )
-                                )
-                            )
-                    )
-                    // Liseré saisonnier discret : reprend l'accent du thème
-                    // sans masquer l'illustration de la prison ni réduire le contraste du titre.
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color(0xFFFFC857).copy(alpha = 0.72f),
-                                        Color(0xFF55C8FF),
-                                        Color(0xFFFFC857).copy(alpha = 0.72f)
-                                    )
-                                )
-                            )
-                    )
-                    Text(
-                        dashboardBannerTitle(currentLang),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.Center)
-                            .padding(horizontal = 16.dp)
-                            .semantics { heading() },
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+
     }
     }
     }
