@@ -23,7 +23,7 @@ class ScreenCaptureSourceCleanupTest {
     @Test
     fun deletesOnlyCaptureSourceOwnedByAppAfterStaging() {
         val captureDirectory = File(context.filesDir, "captures").apply { mkdirs() }
-        val source = File(captureDirectory, "staged.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val source = File(captureDirectory, "capture_123456_987654.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
 
         assertTrue(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, Uri.fromFile(source).toString()))
         assertFalse(source.exists())
@@ -59,4 +59,16 @@ class ScreenCaptureSourceCleanupTest {
     fun refusesNonFileUris() {
         assertFalse(ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, "content://picker/capture.jpg"))
     }
+
+    @Test
+    fun refusesToDeleteUnrecognizedFileEvenInsidePrivateCaptureDirectory() {
+        val captureDirectory = File(context.filesDir, "captures").apply { mkdirs() }
+        val unrelated = File(captureDirectory, "personal-photo.jpg").apply { writeBytes(byteArrayOf(9, 8, 7)) }
+
+        assertFalse(
+            ScreenCaptureConsentActivity.deleteStagedCaptureSource(context, Uri.fromFile(unrelated).toString())
+        )
+        assertTrue(unrelated.exists())
+    }
+
 }
