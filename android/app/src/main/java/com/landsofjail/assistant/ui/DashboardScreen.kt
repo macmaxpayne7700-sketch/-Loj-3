@@ -687,14 +687,14 @@ internal fun DashboardScreenExtracted(
                             }
                         } else {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.weight(1f),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (!isMonitoringRunning) {
                                     Button(
                                         onClick = onStartMonitoring,
                                         enabled = hasUsagePermission,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
                                             dashboardMonitoringActionLabel(currentLang, isRunning = false),
@@ -706,7 +706,7 @@ internal fun DashboardScreenExtracted(
                                 } else {
                                     OutlinedButton(
                                         onClick = onStopMonitoring,
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
                                             dashboardMonitoringActionLabel(currentLang, isRunning = true),
