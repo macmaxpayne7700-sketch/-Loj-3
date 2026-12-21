@@ -12,6 +12,15 @@ import org.robolectric.annotation.Config
 class FcmMessagingServiceTest {
 
     @Test
+    fun pushRequiresUuidAccountAndUnexpiredAccessToken() {
+        val userId = "11111111-1111-4111-8111-111111111111"
+        assertEquals(true, isFcmAccountSessionValid(userId, accessTokenValid = true))
+        assertEquals(false, isFcmAccountSessionValid(userId, accessTokenValid = false))
+        assertEquals(false, isFcmAccountSessionValid("profile-main", accessTokenValid = true))
+        assertEquals(false, isFcmAccountSessionValid(null, accessTokenValid = true))
+    }
+
+    @Test
     fun fatalRuntimeFailuresAreNeverDowngradedToPushUnavailable() {
         val outOfMemory = OutOfMemoryError("test")
         val threadDeath = ThreadDeath()
