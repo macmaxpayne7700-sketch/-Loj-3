@@ -40,6 +40,18 @@ internal object GuestAccessGate {
     private const val KEY_BOOT_COUNT = "boot_count"
 
     @Synchronized
+    fun expire(context: Context) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        check(
+            prefs.edit()
+                .putBoolean(KEY_INITIALIZED, true)
+                .putLong(KEY_REMAINING, 0L)
+                .putBoolean(KEY_EXPIRED, true)
+                .commit()
+        ) { "Impossible de verrouiller définitivement l'accès découverte." }
+    }
+
+    @Synchronized
     fun evaluate(context: Context): GuestAccessWindow {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val wallNow = System.currentTimeMillis()
