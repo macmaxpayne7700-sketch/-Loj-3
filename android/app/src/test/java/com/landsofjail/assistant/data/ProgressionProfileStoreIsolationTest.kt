@@ -248,4 +248,126 @@ class ProgressionProfileStoreIsolationTest {
         })
     }
 
+    @Test
+    fun manualPrimaryGoalChangeMergesWithLatestAutomaticProfileRefresh() = runBlocking {
+        val initial = ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "goal-a", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        "warden_office", 20, true, 100L
+                    ),
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "goal-b", com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        "main_lab", 12, false, 100L
+                    )
+                ),
+                updatedAtEpochMillis = 100L
+            )
+        }
+
+        // A background refresh commits after the goal list was rendered.
+        ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock("wood", 2_000L, true, 200L)
+                ),
+                updatedAtEpochMillis = 200L
+            )
+        }
+
+        val selected = ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                objectives = com.landsofjail.assistant.model.selectPrimaryProgressionObjective(
+                    latest.objectives, "goal-b"
+                ),
+                updatedAtEpochMillis = 300L
+            )
+        }
+
+        assertEquals("goal-b", selected.primaryObjective?.id)
+        assertEquals(2_000L, selected.confirmedStock("wood"))
+        assertEquals(initial.objectives.map { it.id }, selected.objectives.map { it.id })
+    }
+
+    @Test
+    fun deletingGoalUsesLatestListAndDoesNotDiscardConcurrentProfileChanges() = runBlocking {
+        ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "goal-a", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        "warden_office", 20, true, 100L
+                    ),
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "goal-b", com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        "main_lab", 12, false, 100L
+                    )
+                ),
+                updatedAtEpochMillis = 100L
+            )
+        }
+        ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock("food", 900L, true, 200L)
+                ),
+                updatedAtEpochMillis = 200L
+            )
+        }
+
+        val deleted = ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                objectives = com.landsofjail.assistant.model.removeProgressionObjective(
+                    latest.objectives, "goal-a"
+                ),
+                updatedAtEpochMillis = 300L
+            )
+        }
+
+        assertEquals(listOf("goal-b"), deleted.objectives.map { it.id })
+        assertEquals("goal-b", deleted.primaryObjective?.id)
+        assertEquals(900L, deleted.confirmedStock("food"))
+    }
+
+    @Test
+    fun addingGoalUsesLatestObjectivesAndKeepsExistingPlayerPriority() = runBlocking {
+        ProgressionProfileStore.update(context, "player_a") { profile ->
+            profile.copy(
+                objectives = listOf(
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "player-primary", com.landsofjail.assistant.model.ProgressionDomain.RESEARCH,
+                        "main_lab", 15, true, 100L
+                    )
+                ),
+                updatedAtEpochMillis = 100L
+            )
+        }
+        ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                resourceStocks = listOf(
+                    com.landsofjail.assistant.model.PlayerResourceStock("steel", 400L, true, 200L)
+                ),
+                updatedAtEpochMillis = 200L
+            )
+        }
+
+        val added = ProgressionProfileStore.update(context, "player_a") { latest ->
+            latest.copy(
+                objectives = com.landsofjail.assistant.model.upsertProgressionObjective(
+                    latest.objectives,
+                    com.landsofjail.assistant.model.ProgressionObjective(
+                        "new-goal", com.landsofjail.assistant.model.ProgressionDomain.BUILDING,
+                        "gate", 10, createdAtEpochMillis = 300L
+                    )
+                ),
+                updatedAtEpochMillis = 300L
+            )
+        }
+
+        assertEquals("player-primary", added.primaryObjective?.id)
+        assertEquals(setOf("player-primary", "new-goal"), added.objectives.map { it.id }.toSet())
+        assertEquals(400L, added.confirmedStock("steel"))
+    }
+
 }
