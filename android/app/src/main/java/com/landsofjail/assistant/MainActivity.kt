@@ -49,7 +49,10 @@ class MainActivity : ComponentActivity() {
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* L'utilisateur choisit d'autoriser ou non les notifications */ }
+    ) {
+        getSharedPreferences("loj_notification_permission_v1", MODE_PRIVATE)
+            .edit().putBoolean("requested", true).apply()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,7 +110,6 @@ class MainActivity : ComponentActivity() {
                     ) {
                         val permissionPrefs = getSharedPreferences("loj_notification_permission_v1", MODE_PRIVATE)
                         if (!permissionPrefs.getBoolean("requested", false)) {
-                            permissionPrefs.edit().putBoolean("requested", true).apply()
                             notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                         }
                     }
