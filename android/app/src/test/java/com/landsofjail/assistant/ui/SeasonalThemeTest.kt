@@ -83,6 +83,19 @@ class SeasonalThemeTest {
     }
 
     @Test
+    fun adviceSourceLinksUseTheSeasonalThemeAccent() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val advice = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/AdviceScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate AdviceScreen.kt")
+        val sources = advice.substringAfter("Sources Internet, Photos & Dates")
+        assertTrue("Advice source links must follow the active seasonal accent", sources.contains("color = MaterialTheme.colorScheme.primary"))
+        assertTrue("The source-link title must not keep a fixed gold accent", !sources.contains("color = Color(0xFFFBBF24)"))
+    }
+
+    @Test
     fun rejectsMonthsOutsideCalendarRange() {
         listOf(-1, 0, 13).forEach { month ->
             assertThrows(IllegalArgumentException::class.java) {
