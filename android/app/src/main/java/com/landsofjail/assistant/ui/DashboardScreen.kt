@@ -961,7 +961,9 @@ private fun DashboardShortcutCard(
                 description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                // German, Russian and Turkish labels need extra room on narrow phones.
+                // Keep the full label available to TalkBack via the merged card semantics.
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
         }
