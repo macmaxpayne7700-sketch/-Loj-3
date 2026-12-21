@@ -118,6 +118,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun coachObjectivesReloadWheneverDashboardReturnsToForeground() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Coach progression must be observed while the dashboard is resumed", screen.contains("repeatOnLifecycle(Lifecycle.State.RESUMED)"))
+        assertTrue("Coach progression must be reloaded from the active profile", screen.contains("ProgressionProfileMigration.load(context, profileId)"))
+        assertTrue("Lifecycle owner changes must restart the Coach refresh effect", screen.contains("LaunchedEffect(context, lifecycleOwner, profileId)"))
+    }
+
+    @Test
     fun prisonBannerAppearsBeforePlayerIdentityAndCoachOnDashboard() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
             .take(6)
