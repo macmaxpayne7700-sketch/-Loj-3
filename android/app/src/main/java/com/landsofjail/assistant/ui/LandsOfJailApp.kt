@@ -947,6 +947,123 @@ fun LandsOfJailAssistantApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
+    var authenticatedUserId by remember {
+        mutableStateOf(authRepository.currentSession()?.user_id?.takeIf {
+            com.landsofjail.assistant.data.isValidSupabaseUserId(it)
+        })
+    }
+    var guestWindow by remember { mutableStateOf(GuestAccessGate.evaluate(context)) }
+
+    DisposableEffect(lifecycleOwner, authRepository) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                authenticatedUserId = authRepository.currentSession()?.user_id?.takeIf {
+                    com.landsofjail.assistant.data.isValidSupabaseUserId(it)
+                }
+                guestWindow = GuestAccessGate.evaluate(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(authenticatedUserId) {
+        if (authenticatedUserId != null) {
+            // Refresh on entry and every 45 minutes. Invalid refresh tokens clear the
+            // encrypted local session in SupabaseAuthRepository and return to the gate.
+            val initialRefresh = authRepository.refreshSession()
+            if (initialRefresh.isSuccess) {
+                authenticatedUserId = initialRefresh.getOrNull()?.user_id
+            } else if (authRepository.currentSession() == null) {
+                authenticatedUserId = null
+            }
+            while (authenticatedUserId != null) {
+                kotlinx.coroutines.delay(45L * 60L * 1000L)
+                val refreshed = authRepository.refreshSession()
+                if (refreshed.isSuccess) {
+                    authenticatedUserId = refreshed.getOrNull()?.user_id
+                } else if (authRepository.currentSession() == null) {
+                    authenticatedUserId = null
+                }
+            }
+        } else {
+            while (guestWindow.remainingMillis > 0L && !guestWindow.expired) {
+                kotlinx.coroutines.delay(1000L)
+                guestWindow = GuestAccessGate.evaluate(context)
+            }
+        }
+    }
+
+    val onAuthenticated = { userId: String ->
+        if (com.landsofjail.assistant.data.isValidSupabaseUserId(userId)) {
+            authenticatedUserId = userId
+        }
+    }
+    val onSignedOut = {
+        authenticatedUserId = null
+        guestWindow = GuestAccessGate.evaluate(context)
+    }
+
+    if (authenticatedUserId != null || (!guestWindow.expired && guestWindow.remainingMillis > 0L)) {
+        AuthenticatedLandsOfJailAssistantApp(
+            repository = repository,
+            sharedScreenshotUris = sharedScreenshotUris,
+            onConsumeSharedUris = onConsumeSharedUris,
+            capturedScreenPayload = capturedScreenPayload,
+            onConsumeCapturedScreen = onConsumeCapturedScreen,
+            allianceNotificationRequestCount = allianceNotificationRequestCount,
+            onAuthenticatedSession = onAuthenticated,
+            onSessionInvalidated = onSignedOut
+        )
+    } else {
+        MaterialTheme(colorScheme = darkColorScheme()) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = Color(0xFF0B1220)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        "Connexion obligatoire",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "La période de découverte de deux minutes est terminée. Connecte-toi ou crée un compte pour continuer.",
+                        color = Color(0xFFB8C3D1),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    SupabaseAccountCard(
+                        language = AppLanguage.FR,
+                        onAuthenticatedSession = onAuthenticated
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AuthenticatedLandsOfJailAssistantApp(
+    repository: GeminiAssistantRepository,
+    sharedScreenshotUris: List<Uri>,
+    onConsumeSharedUris: (List<Uri>) -> Unit,
+    capturedScreenPayload: CapturedScreenPayload?,
+    onConsumeCapturedScreen: () -> Unit,
+    allianceNotificationRequestCount: Int,
+    onAuthenticatedSession: (String) -> Unit,
+    onSessionInvalidated: () -> Unit
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val authRepository = remember(context) { SupabaseAuthRepository(context) }
     val scope = rememberCoroutineScope()
     // Stage new shares independently from the long-running OCR/review worker.
     // Serializes queue admission with ZIP export: new captures wait until the snapshot is complete.
@@ -3064,6 +3181,7 @@ fun LandsOfJailAssistantApp(
                             }
                         },
                         onAuthenticatedSession = { userId ->
+                            onAuthenticatedSession(userId)
                             val currentProfileId = activeProfileId
                             val owner = ProfileOwnershipStore(profilePreferences).read()
                                 .ownerOf(currentProfileId)
@@ -3083,6 +3201,7 @@ fun LandsOfJailAssistantApp(
                                 }
                             }
                         },
+                        onSessionInvalidated = onSessionInvalidated,
                         onPrepareProfileAdoption = {
                             if (isBackupPickerOpen || isBackupExporting || isBackupImporting || isAdoptingProfile || isQueueStaging || isAnalyzing || isQueueRunning || pendingReview != null || pendingReviewCompletion != null || capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty() || hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
                                 scope.launch { snackbarHostState.showSnackbar("Termine les captures en attente ou en erreur avant de préparer l’adoption.") }
