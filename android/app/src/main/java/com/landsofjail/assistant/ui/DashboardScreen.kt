@@ -428,7 +428,10 @@ internal fun DashboardScreenExtracted(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
                             Text(
                                 dashboardText(currentLang, "Puissance du compte", "Account power", "Kontostärke", "Hesap gücü", "Мощь аккаунта", "账号战力", "Potenza dell’account"),
                                 style = MaterialTheme.typography.labelMedium,
@@ -438,12 +441,16 @@ internal fun DashboardScreenExtracted(
                                 currentPower.puissanceTotaleTexte,
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             currentPower.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let { level ->
                                 Text(
                                     dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level", "Prigione / QG: $level"),
-                                    style = MaterialTheme.typography.bodySmall
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
