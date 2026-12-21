@@ -14,9 +14,9 @@ internal fun normalizeDashboardSingleLineText(value: String): String = buildStri
     }
 }
 
-/** Uses the alliance selected for the active profile; never hard-codes an alliance tag. */
+/** Uses the active profile's alliance and the current UI language; never hard-codes an alliance tag. */
 internal fun dashboardCoachTitle(allianceName: String, coachLabel: String = "Coach"): String {
     val normalized = normalizeDashboardSingleLineText(allianceName)
-    val fallbackLabel = normalizeDashboardSingleLineText(coachLabel).ifEmpty { "Coach" }
-    return if (normalized.isEmpty()) fallbackLabel else "$normalized Coach"
+    val localizedCoachLabel = normalizeDashboardSingleLineText(coachLabel).ifEmpty { "Coach" }
+    return if (normalized.isEmpty()) localizedCoachLabel else "$normalized $localizedCoachLabel"
 }

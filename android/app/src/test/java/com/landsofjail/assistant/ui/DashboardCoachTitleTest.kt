@@ -40,9 +40,12 @@ class DashboardCoachTitleTest {
     }
 
     @Test
-    fun allianceNameRemainsTheSourceOfTheCoachTitle() {
-        assertEquals("YRo Coach", dashboardCoachTitle("YRo", "教练"))
-        assertEquals("Wolf Coach", dashboardCoachTitle("Wolf", "Koç"))
+    fun usesLocalizedCoachLabelAlongsideAllianceName() {
+        assertEquals("YRo Coach", dashboardCoachTitle("YRo", "Coach"))
+        assertEquals("TRY Koç", dashboardCoachTitle("TRY", "Koç"))
+        assertEquals("Alliance Помощник", dashboardCoachTitle("Alliance", "Помощник"))
+        assertEquals("联盟 教练", dashboardCoachTitle("联盟", "教练"))
+        assertEquals("Wolf Coach", dashboardCoachTitle("Wolf", ""))
     }
 
     @Test
