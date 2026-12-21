@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.update.OptionalAppUpdateCard
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
@@ -103,6 +104,7 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
+        item { OptionalAppUpdateCard(language = currentLang) }
         item { SupabaseAccountCard(language = currentLang, onAuthenticatedSession = onAuthenticatedSession, onSignedOut = onSessionInvalidated) }
         item {
             Card(Modifier.fillMaxWidth()) {
