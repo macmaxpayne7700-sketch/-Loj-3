@@ -390,7 +390,7 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        // Vue d'ensemble : deux colonnes sur téléphone, quatre sur tablette.
+        // Vue d'ensemble : deux colonnes sur téléphone, trois sur tablette.
         item {
             Text(
                 dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
