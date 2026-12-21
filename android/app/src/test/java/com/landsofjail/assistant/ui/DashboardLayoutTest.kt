@@ -114,6 +114,7 @@ class DashboardLayoutTest {
         val objectives = tracking.substringAfter("if (coachSuggestions.isEmpty())")
         assertTrue("Long Coach objective labels must wrap to at most two lines", objectives.contains("suggestion.targetLevel") && objectives.contains("maxLines = 2") && objectives.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("Review status must stay on one truncated line", objectives.contains("Da verificare") && objectives.contains("maxLines = 1") && objectives.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Review status must have a bounded width so translated labels cannot squeeze the objective", objectives.contains("Modifier.widthIn(max = 76.dp)") && objectives.contains("textAlign = TextAlign.End"))
         assertTrue("Coach tracking header must expose a 48dp accessible button target", tracking.contains("heightIn(min = 48.dp)") && tracking.contains("role = Role.Button"))
     }
 
