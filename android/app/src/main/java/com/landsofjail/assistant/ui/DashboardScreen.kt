@@ -424,7 +424,10 @@ internal fun DashboardScreenExtracted(
                                     "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
                                     else -> suggestion.buildingId
                                 }
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
                                     Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
