@@ -25,6 +25,15 @@ internal object SeasonalLauncherIcon {
         else -> throw IllegalArgumentException("Month must be between 1 and 12")
     }
 
+    /** Drawable used by the in-app Coach mascot; it follows the same seasonal calendar as the launcher. */
+    internal fun drawableForMonth(month: Int): Int = when (month) {
+        12, 1, 2 -> R.drawable.wolf_launcher_winter
+        3, 4, 5 -> R.drawable.wolf_launcher_spring
+        6, 7, 8 -> R.drawable.wolf_launcher_summer
+        9, 10, 11 -> R.drawable.wolf_launcher_autumn
+        else -> throw IllegalArgumentException("Month must be between 1 and 12")
+    }
+
     /** Returns the complete desired launcher-alias state, with exactly one enabled alias. */
     internal fun enabledAliasesForMonth(month: Int): Set<String> =
         setOf(aliasForMonth(month))
