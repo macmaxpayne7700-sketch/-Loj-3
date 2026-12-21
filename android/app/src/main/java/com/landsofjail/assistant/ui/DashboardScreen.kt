@@ -97,6 +97,7 @@ internal fun DashboardScreenExtracted(
             }
         }
     }
+    val displayedPlayerName = playerName.ifBlank { profileName }
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardNavy = Color(0xFF06182D)
@@ -205,7 +206,7 @@ internal fun DashboardScreenExtracted(
 
         // Game identity is sourced from the active profile's alliance workspace,
         // never from a hard-coded alliance or the local profile nickname.
-        if (playerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
+        if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
             item {
                 Card(
                     Modifier.fillMaxWidth(),
@@ -226,7 +227,7 @@ internal fun DashboardScreenExtracted(
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
-                                playerName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
+                                displayedPlayerName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
@@ -243,7 +244,7 @@ internal fun DashboardScreenExtracted(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                playerName.ifBlank { profileName },
+                                displayedPlayerName,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
