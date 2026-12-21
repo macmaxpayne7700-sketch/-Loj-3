@@ -58,7 +58,7 @@ internal fun SettingsScreenExtracted(
     onAuthenticatedSession: (String) -> Unit,
     onSessionInvalidated: () -> Unit
 ) {
-    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String = en): String =
+    fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String): String =
         when (currentLang) {
             AppLanguage.FR -> fr
             AppLanguage.EN -> en
@@ -209,7 +209,8 @@ internal fun SettingsScreenExtracted(
                                         "Die App erkennt Land of Jail anhand seiner Android-Paketkennung im Hintergrund. Dieser technische Wert wird hier weder angezeigt noch bearbeitet. Falls er sich nach einem Update ändert, prüfe die App-Details unter Android-Einstellungen > Apps. Die Erkennung startet niemals automatisch eine Aufnahme oder Analyse.",
                                         "Uygulama, Land of Jail oyununu Android paket kimliğiyle arka planda tanır. Bu teknik değer burada gösterilmez veya düzenlenmez. Oyun güncellemeden sonra kimliği değiştirirse Android Ayarları > Uygulamalar bölümündeki uygulama bilgilerini kontrol et. Algılama otomatik ekran görüntüsü veya analiz başlatmaz.",
                                         "Приложение распознаёт Land of Jail по идентификатору пакета Android в фоновом режиме. Здесь это техническое значение не отображается и не редактируется. Если после обновления игры оно изменится, проверь сведения о приложении в Настройки Android > Приложения. Обнаружение не запускает снимок или анализ автоматически.",
-                                        "应用会在后台通过 Android 包标识识别 Land of Jail。此技术标识不会在此显示或编辑。如果游戏更新后标识发生变化，请在 Android 设置 > 应用中查看应用信息。检测不会自动启动截图或分析。"
+                                        "应用会在后台通过 Android 包标识识别 Land of Jail。此技术标识不会在此显示或编辑。如果游戏更新后标识发生变化，请在 Android 设置 > 应用中查看应用信息。检测不会自动启动截图或分析。",
+                                        "L'app riconosce Land of Jail in background tramite il suo identificativo del pacchetto Android. Questo dato tecnico non viene mostrato né può essere modificato qui. Se l'identificativo cambia dopo un aggiornamento del gioco, controlla i dettagli dell'app in Impostazioni Android > App. Il rilevamento non avvia automaticamente screenshot o analisi."
                                     )
                                 )
                             },
