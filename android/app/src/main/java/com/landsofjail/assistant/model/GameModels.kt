@@ -588,6 +588,36 @@ fun applyManualRobotEdit(
  * preserve OCR uncertainty on the robot and on each skill until the user uses
  * the dedicated manual confirmation flow.
  */
+/**
+ * Keep a screenshot-reviewed hero out of trusted tactical inputs when the
+ * review still contains an unknown level or incomplete skill data.
+ * Confirming the dialog validates the visible values; it cannot confirm blanks.
+ */
+fun preserveHeroReviewUncertainty(hero: HeroRecord): HeroRecord {
+    val missingLevel = hero.niveau == null || hero.niveau !in 1..999
+    val uncertainSkill = hero.competences.any { skill ->
+        skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true) ||
+            skill.niveau.equals("Unknown", true) || skill.niveau == "-" || skill.niveau == "?"
+    }
+    val uncertain = missingLevel || uncertainSkill
+    val reason = if (!uncertain) null else
+        if (missingLevel) "Niveau du héros non confirmé" else "Compétence du héros à vérifier"
+    return hero.copy(
+        nom = hero.nom.trim(),
+        incertain = uncertain,
+        raisonIncertitude = reason,
+        competences = hero.competences.map { skill ->
+            val skillUncertain = skill.niveau.isBlank() || skill.niveau.equals("Inconnu", true) ||
+                skill.niveau.equals("Unknown", true) || skill.niveau == "-" || skill.niveau == "?"
+            skill.copy(
+                incertain = skillUncertain,
+                raisonIncertitude = if (skillUncertain) skill.raisonIncertitude
+                    ?: "Niveau de compétence non confirmé" else null
+            )
+        }
+    )
+}
+
 fun preserveRobotReviewUncertainty(robot: RobotRecord): RobotRecord {
     val missingLevel = robot.niveau.isNullOrBlank()
     val uncertainSkill = robot.competences.any { skill ->
