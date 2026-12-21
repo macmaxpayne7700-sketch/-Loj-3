@@ -660,14 +660,34 @@ internal fun DashboardScreenExtracted(
                                 }
                             }
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 if (!isMonitoringRunning) {
-                                    Button(onClick = onStartMonitoring, enabled = hasUsagePermission) {
-                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = false))
+                                    Button(
+                                        onClick = onStartMonitoring,
+                                        enabled = hasUsagePermission,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            dashboardMonitoringActionLabel(currentLang, isRunning = false),
+                                            maxLines = 2,
+                                            textAlign = TextAlign.Center,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 } else {
-                                    OutlinedButton(onClick = onStopMonitoring) {
-                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = true))
+                                    OutlinedButton(
+                                        onClick = onStopMonitoring,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            dashboardMonitoringActionLabel(currentLang, isRunning = true),
+                                            maxLines = 2,
+                                            textAlign = TextAlign.Center,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
