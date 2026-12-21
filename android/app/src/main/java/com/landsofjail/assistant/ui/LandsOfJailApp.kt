@@ -1130,7 +1130,8 @@ fun LandsOfJailAssistantApp(
                     Spacer(Modifier.height(18.dp))
                     SupabaseAccountCard(
                         language = gateLanguage,
-                        onAuthenticatedSession = onAuthenticated
+                        onAuthenticatedSession = onAuthenticated,
+                        authGateOnly = true
                     )
                 }
             }
