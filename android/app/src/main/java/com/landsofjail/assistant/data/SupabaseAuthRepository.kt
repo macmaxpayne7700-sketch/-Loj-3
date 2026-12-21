@@ -54,6 +54,30 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
 internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
     expectedUserId.isNotBlank() && currentUserId == expectedUserId
 
+/** Read the signed JWT expiry without trusting or accepting a malformed token. */
+internal fun supabaseAccessTokenRemainingMillis(
+    accessToken: String,
+    nowMillis: Long
+): Long? = runCatching {
+    val payload = accessToken.split('.').getOrNull(1)
+        ?: error("JWT payload absent.")
+    val decoded = Base64.decode(
+        payload,
+        Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
+    )
+    val claims = Json.parseToJsonElement(String(decoded, Charsets.UTF_8)).jsonObject
+    val expirySeconds = claims["exp"]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+        ?: error("JWT expiry absent.")
+    Math.subtractExact(Math.multiplyExact(expirySeconds, 1000L), nowMillis)
+}.getOrNull()
+
+internal fun isSupabaseAccessTokenValid(
+    accessToken: String,
+    nowMillis: Long,
+    safetyMarginMillis: Long = 30_000L
+): Boolean = supabaseAccessTokenRemainingMillis(accessToken, nowMillis)
+    ?.let { it > safetyMarginMillis } == true
+
 /** A persisted Supabase session must be bound to a UUID user identity. */
 internal fun isValidSupabaseUserId(userId: String): Boolean =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
