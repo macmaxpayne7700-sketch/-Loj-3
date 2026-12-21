@@ -175,4 +175,28 @@ class SeasonalThemeTest {
         val blue = linear((argb and 0xFF).toInt())
         return 0.2126 * red + 0.7152 * green + 0.0722 * blue
     }
+
+    @Test
+    fun heroRarityAndStarHighlightsFollowTheSeasonalThemeAccent() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/HeroesScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate HeroesScreen.kt")
+        assertTrue("Hero rarity must use the active seasonal accent", screen.contains("Text(entry.rarete ?: \"—\", color = MaterialTheme.colorScheme.primary"))
+        assertTrue("Hero star count must use the active seasonal accent", screen.contains("Text(owned.etoiles, color = MaterialTheme.colorScheme.primary"))
+    }
+
+    @Test
+    fun forticladRemainingCostsFollowTheSeasonalThemeAccent() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/ResourcesScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate ResourcesScreen.kt")
+        val remainingCosts = screen.substringAfter("${forticladCostLabels[8]} : FC")
+        assertTrue("Forticlad remaining-cost highlight must use the active seasonal accent", remainingCosts.substringBefore("fontWeight = FontWeight.Medium").contains("color = MaterialTheme.colorScheme.primary"))
+    }
 }
