@@ -318,6 +318,26 @@ class ProgressionCatalogTest {
     }
 
     @Test
+    fun crossBuildingStepInSamePlanDoesNotSatisfyConfirmedCataloguePrerequisite() {
+        val labLevelTen = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
+        val officeLevelTen = ProgressionCatalog.wardensOffice.single { it.step.toLevel == 10 }
+        val profile = ProgressionPlayerProfile(profileId = "cross-building-plan-only")
+
+        // Merely planning the Warden's Office upgrade is not proof that the
+        // player has already reached the required level.
+        val gatedLab = gateCatalogStepsByProfile(listOf(labLevelTen), profile)
+        val plan = ProgressionCoach.calculate(gatedLab + officeLevelTen.step, emptyList())
+
+        assertTrue(labLevelTen.step.id in plan.blockedStepIds)
+        assertTrue(labLevelTen.step.id in plan.unknownStepIds)
+        assertFalse(officeLevelTen.step.id in plan.blockedStepIds)
+        assertTrue(plan.requirements.any { requirement ->
+            requirement.resourceId == "wood" && requirement.required > 0L
+        })
+        assertEquals(null, plan.totalKnownDurationSeconds)
+    }
+
+    @Test
     fun blockedCataloguePrerequisiteAlsoBlocksEveryDownstreamStepAndCost() {
         val row = ProgressionCatalog.labBuilding.single { it.step.toLevel == 10 }
         val downstream = ProgressionStep(
