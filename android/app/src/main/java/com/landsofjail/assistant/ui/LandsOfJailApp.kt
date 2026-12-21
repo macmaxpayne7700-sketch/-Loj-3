@@ -809,12 +809,20 @@ internal fun hasUnresolvedCaptureBackupState(
         it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_")
     }.forEach { key ->
         val raw = snapshot[key] ?: return@forEach
-        if (raw !is String) return true
+        if (raw !is String || raw.length > MAX_PERSISTED_CAPTURE_QUEUE_CHARS) return true
         val entries = runCatching { JSONArray(raw) }
             .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return true
+        val seenIds = mutableSetOf<String>()
         for (index in 0 until entries.length()) {
             val item = entries.optJSONObject(index) ?: return true
-            if (item.optString("status", "waiting") !in setOf("done", "skipped")) return true
+            val id = item.optString("id").takeIf { it.isNotBlank() } ?: return true
+            if (!seenIds.add(id)) return true
+            val uri = runCatching { Uri.parse(item.optString("uri")) }
+                .onFailure(::rethrowFatalAppStorageFailure).getOrNull() ?: return true
+            if (uri.scheme != "file" || uri.path.isNullOrBlank()) return true
+            val status = item.optString("status", "waiting")
+            if (status !in setOf("waiting", "analyzing", "done", "skipped", "error")) return true
+            if (status !in setOf("done", "skipped")) return true
         }
     }
     return false
