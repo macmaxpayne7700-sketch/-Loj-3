@@ -98,16 +98,18 @@ class DashboardLayoutTest {
     }
 
     @Test
-    fun playerRoleSelectorIsVisibleAndUsesExistingTacticalRoleCallback() {
+    fun playerRoleIsGroupedWithCoachObjectivesInOneTrackingCard() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
             .take(6)
         val screen = roots.map {
             java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
         }.firstOrNull { it.isFile }?.readText()
             ?: error("Cannot locate DashboardScreen.kt")
-        assertTrue("The selected role description must be visible", screen.contains("dashboardRoleDescription(playerRole, currentLang)"))
-        assertTrue("Every supported role must be selectable", screen.contains("PlayerRole.entries.chunked(2)") && screen.contains("onClick = { onSelectRole(role) }"))
-        assertTrue("The role selector must use the localized labels", screen.contains("dashboardRoleLabel(role, currentLang)"))
+        val tracking = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("Role selection and goals must share the Coach tracking card", tracking.contains("Suivi du Coach") && tracking.contains("Rôle du joueur") && tracking.contains("Objectifs et priorités"))
+        assertTrue("All five player roles must remain selectable", tracking.contains("PlayerRole.entries.chunked(2)") && tracking.contains("onClick = { onSelectRole(role) }"))
+        assertTrue("Coach objective suggestions must remain in the same card", tracking.contains("coachSuggestions.take(3)"))
     }
 
     @Test

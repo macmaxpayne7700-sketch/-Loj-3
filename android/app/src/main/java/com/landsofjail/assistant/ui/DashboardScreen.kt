@@ -302,93 +302,123 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        // Le rôle choisi est déjà stocké dans le profil et transmis au Coach tactique.
-        // Le rendre modifiable ici évite de laisser un paramètre essentiel caché.
-        item {
-            Card(
-                Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
-                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
-            ) {
-                Column(
-                    Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+        // Le rôle et les priorités appartiennent au même suivi Coach.
+        // Le rôle reste dans le profil joueur existant et alimente déjà le Coach tactique.
+        if (coachProfileLoaded) {
+            item {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))
                 ) {
-                    Text(
-                        dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家定位", "Ruolo del giocatore"),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = dashboardGold
-                    )
-                    Text(
-                        dashboardRoleDescription(playerRole, currentLang),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    PlayerRole.entries.chunked(2).forEach { roleRow ->
+                    Column(
+                        Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
                         Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            Modifier.fillMaxWidth().clickable(onClick = onOpenCoachResources),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            roleRow.forEach { role ->
-                                FilterChip(
-                                    selected = playerRole == role,
-                                    onClick = { onSelectRole(role) },
-                                    modifier = Modifier.weight(1f),
-                                    label = {
-                                        Text(
-                                            dashboardRoleLabel(role, currentLang),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                )
+                            Text(
+                                dashboardText(currentLang, "Suivi du Coach", "Coach tracking", "Coach-Fortschritt", "Koç takibi", "Отслеживание помощника", "教练跟踪", "Monitoraggio Coach"),
+                                modifier = Modifier.weight(1f).semantics { heading() },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = dashboardGold
+                            )
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
+                        }
+                        Text(
+                            dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家定位", "Ruolo del giocatore"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = dashboardIce
+                        )
+                        Text(
+                            dashboardRoleDescription(playerRole, currentLang),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        PlayerRole.entries.chunked(2).forEach { roleRow ->
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                roleRow.forEach { role ->
+                                    FilterChip(
+                                        selected = playerRole == role,
+                                        onClick = { onSelectRole(role) },
+                                        modifier = Modifier.weight(1f),
+                                        label = {
+                                            Text(
+                                                dashboardRoleLabel(role, currentLang),
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    )
+                                }
+                                if (roleRow.size == 1) Spacer(Modifier.weight(1f))
                             }
-                            if (roleRow.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                        HorizontalDivider(color = dashboardGold.copy(alpha = 0.28f))
+                        Text(
+                            dashboardText(currentLang, "Objectifs et priorités", "Goals and priorities", "Ziele und Prioritäten", "Hedefler ve öncelikler", "Цели и приоритеты", "目标与优先事项", "Obiettivi e priorità"),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = dashboardIce
+                        )
+                        if (coachSuggestions.isEmpty()) {
+                            Text(
+                                dashboardText(
+                                    currentLang,
+                                    "Aucun objectif automatique fiable à afficher pour le moment. Les nouvelles données confirmées permettront au Coach de proposer des priorités.",
+                                    "No reliable automatic goal to show yet. New confirmed data will let Coach suggest priorities.",
+                                    "Derzeit kein verlässliches automatisches Ziel. Neue bestätigte Daten ermöglichen dem Coach Prioritäten vorzuschlagen.",
+                                    "Şimdilik güvenilir otomatik hedef yok. Yeni doğrulanmış veriler Koçun öncelik önermesini sağlayacak.",
+                                    "Пока нет надёжной автоматической цели. Новые подтверждённые данные позволят помощнику предложить приоритеты.",
+                                    "目前没有可靠的自动目标。新增已确认的数据后，教练才能提出优先事项。",
+                                    "Nessun obiettivo automatico affidabile al momento. Nuovi dati confermati permetteranno al Coach di proporre priorità."
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            coachSuggestions.take(3).forEach { suggestion ->
+                                val building = when (suggestion.buildingId) {
+                                    "warden_office" -> dashboardText(currentLang, "Bureau du directeur", "Warden's Office", "Direktorenbüro", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
+                                    "lab" -> dashboardText(currentLang, "Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
+                                    "gate" -> dashboardText(currentLang, "Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
+                                    "kitchen" -> dashboardText(currentLang, "Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
+                                    "cell" -> dashboardText(currentLang, "Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
+                                    "factory" -> dashboardText(currentLang, "Usine", "Factory", "Fabrik", "Fabrika", "Завод", "Завod", "Fabbrica")
+                                    "utility_room" -> dashboardText(currentLang, "Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
+                                    "guard_room" -> dashboardText(currentLang, "Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
+                                    "warehouse" -> dashboardText(currentLang, "Entrepôt", "Warehouse", "Lager", "Depo", "Склад", "仓库", "Magazzino")
+                                    "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "淋浴间", "Lavanderia")
+                                    "playground" -> dashboardText(currentLang, "Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
+                                    "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
+                                    else -> suggestion.buildingId
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    if (!suggestion.levelConfirmed) Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"), style = MaterialTheme.typography.labelSmall, color = dashboardGold)
+                                }
+                            }
+                            Text(
+                                dashboardText(currentLang, "Ouvrir le Coach pour les détails et la validation", "Open Coach for details and confirmation", "Coach für Details und Bestätigung öffnen", "Ayrıntı ve onay için Koçu aç", "Откройте помощника для проверки", "打开教练查看详情并确认", "Apri il Coach per dettagli e conferma"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = dashboardIce
+                            )
                         }
                     }
                 }
             }
         }
 
-        if (coachProfileLoaded && coachSuggestions.isNotEmpty()) {
-            item {
-                Card(Modifier.fillMaxWidth().clickable(onClick = onOpenCoachResources), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(dashboardText(currentLang, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten", "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = dashboardGold)
-                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
-                        }
-                        coachSuggestions.take(3).forEach { suggestion ->
-                            val building = when (suggestion.buildingId) {
-                                "warden_office" -> dashboardText(currentLang, "Bureau du directeur", "Warden's Office", "Direktorenbüro", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
-                                "lab" -> dashboardText(currentLang, "Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
-                                "gate" -> dashboardText(currentLang, "Porte", "Gate", "Tor", "Kapı", "Ворота", "大门", "Cancello")
-                                "kitchen" -> dashboardText(currentLang, "Cuisine", "Kitchen", "Küche", "Mutfak", "Кухня", "厨房", "Cucina")
-                                "cell" -> dashboardText(currentLang, "Cellule", "Cell", "Zelle", "Hücre", "Камера", "牢房", "Cella")
-                                "factory" -> dashboardText(currentLang, "Usine", "Factory", "Fabrik", "Fabrika", "Завод", "工厂", "Fabbrica")
-                                "utility_room" -> dashboardText(currentLang, "Salle utilitaire", "Utility Room", "Geräteraum", "Malzeme Odası", "Подсобное помещение", "杂物间", "Locale attrezzi")
-                                "guard_room" -> dashboardText(currentLang, "Salle de garde", "Guard Room", "Wachraum", "Nöbetçi Odası", "Караульная", "警卫室", "Sala di guardia")
-                                "warehouse" -> dashboardText(currentLang, "Entrepôt", "Warehouse", "Lager", "Depo", "Склад", "仓库", "Magazzino")
-                                "laundry" -> dashboardText(currentLang, "Buanderie", "Laundry", "Wäscherei", "Çamaşırhane", "Прачечная", "洗衣房", "Lavanderia")
-                                "playground" -> dashboardText(currentLang, "Terrain de jeu", "Playground", "Spielplatz", "Oyun alanı", "Игровая площадка", "游乐场", "Parco giochi")
-                                "shower_room" -> dashboardText(currentLang, "Salle de douche", "Shower Room", "Duschraum", "Duş Odası", "Душевая", "淋浴间", "Sala docce")
-                                else -> suggestion.buildingId
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                if (!suggestion.levelConfirmed) Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"), style = MaterialTheme.typography.labelSmall, color = dashboardGold)
-                            }
-                        }
-                        Text(dashboardText(currentLang, "Ouvrir le Coach pour les détails et la validation", "Open Coach for details and confirmation", "Coach für Details und Bestätigung öffnen", "Ayrıntı ve onay için Koçu aç", "Откройте помощника для проверки", "打开教练查看详情并确认", "Apri il Coach per dettagli e conferma"), style = MaterialTheme.typography.labelSmall, color = dashboardIce)
-                    }
-                }
-            }
-        }
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
