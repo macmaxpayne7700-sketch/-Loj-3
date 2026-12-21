@@ -101,9 +101,10 @@ internal fun DashboardScreenExtracted(
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardNavy = Color(0xFF06182D)
-    val dashboardPanel = Color(0xFF0C2A4B)
-    val dashboardPanelRaised = Color(0xFF12385F)
-    val dashboardGold = Color(0xFFFFC857)
+    val dashboardPanel = dashboardPanel
+    val dashboardPanelRaised = dashboardPanelRaised
+    val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
+    val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
     val dashboardIce = Color(0xFF8DDCFF)
     val dashboardWhite = Color(0xFFF4F7FC)
     MaterialTheme(
@@ -114,7 +115,7 @@ internal fun DashboardScreenExtracted(
             surface = dashboardPanel, onSurface = dashboardWhite,
             surfaceVariant = dashboardPanel, onSurfaceVariant = Color(0xFFBED0E3),
             primaryContainer = dashboardPanelRaised, onPrimaryContainer = dashboardWhite,
-            secondaryContainer = Color(0xFF16466B), onSecondaryContainer = dashboardWhite
+            secondaryContainer = dashboardPanelRaised, onSecondaryContainer = dashboardWhite
         )
     ) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF03101F), dashboardNavy, Color(0xFF092747)))), contentAlignment = Alignment.TopCenter) {
@@ -179,9 +180,9 @@ internal fun DashboardScreenExtracted(
                             .background(
                                 Brush.horizontalGradient(
                                     colors = listOf(
-                                        Color(0xFFFFC857).copy(alpha = 0.72f),
+                                        dashboardGold.copy(alpha = 0.72f),
                                         Color(0xFF55C8FF),
-                                        Color(0xFFFFC857).copy(alpha = 0.72f)
+                                        dashboardGold.copy(alpha = 0.72f)
                                     )
                                 )
                             )
@@ -211,10 +212,10 @@ internal fun DashboardScreenExtracted(
                 Card(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        Color(0xFFFFC857).copy(alpha = 0.38f)
+                        dashboardGold.copy(alpha = 0.38f)
                     )
                 ) {
                     Row(
@@ -292,7 +293,7 @@ internal fun DashboardScreenExtracted(
         }
 
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Surface(
@@ -323,7 +324,7 @@ internal fun DashboardScreenExtracted(
                 Card(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
                     border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))
                 ) {
                     Column(
@@ -436,7 +437,7 @@ internal fun DashboardScreenExtracted(
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -519,9 +520,9 @@ internal fun DashboardScreenExtracted(
                                         contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
                                     },
                                     shape = RoundedCornerShape(18.dp),
-                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+                                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
                                 ) {
                                     Column(
                                         Modifier.fillMaxWidth().padding(12.dp),
@@ -621,7 +622,7 @@ internal fun DashboardScreenExtracted(
                         if (!hasUsagePermission) {
                             Text(
                                 dashboardUsageAccessStatusLabel(currentLang, granted = false),
-                                color = Color(0xFFFBBF24),
+                                color = dashboardGold,
                                 fontWeight = FontWeight.Medium
                             )
                             Button(
@@ -909,9 +910,9 @@ private fun DashboardShortcutCard(
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0C2A4B)),
+        colors = CardDefaults.cardColors(containerColor = dashboardPanel),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFC857).copy(alpha = 0.38f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
