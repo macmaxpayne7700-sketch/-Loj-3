@@ -910,9 +910,9 @@ private fun DashboardShortcutCard(
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = dashboardPanel),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.48f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
