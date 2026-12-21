@@ -2568,7 +2568,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         colorScheme = darkColorScheme(
             primary = seasonalAccent,
             secondary = seasonalSecondary,
-            tertiary = seasonalAccent,
+            tertiary = seasonalSecondary,
             background = Color(0xFF0B0F17),
             surface = Color(0xFF121826),
             onBackground = Color(0xFFF1F5F9),
