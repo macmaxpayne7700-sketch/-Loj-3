@@ -250,6 +250,7 @@ internal fun DashboardScreenExtracted(
                                 if (server.isNotBlank()) {
                                     Text(
                                         dashboardText(currentLang, "Serveur $server", "Server $server", "Server $server", "Sunucu $server", "Сервер $server", "服务器 $server", "Server $server"),
+                                        modifier = Modifier.weight(0.9f),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -259,7 +260,7 @@ internal fun DashboardScreenExtracted(
                                 if (allianceName.isNotBlank()) {
                                     Text(
                                         allianceName,
-                                        modifier = Modifier.weight(1f),
+                                        modifier = Modifier.weight(1.4f),
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
@@ -269,6 +270,7 @@ internal fun DashboardScreenExtracted(
                                 if (allianceRank.isNotBlank()) {
                                     Text(
                                         allianceRank,
+                                        modifier = Modifier.weight(0.5f),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.primary,
                                         maxLines = 1,
