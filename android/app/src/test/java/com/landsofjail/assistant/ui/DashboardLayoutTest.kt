@@ -309,4 +309,19 @@ class DashboardLayoutTest {
         assertTrue("Long capture heading must truncate instead of pushing out settings", heading.contains("overflow = TextOverflow.Ellipsis"))
     }
 
+
+    @Test
+    fun dashboardBrandTitleTruncatesWithinItsWeightedHeaderColumn() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val header = screen.substringAfter('Text("LAND OF JAIL"')
+            .substringBefore("Text(\"ASSISTANT\"")
+        assertTrue("Brand title must stay on one line and visibly truncate", header.contains("maxLines = 1") && header.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Brand title must remain inside the flexible header column", screen.contains("Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp))"))
+    }
+
 }
