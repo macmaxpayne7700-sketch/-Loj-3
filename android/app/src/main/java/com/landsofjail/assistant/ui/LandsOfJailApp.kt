@@ -958,9 +958,14 @@ fun LandsOfJailAssistantApp(
     DisposableEffect(lifecycleOwner, authRepository) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                authenticatedUserId = authRepository.currentSession()?.user_id?.takeIf {
+                val previousUserId = authenticatedUserId
+                val resumedUserId = authRepository.currentSession()?.user_id?.takeIf {
                     com.landsofjail.assistant.data.isValidSupabaseUserId(it)
                 }
+                if (previousUserId != null && resumedUserId == null) {
+                    GuestAccessGate.expire(context)
+                }
+                authenticatedUserId = resumedUserId
                 guestWindow = GuestAccessGate.evaluate(context)
             }
         }
@@ -981,6 +986,7 @@ fun LandsOfJailAssistantApp(
                 sessionVerified = true
             } else {
                 // A failed refresh never opens the app on the strength of a stale local token.
+                GuestAccessGate.expire(context)
                 authenticatedUserId = null
             }
             while (authenticatedUserId != null && sessionVerified) {
@@ -992,6 +998,7 @@ fun LandsOfJailAssistantApp(
                     authenticatedUserId = refreshed.getOrNull()?.user_id
                     sessionVerified = true
                 } else {
+                    GuestAccessGate.expire(context)
                     authenticatedUserId = null
                     sessionVerified = false
                 }
@@ -1012,6 +1019,7 @@ fun LandsOfJailAssistantApp(
         }
     }
     val onSignedOut = {
+        GuestAccessGate.expire(context)
         authenticatedUserId = null
         sessionVerified = false
         guestWindow = GuestAccessGate.evaluate(context)
