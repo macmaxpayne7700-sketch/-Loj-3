@@ -107,4 +107,30 @@ class ProfileScopedDataIsolationTest {
         assertTrue(heroes.contains("heroDetailsRequestId == requestId && selectedHero?.slug == entry.slug"))
     }
 
+    @Test
+    fun profileAutosavePersistsOnlyTheSnapshotCapturedForItsOriginalProfile() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val effectStart = app.indexOf("LaunchedEffect(currentLang, playerRole")
+        val effectEnd = app.indexOf("DisposableEffect(lifecycleOwner)", effectStart)
+        assertTrue(effectStart >= 0 && effectEnd > effectStart)
+        val effect = app.substring(effectStart, effectEnd)
+        assertTrue(effect.contains("val profileIdToSave = activeProfileId"))
+        assertTrue(effect.contains("val snapshot = snapshotProfile(profileIdToSave, currentName)"))
+        assertTrue(effect.contains("savedProfiles.filterNot { it.id == profileIdToSave } + snapshot"))
+        assertTrue(effect.contains("BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)"))
+        assertTrue(effect.contains(".putString(\"active_profile_id\", profileIdToSave)"))
+    }
+
+    @Test
+    fun profileSwitchInvalidatesQueuedAutosavesBeforeChangingActiveIdentity() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("fun switchGameProfile(target: SavedPlayerProfile)")
+        val end = app.indexOf("fun reloadProfilesAfterBackupRestore()", start)
+        assertTrue(start >= 0 && end > start)
+        val switchBody = app.substring(start, end)
+        val invalidate = switchBody.indexOf("BackupStorageCoordinator.invalidatePendingAutosaves()")
+        val changeActive = switchBody.indexOf("activeProfileId = target.id")
+        assertTrue("Queued writes must be invalidated before the active profile changes", invalidate >= 0 && changeActive > invalidate)
+    }
+
 }
