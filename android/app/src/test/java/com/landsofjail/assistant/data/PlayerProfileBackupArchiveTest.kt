@@ -3121,6 +3121,15 @@ class PlayerProfileBackupArchiveTest {
                 .putString("gorilla_history_profile_migrated_v1", "legacy-boolean-string")
                 .commit())
             val before = prefs.all.toMap()
+            // Account credentials live in a separate preference namespace and must
+            // remain untouched even when an archive restore and its rollback are attempted.
+            val accountPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+            assertTrue(accountPrefs.edit()
+                .putString("auth_token", "destination-secret")
+                .putString("api_key", "destination-api-key")
+                .putString("session_cookie", "destination-cookie")
+                .commit())
+            val accountSnapshotBefore = accountPrefs.all.toMap()
             var commitCalls = 0
             val failFirstCommit = BackupRestorePreferenceCommitter { editor ->
                 commitCalls++
@@ -3139,6 +3148,7 @@ class PlayerProfileBackupArchiveTest {
             assertTrue(failure.exceptionOrNull()?.message.orEmpty().contains("retour arrière a été confirmé"))
             assertEquals(2, commitCalls)
             assertEquals(before, prefs.all.toMap())
+            assertEquals("Account credentials must remain unchanged after failed restore", accountSnapshotBefore, accountPrefs.all.toMap())
             assertEquals(previousProfile.id, prefs.getString("active_profile_id", null))
             assertFalse("Newly restored image must be deleted after confirmed rollback", restoredImage.exists())
         } finally {
