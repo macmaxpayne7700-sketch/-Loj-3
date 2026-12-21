@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.data.SupabaseAuthRepository
-import com.landsofjail.assistant.service.FcmPushManager
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.AllianceRank
 import com.landsofjail.assistant.model.AllianceWorkspace
