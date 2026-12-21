@@ -288,7 +288,10 @@ fun ProgressionCoachScreen(
 
     // Keep the coach inventory synchronized with every new resource capture.
     // Empty or uncertain OCR observations cannot erase confirmed quantities.
-    LaunchedEffect(profileId, resources, profileLoaded, profile) {
+    // Profile changes caused by this refresh must not restart it: observed OCR
+    // timestamps are generated once per resource batch, not once per profile render.
+    // The store transaction below always merges into the latest durable profile.
+    LaunchedEffect(profileId, resources, profileLoaded) {
         if (!profileLoaded) return@LaunchedEffect
         val now = System.currentTimeMillis()
         val observedStocks = resources.mapNotNull { resource ->
