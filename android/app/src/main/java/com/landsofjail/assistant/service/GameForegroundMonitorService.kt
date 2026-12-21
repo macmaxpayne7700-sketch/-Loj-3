@@ -26,6 +26,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.landsofjail.assistant.MainActivity
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.isValidSupabaseUserId
 import com.landsofjail.assistant.capture.CapturedScreenPayload
 import com.landsofjail.assistant.capture.CaptureInboxQuarantine
 import com.landsofjail.assistant.capture.CaptureInboxValueParser
@@ -193,7 +195,23 @@ class GameForegroundMonitorService : Service() {
         createNotificationChannels()
     }
 
+    private fun hasAuthenticatedCaptureSession(): Boolean {
+        val session = SupabaseAuthRepository(this).currentSession()
+        return session != null && isValidSupabaseUserId(session.user_id)
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val requestedAction = intent?.action
+        // STOP must remain available while signed out; every operation that starts
+        // monitoring or consumes a MediaProjection result requires a valid account.
+        if (requestedAction != ACTION_STOP &&
+            (requestedAction == ACTION_START || requestedAction == ACTION_CAPTURE_WITH_PROJECTION || requestedAction == null) &&
+            !hasAuthenticatedCaptureSession()
+        ) {
+            stopMonitoringAndSelf()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             ACTION_STOP -> {
                 stopMonitoringAndSelf()

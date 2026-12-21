@@ -8,6 +8,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import com.landsofjail.assistant.service.GameForegroundMonitorService
+import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.isValidSupabaseUserId
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -78,7 +80,9 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
     private val projectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+        val session = SupabaseAuthRepository(this).currentSession()
+        val authenticated = session != null && isValidSupabaseUserId(session.user_id)
+        if (authenticated && result.resultCode == Activity.RESULT_OK && result.data != null) {
             GameForegroundMonitorService.runSingleCapture(
                 context = applicationContext,
                 resultCode = result.resultCode,
@@ -91,6 +95,11 @@ class ScreenCaptureConsentActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val session = SupabaseAuthRepository(this).currentSession()
+        if (session == null || !isValidSupabaseUserId(session.user_id)) {
+            finish()
+            return
+        }
         requestedProfileId = savedInstanceState
             ?.getString(STATE_REQUESTED_PROFILE_ID)
             ?.takeIf { it.isNotBlank() }
