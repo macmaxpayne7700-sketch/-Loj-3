@@ -54,7 +54,8 @@ internal fun SettingsScreenExtracted(
     onExportLocalZip: () -> Unit,
     onImportLocalZip: () -> Unit,
     onPrepareProfileAdoption: () -> Unit,
-    onAuthenticatedSession: (String) -> Unit
+    onAuthenticatedSession: (String) -> Unit,
+    onSessionInvalidated: () -> Unit
 ) {
     fun t(fr: String, en: String, de: String, tr: String, ru: String, zh: String, it: String = en): String =
         when (currentLang) {
@@ -102,7 +103,7 @@ internal fun SettingsScreenExtracted(
                 }
             }
         }
-        item { SupabaseAccountCard(language = currentLang, onAuthenticatedSession = onAuthenticatedSession) }
+        item { SupabaseAccountCard(language = currentLang, onAuthenticatedSession = onAuthenticatedSession, onSignedOut = onSessionInvalidated) }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
