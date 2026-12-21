@@ -554,14 +554,14 @@ internal fun DashboardScreenExtracted(
         item {
             Text(dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             val shortcuts = listOf(
-                DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑", "Schede e modifica manuale"), Icons.Outlined.Groups, onOpenHeroes),
-                DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑", "Schede, aggiunta e modifica"), Icons.Outlined.SmartToy, onOpenRobots),
-                DashboardShortcut(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), dashboardText(currentLang, "Inventaire, calculs et objectifs", "Inventory, calculators and goals", "Inventar, Rechner und Ziele", "Envanter, hesaplayıcılar ve hedefler", "Инвентарь, расчёты и цели", "库存、计算器与目标", "Inventario, calcoli e obiettivi"), Icons.Outlined.Inventory2, onOpenResources),
-                DashboardShortcut(dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动", "Eventi"), dashboardText(currentLang, "Conseils et suivi des événements", "Event guidance and tracking", "Eventtipps und Verlauf", "Etkinlik rehberi ve takibi", "Советы и отслеживание событий", "活动建议与记录", "Consigli e monitoraggio degli eventi"), Icons.Outlined.MilitaryTech, onOpenEvents),
-                DashboardShortcut(dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码", "Codici"), dashboardText(currentLang, "Codes cadeaux Land of Jail", "Land of Jail gift codes", "Land-of-Jail-Geschenkcodes", "Land of Jail hediye kodları", "Подарочные коды Land of Jail", "Land of Jail 礼包码", "Codici regalo di Land of Jail"), Icons.Outlined.CardGiftcard, onOpenCodes),
-                DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议", "Idee"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议", "Invia e segui un’idea"), Icons.Outlined.Lightbulb, onOpenIdeas),
-                DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟", "Alleanza"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单", "Spazio e lista membri"), Icons.Outlined.Groups, onOpenAlliance),
-                DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限", "Lingua, account e autorizzazioni"), Icons.Outlined.Settings, onOpenSettings),
+                DashboardShortcut(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), dashboardText(currentLang, "Fiches et édition manuelle", "Cards and manual editing", "Karten und manuelle Bearbeitung", "Kartlar ve manuel düzenleme", "Карточки и ручное редактирование", "卡片与手动编辑", "Schede e modifica manuale"), Icons.Outlined.Groups, onOpenHeroes, Color(dashboardShortcutAccentArgb(0))),
+                DashboardShortcut(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), dashboardText(currentLang, "Fiches, ajout et modification", "Cards, add and edit", "Karten, hinzufügen und bearbeiten", "Kartlar, ekleme ve düzenleme", "Карточки, добавление и редактирование", "卡片、添加与编辑", "Schede, aggiunta e modifica"), Icons.Outlined.SmartToy, onOpenRobots, Color(dashboardShortcutAccentArgb(1))),
+                DashboardShortcut(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), dashboardText(currentLang, "Inventaire, calculs et objectifs", "Inventory, calculators and goals", "Inventar, Rechner und Ziele", "Envanter, hesaplayıcılar ve hedefler", "Инвентарь, расчёты и цели", "库存、计算器与目标", "Inventario, calcoli e obiettivi"), Icons.Outlined.Inventory2, onOpenResources, Color(dashboardShortcutAccentArgb(2))),
+                DashboardShortcut(dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动", "Eventi"), dashboardText(currentLang, "Conseils et suivi des événements", "Event guidance and tracking", "Eventtipps und Verlauf", "Etkinlik rehberi ve takibi", "Советы и отслеживание событий", "活动建议与记录", "Consigli e monitoraggio degli eventi"), Icons.Outlined.MilitaryTech, onOpenEvents, Color(dashboardShortcutAccentArgb(3))),
+                DashboardShortcut(dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码", "Codici"), dashboardText(currentLang, "Codes cadeaux Land of Jail", "Land of Jail gift codes", "Land-of-Jail-Geschenkcodes", "Land of Jail hediye kodları", "Подарочные коды Land of Jail", "Land of Jail 礼包码", "Codici regalo di Land of Jail"), Icons.Outlined.CardGiftcard, onOpenCodes, Color(dashboardShortcutAccentArgb(4))),
+                DashboardShortcut(dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "建议", "Idee"), dashboardText(currentLang, "Proposer et suivre une idée", "Submit and track an idea", "Idee einreichen und verfolgen", "Fikir gönder ve takip et", "Предложить идею и следить за ней", "提交并跟踪建议", "Invia e segui un’idea"), Icons.Outlined.Lightbulb, onOpenIdeas, Color(dashboardShortcutAccentArgb(5))),
+                DashboardShortcut(dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟", "Alleanza"), dashboardText(currentLang, "Espace et roster", "Workspace and roster", "Bereich und Mitgliederliste", "Alan ve kadro", "Пространство и состав", "联盟空间与成员名单", "Spazio e lista membri"), Icons.Outlined.Groups, onOpenAlliance, Color(dashboardShortcutAccentArgb(6))),
+                DashboardShortcut(dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), dashboardText(currentLang, "Langue, compte et autorisations", "Language, account and permissions", "Sprache, Konto und Berechtigungen", "Dil, hesap ve izinler", "Язык, аккаунт и разрешения", "语言、账户与权限", "Lingua, account e autorizzazioni"), Icons.Outlined.Settings, onOpenSettings, Color(dashboardShortcutAccentArgb(7))),
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
@@ -573,6 +573,7 @@ internal fun DashboardScreenExtracted(
                                     title = shortcut.title,
                                     description = shortcut.description,
                                     icon = shortcut.icon,
+                                    accentColor = shortcut.accentColor,
                                     onClick = shortcut.onClick,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -892,11 +893,24 @@ private data class DashboardStat(
     val icon: ImageVector
 )
 
+internal fun dashboardShortcutAccentArgb(index: Int): Long = when (index) {
+    0 -> 0xFFC4B5FD // Heroes: violet
+    1 -> 0xFF67E8F9 // Robots: cyan
+    2 -> 0xFF86EFAC // Resources: green
+    3 -> 0xFFFCD34D // Events: amber
+    4 -> 0xFF93C5FD // Codes: blue
+    5 -> 0xFFF9A8D4 // Ideas: pink
+    6 -> 0xFFA5B4FC // Alliance: indigo
+    7 -> 0xFFCBD5E1 // Settings: slate
+    else -> throw IllegalArgumentException("Unknown dashboard shortcut index")
+}
+
 private data class DashboardShortcut(
     val title: String,
     val description: String,
     val icon: ImageVector,
-    val onClick: () -> Unit
+    val onClick: () -> Unit,
+    val accentColor: Color
 )
 
 @Composable
@@ -904,6 +918,7 @@ private fun DashboardShortcutCard(
     title: String,
     description: String,
     icon: ImageVector,
+    accentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -917,7 +932,7 @@ private fun DashboardShortcutCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.48f))
+        border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.42f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
@@ -926,12 +941,12 @@ private fun DashboardShortcutCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+                color = accentColor.copy(alpha = 0.18f)
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = accentColor,
                     modifier = Modifier.padding(7.dp).size(18.dp)
                 )
             }
