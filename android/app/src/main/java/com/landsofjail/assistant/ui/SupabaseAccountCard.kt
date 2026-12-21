@@ -138,7 +138,7 @@ internal fun SupabaseAccountCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFF94A3B8)
                 )
-                Text(
+                if (!authGateOnly) Text(
                     localizedUiText(currentLang, "Les jetons sont chiffrés avec Android Keystore. Pour le roster, synchronise ton profil depuis Espace Alliance ; pour les sauvegardes complètes, utilise Profils joueurs — sauvegarde cloud.", "Tokens are encrypted with Android Keystore. Sync your roster profile from Alliance; use Player profiles — cloud backup for full profile backups.", "Tokens werden mit Android Keystore verschlüsselt. Synchronisiere dein Roster-Profil im Allianzbereich; für vollständige Backups nutze Spielerprofile — Cloud-Backup.", "Jetonlar Android Keystore ile şifrelenir. Kadro profilini İttifak alanından eşitle; tam yedekler için Oyuncu profilleri — bulut yedeğini kullan.", "Токены зашифрованы Android Keystore. Синхронизируй профиль состава в разделе Альянс; для полных копий используй Облачную копию профилей игроков.", "令牌由 Android Keystore 加密。请在联盟空间同步成员资料；完整备份请使用玩家档案云备份。", "I token sono cifrati con Android Keystore. Sincronizza il profilo roster da Alleanza; per i backup completi usa Profili giocatore — backup cloud."),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFFBBF24)
