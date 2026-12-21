@@ -622,8 +622,16 @@ internal fun DashboardScreenExtracted(
                                 color = Color(0xFFFBBF24),
                                 fontWeight = FontWeight.Medium
                             )
-                            Button(onClick = onOpenUsageSettings) {
-                                Text(dashboardText(currentLang, "Autoriser les statistiques d’utilisation", "Allow usage access", "Nutzungszugriff erlauben", "Kullanım erişimine izin ver", "Разрешить доступ к статистике", "允许访问使用情况", "Consenti accesso ai dati di utilizzo"))
+                            Button(
+                                onClick = onOpenUsageSettings,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    dashboardText(currentLang, "Autoriser les statistiques d’utilisation", "Allow usage access", "Nutzungszugriff erlauben", "Kullanım erişimine izin ver", "Разрешить доступ к статистике", "允许访问使用情况", "Consenti accesso ai dati di utilizzo"),
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         } else {
                             Text(
@@ -649,14 +657,24 @@ internal fun DashboardScreenExtracted(
                                         enabled = hasUsagePermission,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = false))
+                                        Text(
+                                        dashboardMonitoringActionLabel(currentLang, isRunning = false),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     }
                                 } else {
                                     OutlinedButton(
                                         onClick = onStopMonitoring,
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(dashboardMonitoringActionLabel(currentLang, isRunning = true))
+                                        Text(
+                                        dashboardMonitoringActionLabel(currentLang, isRunning = true),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     }
                                 }
                             }
@@ -731,10 +749,12 @@ internal fun DashboardScreenExtracted(
                                     Text(
                                         dashboardPendingImportsLabel(currentLang, pendingImportsCount),
                                         modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Button(onClick = onAnalyzeImportedImages) {
-                                        Text(analyzeLabel)
+                                        Text(analyzeLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -751,13 +771,23 @@ internal fun DashboardScreenExtracted(
                                     onClick = onAnalyzeScreenNow,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(dashboardAnalyzeScreenLabel(currentLang))
+                                    Text(
+                                        dashboardAnalyzeScreenLabel(currentLang),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                                 OutlinedButton(
                                     onClick = onPickImage,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(dashboardImportImageLabel(currentLang))
+                                    Text(
+                                        dashboardImportImageLabel(currentLang),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         } else {
