@@ -70,4 +70,13 @@ class SeasonalLauncherIconTest {
         }
     }
 
+    @Test
+    fun coachMascotUsesTheMatchingSeasonalWolfDrawable() {
+        assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_winter, SeasonalLauncherIcon.drawableForMonth(12))
+        assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_winter, SeasonalLauncherIcon.drawableForMonth(1))
+        assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_spring, SeasonalLauncherIcon.drawableForMonth(4))
+        assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_summer, SeasonalLauncherIcon.drawableForMonth(7))
+        assertEquals(com.landsofjail.assistant.R.drawable.wolf_launcher_autumn, SeasonalLauncherIcon.drawableForMonth(10))
+    }
+
 }
