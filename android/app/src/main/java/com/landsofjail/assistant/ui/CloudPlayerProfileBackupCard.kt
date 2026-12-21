@@ -300,12 +300,31 @@ internal fun CloudPlayerProfileBackupCard(
                                     )?.updatedAtMs ?: throw java.io.IOException(
                                         "Impossible de confirmer le statut de synchronisation."
                                     )
-                                    val sync = auth.syncGameAccountProfile(
-                                        profileId = profileId,
-                                        profileName = profileName,
-                                        stateJson = stateJson,
-                                        expectedUserId = batchIdentity.userId,
-                                        expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                                    // Match the worker's final ownership guard. The payload was
+                                    // prepared earlier, so a ZIP restore could have detached this
+                                    // profile in the meantime. Serialize this check and the remote
+                                    // write with the same lock used by archive import.
+                                    val sync = withContext(Dispatchers.IO) {
+                                        BackupStorageCoordinator.withExclusive {
+                                            if (!ProfileOwnershipStore(prefs).canSync(
+                                                    profileId, batchIdentity.userId
+                                                )
+                                            ) {
+                                                null
+                                            } else {
+                                                kotlinx.coroutines.runBlocking {
+                                                    auth.syncGameAccountProfile(
+                                                        profileId = profileId,
+                                                        profileName = profileName,
+                                                        stateJson = stateJson,
+                                                        expectedUserId = batchIdentity.userId,
+                                                        expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    } ?: throw java.io.IOException(
+                                        "Envoi annulé : le profil n'est plus rattaché à ce compte. Relance une sauvegarde après vérification."
                                     )
                                     val syncError = sync.exceptionOrNull()
                                     if (syncError != null) {
