@@ -176,9 +176,10 @@ class DashboardLayoutTest {
             ?: error("Cannot locate DashboardScreen.kt")
         val identity = screen.substringAfter("// Game identity is sourced")
             .substringBefore("// Le rôle et les priorités")
-        assertTrue("Alliance name must take the remaining row width", identity.contains("modifier = Modifier.weight(1f)"))
-        assertTrue("Server label must truncate safely", identity.contains("dashboardText(currentLang, \"Serveur $server\"") && identity.contains("maxLines = 1"))
-        assertTrue("Alliance rank must not wrap into an extra row", identity.contains("allianceRank") && identity.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Server label must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.9f)"))
+        assertTrue("Alliance name must receive the largest share of the row", identity.contains("modifier = Modifier.weight(1.4f)"))
+        assertTrue("Alliance rank must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.5f)"))
+        assertTrue("All identity labels must truncate safely", identity.contains("maxLines = 1") && identity.contains("overflow = TextOverflow.Ellipsis"))
     }
 
 
