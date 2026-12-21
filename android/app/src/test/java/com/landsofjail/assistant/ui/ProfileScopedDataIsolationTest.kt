@@ -77,4 +77,34 @@ class ProfileScopedDataIsolationTest {
         assertTrue(app.contains("ROUTINE_STATE_KEY"))
     }
 
+    @Test
+    fun tacticalAdviceInputsResetForEachPlayerProfile() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        listOf("selectedAdviceMode", "selectedEventPosition", "marchCapacityInput", "selectedGorilla").forEach { stateName ->
+            val declaration = app.lineSequence().firstOrNull { it.contains("var $stateName by remember") }
+            assertTrue("$stateName must be keyed to activeProfileId", declaration?.contains("remember(activeProfileId)") == true)
+        }
+        assertTrue(app.contains("adviceResult = null"))
+    }
+
+    @Test
+    fun switchingPlayersReturnsToDashboardAndLateAdviceCannotCrossProfiles() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val switchStart = app.indexOf("fun switchGameProfile(target: SavedPlayerProfile)")
+        val switchEnd = app.indexOf("fun reloadProfilesAfterBackupRestore()", switchStart)
+        assertTrue(switchStart >= 0 && switchEnd > switchStart)
+        val switchBody = app.substring(switchStart, switchEnd)
+        assertTrue(switchBody.contains("adviceResult = null"))
+        assertTrue(switchBody.contains("currentTab = AssistantTab.TABLEAU"))
+        assertTrue(app.contains("isTacticalAdviceUiContextCurrent(requestContext, currentAdviceContext())"))
+        val advice = source("android/app/src/main/java/com/landsofjail/assistant/ui/AdviceScreen.kt")
+        assertTrue(advice.contains("var gorillaDamageInput by remember"))
+    }
+
+    @Test
+    fun heroDetailsResponsesAreBoundToTheCurrentlySelectedHero() {
+        val heroes = source("android/app/src/main/java/com/landsofjail/assistant/ui/HeroesScreen.kt")
+        assertTrue(heroes.contains("heroDetailsRequestId == requestId && selectedHero?.slug == entry.slug"))
+    }
+
 }
