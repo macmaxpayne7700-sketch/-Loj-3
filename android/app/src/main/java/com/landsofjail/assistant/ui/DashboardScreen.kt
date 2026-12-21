@@ -305,6 +305,8 @@ internal fun DashboardScreenExtracted(
                         }
                         if (currentPower.incertain) {
                             AssistChip(
+                                onClick = {},
+                                enabled = false,
                                 label = {
                                     Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实", "Da verificare"))
                                 },
