@@ -206,11 +206,11 @@ internal fun HeroesScreenExtracted(
                             .fillMaxWidth()
                             .clickable { openHero(entry) },
                         colors = CardDefaults.cardColors(
-                            containerColor = if (owned != null) Color(0xFF202B3C) else Color(0xFF121A28)
+                            containerColor = MaterialTheme.colorScheme.surface
                         ),
                         border = androidx.compose.foundation.BorderStroke(
                             1.dp,
-                            if (owned != null) Color(0xFFD69E36) else Color(0xFF344054)
+                            if (owned != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
                         )
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -218,7 +218,7 @@ internal fun HeroesScreenExtracted(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .aspectRatio(1f)
-                                    .background(Color(0xFF0B1220)),
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
                                 val portrait = entry.avatarUrl ?: entry.imageUrl
@@ -232,7 +232,7 @@ internal fun HeroesScreenExtracted(
                                 } else {
                                     Text(
                                         entry.nom.take(1).uppercase(),
-                                        color = Color(0xFFFBBF24),
+                                        color = MaterialTheme.colorScheme.primary,
                                         style = MaterialTheme.typography.headlineLarge
                                     )
                                 }
@@ -262,13 +262,13 @@ internal fun HeroesScreenExtracted(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(entry.rarete ?: "—", color = Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                                    Text(entry.rarete ?: "—", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                     if (owned != null) {
                                         Text(owned.niveauTexte, color = Color(0xFF6EE7B7), style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
                                 if (owned?.etoiles != null) {
-                                    Text(owned.etoiles, color = Color(0xFFFBBF24), style = MaterialTheme.typography.labelSmall)
+                                    Text(owned.etoiles, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
