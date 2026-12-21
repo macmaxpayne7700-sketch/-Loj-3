@@ -261,7 +261,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -269,7 +269,7 @@ internal fun ImprovementRequestsScreen(language: AppLanguage, auth: SupabaseAuth
                     Text(
                         localizedUiText(currentLang, "Partage une idée, signale un bug ou propose une amélioration. Tu pourras suivre la réponse du développeur ici.", "Share an idea, report a bug, or suggest an improvement. You can track the developer’s reply here.", "Teile eine Idee, melde einen Fehler oder schlage eine Verbesserung vor. Hier kannst du die Antwort des Entwicklers verfolgen.", "Fikrini paylaş, hata bildir veya iyileştirme öner. Geliştiricinin yanıtını buradan takip edebilirsin.", "Поделитесь идеей, сообщите об ошибке или предложите улучшение. Здесь можно следить за ответом разработчика.", "分享想法、报告错误或提出改进建议。你可以在这里查看开发者的回复。", "Condividi un’idea, segnala un bug o proponi un miglioramento. Qui potrai seguire la risposta dello sviluppatore."),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFB8C3D1)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (session == null) {
                         Text(localizedUiText(currentLang, "Connecte-toi à ton compte pour envoyer une proposition.", "Sign in to submit a suggestion.", "Melde dich an, um einen Vorschlag einzureichen.", "Öneri göndermek için hesabına giriş yap.", "Войдите в аккаунт, чтобы отправить предложение.", "登录账号后即可提交建议。", "Accedi al tuo account per inviare un suggerimento."), color = Color(0xFFFBBF24))
@@ -519,7 +519,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
 
         items(requests, key = { it.id }) { item ->
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -538,7 +538,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                             else -> Color(0xFFB8C3D1)
                         }, style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(categoryLabels[item.category] ?: item.category, style = MaterialTheme.typography.labelSmall, color = Color(0xFFFFC18A))
+                    Text(categoryLabels[item.category] ?: item.category, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                     TranslatedIdeaText(
                         originalText = item.description,
                         sourceLanguage = item.sourceLanguage,
@@ -572,7 +572,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                         }
                     }
                     if (item.replyHistory.isNotEmpty()) {
-                        Text(localizedAppText(localizedAppText("Historique des réponses")), fontWeight = FontWeight.SemiBold, color = Color(0xFFFFC18A))
+                        Text(localizedAppText(localizedAppText("Historique des réponses")), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                         item.replyHistory.forEachIndexed { replyIndex, historicalReply ->
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -597,7 +597,7 @@ message = localizedFailureMessage(currentLang, it, "Envoi impossible.")
                             }
                         }
                     } else if (item.developerReply.isNotBlank()) {
-                        Text(localizedAppText(localizedAppText("Réponse du développeur")), fontWeight = FontWeight.SemiBold, color = Color(0xFFFFC18A))
+                        Text(localizedAppText(localizedAppText("Réponse du développeur")), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                         TranslatedIdeaText(
                             originalText = item.developerReply,
                             sourceLanguage = item.developerReplyLanguage,
