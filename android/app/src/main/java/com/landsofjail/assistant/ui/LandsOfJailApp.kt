@@ -1005,16 +1005,34 @@ fun LandsOfJailAssistantApp(
     }
 
     if (authenticatedUserId != null || (!guestWindow.expired && guestWindow.remainingMillis > 0L)) {
-        AuthenticatedLandsOfJailAssistantApp(
-            repository = repository,
-            sharedScreenshotUris = sharedScreenshotUris,
-            onConsumeSharedUris = onConsumeSharedUris,
-            capturedScreenPayload = capturedScreenPayload,
-            onConsumeCapturedScreen = onConsumeCapturedScreen,
-            allianceNotificationRequestCount = allianceNotificationRequestCount,
-            onAuthenticatedSession = onAuthenticated,
-            onSessionInvalidated = onSignedOut
-        )
+        Box(Modifier.fillMaxSize()) {
+            AuthenticatedLandsOfJailAssistantApp(
+                repository = repository,
+                sharedScreenshotUris = sharedScreenshotUris,
+                onConsumeSharedUris = onConsumeSharedUris,
+                capturedScreenPayload = capturedScreenPayload,
+                onConsumeCapturedScreen = onConsumeCapturedScreen,
+                allianceNotificationRequestCount = allianceNotificationRequestCount,
+                authenticatedUserId = authenticatedUserId,
+                onAuthenticatedSession = onAuthenticated,
+                onSessionInvalidated = onSignedOut
+            )
+            if (authenticatedUserId == null) {
+                val seconds = ((guestWindow.remainingMillis + 999L) / 1000L).coerceAtLeast(0L)
+                Surface(
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp),
+                    color = Color(0xFF493A1B),
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        "Mode découverte · ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')} restantes",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
+            }
+        }
     } else {
         MaterialTheme(colorScheme = darkColorScheme()) {
             Surface(
@@ -1058,6 +1076,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
     capturedScreenPayload: CapturedScreenPayload?,
     onConsumeCapturedScreen: () -> Unit,
     allianceNotificationRequestCount: Int,
+    authenticatedUserId: String?,
     onAuthenticatedSession: (String) -> Unit,
     onSessionInvalidated: () -> Unit
 ) {
