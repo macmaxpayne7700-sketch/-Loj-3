@@ -136,3 +136,26 @@ Décision : aucun changement de code supplémentaire n'est justifié par cet aud
 
 ### État d'exécution
 Cette vague demeure un audit statique et des ajouts de tests/documentation. Aucun test Gradle, build Android, workflow GitHub Actions, rendu PNG, APK ou transfert réel n'a été exécuté dans le cadre de cet addendum.
+
+
+### D — Progression Coach : import ZIP et isolation multi-profils
+Fichiers réinspectés :
+- `ProgressionProfileStore.kt`
+- `ProgressionProfileMigration.kt`
+- `ProgressionPlayerProfile.kt`
+- `PlayerProfileBackupArchive.kt`
+- tests `ProgressionProfileStoreIsolationTest.kt`, `ProgressionProfileIsolationTest.kt` et `PlayerProfileBackupArchiveTest.kt`
+
+Constats de bout en bout :
+- Le store écrit chaque progression sous une clé dérivée de l'identifiant du profil et vérifie que le profil retourné par la transformation conserve le même propriétaire.
+- Les sauvegardes obsolètes ou modifiées avec un horodatage égal sont refusées ; les écritures sont sérialisées avec le coordinateur utilisé par l'import/export ZIP.
+- La migration lit les anciennes sources du profil ciblé, vérifie l'identifiant embarqué et conserve les sources historiques au lieu de les supprimer prématurément.
+- L'export migre/fige la progression de chaque profil avant de construire l'archive.
+- L'import valide les clés Coach et leurs identifiants, remplace l'ensemble des clés de progression locales par l'instantané source, et retire les profils Coach propres à la tablette qui ne figurent pas dans l'archive.
+- Un ZIP sans instantané de progression efface explicitement les anciennes données locales concernées et marque la migration comme terminée, afin d'éviter de ressusciter des valeurs d'un autre appareil.
+- Les tests existants couvrent déjà la migration historique, l'import d'un Coach vide, le transfert de plusieurs profils, le nettoyage des clés locales et le rollback des préférences.
+
+Renforcement ajouté :
+- Nouveau test `zipRoundTripPreservesDistinctConfirmedCoachProgressForEveryPlayerProfile` : deux profils possèdent des niveaux manuels, stocks, objectifs principaux et horodatages différents ; après export, simulation d'une tablette avec progression parasite, puis import, le test vérifie la restitution séparée des deux progressions, le bon profil actif et l'élimination du profil parasite.
+
+Décision : aucune anomalie de mélange ou d'écrasement n'a été démontrée par l'inspection statique. Le nouveau test complète la couverture, mais il n'a pas été exécuté. Les tests Android et un vrai transfert entre deux appareils restent obligatoires avant validation finale.
