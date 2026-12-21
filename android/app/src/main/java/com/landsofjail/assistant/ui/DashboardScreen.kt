@@ -411,8 +411,8 @@ internal fun DashboardScreenExtracted(
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                    if (!suggestion.levelConfirmed) Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"), style = MaterialTheme.typography.labelSmall, color = dashboardGold)
+                                    Text(building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (!suggestion.levelConfirmed) Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"), style = MaterialTheme.typography.labelSmall, color = dashboardGold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             Text(
