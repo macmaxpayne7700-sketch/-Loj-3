@@ -31,6 +31,19 @@ class GuestAccessGateTest {
     }
 
     @Test
+    fun fullTwoMinuteWindowExpiresAtItsExactBoundary() {
+        assertEquals(
+            0L,
+            guestAccessRemainingMillis(
+                storedRemainingMillis = GuestAccessGate.DURATION_MILLIS,
+                elapsedSinceBaselineMillis = GuestAccessGate.DURATION_MILLIS,
+                wallSinceLastCheckMillis = GuestAccessGate.DURATION_MILLIS,
+                rebootDetected = false
+            )
+        )
+    }
+
+    @Test
     fun clockRollbackExpiresRatherThanExtendingGuestAccess() {
         assertEquals(
             0L,
