@@ -189,4 +189,45 @@ class ProgressionObjectiveSuggestionsTest {
         assertEquals(2, second.objectives.single { it.targetId == "warden_office" }.targetLevel)
     }
 
+
+    @Test
+    fun confirmedSuggestionsArePrioritizedAheadOfReviewOnlyHints() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "coach-priority-order",
+            levels = listOf(
+                ProgressionLevelRecord("gate", 2, false, 1_200L),
+                ProgressionLevelRecord("warden_office", 1, true, 1_100L)
+            )
+        )
+
+        val suggestions = suggestNextBuildingObjectives(profile)
+        val confirmedIndex = suggestions.indexOfFirst { it.buildingId == "warden_office" }
+        val reviewIndex = suggestions.indexOfFirst { it.buildingId == "gate" }
+
+        assertTrue(confirmedIndex >= 0)
+        assertTrue(reviewIndex >= 0)
+        assertTrue("Confirmed progression must appear before review-only OCR hints", confirmedIndex < reviewIndex)
+        assertTrue(suggestions[confirmedIndex].levelConfirmed)
+        assertFalse(suggestions[reviewIndex].levelConfirmed)
+    }
+
+    @Test
+    fun newerConfirmedLevelSupersedesAnOlderUncertainCapture() {
+        val profile = ProgressionPlayerProfile(profileId = "coach-stale-hint")
+            .recordBuildingLevelCapture(
+                listOf(BuildingLevelObservation("warden_office", 1, confidence = 0.62f)),
+                capturedAtEpochMillis = 1_300L
+            )
+            .recordManualLevelValue("warden_office", 2, 1_400L)
+
+        val suggestion = suggestNextBuildingObjectives(profile).single {
+            it.buildingId == "warden_office"
+        }
+
+        assertEquals(2, suggestion.currentLevel)
+        assertEquals(3, suggestion.targetLevel)
+        assertTrue(suggestion.levelConfirmed)
+        assertEquals(1_400L, suggestion.observedAtEpochMillis)
+    }
+
 }
