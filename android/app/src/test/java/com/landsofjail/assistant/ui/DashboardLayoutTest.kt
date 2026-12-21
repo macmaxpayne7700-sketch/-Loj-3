@@ -118,6 +118,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun dashboardCoachObjectivesCanBeSuppliedByAnIsolatedPreviewFixture() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Dashboard must expose an injectable Coach objectives loader", screen.contains("coachObjectivesLoader: suspend (android.content.Context, String) -> List<ProgressionObjectiveSuggestion>"))
+        assertTrue("Dashboard must use the injected loader instead of reading the profile directly", screen.contains("coachSuggestions = coachObjectivesLoader(context, profileId)"))
+        assertTrue("Production must retain the real active-profile loader as its default", screen.contains("suggestNextBuildingObjectives(ProgressionProfileMigration.load(appContext, activeProfileId))"))
+    }
+
+    @Test
     fun coachObjectivesReloadWheneverDashboardReturnsToForeground() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
             .take(6)
