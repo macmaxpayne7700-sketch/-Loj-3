@@ -1,0 +1,105 @@
+# Vague d'audits parallèles Android — 22 décembre 2026
+
+Branche auditée : `android/rebuild-from-main`
+HEAD audité : `55c8f0536578a09d83adbfcc0a747a05622c3b4c`
+Aucun changement sur `main`, GitHub 1 ou Render.
+
+Cette note rassemble les premiers contrôles indépendants des groupes A, B, D, F et G. Il s'agit d'un audit de code statique : aucun test, build, workflow GitHub Actions, aperçu PNG ni APK n'a été exécuté ou produit.
+
+## A — Synchronisation et sauvegardes cloud (A1, audit initial)
+
+Fichiers examinés :
+- `ProgressionProfileStore.kt`
+- `CloudProfilePendingSnapshotStore.kt`
+- `CloudProfileAutoSyncWorker.kt`
+- `CloudGameAccountProfilePayload.kt`
+- tests `CloudProfilePendingSnapshotStoreTest.kt` et `ProgressionProfileStoreIsolationTest.kt`
+
+Constats positifs :
+- Les mises à jour Coach rechargent le dernier état sous le verrou commun, contrôlent le propriétaire et refusent les horodatages antérieurs.
+- `save()` refuse une version modifiée ayant le même horodatage que la version enregistrée.
+- La file cloud est liée au profil et au compte, avec générations persistantes, registre d'acquittement et écriture atomique.
+- Le worker vérifie/rafraîchit la session avant de lire les profils, puis revalide l'appartenance du profil sous verrou avant l'écriture distante.
+- Les tests présents couvrent la concurrence de génération, les acquittements après redémarrage, la corruption des compteurs et l'isolation des profils.
+
+Point à clarifier avant toute modification :
+- La restauration cloud est volontairement additive : un profil local portant déjà le même identifiant est ignoré, même si le cloud contient une version plus récente. Cela protège les modifications locales mais ne fusionne pas automatiquement les données distantes. Il faut vérifier le parcours UX et les éventuels chemins explicites de récupération avant de décider si une fonction de comparaison/restauration est manquante.
+
+Statut : audit initial favorable, parcours de fusion/restauration à approfondir. Aucun correctif justifié à ce stade.
+
+## B — Archives ZIP et transfert d'appareil (B1, audit initial)
+
+Fichiers examinés :
+- `PlayerProfileBackupArchive.kt`
+- `PlayerProfileBackupArchiveTest.kt`
+
+Constats :
+- Les images sont copiées en flux vers des fichiers temporaires, avec SHA-256 et buffers de 8 Kio.
+- À l'import, les images ZIP sont écrites sur disque temporaire ; les seules entrées gardées en mémoire sont les métadonnées et le JSON des profils, qui ont des limites dédiées.
+- Le ZIP source est lui-même borné et validé avec son répertoire central avant publication.
+- La publication d'une archive préparée utilise un fichier frère, vérification de taille/hash et remplacement atomique.
+
+Statut : aucun défaut mémoire évident sur le chemin d'images inspecté. Continuer l'audit des interruptions, rollback, espace disque et transfert réel téléphone-tablette. Tests non exécutés.
+
+## D — Profils, robots et progression (D1, audit initial)
+
+Fichiers examinés :
+- `ProgressionProfileStore.kt`
+- `CloudGameAccountProfileRestorePlanTest.kt`
+- `ProgressionProfileStoreIsolationTest.kt`
+- `ProgressionPlayerProfileTest.kt`
+
+Constats :
+- Les observations OCR incertaines ne deviennent pas des stocks confirmés.
+- Les niveaux manuels confirmés résistent à une observation OCR ultérieure.
+- Les captures anciennes ne remplacent pas une capture plus récente.
+- La restauration conserve la progression Coach avec le profil correspondant et rejette les propriétaires, identifiants, révisions et horodatages invalides.
+
+Point à approfondir : la politique d'ajout seul lors de la restauration et la provenance exacte des niveaux importés doivent être suivies jusqu'à l'écran de confirmation.
+
+Statut : protections de modèle/store déjà présentes ; audit de bout en bout à poursuivre. Aucun correctif ajouté.
+
+## F — Interface Android (F1, audit initial)
+
+Fichiers examinés :
+- `DashboardScreen.kt`
+- `DashboardLayoutTest.kt`
+- `DashboardPreviewRenderTest.kt`
+- `DashboardCoachTitleTest.kt`
+
+Constats :
+- Le tableau de bord contient déjà l'identité du jeu, la bannière prison, le Coach lié à l'alliance du profil actif et les huit raccourcis colorés.
+- Les colonnes de raccourcis et de statistiques s'adaptent aux largeurs téléphone/tablette.
+- Des tests contrôlent les contrastes, les libellés accessibles, les tailles et l'affichage du Coach.
+- Un test instrumenté sait capturer deux PNG Compose (en-tête et raccourcis) dans le stockage privé de test.
+
+Limite : ces captures n'ont pas été générées dans cette vague. L'apparence réelle reste à valider sur émulateur/appareil avant approbation.
+
+Statut : base visuelle et tests présents ; validation visuelle réelle en attente.
+
+## G — Langues et aide (G1, audit initial)
+
+Fichiers examinés :
+- `docs/DASHBOARD_LOCALIZATION_AUDIT.md`
+- `DashboardScreen.kt`
+- `ProgressionCoachLocalizationTest.kt`
+
+Constats :
+- Le contrat UI du tableau de bord est bien FR, EN, DE, TR, RU, ZH et IT.
+- Le sélecteur de langue expose exactement ces sept langues.
+- Le paramètre italien de `dashboardText` est obligatoire, évitant le repli silencieux vers l'anglais.
+- Des tests couvrent les nombres et plusieurs messages du Coach dans les sept langues.
+
+Périmètre à préserver : le japonais et le coréen ne sont pas des langues générales de l'interface ; ils restent limités aux contenus dédiés prévus.
+
+Statut : audit initial favorable pour le tableau de bord et les messages Coach examinés. La couverture de toutes les pages et notifications reste à mesurer.
+
+## Suite de la vague
+
+1. A : vérifier le parcours de restauration et les révisions cloud de bout en bout.
+2. B : compléter les scénarios d'échec/rollback et de transfert entre appareils.
+3. D : vérifier les niveaux confirmés après import et les changements de profil.
+4. F : poursuivre l'inspection des écrans secondaires et la préparation du rendu réel.
+5. G : dresser la matrice de couverture de toutes les chaînes UI et notifications pour les sept langues.
+
+Aucun test n'est déclaré réussi : les tests cités existent dans le dépôt mais n'ont pas été exécutés. Aucun APK intermédiaire ou final n'a été construit.
