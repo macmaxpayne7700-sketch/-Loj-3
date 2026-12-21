@@ -487,4 +487,28 @@ class ProgressionCoachTest {
         assertEquals(12_000L, plan.totalKnownDurationSeconds)
     }
 
+
+    @Test
+    fun zeroConfirmedStockIsDifferentFromMissingOrUnconfirmedStock() {
+        val step = ProgressionStep(
+            "stock-known-zero", ProgressionDomain.BUILDING, "Bureau", 1, 2,
+            listOf(ResourceCost("wood", 250L, CostConfidence.VERIFIED_IN_GAME))
+        )
+        val zero = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(PlayerResourceStock("wood", 0L, true, 100L))
+        ).requirements.single()
+        val absent = ProgressionCoach.calculate(listOf(step), emptyList()).requirements.single()
+        val unconfirmed = ProgressionCoach.calculate(
+            listOf(step),
+            listOf(PlayerResourceStock("wood", 0L, false, 100L))
+        ).requirements.single()
+
+        assertEquals(0L, zero.ownedConfirmed)
+        assertEquals(250L, zero.missing)
+        assertNull(absent.ownedConfirmed)
+        assertNull(absent.missing)
+        assertNull(unconfirmed.ownedConfirmed)
+        assertNull(unconfirmed.missing)
+    }
 }
