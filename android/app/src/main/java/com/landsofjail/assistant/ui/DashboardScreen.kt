@@ -715,12 +715,31 @@ internal fun DashboardScreenExtracted(
                                 }
                             }
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton(onClick = onAnalyzeScreenNow) {
-                                    Text(dashboardAnalyzeScreenLabel(currentLang))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilledTonalButton(
+                                    onClick = onAnalyzeScreenNow,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        dashboardAnalyzeScreenLabel(currentLang),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                                TextButton(onClick = onPickImage) {
-                                    Text(dashboardImportImageLabel(currentLang))
+                                TextButton(
+                                    onClick = onPickImage,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Text(
+                                        dashboardImportImageLabel(currentLang),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
                         }
