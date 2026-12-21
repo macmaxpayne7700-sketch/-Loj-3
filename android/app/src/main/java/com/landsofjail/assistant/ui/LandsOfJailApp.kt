@@ -1702,6 +1702,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             backupExportMutex.isLocked || isAdoptingProfile ||
             isQueueStaging || isAnalyzing || isQueueRunning ||
             analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
             pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
         ) {
