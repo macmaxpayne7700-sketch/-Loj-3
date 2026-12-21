@@ -343,4 +343,46 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertFalse(status.contains("@Synchronized"))
     }
 
+
+    @Test
+    fun accountSwitchStopsOldWorkBeforeReadingProfilesAndLeavesItsOutboxForLaterLogin() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val sessionGuard = worker.indexOf("when (validateOrRefreshSession(auth, expectedUserId))")
+        val accountMismatch = worker.indexOf("CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()", sessionGuard)
+        val profilePreferences = worker.indexOf("getSharedPreferences(\"loj_assistant\", Context.MODE_PRIVATE)", sessionGuard)
+        assertTrue("Account guard must be evaluated before profile storage is opened", sessionGuard >= 0 && accountMismatch > sessionGuard)
+        assertTrue("A worker pinned to the previous account must stop before reading profiles", profilePreferences > accountMismatch)
+        assertTrue(worker.contains("KEY_ACCOUNT_ID = \"expected_account_id\""))
+        assertTrue(worker.contains("UNIQUE_PREFIX + accountId"))
+    }
+
+    @Test
+    fun successfulLoginQueuesOnlyTheNewlyAuthenticatedAccount() {
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val enqueue = repository.indexOf("CloudProfileAutoSyncWorker.enqueue(appContext, authenticated.user_id)")
+        assertTrue("Successful auth must schedule sync using the returned account UUID", enqueue >= 0)
+        val surrounding = repository.substring((enqueue - 1200).coerceAtLeast(0), enqueue)
+        assertTrue(surrounding.contains("authenticated.user_id"))
+    }
+
+    @Test
+    fun signOutClearsLocalCredentialsWithoutDeletingAccountScopedSyncStatuses() {
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val signOutStart = repository.indexOf("suspend fun signOut(): Result<Unit>")
+        val signOutEnd = repository.indexOf("\n    }", signOutStart)
+        assertTrue(signOutStart >= 0 && signOutEnd > signOutStart)
+        val signOut = repository.substring(signOutStart, signOutEnd)
+        assertTrue(signOut.contains(".remove(\"iv\")"))
+        assertTrue(signOut.contains(".remove(\"payload\")"))
+        assertTrue(signOut.contains("commit()"))
+        assertFalse("Sign-out must not erase the durable per-account cloud outbox", signOut.contains("CloudProfileSyncStatusStore"))
+        assertFalse("Sign-out must not clear other accounts' pending sync state", signOut.contains("cloud_profile_sync_status_v1"))
+    }
+
 }
