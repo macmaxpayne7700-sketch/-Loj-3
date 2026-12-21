@@ -256,6 +256,7 @@ internal fun DashboardScreenExtracted(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
