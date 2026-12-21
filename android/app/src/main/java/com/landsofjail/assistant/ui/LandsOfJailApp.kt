@@ -1497,6 +1497,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             backupExportMutex.isLocked || isAdoptingProfile ||
             isQueueStaging || isAnalyzing || isQueueRunning ||
             analysisQueue.any { it.status == "waiting" || it.status == "analyzing" } ||
+            hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences) ||
             pendingReview != null || pendingReviewCompletion != null ||
             capturedScreenPayload != null || sharedScreenshotUris.isNotEmpty()
         ) {
@@ -1747,6 +1748,12 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         withContext(Dispatchers.IO) {
                             BackupStorageCoordinator.withExclusive {
                                 BackupStorageCoordinator.invalidatePendingAutosaves()
+                                check(!hasUnresolvedCaptureBackupState(
+                                    analysisQueuePreferences,
+                                    sharedScreenshotInboxPreferences
+                                )) {
+                                    "Restauration cloud refusée : une capture est en attente ou en quarantaine. Termine-la avant de remplacer ce profil."
+                                }
                                 val authenticatedUserId = authRepository.currentSession()?.user_id.orEmpty()
                                 val ownershipResult = ownershipStore.read().assignRestoredCloudProfile(
                                     profileId = restored.id,
