@@ -20,6 +20,25 @@ class DashboardLayoutTest {
         assertEquals(3, dashboardShortcutColumnCount(1200))
     }
     @Test
+    fun quickAccessShortcutsUseEightDistinctReadableSeasonalIndependentAccents() {
+        val accents = (0..7).map(::dashboardShortcutAccentArgb)
+        assertEquals("Every quick-access tile must have its own accent", 8, accents.toSet().size)
+        assertEquals(0xFFC4B5FD, accents[0])
+        assertEquals(0xFF67E8F9, accents[1])
+        assertEquals(0xFF86EFAC, accents[2])
+        assertEquals(0xFFFCD34D, accents[3])
+        assertEquals(0xFF93C5FD, accents[4])
+        assertEquals(0xFFF9A8D4, accents[5])
+        assertEquals(0xFFA5B4FC, accents[6])
+        assertEquals(0xFFCBD5E1, accents[7])
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Shortcut cards must use their individual accent for the outline and icon background", screen.contains("accentColor.copy(alpha = 0.42f)") && screen.contains("accentColor.copy(alpha = 0.18f)") && screen.contains("tint = accentColor"))
+        assertTrue("Each shortcut must pass its own accent into the card", screen.contains("accentColor = shortcut.accentColor"))
+    }
+
+    @Test
     fun dashboardStatsUseTwoColumnsOnPhonesAndThreeOnTablets() {
         assertEquals(2, dashboardStatColumnCount(360))
         assertEquals(2, dashboardStatColumnCount(600))
