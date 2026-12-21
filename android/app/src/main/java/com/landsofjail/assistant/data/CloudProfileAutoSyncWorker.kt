@@ -74,15 +74,63 @@ internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
     return knownNetworkFailure || transientNetworkMessage
 }
 
+internal enum class CloudSyncSessionStatus {
+    VALID,
+    ACCOUNT_CHANGED,
+    EXPIRED
+}
+
+internal fun cloudSyncSessionStatus(
+    expectedUserId: String,
+    currentUserId: String?,
+    accessTokenValid: Boolean
+): CloudSyncSessionStatus = when {
+    currentUserId != expectedUserId -> CloudSyncSessionStatus.ACCOUNT_CHANGED
+    accessTokenValid -> CloudSyncSessionStatus.VALID
+    else -> CloudSyncSessionStatus.EXPIRED
+}
+
 class CloudProfileAutoSyncWorker(
     appContext: Context,
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
+    private suspend fun validateOrRefreshSession(
+        auth: SupabaseAuthRepository,
+        expectedUserId: String
+    ): CloudSyncSessionStatus {
+        var current = auth.currentSession()
+        var status = cloudSyncSessionStatus(
+            expectedUserId,
+            current?.user_id,
+            current?.let {
+                isSupabaseAccessTokenValid(it.access_token, System.currentTimeMillis())
+            } == true
+        )
+        if (status != CloudSyncSessionStatus.EXPIRED) return status
+
+        // An expired access token must be refreshed before even reading player profiles.
+        // If the network is down, a still-valid old token can be used; otherwise retry later.
+        auth.refreshSession()
+        current = auth.currentSession()
+        status = cloudSyncSessionStatus(
+            expectedUserId,
+            current?.user_id,
+            current?.let {
+                isSupabaseAccessTokenValid(it.access_token, System.currentTimeMillis())
+            } == true
+        )
+        return status
+    }
+
     override suspend fun doWork(): Result {
         val expectedUserId = inputData.getString(KEY_ACCOUNT_ID)
             ?.takeIf(::isValidSupabaseUserId) ?: return Result.failure()
         val auth = SupabaseAuthRepository(applicationContext)
-        if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
+        when (validateOrRefreshSession(auth, expectedUserId)) {
+            CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()
+            CloudSyncSessionStatus.EXPIRED -> return Result.retry()
+            CloudSyncSessionStatus.VALID -> Unit
+        }
 
         val prefs = applicationContext.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val ownership = ProfileOwnershipStore(prefs)
@@ -144,7 +192,11 @@ class CloudProfileAutoSyncWorker(
             }
 
             for ((profileId, profileName, stateJson) in snapshot) {
-                if (auth.currentSession()?.user_id != expectedUserId) return Result.success()
+                when (validateOrRefreshSession(auth, expectedUserId)) {
+                    CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()
+                    CloudSyncSessionStatus.EXPIRED -> return Result.retry()
+                    CloudSyncSessionStatus.VALID -> Unit
+                }
                 // Carry forward the last cloud revision acknowledged by this device.
                 // A missing baseline is safe only for a first upload to an empty cloud slot.
                 val expectedRemoteUpdatedAt = statusStore.read(profileId, expectedUserId)?.remoteRevision
