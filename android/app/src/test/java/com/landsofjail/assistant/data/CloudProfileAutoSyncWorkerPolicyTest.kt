@@ -6,6 +6,27 @@ import org.junit.Test
 
 class CloudProfileAutoSyncWorkerPolicyTest {
     @Test
+    fun cloudSyncRequiresTheSameAccountAndAValidAccessToken() {
+        val account = "11111111-1111-4111-8111-111111111111"
+        assertSame(
+            CloudSyncSessionStatus.VALID,
+            cloudSyncSessionStatus(account, account, accessTokenValid = true)
+        )
+        assertSame(
+            CloudSyncSessionStatus.EXPIRED,
+            cloudSyncSessionStatus(account, account, accessTokenValid = false)
+        )
+        assertSame(
+            CloudSyncSessionStatus.ACCOUNT_CHANGED,
+            cloudSyncSessionStatus(account, "22222222-2222-4222-8222-222222222222", accessTokenValid = true)
+        )
+        assertSame(
+            CloudSyncSessionStatus.ACCOUNT_CHANGED,
+            cloudSyncSessionStatus(account, null, accessTokenValid = false)
+        )
+    }
+
+    @Test
     fun onlyUninitializedOrQueuedProfilesAreSelectedForUpload() {
         assertSame(true, shouldSyncCloudProfile(null))
         fun status(state: CloudProfileSyncStatusStore.State) = CloudProfileSyncStatusStore.Status(
