@@ -56,4 +56,25 @@ class ProfileScopedDataIsolationTest {
         assertTrue(archive.contains("routine_items_v1"))
         assertTrue(archive.contains("routine_items_corrupt_backup_v1"))
     }
+    @Test
+    fun resourceCalculatorAndEventFormControlsResetWhenPlayerProfileChanges() {
+        val screen = source("android/app/src/main/java/com/landsofjail/assistant/ui/ResourcesScreen.kt")
+        listOf(
+            "showProgressionCoachHelp", "selectedLabTroop", "targetBuildingLvl",
+            "starFrom", "starTo", "ownedShardsText", "tomeFrom", "tomeTo",
+            "selectedTrackedEvent", "eventDateInput", "eventScoreInput", "eventNotesInput"
+        ).forEach { stateName ->
+            val declaration = screen.lineSequence().firstOrNull { it.contains("var $stateName by remember") }
+            assertTrue("$stateName must be keyed to profileId", declaration?.contains("remember(profileId)") == true)
+        }
+    }
+
+    @Test
+    fun offlineRoutineTimersRemainAppWideAcrossPlayerProfileSwitches() {
+        val screen = source("android/app/src/main/java/com/landsofjail/assistant/ui/ResourcesScreen.kt")
+        assertTrue(screen.contains("remember(routineContext) { mutableStateOf(initialRoutineLoad.first) }"))
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        assertTrue(app.contains("ROUTINE_STATE_KEY"))
+    }
+
 }
