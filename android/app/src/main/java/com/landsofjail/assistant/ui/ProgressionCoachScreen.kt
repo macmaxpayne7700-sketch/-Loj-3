@@ -146,6 +146,36 @@ fun ProgressionCoachScreen(
     var targetLevel by remember(profileId) { mutableStateOf("") }
     var statusMessage by remember(context, profileId) { mutableStateOf("") }
 
+    suspend fun persistLatestProfileChange(
+        transform: (ProgressionPlayerProfile) -> ProgressionPlayerProfile,
+        successMessage: String
+    ): Boolean {
+        return try {
+            val now = System.currentTimeMillis()
+            val saved = ProgressionProfileStore.update(context, profileId) { latest ->
+                transform(latest).copy(
+                    updatedAtEpochMillis = maxOf(now, latest.updatedAtEpochMillis)
+                )
+            }
+            profile = saved
+            statusMessage = successMessage
+            true
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            statusMessage = when (language) {
+                AppLanguage.FR -> "Échec de l'enregistrement. Les données précédentes restent conservées."
+                AppLanguage.EN -> "Save failed. Previous data remains intact."
+                AppLanguage.DE -> "Speichern fehlgeschlagen. Die bisherigen Daten bleiben erhalten."
+                AppLanguage.TR -> "Kaydetme başarısız. Önceki veriler korunuyor."
+                AppLanguage.RU -> "Не удалось сохранить. Прежние данные сохранены."
+                AppLanguage.ZH -> "保存失败，原有数据保持不变。"
+                AppLanguage.IT -> "Salvataggio non riuscito. I dati precedenti sono stati mantenuti."
+            }
+            false
+        }
+    }
+
     fun persistProfileChange(updatedProfile: ProgressionPlayerProfile, successMessage: String): Boolean {
         return try {
             // Manual edits (including choosing the primary goal) must advance the
@@ -533,35 +563,38 @@ fun ProgressionCoachScreen(
                             if (targetId.isNotBlank() && target != null && current != null && target > current) {
                                 val id = "${selectedDomain.name.lowercase()}-${targetId.trim().lowercase()}-$target"
                                 val now = System.currentTimeMillis()
-                                val objectives = upsertProgressionObjective(
-                                    profile.objectives,
-                                    ProgressionObjective(
-                                        id, selectedDomain, targetId.trim(), target,
-                                        createdAtEpochMillis = now
+                                screenScope.launch {
+                                    val observedStocks = resources.mapNotNull { resource ->
+                                        val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
+                                        if (quantity == null) null else PlayerResourceStock(
+                                            canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
+                                        )
+                                    }
+                                    val saved = persistLatestProfileChange(
+                                        transform = { latest ->
+                                            val withLevel = latest.recordManualLevelValue(
+                                                targetId.trim(), current, now
+                                            )
+                                            withLevel.copy(
+                                                objectives = upsertProgressionObjective(
+                                                    withLevel.objectives,
+                                                    ProgressionObjective(
+                                                        id, selectedDomain, targetId.trim(), target,
+                                                        createdAtEpochMillis = now
+                                                    )
+                                                ),
+                                                resourceStocks = mergeProgressionStocks(
+                                                    withLevel.resourceStocks, observedStocks
+                                                )
+                                            )
+                                        },
+                                        successMessage = text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
+                                            tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
                                     )
-                                )
-                                val observedStocks = resources.mapNotNull { resource ->
-                                    val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
-                                    if (quantity == null) null else PlayerResourceStock(
-                                        canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
-                                    )
-                                }
-                                val stocks = mergeProgressionStocks(profile.resourceStocks, observedStocks)
-                                val updatedProfile = profile.recordManualLevelValue(
-                                    targetId.trim(), current, now
-                                ).copy(
-                                    objectives = objectives,
-                                    resourceStocks = stocks,
-                                    updatedAtEpochMillis = now
-                                )
-                                val saved = persistProfileChange(
-                                    updatedProfile,
-                                    text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
-                                        tr = "Hedef kaydedildi.", ru = "Цель сохранена.", zh = "目标已保存。", it = "Obiettivo salvato.")
-                                )
-                                if (saved) {
-                                    currentLevel = ""
-                                    targetLevel = ""
+                                    if (saved) {
+                                        currentLevel = ""
+                                        targetLevel = ""
+                                    }
                                 }
                             } else {
                                 statusMessage = text(fr = "Indique un niveau cible supérieur au niveau actuel.",
@@ -614,33 +647,37 @@ fun ProgressionCoachScreen(
                             color = MaterialTheme.colorScheme.primary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = profileLoaded, onClick = {
-                                val updatedProfile = profile.copy(
-                                    objectives = selectPrimaryProgressionObjective(profile.objectives, goal.id),
-                                    updatedAtEpochMillis = System.currentTimeMillis()
-                                )
-                                persistProfileChange(
-                                    updatedProfile,
-                                    text(fr = "Objectif principal mis à jour.", en = "Primary goal updated.",
-                                        de = "Hauptziel aktualisiert.", tr = "Ana hedef güncellendi.",
-                                        ru = "Основная цель обновлена.", zh = "主要目标已更新。",
-                                        it = "Obiettivo principale aggiornato.")
-                                )
+                                screenScope.launch {
+                                    persistLatestProfileChange(
+                                        transform = { latest ->
+                                            latest.copy(
+                                                objectives = selectPrimaryProgressionObjective(latest.objectives, goal.id)
+                                            )
+                                        },
+                                        successMessage = text(fr = "Objectif principal mis à jour.", en = "Primary goal updated.",
+                                            de = "Hauptziel aktualisiert.", tr = "Ana hedef güncellendi.",
+                                            ru = "Основная цель обновлена.", zh = "主要目标已更新。",
+                                            it = "Obiettivo principale aggiornato.")
+                                    )
+                                }
                             }) {
                                 Text(text(fr = "Principal", en = "Make primary", de = "Als Hauptziel", tr = "Ana yap",
                                     ru = "Сделать главной", zh = "设为主要目标", it = "Imposta principale"))
                             }
                             Button(enabled = profileLoaded, onClick = {
-                                val updatedProfile = profile.copy(
-                                    objectives = removeProgressionObjective(profile.objectives, goal.id),
-                                    updatedAtEpochMillis = System.currentTimeMillis()
-                                )
-                                persistProfileChange(
-                                    updatedProfile,
-                                    text(fr = "Objectif supprimé.", en = "Goal deleted.",
-                                        de = "Ziel gelöscht.", tr = "Hedef silindi.",
-                                        ru = "Цель удалена.", zh = "目标已删除。",
-                                        it = "Obiettivo eliminato.")
-                                )
+                                screenScope.launch {
+                                    persistLatestProfileChange(
+                                        transform = { latest ->
+                                            latest.copy(
+                                                objectives = removeProgressionObjective(latest.objectives, goal.id)
+                                            )
+                                        },
+                                        successMessage = text(fr = "Objectif supprimé.", en = "Goal deleted.",
+                                            de = "Ziel gelöscht.", tr = "Hedef silindi.",
+                                            ru = "Цель удалена.", zh = "目标已删除。",
+                                            it = "Obiettivo eliminato.")
+                                    )
+                                }
                             }) {
                                 Text(text(fr = "Supprimer", en = "Delete", de = "Löschen", tr = "Sil", ru = "Удалить", zh = "删除", it = "Elimina"))
                             }
