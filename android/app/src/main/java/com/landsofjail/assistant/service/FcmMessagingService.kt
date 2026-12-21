@@ -64,11 +64,15 @@ internal fun resolveFcmFallbackLabels(rawProfiles: String?, activeProfileId: Str
     }
 }
 
+internal fun isFcmAccountSessionValid(userId: String?, accessTokenValid: Boolean): Boolean =
+    userId?.let(::isValidSupabaseUserId) == true && accessTokenValid
+
 internal fun hasActiveFcmAccountSession(context: Context): Boolean {
     val session = SupabaseAuthRepository(context.applicationContext).currentSession()
-    return session != null &&
-        isValidSupabaseUserId(session.user_id) &&
-        isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
+    return isFcmAccountSessionValid(
+        session?.user_id,
+        session?.let { isSupabaseAccessTokenValid(it.access_token, System.currentTimeMillis()) } == true
+    )
 }
 
 private fun readFcmFallbackLabels(context: Context): FcmFallbackLabels {
@@ -153,8 +157,10 @@ class FcmMessagingService : FirebaseMessagingService() {
         val messageId = message.data["message_id"].orEmpty()
         val activeUserId = SupabaseAuthRepository(applicationContext).currentSession()
             ?.takeIf {
-                isValidSupabaseUserId(it.user_id) &&
+                isFcmAccountSessionValid(
+                    it.user_id,
                     isSupabaseAccessTokenValid(it.access_token, System.currentTimeMillis())
+                )
             }?.user_id
         val recipientUserId = message.data["recipient_user_id"]
         if (!shouldDisplayAlliancePush(
