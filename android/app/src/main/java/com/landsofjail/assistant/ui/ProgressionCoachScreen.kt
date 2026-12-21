@@ -38,6 +38,7 @@ import com.landsofjail.assistant.model.ProgressionCatalog
 import com.landsofjail.assistant.model.ProgressionCoach
 import com.landsofjail.assistant.model.ProgressionPrerequisiteState
 import com.landsofjail.assistant.model.evaluateProgressionPrerequisites
+import com.landsofjail.assistant.model.gateCatalogStepsByProfile
 import com.landsofjail.assistant.model.canonicalProgressionResourceId
 import com.landsofjail.assistant.model.canonicalProgressionBuildingId
 import com.landsofjail.assistant.model.suggestNextBuildingObjectives
@@ -759,7 +760,9 @@ fun ProgressionCoachScreen(
                         } else {
                             val catalogRows = buildingCatalog
                                 .filter { it.step.toLevel > buildingCurrentLevel && it.step.toLevel <= supportedBuildingGoal.targetLevel }
-                            val steps = catalogRows.map { it.step }
+                            // Unconfirmed, insufficient, or unparsed catalogue prerequisites
+                            // are passed into the calculator as unresolved dependencies.
+                            val steps = gateCatalogStepsByProfile(catalogRows, profile)
                             // Feed the calculator only values selected by the profile's
                             // provenance policy: manual overrides and validated captures.
                             // Raw OCR rows may contain uncertain or conflicting values.
@@ -870,7 +873,7 @@ fun ProgressionCoachScreen(
                                         Text(
                                             text = "${requirement} — ${statusText}",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (check.state == ProgressionPrerequisiteState.BELOW_REQUIRED)
+                                            color = if (check.state != ProgressionPrerequisiteState.SATISFIED)
                                                 MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
