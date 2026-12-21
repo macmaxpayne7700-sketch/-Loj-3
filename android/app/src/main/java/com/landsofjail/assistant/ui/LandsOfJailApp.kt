@@ -947,6 +947,13 @@ fun LandsOfJailAssistantApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val authRepository = remember(context) { SupabaseAuthRepository(context) }
+    val gateLanguage = remember {
+        val deviceLanguage = java.util.Locale.getDefault().language
+        AppLanguage.entries.firstOrNull {
+            it.code.equals(deviceLanguage, ignoreCase = true) ||
+                (it == AppLanguage.ZH && deviceLanguage.equals("zh", ignoreCase = true))
+        } ?: AppLanguage.FR
+    }
     var authenticatedUserId by remember {
         mutableStateOf(authRepository.currentSession()?.user_id?.takeIf {
             com.landsofjail.assistant.data.isValidSupabaseUserId(it)
@@ -1048,7 +1055,7 @@ fun LandsOfJailAssistantApp(
                     shape = MaterialTheme.shapes.small
                 ) {
                     Text(
-                        "Mode découverte · ${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')} restantes",
+                        guestAccessLabel(gateLanguage, seconds),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         color = Color.White,
                         style = MaterialTheme.typography.labelSmall
@@ -1063,25 +1070,25 @@ fun LandsOfJailAssistantApp(
                 color = Color(0xFF0B1220)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(20.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        "Connexion obligatoire",
+                        authGateTitle(gateLanguage),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "La période de découverte de deux minutes est terminée. Connecte-toi ou crée un compte pour continuer.",
+                        authGateMessage(gateLanguage),
                         color = Color(0xFFB8C3D1),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(18.dp))
                     SupabaseAccountCard(
-                        language = AppLanguage.FR,
+                        language = gateLanguage,
                         onAuthenticatedSession = onAuthenticated
                     )
                 }
