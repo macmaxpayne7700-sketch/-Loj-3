@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import android.content.Context
 import android.os.SystemClock
+import android.provider.Settings
 
 internal data class GuestAccessWindow(
     val remainingMillis: Long,
@@ -36,18 +37,21 @@ internal object GuestAccessGate {
     private const val KEY_BASELINE_ELAPSED = "baseline_elapsed_ms"
     private const val KEY_LAST_WALL = "last_wall_ms"
     private const val KEY_EXPIRED = "expired"
+    private const val KEY_BOOT_COUNT = "boot_count"
 
     @Synchronized
     fun evaluate(context: Context): GuestAccessWindow {
         val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val wallNow = System.currentTimeMillis()
         val elapsedNow = SystemClock.elapsedRealtime()
+        val bootCount = runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT) }.getOrDefault(-1)
         if (!prefs.getBoolean(KEY_INITIALIZED, false)) {
             val saved = prefs.edit()
                 .putBoolean(KEY_INITIALIZED, true)
                 .putLong(KEY_REMAINING, DURATION_MILLIS)
                 .putLong(KEY_BASELINE_ELAPSED, elapsedNow)
                 .putLong(KEY_LAST_WALL, wallNow)
+                .putInt(KEY_BOOT_COUNT, bootCount)
                 .putBoolean(KEY_EXPIRED, false)
                 .commit()
             check(saved) { "Impossible d'enregistrer le démarrage initial de l'accès découverte." }
@@ -58,7 +62,9 @@ internal object GuestAccessGate {
         val baselineElapsed = prefs.getLong(KEY_BASELINE_ELAPSED, -1L)
         val lastWall = prefs.getLong(KEY_LAST_WALL, -1L)
         val storedRemaining = prefs.getLong(KEY_REMAINING, 0L)
-        val rebootDetected = baselineElapsed < 0L || elapsedNow < baselineElapsed
+        val previousBootCount = prefs.getInt(KEY_BOOT_COUNT, -1)
+        val rebootDetected = (bootCount >= 0 && previousBootCount >= 0 && bootCount != previousBootCount) ||
+            baselineElapsed < 0L || elapsedNow < baselineElapsed
         val wallDelta = wallNow - lastWall
         val elapsedDelta = elapsedNow - baselineElapsed
         val remaining = guestAccessRemainingMillis(
@@ -71,6 +77,7 @@ internal object GuestAccessGate {
         val editor = prefs.edit()
             .putLong(KEY_REMAINING, remaining)
             .putLong(KEY_LAST_WALL, maxOf(lastWall, wallNow))
+            .putInt(KEY_BOOT_COUNT, bootCount)
             .putBoolean(KEY_EXPIRED, expired)
         editor.putLong(KEY_BASELINE_ELAPSED, elapsedNow)
         check(editor.commit()) { "Impossible d'enregistrer l'état de l'accès découverte." }
