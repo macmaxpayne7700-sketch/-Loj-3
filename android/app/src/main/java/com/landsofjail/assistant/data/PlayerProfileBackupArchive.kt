@@ -1034,8 +1034,10 @@ private data class StagedArchiveEntries(
             val previousCloudAllianceMigration = previousSnapshot["profile_cloud_alliance_migrated_v1"]
             val previousGorillaMigration = previousSnapshot["gorilla_history_profile_migrated_v1"]
             val previousProfileProgressMigration = previousSnapshot["profile_progress_migrated_v1"]
+            val previousOwnershipRegistry = previousSnapshot[ProfileOwnershipStore.KEY]
             val editor = prefs.edit()
                 .putBoolean("legacy_profile_migration_blocked_v1", true)
+            clearProfileOwnershipForArchiveImport(editor)
                 // A source archive without an alliance ID must not inherit the destination
                 // tablet's legacy cloud_alliance_id during the next startup migration.
                 // When the archive has an ID, leave migration enabled so restored_cloud_alliance_id
@@ -1083,6 +1085,7 @@ private data class StagedArchiveEntries(
                 restorePreferenceValue(rollback, "profile_cloud_alliance_migrated_v1", previousCloudAllianceMigration)
                 restorePreferenceValue(rollback, "gorilla_history_profile_migrated_v1", previousGorillaMigration)
                 restorePreferenceValue(rollback, "profile_progress_migrated_v1", previousProfileProgressMigration)
+                restorePreferenceValue(rollback, ProfileOwnershipStore.KEY, previousOwnershipRegistry)
                 if (payload.legacyAccountPreferencesJson != null) {
                     restorePreferenceValue(rollback, "legacy_account_preferences_v1", previousSnapshot["legacy_account_preferences_v1"])
                 }
@@ -1195,7 +1198,10 @@ private data class StagedArchiveEntries(
      * Clear keys introduced by the failed import as well as previous keys, then restore
      * the original SharedPreferences values without coercing malformed legacy types.
      */
-    internal fun restoreLocalProgressPreferenceSnapshot(
+    internal fun clearProfileOwnershipForArchiveImport(editor: android.content.SharedPreferences.Editor): android.content.SharedPreferences.Editor =
+    editor.remove(ProfileOwnershipStore.KEY)
+
+internal fun restoreLocalProgressPreferenceSnapshot(
         editor: android.content.SharedPreferences.Editor,
         previousSnapshot: Map<String, *>,
         currentKeys: Set<String>
