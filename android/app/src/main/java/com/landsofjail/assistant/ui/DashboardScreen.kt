@@ -22,6 +22,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.landsofjail.assistant.data.ProgressionProfileMigration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,22 +76,25 @@ internal fun DashboardScreenExtracted(
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var coachSuggestions by remember(profileId) {
         mutableStateOf<List<ProgressionObjectiveSuggestion>>(emptyList())
     }
     var coachProfileLoaded by remember(profileId) { mutableStateOf(false) }
-    LaunchedEffect(context, profileId) {
-        coachProfileLoaded = false
-        coachSuggestions = emptyList()
-        try {
-            val profile = ProgressionProfileMigration.load(context, profileId)
-            coachSuggestions = suggestNextBuildingObjectives(profile)
-            coachProfileLoaded = true
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
+    LaunchedEffect(context, lifecycleOwner, profileId) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            coachProfileLoaded = false
             coachSuggestions = emptyList()
-            coachProfileLoaded = true
+            try {
+                val profile = ProgressionProfileMigration.load(context, profileId)
+                coachSuggestions = suggestNextBuildingObjectives(profile)
+                coachProfileLoaded = true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                coachSuggestions = emptyList()
+                coachProfileLoaded = true
+            }
         }
     }
     val allPermissionsGranted = hasUsagePermission
