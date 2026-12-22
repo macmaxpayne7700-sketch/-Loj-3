@@ -1729,8 +1729,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 )
                                 val acceptedOwnership = ownershipResult as? com.landsofjail.assistant.data.AdoptionResult.Accepted
                                     ?: error("Restauration refusée : le compte connecté ne correspond pas au propriétaire du profil cloud ou le profil appartient à un autre compte.")
+                                // Retention may have cleared an image URI after the UI snapshot
+                                // was prepared. Preserve that durable tombstone before replacing
+                                // the profile so cloud restore cannot resurrect a deleted file.
+                                val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                )
+                                val safeNextProfiles = preserveRetainedAnalysisImagePointers(
+                                    nextProfiles, durableProfiles
+                                )
                                 val editor = profilePreferences.edit()
-                                    .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                    .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                     .putString("active_profile_id", restored.id)
                                     .putBoolean("gorilla_history_profile_migrated_v1", true)
                                     .remove("gorilla_damage_log_v1")
@@ -2705,6 +2714,11 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                             )
                                             val nextProfiles = rawProfiles.filterNot { it.id == profileIdAtApproval } + approvedSnapshot
                                             require(nextProfiles.size <= 100) { "La limite de 100 profils locaux est atteinte." }
+                                            // Adoption uses a snapshot captured before the storage lock.
+                                            // Keep any retention tombstone committed in the meantime.
+                                            val safeNextProfiles = preserveRetainedAnalysisImagePointers(
+                                                nextProfiles, rawProfiles
+                                            )
                                             val ownershipStore = ProfileOwnershipStore(profilePreferences)
                                             val result = ownershipStore.read().claimGuestForNewAccount(
                                                 profileId = profileIdAtApproval,
@@ -2718,7 +2732,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                             val accepted = result as? AdoptionResult.Accepted
                                                 ?: error("Association refusée : ${(result as? AdoptionResult.Blocked)?.reason}.")
                                             val editor = profilePreferences.edit()
-                                                .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                                .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                                 .putString("active_profile_id", profileIdAtApproval)
                                             ownershipStore.writeTo(editor, accepted.registry)
                                             check(editor.commit()) { "Impossible d’enregistrer l’association du profil." }
@@ -3468,8 +3482,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                                     if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
                                                         false
                                                     } else {
+                                                        // A retention pass may have cleared this image
+                                                        // while the review dialog was open. Merge its
+                                                        // tombstone before committing the approved analysis.
+                                                        val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                                                            profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                                        )
+                                                        val safeNextProfiles = preserveRetainedAnalysisImagePointers(
+                                                            nextProfiles, durableProfiles
+                                                        )
                                                         profilePreferences.edit()
-                                                            .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                                            .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                                             .putString("active_profile_id", profileIdToSave)
                                                             .commit()
                                                     }
