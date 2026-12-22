@@ -161,7 +161,7 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Cloud restore must merge durable retention tombstones before commit", cloudMerge >= 0 && cloudCommit > cloudMerge)
 
         val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
+        val reviewEnd = app.indexOf("completion.complete(true)", reviewStart) + "completion.complete(true)".length
         assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
         val review = app.substring(reviewStart, reviewEnd)
         val reviewMerge = review.indexOf("preserveRetainedAnalysisImagePointers(")
@@ -270,7 +270,7 @@ class ProfileScopedDataIsolationTest {
     fun ocrReviewPublishesExactlyTheRetentionSafeSnapshotThatWasCommitted() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
+        val reviewEnd = app.indexOf("completion.complete(true)", reviewStart) + "completion.complete(true)".length
         assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
         val review = app.substring(reviewStart, reviewEnd)
         assertTrue("The safe snapshot must be committed before publication", review.indexOf(".commit()") >= 0 && review.indexOf("completion.complete(true)") > review.indexOf(".commit()"))
@@ -291,7 +291,7 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Queue status must be updated after review completion", waitForReview >= 0 && queueCompletion > waitForReview)
 
         val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
+        val reviewEnd = app.indexOf("completion.complete(true)", reviewStart) + "completion.complete(true)".length
         assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
         val review = app.substring(reviewStart, reviewEnd)
         val durableCommit = review.indexOf(".commit()")
