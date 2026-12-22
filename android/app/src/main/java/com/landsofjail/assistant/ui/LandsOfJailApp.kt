@@ -50,6 +50,7 @@ import com.landsofjail.assistant.data.CloudProfilePayloadValidator
 import com.landsofjail.assistant.data.ProgressionProfileMigration
 import com.landsofjail.assistant.data.ProgressionProfileStore
 import com.landsofjail.assistant.data.LegacyProfileMigration
+import com.landsofjail.assistant.data.mergeLegacyProfileProgress
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.ProfileOwnershipStore
@@ -1009,7 +1010,7 @@ fun LandsOfJailAssistantApp(
             sessionVerified = false
             val initialRefresh = authRepository.refreshSession()
             if (initialRefresh.isSuccess &&
-                com.landsofjail.assistant.data.isValidSupabaseUserId(initialRefresh.getOrNull()?.user_id)
+                (initialRefresh.getOrNull()?.user_id?.let(com.landsofjail.assistant.data::isValidSupabaseUserId) == true)
             ) {
                 authenticatedUserId = initialRefresh.getOrNull()?.user_id
                 sessionVerified = true
@@ -1018,10 +1019,9 @@ fun LandsOfJailAssistantApp(
                 // is checked locally; an expired or unreadable token always fails closed.
                 val stored = authRepository.currentSession()
                 val stillValid = stored?.user_id == authenticatedUserId &&
-                    com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
-                        stored.access_token,
-                        System.currentTimeMillis()
-                    )
+                    stored?.access_token?.let { token ->
+                        com.landsofjail.assistant.data.isSupabaseAccessTokenValid(token, System.currentTimeMillis())
+                    } == true
                 if (stillValid) {
                     sessionVerified = true
                 } else {
@@ -1051,17 +1051,16 @@ fun LandsOfJailAssistantApp(
 
                 val refreshed = authRepository.refreshSession()
                 if (refreshed.isSuccess &&
-                    com.landsofjail.assistant.data.isValidSupabaseUserId(refreshed.getOrNull()?.user_id)
+                    (refreshed.getOrNull()?.user_id?.let(com.landsofjail.assistant.data::isValidSupabaseUserId) == true)
                 ) {
                     authenticatedUserId = refreshed.getOrNull()?.user_id
                     sessionVerified = true
                 } else {
                     val latest = authRepository.currentSession()
                     val tokenStillValid = latest?.user_id == expectedUserId &&
-                        com.landsofjail.assistant.data.isSupabaseAccessTokenValid(
-                            latest.access_token,
-                            System.currentTimeMillis()
-                        )
+                        latest?.access_token?.let { token ->
+                            com.landsofjail.assistant.data.isSupabaseAccessTokenValid(token, System.currentTimeMillis())
+                        } == true
                     if (!tokenStillValid) {
                         authenticatedUserId = null
                         sessionVerified = false
@@ -2010,12 +2009,13 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                         )
                                     if (!saved) syncBaselinesSaved = false
                                 }
-                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved, safeNextProfiles)
+                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved) to safeNextProfiles
                             }
                         }
                     }
                 }
-                result.onSuccess { (added, skipped, syncBaselinesSaved, committedProfiles) ->
+                result.onSuccess { (counts, committedProfiles) ->
+                    val (added, skipped, syncBaselinesSaved) = counts
                     savedProfiles = committedProfiles
                     activeProfileId = activeIdAtStart
                     snackbarHostState.showSnackbar(
@@ -3272,7 +3272,10 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 playerRole = playerRole,
                                 eventPosition = selectedEventPosition,
                                 marchCapacity = marchCapacityInput.toLongOrNull(),
-                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION }
+                                gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
+                                heroRosterSnapshot = heroes.toString(),
+                                robotRosterSnapshot = robots.toString(),
+                                powerSnapshot = trustedPowerText(currentPower).orEmpty().orEmpty()
                             )
                             scope.launch {
                                 // The UI disables the button after recomposition; this mutex also
