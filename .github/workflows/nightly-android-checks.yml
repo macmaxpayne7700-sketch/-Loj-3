@@ -40,7 +40,30 @@ jobs:
           : "${ANDROID_HOME:?ANDROID_HOME doit être défini par le runner GitHub}"
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          install_sdk_package() {
+            local package="$1"
+            local attempt
+            for attempt in 1 2 3; do
+              echo "Installation SDK : $package (tentative $attempt/3)"
+              if "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --install "$package"; then
+                return 0
+              fi
+              echo "::warning::Échec temporaire d'installation de $package."
+              # Remove only SDK manager temporary downloads; preserve installed SDK packages.
+              rm -rf "$ANDROID_HOME/.temp" "$ANDROID_HOME/temp"
+              sleep $((attempt * 5))
+            done
+            echo "::error::Impossible d'installer le composant SDK $package après 3 tentatives."
+            return 1
+          }
+          # Reuse components already present on the hosted runner. Install missing
+          # packages individually so a corrupted emulator archive does not force
+          # re-downloading every Android platform component.
+          test -x "$ANDROID_HOME/platform-tools/adb" || install_sdk_package "platform-tools"
+          test -d "$ANDROID_HOME/platforms/android-35" || install_sdk_package "platforms;android-35"
+          test -d "$ANDROID_HOME/build-tools/35.0.0" || install_sdk_package "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/emulator/emulator" || install_sdk_package "emulator"
+          test -d "$ANDROID_HOME/system-images/android-35/google_apis/x86_64" || install_sdk_package "system-images;android-35;google_apis;x86_64"
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
           SDKMANAGER_STATUS=${PIPESTATUS[1]}
@@ -48,8 +71,8 @@ jobs:
           if [ "$SDKMANAGER_STATUS" -ne 0 ]; then
             exit "$SDKMANAGER_STATUS"
           fi
-          # sdkmanager installs platform-tools but does not add adb to PATH.
           test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/emulator/emulator"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Installer Gradle 8.11.1
