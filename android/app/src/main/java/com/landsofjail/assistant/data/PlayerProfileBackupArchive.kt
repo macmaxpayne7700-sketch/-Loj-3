@@ -95,6 +95,20 @@ internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pa
     }
 }
 
+/** Keep the same 48-hour image-retention boundary when creating offline ZIP backups. */
+internal fun shouldIncludeBackupAnalysisImage(
+    analyzedAtIso: String,
+    nowEpochMillis: Long,
+    maxAgeMillis: Long = 48L * 60L * 60L * 1000L
+): Boolean {
+    require(maxAgeMillis > 0L)
+    val analyzedAt = runCatching { Instant.parse(analyzedAtIso).toEpochMilli() }.getOrNull()
+        ?: return true // Match the retention worker's fail-closed behavior for unknown timestamps.
+    val cutoff = if (nowEpochMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE
+        else nowEpochMillis - maxAgeMillis
+    return analyzedAt >= cutoff
+}
+
 /** Exact numeric conversion: reject fractions, overflow and lossy floating-point coercion. */
 internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
     is Int -> raw.toLong().takeIf { it >= 0L }
@@ -664,8 +678,12 @@ private data class StagedArchiveEntries(
             profile.copy(
                 analyses = profile.analyses.map { analysis ->
                     val source = analysis.imageUriString.trim()
-                    if (source.isEmpty()) {
-                        analysis
+                    if (source.isEmpty() || !shouldIncludeBackupAnalysisImage(
+                            analysis.analyzedAtIso, System.currentTimeMillis()
+                        )
+                    ) {
+                        // Keep OCR text and metadata, but never carry an expired image into a new ZIP.
+                        analysis.copy(imageUriString = "")
                     } else {
                         val image = imageBytes[source] ?: readImage(app, source).let { loaded ->
                             // Different source URIs can resolve to identical image bytes.
