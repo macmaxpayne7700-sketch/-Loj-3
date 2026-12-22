@@ -847,3 +847,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **PORTÉE** — statuts locaux de synchronisation, sans changement du payload, des données de profil ou de la révision distante.
 - **COMMITS** — source d4943cf7229fe427f4a851689163635c9d9dcc60 ; tests 0cce2b295ccb16fcbe8586b07db394c0cf15a7ae.
 - **VALIDATION RESTANTE** — tests ciblés et suite globale non exécutés ; aucune compilation, lint, build, exécution GitHub Actions ou APK. main non modifiée.
+
+
+## Groupe 3173–3180 — cycle de vie des profils et reprise cloud (22/12/2026)
+
+- **AUDIT DU PARCOURS PROFIL** — l’interface actuelle expose le changement de profil et la création d’un profil secondaire. Aucun parcours de suppression de profil joueur n’a été trouvé dans `LandsOfJailApp.kt` ni dans les écrans de gestion examinés. Il n’existe donc pas de suppression utilisateur à raccorder au nettoyage cloud dans cette version ; ne pas inventer une API de suppression ni effacer les données d’un compte distant par anticipation.
+- **REPRISE WORKER CONFIRMÉE** — `CloudProfileAutoSyncWorker` répare un état `SYNCING` abandonné depuis au moins 15 minutes avant de relire le statut et de préparer un nouvel envoi. Cette reprise fonctionne au démarrage du Worker et ne dépend pas de l’ouverture de l’écran de sauvegarde. Le test statique `workerRecoversAbandonedSyncingClaimsWithoutOpeningBackupScreen` existe déjà.
+- **STATUTS PAR COMPTE** — `CloudProfileSyncStatusStore.clear(profileId, accountId)` supprime uniquement la clé du couple profil/compte ; aucune suppression globale ni effacement au changement de compte n’a été ajouté. La conservation des statuts lors de la déconnexion reste volontaire pour permettre une reprise lors d’une reconnexion au même compte.
+- **POINT DE VIGILANCE** — le futur ajout d’une vraie suppression locale devra être une opération atomique sous `BackupStorageCoordinator.withExclusive` : retirer le profil de `player_profiles_v1`, invalider les autosauvegardes en attente, supprimer ses données de progression et ses files/captures associées selon leurs règles de rétention, puis traiter séparément les statuts/outbox cloud pour chaque compte propriétaire. Aucune suppression distante implicite ne devra être déclenchée.
+- **PÉRIMÈTRE** — audit statique uniquement et documentation. Aucun code de production, profil, archive, capture, statut cloud réel, compte, session, jeton ou donnée Supabase modifié. Aucun test, build, lint, workflow Actions ou APK exécuté. `main` reste inchangée.
