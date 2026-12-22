@@ -69,10 +69,29 @@ class DashboardPreviewRenderTest {
         composeRule.onNodeWithText("Joueur Démo").assertExists()
         composeRule.waitForIdle()
 
-        // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
+        // Vérifier toute la carte Coach avant de faire défiler la LazyColumn :
+        // les éléments hors fenêtre sont retirés de l'arbre sémantique Compose.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
-        // Faire défiler la LazyColumn par gestes réels : la section peut ne pas
-        // être composée tant qu'elle n'entre pas dans la fenêtre de défilement.
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodesWithText(
+                "Suivi du Coach",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+        }
+        listOf(
+            "Suivi du Coach",
+            "Rôle du joueur",
+            "Progression équilibrée et gestion stricte des ressources."
+        ).forEach { label ->
+            composeRule.onAllNodesWithText(
+                label,
+                substring = true,
+                useUnmergedTree = true
+            ).assertExists()
+        }
+
+        // Les raccourcis sont plus bas dans la LazyColumn : les atteindre par
+        // gestes réels, puis vérifier leurs Text dans l'arbre non fusionné.
         repeat(5) {
             composeRule.onRoot().performTouchInput { swipeUp() }
             composeRule.waitForIdle()
@@ -98,11 +117,6 @@ class DashboardPreviewRenderTest {
             ).fetchSemanticsNodes()
             assertTrue("Le raccourci $title doit être rendu", matchingNodes.isNotEmpty())
         }
-
-        // Vérifier que le rôle du joueur reste présenté dans le suivi du Coach.
-        composeRule.onNodeWithText("Suivi du Coach").performScrollTo().assertExists()
-        composeRule.onNodeWithText("Rôle du joueur").performScrollTo().assertExists()
-        composeRule.onNodeWithText("Progression équilibrée et gestion stricte des ressources.").performScrollTo().assertExists()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
