@@ -310,3 +310,14 @@ A focused follow-up audit of the new cloud snapshot compare-and-claim path confi
 Added regression test `statusWritesRemainStrictlyMonotonicWhenClockDoesNotAdvance`: it freezes the injected clock, writes QUEUED twice and then SYNCING, and verifies strict timestamp growth at each transition. This protects the compare-and-claim invariant from accidental future simplification.
 
 Validation: test source added and statically reviewed; Android tests/build/lint/emulator/APK not run.
+
+
+## Addendum O — recovery of abandoned cloud sync claims in the worker
+
+The account-pinned worker now recovers an account-owned profile whose durable status remained SYNCING for at least 15 minutes before deciding which snapshots to prepare. This closes the gap where a process could stop after claiming a profile and the next login-triggered worker would otherwise ignore it until the cloud backup screen was opened.
+
+The recovery runs under the existing shared storage lock and uses the account-scoped status store. The worker then rereads the status and only prepares the profile if it is now QUEUED; the existing exact-timestamp claim still prevents a stale payload from being uploaded over a newer edit. The backup screen's recovery remains as an additional visible-session path.
+
+Regression test added: workerRecoversAbandonedSyncingClaimsWithoutOpeningBackupScreen.
+
+Validation: source and wiring test added and statically reviewed. Android unit tests, Gradle build, lint, emulator checks and APK generation were not run.
