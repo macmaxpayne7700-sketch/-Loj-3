@@ -240,3 +240,29 @@ The batch restore now reads the latest durable profile list while holding the st
 A static regression test, `batchCloudRestoreMergesRetentionTombstonesAndPublishesItsCommittedSnapshot`, checks merge/commit/result/publication ordering.
 
 Validation is static only. Android unit tests, compilation, lint, emulator checks and APK generation were not run as part of this lot.
+
+
+## Addendum K — chantier visuel : inventaire du sac et finition Android
+
+Demande utilisateur ajoutée au backlog de finition visuelle :
+
+### Inventaire des ressources — onglet « Sac »
+- Présenter pour chaque ressource deux quantités distinctes : la quantité générale visible sur la page principale du jeu et la quantité conservée « Dans votre sac ».
+- Ne jamais additionner ni fusionner ces deux valeurs. Elles doivent être identifiables séparément dans l'interface et dans les données.
+- Reprendre le principe pour toutes les ressources concernées, notamment essence/carburant, bois et acier, avec une présentation compacte en cartes ou lignes lisibles.
+- Exemple fourni par la capture utilisateur : essence/carburant 31,8 M en quantité générale et 1,2 B dans le sac. Ces nombres illustrent la distinction des sources ; ils ne sont pas des valeurs par défaut à coder.
+- Les autres valeurs de l'exemple (bois, acier et ressources associées) doivent suivre le même modèle, sans inventer de données lorsque la capture OCR ne les fournit pas.
+- Conserver les quantités séparées par profil de joueur et respecter les confirmations manuelles ainsi que les règles OCR existantes.
+
+### Suite visuelle de l'application
+- Reprendre la finition du tableau de bord selon la direction visuelle validée : moderne, plus lumineux et soigné, raccourcis colorés, bannière Coach plus compacte.
+- Harmoniser les sous-menus avec le tableau de bord et les thèmes saisonniers déjà prévus.
+- Vérifier les sept langues de l'interface (FR, EN, DE, TR, RU, ZH, IT) pour les nouveaux libellés.
+- Faire valider le rendu réel du tableau de bord avant la préparation de la version finale.
+
+### Icône APK / lanceur
+- Garder l'icône de lancement comme tâche de finition tardive, après les écrans, les tests et la validation visuelle.
+- Préparer les déclinaisons Android nécessaires (tailles/densités et adaptive icon) puis vérifier l'affichage sur appareil.
+- Ne pas produire ni annoncer d'APK final avant la validation des tests et du visuel.
+
+Statut : exigences et ordre de travail consignés ; aucune implémentation de ces éléments visuels ni génération d'icône/APK n'est déclarée dans cet addendum.
