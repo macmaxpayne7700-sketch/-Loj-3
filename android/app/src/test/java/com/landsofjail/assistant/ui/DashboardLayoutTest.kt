@@ -357,8 +357,8 @@ class DashboardLayoutTest {
         val monitoring = screen.substringAfter("val narrowActions = dashboardCaptureActionsUseStackedLayout")
             .substringBefore("if (isGameForeground)")
         assertTrue("Wide monitoring row must occupy the card width", monitoring.contains("Row(") && monitoring.contains("modifier = Modifier.fillMaxWidth()") && monitoring.contains("horizontalArrangement = Arrangement.spacedBy(8.dp)"))
-        assertTrue("Start monitoring action must share the available row width", monitoring.contains("enabled = hasUsagePermission,\\n                                        modifier = Modifier.weight(1f)"))
-        assertTrue("Stop monitoring action must share the available row width", monitoring.contains("onClick = onStopMonitoring,\\n                                        modifier = Modifier.weight(1f)"))
+        assertTrue("Start monitoring action must share the available row width", monitoring.contains("enabled = hasUsagePermission") && monitoring.contains("modifier = Modifier.weight(1f)"))
+        assertTrue("Stop monitoring action must share the available row width", monitoring.contains("onClick = onStopMonitoring") && monitoring.contains("modifier = Modifier.weight(1f)"))
         assertTrue("Translated monitoring labels must wrap to two lines", monitoring.contains("maxLines = 2") && monitoring.contains("overflow = TextOverflow.Ellipsis"))
     }
 

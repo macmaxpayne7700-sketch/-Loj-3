@@ -82,7 +82,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(worker.contains("WorkManager is the sole sender for account-owned profiles"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
         assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
-        assertTrue(worker.contains("shouldSyncCloudProfile(statusStore.read(profile.id, expectedUserId))"))
+        assertTrue(worker.contains("shouldSyncCloudProfile(observedStatus)"))
         assertTrue(worker.contains("status == null || status.state == CloudProfileSyncStatusStore.State.QUEUED"))
     }
 

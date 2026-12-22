@@ -40,48 +40,42 @@ internal fun mergeScreenshotResourceRecords(
     existing: List<com.landsofjail.assistant.model.ResourceRecord>,
     incoming: List<com.landsofjail.assistant.model.ResourceRecord>
 ): List<com.landsofjail.assistant.model.ResourceRecord> {
-        val resourcesByKey = linkedMapOf<String, com.landsofjail.assistant.model.ResourceRecord>()
-        (existing + incoming).forEach { candidate ->
-            val key = canonicalScreenshotResourceIdentity(candidate.nom)
-            if (key.isBlank()) return@forEach
-            val previous = resourcesByKey[key]
-            if (previous == null) {
-                resourcesByKey[key] = candidate
+    fun sameQuantity(
+        first: com.landsofjail.assistant.model.ResourceRecord,
+        second: com.landsofjail.assistant.model.ResourceRecord
+    ): Boolean = when {
+        first.quantiteNumerique != null && second.quantiteNumerique != null ->
+            first.quantiteNumerique == second.quantiteNumerique
+        else -> first.quantiteTexte.trim() == second.quantiteTexte.trim()
+    }
+
+    return (existing + incoming)
+        .groupBy { canonicalScreenshotResourceIdentity(it.nom) }
+        .mapNotNull { (key, candidates) ->
+            if (key.isBlank() || candidates.isEmpty()) return@mapNotNull null
+
+            // Keep the first confirmed reading as the stable reference. Once two
+            // confirmed values conflict, later rows must not replace that reference
+            // merely because the retained row was downgraded for manual review.
+            val confirmed = candidates.filterNot { it.incertain }
+            val chosen = confirmed.firstOrNull() ?: candidates.first()
+            val conflictingConfirmed = confirmed.size > 1 &&
+                confirmed.drop(1).any { !sameQuantity(chosen, it) }
+            val preferredName = candidates.firstOrNull {
+                it.nom.equals("Essence (Gasoline)", ignoreCase = true)
+            }?.nom ?: chosen.nom
+
+            if (conflictingConfirmed) {
+                chosen.copy(
+                    nom = preferredName,
+                    incertain = true,
+                    raisonIncertitude = chosen.raisonIncertitude
+                        ?: "Conflicting confirmed readings for the same resource; review required."
+                )
             } else {
-                // A confirmed reading outranks an uncertain one, regardless of list order.
-                // Two conflicting confirmed readings are not safe to resolve by order:
-                // keep one display row, but explicitly downgrade it to "needs review".
-                val chosen = when {
-                    previous.incertain && !candidate.incertain -> candidate
-                    else -> previous
-                }
-                val quantitiesConflict = when {
-                    previous.quantiteNumerique != null && candidate.quantiteNumerique != null ->
-                        previous.quantiteNumerique != candidate.quantiteNumerique
-                    previous.quantiteTexte.isNotBlank() && candidate.quantiteTexte.isNotBlank() ->
-                        previous.quantiteTexte.trim() != candidate.quantiteTexte.trim()
-                    else -> false
-                }
-                val conflictingConfirmed = !previous.incertain && !candidate.incertain && quantitiesConflict
-                // Prefer the explicit bilingual fuel label when duplicate backend rows
-                // include both a short translation and its canonical English alias.
-                // This keeps the resource card stable without changing the quantity chosen.
-                val preferredName = listOf(previous.nom, candidate.nom)
-                    .firstOrNull { it.equals("Essence (Gasoline)", ignoreCase = true) }
-                    ?: chosen.nom
-                resourcesByKey[key] = if (conflictingConfirmed) {
-                    chosen.copy(
-                        nom = preferredName,
-                        incertain = true,
-                        raisonIncertitude = chosen.raisonIncertitude
-                            ?: "Conflicting confirmed readings for the same resource; review required."
-                    )
-                } else {
-                    chosen.copy(nom = preferredName)
-                }
+                chosen.copy(nom = preferredName)
             }
         }
-    return resourcesByKey.values.toList()
 }
 
 /**

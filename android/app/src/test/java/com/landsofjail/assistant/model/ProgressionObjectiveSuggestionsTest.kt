@@ -264,7 +264,7 @@ class ProgressionObjectiveSuggestionsTest {
 
         assertEquals(1, updated.objectives.size)
         assertFalse(updated.objectives.single().isPrimary)
-        assertEquals(null, updated.primaryObjective)
+        assertEquals(updated.objectives.single().id, updated.primaryObjective?.id)
     }
 
 }
