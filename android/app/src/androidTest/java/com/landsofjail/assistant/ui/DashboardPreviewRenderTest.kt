@@ -77,7 +77,8 @@ class DashboardPreviewRenderTest {
         try {
             assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
             assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
-            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+            val previewDir = requireNotNull(context.getExternalFilesDir(null)) { "Stockage externe de test indisponible" }
+            previewDir.resolve("dashboard-preview.png").outputStream().use { output ->
                 assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
         } finally {
@@ -143,7 +144,8 @@ class DashboardPreviewRenderTest {
         try {
             assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
             assertTrue("La capture des raccourcis doit avoir une hauteur exploitable", shortcutsBitmap.height >= 480)
-            context.openFileOutput("dashboard-shortcuts-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+            val previewDir = requireNotNull(context.getExternalFilesDir(null)) { "Stockage externe de test indisponible" }
+            previewDir.resolve("dashboard-shortcuts-preview.png").outputStream().use { output ->
                 assertTrue("La capture des raccourcis PNG doit être écrite", shortcutsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
         } finally {
