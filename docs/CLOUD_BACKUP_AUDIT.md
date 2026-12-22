@@ -883,3 +883,15 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **CONCEPTION À IMPLÉMENTER** — ajouter deux champs indépendants et rétrocompatibles à `ResourceRecord` (quantité générale et quantité du sac), avec leurs valeurs numériques et états d’incertitude séparés ; classifier chaque observation OCR par zone avant fusion ; préserver ces champs dans JSON/ZIP, sauvegarde cloud, restauration, changement de profil et calculs ; afficher deux valeurs clairement libellées dans l’inventaire et traduire les libellés dans les sept langues de l’application.
 - **DÉCISION DE SÉCURITÉ** — aucune duplication artificielle d’une quantité, aucune sélection arbitraire de la première ou dernière valeur, et aucun changement de calcul tant que la zone n’est pas identifiée de manière fiable.
 - **PÉRIMÈTRE** — audit statique et documentation uniquement. Aucun format de profil, valeur OCR, capture, compte, donnée cloud ou écran modifié dans ce lot. Aucun test, build, lint, workflow Actions ou APK exécuté. `main` reste inchangée.
+
+
+## Groupe 3205–3212 — audit du modèle de stock avant séparation sac / général (22/12/2026)
+
+- Vérification du modèle partagé : `ResourceRecord` ne contient qu'un seul couple quantité texte / quantité numérique, sans identifiant de zone ni provenance « sac » ou « général ».
+- Le parseur OCR local utilise `seenResKeys` par libellé et ignore donc les occurrences suivantes d'une même ressource dans la capture. Ce comportement empêche de conserver deux quantités distinctes si les deux zones sont lues dans une même capture.
+- Le profil de progression utilise également une clé unique `progression:stock:<ressource canonique>` pour les observations de stock. Ajouter deux champs à l'écran sans adapter cette clé ferait encore converger les deux valeurs dans les calculateurs et l'historique de provenance.
+- Les tests OCR multilingues actuels vérifient six ressources distinctes, mais ne couvrent pas deux occurrences de la même ressource dans deux zones visuelles. Les tests de quantité vérifient la validation numérique, pas l'identité de zone.
+- La sauvegarde des profils et les archives ZIP sérialisent les profils complets. Une évolution du modèle devra conserver les valeurs historiques à un seul stock, sans attribuer rétroactivement une zone qui n'est pas connue.
+- Décision de sûreté : pas de duplication ni de réinterprétation automatique des quantités existantes. La correction fonctionnelle doit introduire une identité explicite de zone dans les observations, les clés de calcul, les fusions OCR et les écrans, puis ajouter des tests de compatibilité des profils et archives avant toute migration.
+- Aucun code fonctionnel modifié dans ce groupe : l'audit confirme que la séparation exige une évolution coordonnée du modèle et des clés de provenance, pas un simple changement de rendu.
+- Validation : inspection statique des modèles, du parseur, des tests OCR/quantité et du format de profil. Aucun Gradle test/build/lint, émulateur, workflow Actions ou APK n'a été exécuté dans ce groupe.
