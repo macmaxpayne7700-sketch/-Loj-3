@@ -147,5 +147,20 @@ class DashboardPreviewRenderTest {
         } finally {
             shortcutsBitmap.recycle()
         }
+        // L'Orchestrator désinstalle/nettoie le package cible après le scénario.
+        // Copier les captures vers le stockage partagé AVANT cette phase permet
+        // au workflow de les récupérer avec adb pull.
+        exportCaptureForWorkflow(context, "dashboard-preview.png")
+        exportCaptureForWorkflow(context, "dashboard-shortcuts-preview.png")
+    }
+
+    private fun exportCaptureForWorkflow(
+        context: android.content.Context,
+        fileName: String
+    ) {
+        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName"
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .executeShellCommand(command)
+            .use { }
     }
 }

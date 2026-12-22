@@ -126,28 +126,21 @@ jobs:
 
       - name: Exécuter le rendu Compose instrumenté
         working-directory: android
-        run: gradle connectedDebugAndroidTest --no-daemon --stacktrace
+        run: |
+          # Supprimer toute capture d'un éventuel passage précédent : seules les
+          # images exportées par ce test pourront être récupérées ensuite.
+          adb shell rm -f /sdcard/dashboard-preview.png /sdcard/dashboard-shortcuts-preview.png
+          gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Récupérer les captures réelles du tableau de bord
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          # Le suffixe .test appartient à l'APK d'instrumentation, pas à l'application.
-          # Une sélection non ancrée pouvait choisir le package de test, désinstallé
-          # par AndroidX Test Orchestrator à la fin du scénario.
-          APP_ID="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com[.]landsofjail[.]assistant([.]debug)?$' | sed -n '1p')"
-          if [ -z "$APP_ID" ]; then
-            echo "::error::Package Android de test introuvable sur l’émulateur."
-            adb shell pm list packages | grep -i land || true
-            exit 1
-          fi
-          echo "Package Android détecté : $APP_ID"
-          adb shell run-as "$APP_ID" ls -l
-          adb shell run-as "$APP_ID" test -s dashboard-preview.png
-          adb shell run-as "$APP_ID" test -s dashboard-shortcuts-preview.png
-          adb exec-out run-as "$APP_ID" cat dashboard-preview.png > dashboard-preview/dashboard-preview.png
-          adb exec-out run-as "$APP_ID" cat dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
+          # L'Orchestrator nettoie le package cible après les tests. Les images
+          # sont donc exportées pendant le test vers /sdcard, puis tirées ici.
+          adb pull /sdcard/dashboard-preview.png dashboard-preview/dashboard-preview.png
+          adb pull /sdcard/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
@@ -156,7 +149,7 @@ jobs:
               image = path.read_bytes()
               if len(image) < 24:
                   raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
-              if image[:8] != b"\x89PNG\r\n\x1a\n":
+              if image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
                   raise SystemExit(f"Capture PNG invalide : {name}")
               width, height = struct.unpack(">II", image[16:24])
               if width < 320 or height < 480:
