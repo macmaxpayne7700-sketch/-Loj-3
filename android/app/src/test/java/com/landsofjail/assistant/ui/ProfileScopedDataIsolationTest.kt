@@ -226,6 +226,25 @@ class ProfileScopedDataIsolationTest {
         assertTrue("In-memory state must publish only after locked migrations", publishState > cloudIdRead)
     }
 
+    @Test
+    fun cloudRestorePublishesTheExactRetentionSafeSnapshotThatWasCommitted() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("fun restoreCloudPlayerProfile(")
+        val end = app.indexOf("fun restoreMissingCloudProfiles(", start)
+        assertTrue(start >= 0 && end > start)
+        val restore = app.substring(start, end)
+        val safeSnapshot = restore.indexOf("val safeNextProfiles = preserveRetainedAnalysisImagePointers(")
+        val commit = restore.indexOf("check(editor.commit())", safeSnapshot)
+        val result = restore.indexOf("safeNextProfiles", commit)
+        val publish = restore.indexOf("restoredResult.onSuccess { committedProfiles ->")
+        assertTrue("Cloud restore must merge durable image-retention tombstones", safeSnapshot >= 0)
+        assertTrue("The safe profile snapshot must be committed before it is returned", commit > safeSnapshot && result > commit)
+        assertTrue("The UI must receive the exact snapshot returned by the durable commit", publish > result)
+        assertTrue("The active UI profile must be selected from the committed snapshot", restore.contains("val committedActive = committedProfiles.firstOrNull"))
+        assertTrue("Cloud restore must not publish the stale pre-lock snapshot", !restore.contains("savedProfiles = nextProfiles"))
+        assertTrue("Analysis UI state must use the committed profile", restore.contains("analyses = committedActive.analyses"))
+    }
+
     private fun String.countOccurrences(token: String): Int =
         windowed(token.length, 1).count { it == token }
 
