@@ -642,6 +642,95 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun zipImportDoesNotRestoreImageWhoseAnalysisExpiredAfterExport() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val imageBytes = byteArrayOf(9, 8, 7, 6, 5, 4)
+        val sourceImage = File(context.cacheDir, "expired-after-export.jpg").apply {
+            writeBytes(imageBytes)
+        }
+        val now = System.currentTimeMillis()
+        val recentAtExport = java.time.Instant.ofEpochMilli(now).toString()
+        val profile = SavedPlayerProfile(
+            id = "expired01",
+            name = "Profil expiration",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "analysis-expired",
+                    analyzedAtIso = recentAtExport,
+                    imageUriString = Uri.fromFile(sourceImage).toString(),
+                    resumeCapture = "Texte OCR à conserver"
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit())
+
+        val originalArchive = File(context.cacheDir, "retention-source.zip")
+        val expiredArchive = File(context.cacheDir, "retention-expired.zip")
+        try {
+            val exported = PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(originalArchive))
+            assertEquals(1, exported.images)
+
+            val entries = linkedMapOf<String, ByteArray>()
+            ZipInputStream(originalArchive.inputStream()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entries[entry.name] = zip.readBytes()
+                    zip.closeEntry()
+                }
+            }
+            val profilesJson = JSONObject(String(requireNotNull(entries["profiles.json"]), Charsets.UTF_8))
+            val profilesArray = profilesJson.getJSONArray("profiles")
+            val analyses = profilesArray.getJSONObject(0).getJSONArray("analyses")
+            val expiredAt = java.time.Instant.ofEpochMilli(
+                System.currentTimeMillis() - 49L * 60L * 60L * 1000L
+            ).toString()
+            analyses.getJSONObject(0).put("analyzedAtIso", expiredAt)
+            val updatedProfilesBytes = profilesJson.toString().toByteArray(Charsets.UTF_8)
+            entries["profiles.json"] = updatedProfilesBytes
+
+            val manifest = JSONObject(String(requireNotNull(entries["manifest.json"]), Charsets.UTF_8))
+            val checksums = manifest.getJSONObject("checksums_sha256")
+            val digest = MessageDigest.getInstance("SHA-256")
+                .digest(updatedProfilesBytes)
+                .joinToString("") { byte -> "%02x".format(byte) }
+            checksums.put("profiles.json", digest)
+            entries["manifest.json"] = manifest.toString().toByteArray(Charsets.UTF_8)
+
+            ZipOutputStream(expiredArchive.outputStream().buffered()).use { zip ->
+                entries.forEach { (name, bytes) ->
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(bytes)
+                    zip.closeEntry()
+                }
+            }
+
+            assertTrue(prefs.edit()
+                .putString("player_profiles_v1", "[]")
+                .putString("active_profile_id", "")
+                .commit())
+            val restored = PlayerProfileBackupArchive.importFromInputLocked(
+                context,
+                { expiredArchive.inputStream() }
+            )
+            assertEquals(1, restored.profiles)
+            assertEquals(0, restored.images)
+
+            val restoredProfile = json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", "[]")!!
+            ).single()
+            assertEquals("Texte OCR à conserver", restoredProfile.analyses.single().resumeCapture)
+            assertEquals("", restoredProfile.analyses.single().imageUriString)
+        } finally {
+            sourceImage.delete()
+            originalArchive.delete()
+            expiredArchive.delete()
+        }
+    }
+
+    @Test
     fun exportAndImportRestoresAllProfilesAndImageAndPreservesLocalSecret() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val imageBytes = byteArrayOf(1, 3, 5, 7, 9, 11)
