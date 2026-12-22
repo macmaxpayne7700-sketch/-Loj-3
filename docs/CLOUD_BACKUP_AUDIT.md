@@ -944,3 +944,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **RÉSULTAT ATTENDU** — l'import restaure le profil et son texte OCR, ne restaure aucune image (rapport `images = 0`) et vide uniquement `imageUriString` pour l'analyse expirée.
 - **COUVERTURE** — nouveau test `zipImportDoesNotRestoreImageWhoseAnalysisExpiredAfterExport` dans `PlayerProfileBackupArchiveTest.kt`. Le test est ajouté mais n'a pas encore été exécuté ; aucun résultat de compilation ne doit être déduit de sa présence.
 - **VALIDATION** — inspection statique du test et du chemin réel d'import. Aucun Gradle test/build/lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
+
+
+## Groupe 3253–3260 — correction des fixtures OCR chinois (22/12/2026)
+
+- Deux tests de régression des ressources chinoises utilisaient les caractères littéraux `\\n` dans leurs chaînes Kotlin au lieu du séparateur de ligne `\n`.
+- Le parseur parcourt le texte ligne par ligne : ces fixtures ne représentaient donc pas six lignes indépendantes et ne validaient pas correctement le scénario annoncé.
+- Correction des deux chaînes de test pour employer de vrais séparateurs de ligne Kotlin. Aucun changement du parseur ni de la logique de production.
+- Fichier : `android/app/src/test/java/com/landsofjail/assistant/ocr/MultilingualResourceOcrRegressionTest.kt`.
+- Vérification statique du diff uniquement. Les tests Gradle, compilation, lint, émulateur, Actions et APK restent à exécuter.
+- Cette correction améliore la confiance dans la couverture OCR chinoise ; elle ne résout pas encore la détection de deux zones de stock distinctes (sac / stock général), qui reste un chantier séparé.
