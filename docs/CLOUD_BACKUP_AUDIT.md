@@ -916,3 +916,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **PORTÉE** — le seuil de rétention reste strictement à 48 heures pour les captures sources, les fichiers temporaires et les images d'analyse ; seules les données image expirées sont purgées, le texte OCR et les autres données de profil restent préservés.
 - **LIMITE** — WorkManager est opportuniste : Doze, restrictions système, arrêt forcé de l'application ou indisponibilité du processus peuvent retarder l'exécution. L'intervalle d'une heure réduit le retard nominal mais ne garantit pas une suppression à la minute exacte des 48 heures.
 - **VALIDATION** — modification statique du paramètre de périodicité uniquement. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
+
+
+## Groupe 3229–3236 — raccordement du nettoyage à la vraie file de captures du jeu (22/12/2026)
+
+- **ANOMALIE CONFIRMÉE** — le service `GameForegroundMonitorService` écrit les captures MediaProjection dans `capture_analysis_queue_v1`, sous les clés `pending_screen_captures_<profileId>` (et l'ancienne clé `pending_screen_capture_<profileId>`). Le worker de rétention transmettait pourtant à `OrphanedCaptureSourceCleanup` les préférences `pending_shared_screenshot_inbox_v1`, utilisées par le partage Android d'images externes.
+- **RISQUE** — le nettoyeur ne lisait donc pas les références réelles des captures MediaProjection en attente. Un fichier source ancien pouvait être considéré orphelin et supprimé alors que sa capture était encore dans la file du profil.
+- **CORRECTION** — le worker transmet désormais le même objet `queues` (`capture_analysis_queue_v1`) à la purge des images d'analyse, au nettoyage des images orphelines et au nettoyage des fichiers sources MediaProjection. Le partage Android externe conserve son propre inbox et n'est pas confondu avec la file des captures du jeu.
+- **TEST DE GARDE** — test de câblage renommé et corrigé pour vérifier explicitement la préférence réelle `capture_analysis_queue_v1` et l'absence de l'ancien argument erroné.
+- **PORTÉE** — correction de lecture des références uniquement ; aucun seuil de 48 h, format de file, profil, compte, image ou texte OCR modifié.
+- **VALIDATION** — inspection du service producteur et du worker, modification du test de câblage. Les tests Gradle, build, lint, émulateur, workflow Actions et APK n'ont pas été exécutés dans ce lot. `main` reste inchangée.
