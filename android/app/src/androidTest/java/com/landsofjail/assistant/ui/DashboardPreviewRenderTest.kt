@@ -68,8 +68,8 @@ class DashboardPreviewRenderTest {
 
         // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
-        // Les cartes fusionnent titre et description dans leur sémantique ;
-        // le test cible donc leurs titres visibles, stables et localisés en français.
+        // Chaque carte fusionne titre et description dans sa description accessible ;
+        // vérifier cette sémantique plutôt que le nœud Text interne, masqué par la fusion.
         listOf(
             "Héros",
             "Robots",
@@ -80,7 +80,7 @@ class DashboardPreviewRenderTest {
             "Alliance",
             "Paramètres"
         ).forEach { title ->
-            composeRule.onNodeWithText(title, substring = true).performScrollTo().assertExists()
+            composeRule.onNodeWithContentDescription(title, substring = true).performScrollTo().assertExists()
         }
 
         // Vérifier que le rôle du joueur reste présenté dans le suivi du Coach.
