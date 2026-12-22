@@ -1010,7 +1010,7 @@ fun LandsOfJailAssistantApp(
             sessionVerified = false
             val initialRefresh = authRepository.refreshSession()
             if (initialRefresh.isSuccess &&
-                (initialRefresh.getOrNull()?.user_id?.let(com.landsofjail.assistant.data::isValidSupabaseUserId) == true)
+                (initialRefresh.getOrNull()?.user_id?.let { userId -> com.landsofjail.assistant.data.isValidSupabaseUserId(userId) } == true)
             ) {
                 authenticatedUserId = initialRefresh.getOrNull()?.user_id
                 sessionVerified = true
@@ -1051,7 +1051,7 @@ fun LandsOfJailAssistantApp(
 
                 val refreshed = authRepository.refreshSession()
                 if (refreshed.isSuccess &&
-                    (refreshed.getOrNull()?.user_id?.let(com.landsofjail.assistant.data::isValidSupabaseUserId) == true)
+                    (refreshed.getOrNull()?.user_id?.let { userId -> com.landsofjail.assistant.data.isValidSupabaseUserId(userId) } == true)
                 ) {
                     authenticatedUserId = refreshed.getOrNull()?.user_id
                     sessionVerified = true
