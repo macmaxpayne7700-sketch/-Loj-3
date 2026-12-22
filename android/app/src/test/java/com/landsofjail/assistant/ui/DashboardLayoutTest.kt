@@ -21,7 +21,7 @@ class DashboardLayoutTest {
     }
     @Test
     fun quickAccessShortcutsUseEightDistinctReadableSeasonalIndependentAccents() {
-        val accents = (0..7).map(::dashboardShortcutAccentArgb)
+        val accents = (0..7).map { dashboardShortcutAccentArgb(it).toInt() }
         assertEquals("Every quick-access tile must have its own accent", 8, accents.toSet().size)
         assertEquals(0xFFC4B5FD.toInt(), accents[0])
         assertEquals(0xFF67E8F9.toInt(), accents[1])
