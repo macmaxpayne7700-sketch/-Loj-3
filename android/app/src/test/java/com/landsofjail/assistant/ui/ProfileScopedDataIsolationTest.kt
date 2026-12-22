@@ -209,4 +209,25 @@ class ProfileScopedDataIsolationTest {
         assertTrue("The UI must publish the exact committed snapshot", review.contains("savedProfiles = committedProfiles"))
         assertTrue("The stale pre-merge snapshot must not be published", !review.contains("savedProfiles = nextProfiles"))
     }
+
+    @Test
+    fun captureQueueCompletesOnlyAfterDurableProfileCommit() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val runnerStart = app.indexOf("val nextItem = analysisQueue.firstOrNull { it.status == \"waiting\" }")
+        val runnerEnd = app.indexOf("val doneCount = analysisQueue.count", runnerStart)
+        assertTrue(runnerStart >= 0 && runnerEnd > runnerStart)
+        val runner = app.substring(runnerStart, runnerEnd)
+        val waitForReview = runner.indexOf("val approved = reviewCompletion.await()")
+        val queueCompletion = runner.indexOf("status = if (approved) \"done\" else \"skipped\"")
+        assertTrue("Queue status must be updated after review completion", waitForReview >= 0 && queueCompletion > waitForReview)
+
+        val reviewStart = app.indexOf("val confirmed = review.copy(")
+        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
+        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
+        val review = app.substring(reviewStart, reviewEnd)
+        val durableCommit = review.indexOf("safeNextProfiles.takeIf { committed }")
+        val completionSignal = review.indexOf("completion.complete(true)")
+        assertTrue("Profile commit must succeed before queue completion is signalled", durableCommit >= 0 && completionSignal > durableCommit)
+        assertTrue("Failed profile commit must leave the capture pending", review.contains("if (committedProfiles == null)"))
+    }
 }
