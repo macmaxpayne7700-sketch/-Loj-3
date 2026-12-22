@@ -320,6 +320,26 @@ internal class CloudProfileSyncStatusStore(
     }
 
     /**
+     * Atomically claims the exact QUEUED (or first-sync absent) status observed while
+     * the worker prepared its immutable profile snapshot. If a newer edit queued after
+     * snapshot preparation, the timestamp/state mismatch leaves that newer marker intact.
+     * Returns the durable SYNCING claim timestamp, or null when the snapshot is stale.
+     */
+    fun claimQueuedIfUnchanged(
+        profileId: String,
+        accountId: String,
+        expectedUpdatedAtMs: Long?
+    ): Long? = synchronized(processLock) {
+        val current = read(profileId, accountId)
+        if (current?.updatedAtMs != expectedUpdatedAtMs) return@synchronized null
+        if (current != null && current.state != State.QUEUED) return@synchronized null
+        if (!write(profileId, accountId, State.SYNCING)) return@synchronized null
+        read(profileId, accountId)
+            ?.takeIf { it.state == State.SYNCING }
+            ?.updatedAtMs
+    }
+
+    /**
      * A worker may acknowledge an upload only if no newer local edit replaced its
      * SYNCING claim with QUEUED while the network request was in flight.
      */
