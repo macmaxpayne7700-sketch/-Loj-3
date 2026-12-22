@@ -1981,8 +1981,15 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
                         null
                     } else {
+                        // Retention may have cleared an image pointer after this
+                        // Compose snapshot was captured. Merge persisted tombstones
+                        // under the same lock so an old autosave cannot resurrect it.
+                        val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                            profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                        )
+                        val safeSnapshot = preserveRetainedAnalysisImagePointers(persisted, durableProfiles)
                         profilePreferences.edit()
-                            .putString("player_profiles_v1", gorillaJson.encodeToString(persisted))
+                            .putString("player_profiles_v1", gorillaJson.encodeToString(safeSnapshot))
                             .putString("active_profile_id", profileIdToSave)
                             .commit()
                     }
