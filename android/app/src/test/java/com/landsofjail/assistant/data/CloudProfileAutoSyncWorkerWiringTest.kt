@@ -440,4 +440,18 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(payload.contains("require(progressionProfile == null || progressionProfile.profileId == playerProfile.id)"))
     }
 
+
+    @Test
+    fun workerRecoversAbandonedSyncingClaimsWithoutOpeningBackupScreen() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val recovery = worker.indexOf("statusStore.requeueStaleSyncing(profile.id, expectedUserId, staleBeforeMs)")
+        val statusRead = worker.indexOf("val observedStatus = statusStore.read(profile.id, expectedUserId)", recovery)
+        val snapshotClaim = worker.indexOf("statusStore.claimQueuedIfUnchanged(", statusRead)
+        assertTrue(recovery >= 0)
+        assertTrue(statusRead > recovery)
+        assertTrue(snapshotClaim > statusRead)
+        assertTrue(worker.contains("STALE_SYNC_TIMEOUT_MS = 15L * 60L * 1000L"))
+    }
 }
