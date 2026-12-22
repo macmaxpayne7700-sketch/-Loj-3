@@ -210,6 +210,22 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Post-backup migrations must serialize with retention", reload.countOccurrences("BackupStorageCoordinator.withExclusive") >= 2)
     }
 
+    @Test
+    fun postBackupProfileReloadAndAllMigrationsShareOneOuterStorageLock() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("fun reloadProfilesAfterBackupRestore()")
+        val end = app.indexOf("/**\n     * Full cloud ZIP restore.", start)
+        assertTrue(start >= 0 && end > start)
+        val reload = app.substring(start, end)
+        val outerLock = reload.indexOf("BackupStorageCoordinator.withExclusive")
+        val initialRead = reload.indexOf("val raw = profilePreferences.getString")
+        val cloudIdRead = reload.indexOf("restored_cloud_alliance_id")
+        val publishState = reload.indexOf("savedProfiles = restoredWithCloudLink")
+        assertTrue("The complete reload must acquire the storage lock at entry", outerLock >= 0 && initialRead > outerLock)
+        assertTrue("Cloud-link migration must stay inside the same critical section", cloudIdRead > outerLock)
+        assertTrue("In-memory state must publish only after locked migrations", publishState > cloudIdRead)
+    }
+
     private fun String.countOccurrences(token: String): Int =
         windowed(token.length, 1).count { it == token }
 
