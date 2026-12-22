@@ -454,4 +454,17 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(snapshotClaim > statusRead)
         assertTrue(worker.contains("STALE_SYNC_TIMEOUT_MS = 15L * 60L * 1000L"))
     }
+    @Test
+    fun retentionWorkerProtectsPendingCapturesUsingTheDedicatedInboxPreferences() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/capture/AnalysisImageRetentionWorker.kt"
+        )
+        assertTrue(worker.contains("getSharedPreferences(\"pending_shared_screenshot_inbox_v1\", Context.MODE_PRIVATE)"))
+        val cleanupCall = worker.indexOf("OrphanedCaptureSourceCleanup.deleteAbandoned(")
+        assertTrue(cleanupCall >= 0)
+        val cleanupArgs = worker.substring(cleanupCall, worker.indexOf("\n            )", cleanupCall))
+        assertTrue(cleanupArgs.contains("pendingCaptureInbox"))
+        assertFalse(cleanupArgs.contains("queues"))
+    }
+
 }
