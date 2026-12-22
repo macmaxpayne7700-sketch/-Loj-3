@@ -40,7 +40,7 @@ class DashboardLayoutTest {
 
     @Test
     fun shortcutAccentsMeetWcagAaForIconsAgainstDashboardPanels() {
-        val panel = 0xFF0C2A4B.toInt()
+        val panel = 0xFF103456.toInt()
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
         accents.forEach { accent ->
             val ratio = contrastRatio(accent, panel)
