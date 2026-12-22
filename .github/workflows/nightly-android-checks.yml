@@ -114,8 +114,78 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          adb exec-out run-as com.landsofjail.assistant cat dashboard-preview.png > dashboard-preview/dashboard-preview.png
-          adb exec-out run-as com.landsofjail.assistant cat dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
+          APP_ID="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com\\.landsofjail\\.assistant(\\.debug)?
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png"):
+              path = Path("dashboard-preview") / name
+              image = path.read_bytes()
+              if len(image) < 24:
+                  raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
+              if image[:8] != b"\x89PNG\r\n\x1a\n":
+                  raise SystemExit(f"Capture PNG invalide : {name}")
+              width, height = struct.unpack(">II", image[16:24])
+              if width < 320 or height < 480:
+                  raise SystemExit(f"Dimensions insuffisantes pour {name} : {width}x{height}")
+              print(f"Capture Compose vérifiée : {name}, {width}x{height}, {len(image)} octets")
+          PY
+
+      - name: Publier les captures PNG uniquement
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-compose-previews
+          path: |
+            dashboard-preview/dashboard-preview.png
+            dashboard-preview/dashboard-shortcuts-preview.png
+          if-no-files-found: error
+          retention-days: 7
+      - name: Collecter les journaux si le contrôle échoue
+        if: failure()
+        shell: bash
+        run: |
+          mkdir -p dashboard-preview/diagnostics
+          # A failed emulator may leave ADB unresponsive; diagnostics must never hang the job.
+          timeout 15s adb logcat -d -t 5000 > dashboard-preview/diagnostics/logcat-failure.txt 2>&1 || true
+          if [ -f /tmp/dashboard-emulator.log ]; then
+            tail -n 200 /tmp/dashboard-emulator.log > dashboard-preview/diagnostics/emulator-failure.log
+          else
+            echo "Journal de l'émulateur absent." > dashboard-preview/diagnostics/emulator-failure.log
+          fi
+
+      - name: Archiver les rapports et diagnostics Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-test-diagnostics
+          path: |
+            android/app/build/reports/tests/testDebugUnitTest/
+            android/app/build/test-results/testDebugUnitTest/
+            android/app/build/reports/androidTests/connected/
+            android/app/build/outputs/androidTest-results/connected/
+            dashboard-preview/diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Résumé du contrôle sans APK
+        if: always()
+        run: |
+          {
+            echo "## Contrôle Android — tests et capture Compose"
+            echo "- Branche contrôlée : android/rebuild-from-main"
+            echo "- Déclenchement : push Android ou lancement manuel"
+            echo "- Aucun APK distribuable publié ; les APK techniques temporaires du test instrumenté ne sont pas archivés"
+            echo "- L'APK final sera produit séparément, après validation des corrections et tests"
+          } >> "$GITHUB_STEP_SUMMARY"
+ | head -n 1)"
+          if [ -z "$APP_ID" ]; then
+            echo "::error::Package Android de test introuvable sur l'émulateur."
+            adb shell pm list packages | grep -i land || true
+            exit 1
+          fi
+          DEVICE_PREVIEW_DIR="/sdcard/Android/data/$APP_ID/files"
+          adb pull "$DEVICE_PREVIEW_DIR/dashboard-preview.png" dashboard-preview/dashboard-preview.png
+          adb pull "$DEVICE_PREVIEW_DIR/dashboard-shortcuts-preview.png" dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
