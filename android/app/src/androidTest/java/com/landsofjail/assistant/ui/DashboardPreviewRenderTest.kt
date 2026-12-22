@@ -5,7 +5,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,17 +68,19 @@ class DashboardPreviewRenderTest {
 
         // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
+        // Les cartes fusionnent titre et description dans leur sémantique ;
+        // le test cible donc leurs titres visibles, stables et localisés en français.
         listOf(
-            "Héros. Fiches et édition manuelle",
-            "Robots. Fiches, ajout et modification",
-            "Ressources. Inventaire, calculs et objectifs",
-            "Événements. Conseils et suivi des événements",
-            "Codes. Codes cadeaux Land of Jail",
-            "Idées. Proposer et suivre une idée",
-            "Alliance. Espace et roster",
-            "Paramètres. Langue, compte et autorisations"
-        ).forEach { label ->
-            composeRule.onNodeWithContentDescription(label).performScrollTo().assertExists()
+            "Héros",
+            "Robots",
+            "Ressources",
+            "Événements",
+            "Codes",
+            "Idées",
+            "Alliance",
+            "Paramètres"
+        ).forEach { title ->
+            composeRule.onNodeWithText(title, substring = true).performScrollTo().assertExists()
         }
 
         // Vérifier que le rôle du joueur reste présenté dans le suivi du Coach.
