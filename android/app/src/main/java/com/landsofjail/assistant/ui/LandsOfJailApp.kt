@@ -1174,6 +1174,10 @@ private fun AuthenticatedLandsOfJailAssistantApp(
     val gorillaJson = remember { Json { ignoreUnknownKeys = true } }
     val initialProfileLoad = remember {
         runCatching {
+            BackupStorageCoordinator.withExclusive {
+            // The first read, all legacy migrations, and their durable commits form one
+            // serialized snapshot. Otherwise autosave/retention could write between the
+            // initial read and a migration commit, allowing a stale profile list to win.
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             val current = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw)
             LegacyProfileMigration.validateProfileCollection(current)
@@ -1275,6 +1279,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                 }
             } else profilesWithCloudLink
             Triple(profilesWithGorillaHistory, activeId, false)
+            }
         }.getOrElse { failure ->
             rethrowFatalAppStorageFailure(failure)
             Triple(emptyList<SavedPlayerProfile>(), "profile-main", true)
