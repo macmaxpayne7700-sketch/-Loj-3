@@ -1543,7 +1543,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         currentTab = AssistantTab.TABLEAU
     }
 
-    fun reloadProfilesAfterBackupRestore() {
+    fun reloadProfilesAfterBackupRestore() = BackupStorageCoordinator.withExclusive {
         val restoredFromArchive = runCatching {
             val raw = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
             gorillaJson.decodeFromString<List<SavedPlayerProfile>>(raw).also {
