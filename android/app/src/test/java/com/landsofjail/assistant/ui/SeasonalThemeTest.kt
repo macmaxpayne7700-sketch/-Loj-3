@@ -196,7 +196,9 @@ class SeasonalThemeTest {
             java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/ResourcesScreen.kt")
         }.firstOrNull { it.isFile }?.readText()
             ?: error("Cannot locate ResourcesScreen.kt")
-        val remainingCosts = screen.substringAfter("${forticladCostLabels[8]} : FC")
+        val marker = "\${forticladCostLabels[8]} : FC"
+        assertTrue("Forticlad remaining-cost row must be present", screen.contains(marker))
+        val remainingCosts = screen.substringAfter(marker)
         assertTrue("Forticlad remaining-cost highlight must use the active seasonal accent", remainingCosts.substringBefore("fontWeight = FontWeight.Medium").contains("color = MaterialTheme.colorScheme.primary"))
     }
 }
