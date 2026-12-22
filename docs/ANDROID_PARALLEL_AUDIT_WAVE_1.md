@@ -218,3 +218,14 @@ Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'
 - Les verrous internes restent compatibles avec le verrou extérieur réentrant.
 - Test statique ajouté pour contrôler l'acquisition à l'entrée, la lecture initiale, la migration du lien cloud et la publication finale.
 - Tests Android/build/lint non exécutés ; aucun APK produit.
+
+
+## Addendum I — cloud profile restore publishes only the committed retention-safe snapshot
+
+Audit of `restoreCloudPlayerProfile` found that the durable commit correctly merged image-retention tombstones from the latest stored profile snapshot, but the Compose state was then updated from the older pre-lock `nextProfiles` value. A later autosave could therefore reintroduce a stale image URI in memory even though the committed profile had already cleared it.
+
+The restore transaction now returns `safeNextProfiles` only after the combined profile/ownership preference commit succeeds. The success path selects the active profile and updates all profile-backed Compose state from that exact committed list. A failed commit still follows the existing error path and cannot publish the candidate snapshot.
+
+A static regression test, `cloudRestorePublishesTheExactRetentionSafeSnapshotThatWasCommitted`, checks merge/commit/return/publication ordering and rejects publication of the stale pre-lock list.
+
+Validation is static only. Android unit tests, compilation, lint, emulator checks and APK generation were not run as part of this lot.
