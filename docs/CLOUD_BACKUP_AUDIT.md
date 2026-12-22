@@ -907,3 +907,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - Le conteneur cloud est actuellement version 1 et l'archive ZIP possède son propre manifeste versionné. La séparation peut être ajoutée au profil avec compatibilité additive, mais toute modification de structure/identité doit être couverte par tests de décodage ancien, round-trip local, export/import ZIP et round-trip cloud avant d'être activée.
 - Plan de mise en œuvre validé par cet audit : (1) introduire une enum de zone avec une valeur LEGACY_UNKNOWN, (2) ajouter les quantités « général » et « sac » avec provenance/état indépendant, (3) définir des clés de calcul distinctes par zone, (4) router OCR par zone seulement lorsque les libellés/boîtes permettent une attribution fiable, (5) afficher deux lignes distinctes et garder l'ambiguïté inconnue plutôt que l'inventer, (6) couvrir les migrations et les sauvegardes.
 - Aucun code fonctionnel modifié dans ce groupe. Inspection statique ciblée des fusions, du rendu, des calculateurs, du codec, du cloud et du ZIP. Aucun Gradle test/build/lint, émulateur, workflow Actions ou APK exécuté.
+
+
+## Groupe 3221–3228 — fréquence du nettoyage de rétention des captures (22/12/2026)
+
+- **CONSTAT** — les suppressions ciblent bien les fichiers et références âgés de plus de 48 heures, mais le travail périodique était planifié toutes les 12 heures. Une capture devenue éligible juste après un passage pouvait donc rester jusqu'à près de 60 heures, même lorsque WorkManager fonctionnait normalement.
+- **CORRECTION** — fréquence du travail unique portée à une heure. Le nom unique et la politique `ExistingPeriodicWorkPolicy.UPDATE` sont conservés : lors de la prochaine planification, WorkManager met à jour le travail périodique existant au lieu de créer un doublon.
+- **PORTÉE** — le seuil de rétention reste strictement à 48 heures pour les captures sources, les fichiers temporaires et les images d'analyse ; seules les données image expirées sont purgées, le texte OCR et les autres données de profil restent préservés.
+- **LIMITE** — WorkManager est opportuniste : Doze, restrictions système, arrêt forcé de l'application ou indisponibilité du processus peuvent retarder l'exécution. L'intervalle d'une heure réduit le retard nominal mais ne garantit pas une suppression à la minute exacte des 48 heures.
+- **VALIDATION** — modification statique du paramètre de périodicité uniquement. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
