@@ -46,6 +46,30 @@ class CaptureAnalysisQueueStoreTest {
     }
 
     @Test
+    fun failedTerminalQueueWriteLeavesOnlyTheReviewedItemRetryable() {
+        val queue = listOf(
+            AndroidQueuedUri(
+                "reviewed", Uri.parse("file:///reviewed.jpg"), "Reviewed",
+                82, "analyzing", "In review", "content://source/reviewed"
+            ),
+            AndroidQueuedUri("other", Uri.parse("file:///other.jpg"), "Other", 100, "done", "Saved")
+        )
+
+        val retryable = markCaptureQueueItemRetryable(
+            queue, "reviewed", "Final state could not be saved"
+        )
+
+        assertEquals("error", retryable[0].status)
+        assertEquals(0, retryable[0].progress)
+        assertEquals("Final state could not be saved", retryable[0].summary)
+        assertEquals(queue[0].id, retryable[0].id)
+        assertEquals(queue[0].uri, retryable[0].uri)
+        assertEquals(queue[0].sourceUriString, retryable[0].sourceUriString)
+        assertEquals(queue[1], retryable[1])
+        assertEquals("waiting", resetFailedCaptureQueueItems(retryable)[0].status)
+    }
+
+    @Test
     fun captureCopyHandlesStreamsThatReturnZeroBeforeData() {
         val bytes = byteArrayOf(4, 5, 6, 7)
         val source = object : InputStream() {
