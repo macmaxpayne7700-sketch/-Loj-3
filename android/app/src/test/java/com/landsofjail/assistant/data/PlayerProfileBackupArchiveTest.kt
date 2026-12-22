@@ -73,7 +73,7 @@ class PlayerProfileBackupArchiveTest {
             """{"profile-main":"account:$accountId"}"""
         ).commit()
 
-        clearProfileOwnershipForArchiveImport(prefs.edit()).commit()
+        PlayerProfileBackupArchive.clearProfileOwnershipForArchiveImport(prefs.edit()).commit()
 
         val ownership = ProfileOwnershipStore(prefs).read()
         assertEquals(
