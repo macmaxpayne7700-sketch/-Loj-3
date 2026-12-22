@@ -134,11 +134,9 @@ class DashboardPreviewRenderTest {
             assertTrue("Le raccourci $title doit être rendu", matchingNodes.isNotEmpty())
         }
 
-        // Deuxième capture : les huit raccourcis et leurs accents colorés.
-        repeat(5) {
-            composeRule.onRoot().performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-        }
+        // Capturer immédiatement après la vérification des huit raccourcis :
+        // ne pas refaire défiler la LazyColumn, ce qui pourrait photographier
+        // le bas vide de l'écran plutôt que les cartes colorées.
         val shortcutsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
