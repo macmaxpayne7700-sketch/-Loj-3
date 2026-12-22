@@ -1091,6 +1091,37 @@ data class SavedPlayerProfile(
     val objectiveResources: String = ""
 )
 
+/**
+ * A blank persisted image URI is a retention tombstone. An autosave snapshot
+ * prepared before cleanup must not resurrect that pointer after the image file
+ * has been deleted. Profile and analysis IDs scope the tombstone precisely.
+ */
+fun preserveRetainedAnalysisImagePointers(
+    candidateProfiles: List<SavedPlayerProfile>,
+    persistedProfiles: List<SavedPlayerProfile>
+): List<SavedPlayerProfile> {
+    val persistedByProfile = persistedProfiles.associateBy { it.id }
+    return candidateProfiles.map { candidate ->
+        val persistedAnalyses = persistedByProfile[candidate.id]
+            ?.analyses
+            ?.associateBy { it.id }
+            .orEmpty()
+        candidate.copy(
+            analyses = candidate.analyses.map { analysis ->
+                val persisted = persistedAnalyses[analysis.id]
+                if (analysis.imageUriString.isNotBlank() &&
+                    persisted != null &&
+                    persisted.imageUriString.isBlank()
+                ) {
+                    analysis.copy(imageUriString = "")
+                } else {
+                    analysis
+                }
+            }
+        )
+    }
+}
+
 @Serializable
 data class GorillaDamageRecord(
     val id: String,
