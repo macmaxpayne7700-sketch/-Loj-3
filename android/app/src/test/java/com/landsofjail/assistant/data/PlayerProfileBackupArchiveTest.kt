@@ -606,6 +606,20 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun backupImageRetentionUsesTheSame48HourBoundaryAndFailsClosedForUnknownDates() {
+        val now = 1_800_000_000_000L
+        val recent = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L + 1L).toString()
+        val boundary = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L).toString()
+        val expired = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L - 1L).toString()
+
+        assertTrue(shouldIncludeBackupAnalysisImage(recent, now))
+        assertTrue(shouldIncludeBackupAnalysisImage(boundary, now))
+        assertFalse(shouldIncludeBackupAnalysisImage(expired, now))
+        assertTrue(shouldIncludeBackupAnalysisImage("", now))
+        assertTrue(shouldIncludeBackupAnalysisImage("date-invalide", now))
+    }
+
+    @Test
     fun exportAndImportRestoresAllProfilesAndImageAndPreservesLocalSecret() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val imageBytes = byteArrayOf(1, 3, 5, 7, 9, 11)
