@@ -177,6 +177,22 @@ class ProfileScopedDataIsolationTest {
     }
 
     @Test
+    fun startupProfileReadAndAllLegacyMigrationsShareOneOuterStorageLock() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("val initialProfileLoad = remember")
+        val end = app.indexOf("var savedProfiles by remember", start)
+        assertTrue(start >= 0 && end > start)
+        val block = app.substring(start, end)
+        val outerLock = block.indexOf("BackupStorageCoordinator.withExclusive")
+        val initialRead = block.indexOf("val raw = profilePreferences.getString")
+        val legacyMigration = block.indexOf("LegacyProfileMigration.migrateIfNeeded")
+        val finalMigration = block.indexOf("gorillaMigrationKey")
+        assertTrue("The storage lock must be acquired before reading the profile snapshot", outerLock >= 0 && initialRead > outerLock)
+        assertTrue("Legacy migration must remain inside the same critical section", legacyMigration > outerLock)
+        assertTrue("All startup migration stages must remain inside the same critical section", finalMigration > outerLock)
+    }
+
+    @Test
     fun startupAndPostBackupMigrationsPreserveCaptureRetentionTombstones() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val startupStart = app.indexOf("val initialProfileLoad = remember")
