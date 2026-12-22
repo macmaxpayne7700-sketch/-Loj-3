@@ -136,8 +136,8 @@ class SeasonalThemeTest {
         // Keep these values aligned with DashboardScreenExtracted's navy background
         // and standard card surface; the old generic test color was not used by the UI.
         val dashboardSurfaces = listOf(
-            "dashboard navy" to 0xFF06182D,
-            "dashboard card" to 0xFF0C2A4B
+            "dashboard navy" to 0xFF081E36,
+            "dashboard card" to 0xFF103456
         )
         val minimumTextContrast = 4.5
 
