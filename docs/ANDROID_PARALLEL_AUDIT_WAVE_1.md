@@ -301,3 +301,12 @@ Travail nécessaire avant implémentation :
 - afficher les deux valeurs dans l’inventaire, avec libellés traduits FR/EN/DE/TR/RU/ZH/IT.
 
 Aucune modification de schéma ni d’interface n’est déclarée dans cet addendum : il documente le point de départ réel et les protections nécessaires avant une implémentation sûre.
+
+
+## Addendum N — monotonic cloud sync claims are covered under a frozen clock
+
+A focused follow-up audit of the new cloud snapshot compare-and-claim path confirmed that `CloudProfileSyncStatusStore.write` advances timestamps with `maxOf(clock(), previousUpdatedAt + 1)`. This prevents two successive QUEUED/SYNCING transitions from sharing a claim timestamp even when the device clock does not advance during the same millisecond.
+
+Added regression test `statusWritesRemainStrictlyMonotonicWhenClockDoesNotAdvance`: it freezes the injected clock, writes QUEUED twice and then SYNCING, and verifies strict timestamp growth at each transition. This protects the compare-and-claim invariant from accidental future simplification.
+
+Validation: test source added and statically reviewed; Android tests/build/lint/emulator/APK not run.
