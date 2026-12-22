@@ -136,7 +136,7 @@ jobs:
           # Le suffixe .test appartient à l'APK d'instrumentation, pas à l'application.
           # Une sélection non ancrée pouvait choisir le package de test, désinstallé
           # par AndroidX Test Orchestrator à la fin du scénario.
-          APP_ID="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com[.]landsofjail[.]assistant([.]debug)?
+          APP_ID="$(adb shell pm list packages | tr -d '\r' | sed -n 's/^package://p' | grep -E '^com[.]landsofjail[.]assistant([.]debug)?$' | sed -n '1p')"
           if [ -z "$APP_ID" ]; then
             echo "::error::Package Android de test introuvable sur l’émulateur."
             adb shell pm list packages | grep -i land || true
