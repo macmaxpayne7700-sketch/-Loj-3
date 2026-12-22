@@ -3509,32 +3509,31 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     BackupStorageCoordinator.invalidatePendingAutosaves()
                                     val saveGeneration = BackupStorageCoordinator.nextProfileGeneration()
                                     scope.launch {
-                                        val committed = runCatching {
+                                        val committedProfiles = runCatching {
                                             withContext(Dispatchers.IO) {
                                                 BackupStorageCoordinator.withExclusive {
                                                     if (!BackupStorageCoordinator.isLatestProfileGeneration(saveGeneration)) {
-                                                        false
+                                                        null
                                                     } else {
-                                                        // A retention pass may have cleared this image
-                                                        // while the review dialog was open. Merge its
-                                                        // tombstone before committing the approved analysis.
+                                                        // Merge any retention tombstone committed while the review was open.
                                                         val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
                                                             profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
                                                         )
                                                         val safeNextProfiles = preserveRetainedAnalysisImagePointers(
                                                             nextProfiles, durableProfiles
                                                         )
-                                                        profilePreferences.edit()
+                                                        val committed = profilePreferences.edit()
                                                             .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                                             .putString("active_profile_id", profileIdToSave)
                                                             .commit()
+                                                        safeNextProfiles.takeIf { committed }
                                                     }
                                                 }
                                             }
                                         }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
-                                            .getOrDefault(false)
+                                            .getOrNull()
 
-                                        if (!committed) {
+                                        if (committedProfiles == null) {
                                             analyses = previousProfile.analyses
                                             heroes = previousProfile.heroes
                                             robots = previousProfile.robots
@@ -3568,7 +3567,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                                 (coachWrite.exceptionOrNull()?.message ?: "erreur de stockage")
                                         }
 
-                                        savedProfiles = nextProfiles
+                                        savedProfiles = committedProfiles
                                         pendingReview = null
                                         reviewHeroes = emptyList()
                                         reviewRobots = emptyList()
