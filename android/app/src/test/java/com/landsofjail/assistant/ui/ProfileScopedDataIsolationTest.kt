@@ -133,4 +133,18 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Queued writes must be invalidated before the active profile changes", invalidate >= 0 && changeActive > invalidate)
     }
 
+
+    @Test
+    fun staleAutosaveMergesDurableImageRetentionTombstonesInsideStorageLock() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val effectStart = app.indexOf("LaunchedEffect(currentLang, playerRole")
+        val effectEnd = app.indexOf("DisposableEffect(lifecycleOwner)", effectStart)
+        assertTrue(effectStart >= 0 && effectEnd > effectStart)
+        val effect = app.substring(effectStart, effectEnd)
+        val lockStart = effect.indexOf("BackupStorageCoordinator.withExclusive")
+        val merge = effect.indexOf("preserveRetainedAnalysisImagePointers(persisted, durableProfiles)")
+        val commit = effect.indexOf(".putString(\"player_profiles_v1\", gorillaJson.encodeToString(safeSnapshot))")
+        assertTrue("Durable profile snapshot must be read while holding the storage lock", lockStart >= 0)
+        assertTrue("Autosave must merge retention tombstones before writing", merge > lockStart && commit > merge)
+    }
 }
