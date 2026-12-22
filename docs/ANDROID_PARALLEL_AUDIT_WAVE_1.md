@@ -172,3 +172,16 @@ Un cas de reprise a été corrigé après audit de la boucle de traitement :
 Test ajouté : `failedTerminalQueueWriteLeavesOnlyTheReviewedItemRetryable`, qui vérifie le statut de reprise, la conservation de l'identifiant/URI/source et l'absence de modification des autres lignes.
 
 Limite : ce test est ajouté mais non exécuté. Aucun build, test Gradle, workflow, rendu PNG ou APK n'a été lancé.
+
+
+### F — File OCR : reprise au démarrage, inbox et nettoyage des captures
+
+Audit statique complémentaire des chemins de reprise et de suppression :
+- Un élément durable resté en `analyzing` après arrêt du processus est rechargé en `waiting`, avec progression remise à zéro ; l'identifiant, le fichier privé et la source sont conservés.
+- Les files malformées, partiellement invalides, surdimensionnées ou contenant des identifiants dupliqués sont mises en quarantaine avant toute réécriture destructive. Une file mise en quarantaine bloque le nettoyage automatique des fichiers concernés.
+- Une capture de l'inbox n'est retirée qu'après vérification de sa présence dans la file durable. Si l'effacement du marqueur échoue, l'inbox reste disponible ; le staging suivant déduplique la source déjà présente.
+- Les URI partagées ne sont consommées qu'après relecture de la file persistée et vérification que toutes les sources sont présentes.
+- Le nettoyage d'orphelins vérifie les références de toutes les files et de tous les profils avant suppression. Les fichiers récents, non UUID ou référencés sont conservés.
+- « Fermer la file » retire les références durables seulement après réussite de l'écriture ; les fichiers libérés deviennent candidats au nettoyage différé de 48 h, et non à une suppression immédiate concurrente.
+
+Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'audit statique ; les tests existants couvrent déjà la reprise après interruption, les corruptions/quarantaines, les références multi-profils et la conservation des captures en file. Les tests ne sont toujours pas exécutés. Une validation réelle du stockage et des arrêts forcés sur appareil reste nécessaire.
