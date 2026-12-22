@@ -175,4 +175,25 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Profile adoption must merge the current durable profile snapshot", adoption.contains("preserveRetainedAnalysisImagePointers("))
         assertTrue(adoption.contains("gorillaJson.encodeToString(safeNextProfiles)"))
     }
+
+    @Test
+    fun startupAndPostBackupMigrationsPreserveCaptureRetentionTombstones() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val startupStart = app.indexOf("val initialProfileLoad = remember")
+        val startupEnd = app.indexOf("var savedProfiles by remember", startupStart)
+        assertTrue(startupStart >= 0 && startupEnd > startupStart)
+        val startup = app.substring(startupStart, startupEnd)
+        assertTrue("Startup profile migrations must merge retention tombstones", startup.countOccurrences("preserveRetainedAnalysisImagePointers") >= 3)
+        assertTrue("Startup profile migrations must serialize with retention", startup.countOccurrences("BackupStorageCoordinator.withExclusive") >= 3)
+
+        val reloadStart = app.indexOf("fun reloadProfilesAfterBackupRestore()")
+        val reloadEnd = app.indexOf("LaunchedEffect(currentLang, playerRole", reloadStart)
+        assertTrue(reloadStart >= 0 && reloadEnd > reloadStart)
+        val reload = app.substring(reloadStart, reloadEnd)
+        assertTrue("Post-backup migrations must merge retention tombstones", reload.countOccurrences("preserveRetainedAnalysisImagePointers") >= 2)
+        assertTrue("Post-backup migrations must serialize with retention", reload.countOccurrences("BackupStorageCoordinator.withExclusive") >= 2)
+    }
+
+    private fun String.countOccurrences(token: String): Int =
+        windowed(token.length, 1).count { it == token }
 }
