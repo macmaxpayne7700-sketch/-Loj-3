@@ -1563,7 +1563,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                 safeProfiles
             }
         } else restoredFromArchive
-        val restoredWithCloudLink = restored.map { profile ->
+        var restoredWithCloudLink = restored.map { profile ->
             if (profile.id == restoredActiveId && profile.cloudAllianceId.isBlank() && restoredCloudId.isNotBlank()) {
                 profile.copy(cloudAllianceId = restoredCloudId)
             } else profile
@@ -1580,6 +1580,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
                 safe
             }
+            restoredWithCloudLink = safeProfiles
             check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
                 "Impossible de nettoyer l’ancien lien cloud global."
             }
