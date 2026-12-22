@@ -1,7 +1,10 @@
 name: Contrôle Android manuel
 
 on:
-  # Déclenchement manuel uniquement : préserver le quota GitHub Actions.
+  # Contrôles automatiques à chaque lot Android, plus lancement manuel possible.
+  push:
+    branches:
+      - android/rebuild-from-main
   workflow_dispatch:
 
 permissions:
