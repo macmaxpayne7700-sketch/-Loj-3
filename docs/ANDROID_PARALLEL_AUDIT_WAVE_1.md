@@ -208,3 +208,13 @@ Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'
 - Les verrous internes existants restent valides car le coordinateur utilise un `ReentrantLock`.
 - Test statique ajouté pour vérifier que la lecture initiale et les étapes de migration se trouvent après l’acquisition du verrou extérieur.
 - Tests Android/build/lint non exécutés ; pas d’APK.
+
+
+## Addendum I — rechargement post-restauration ZIP atomique vis-à-vis du stockage
+
+- Le rechargement après import ZIP relisait le snapshot des profils avant l'acquisition de ses verrous internes de migration.
+- Une sauvegarde automatique ou une opération de rétention OCR pouvait donc s'intercaler entre la lecture initiale et les migrations post-restauration.
+- Le corps complet de `reloadProfilesAfterBackupRestore` est désormais exécuté sous un seul `BackupStorageCoordinator.withExclusive`, de la première lecture jusqu'à la publication de l'état Compose.
+- Les verrous internes restent compatibles avec le verrou extérieur réentrant.
+- Test statique ajouté pour contrôler l'acquisition à l'entrée, la lecture initiale, la migration du lien cloud et la publication finale.
+- Tests Android/build/lint non exécutés ; aucun APK produit.
