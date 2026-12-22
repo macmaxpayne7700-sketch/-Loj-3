@@ -450,4 +450,39 @@ class CloudProfileSyncStatusStoreTest {
         assertEquals(queued.updatedAtMs, store.read(profileId, accountA)?.updatedAtMs)
     }
 
+
+    @Test
+    fun staleSyncRecoveryKeepsTimestampMonotonicWhenDeviceClockMovesBackwards() {
+        val prefs = preferences()
+        var now = 500L
+        val store = CloudProfileSyncStatusStore(prefs) { now }
+
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        val originalSyncingAt = store.read(profileId, accountA)!!.updatedAtMs
+        now = 1L
+
+        assertTrue(store.requeueStaleSyncing(profileId, accountA, originalSyncingAt))
+        val recovered = store.read(profileId, accountA)!!
+
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, recovered.state)
+        assertTrue("Recovery must not move the claim timestamp backwards", recovered.updatedAtMs > originalSyncingAt)
+    }
+
+    @Test
+    fun staleQueuedRecoveryKeepsTimestampMonotonicWhenDeviceClockMovesBackwards() {
+        val prefs = preferences()
+        var now = 500L
+        val store = CloudProfileSyncStatusStore(prefs) { now }
+
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val originalQueuedAt = store.read(profileId, accountA)!!.updatedAtMs
+        now = 1L
+
+        assertTrue(store.requeueStaleQueued(profileId, accountA, originalQueuedAt))
+        val recovered = store.read(profileId, accountA)!!
+
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, recovered.state)
+        assertTrue("Recovery must create a newer durable outbox marker", recovered.updatedAtMs > originalQueuedAt)
+    }
+
 }
