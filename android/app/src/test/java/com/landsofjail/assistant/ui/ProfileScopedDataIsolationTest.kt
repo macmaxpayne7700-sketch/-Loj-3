@@ -227,6 +227,24 @@ class ProfileScopedDataIsolationTest {
     }
 
     @Test
+    fun batchCloudRestoreMergesRetentionTombstonesAndPublishesItsCommittedSnapshot() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val start = app.indexOf("fun restoreMissingCloudProfiles(")
+        val end = app.indexOf("LaunchedEffect(currentLang, playerRole", start)
+        assertTrue(start >= 0 && end > start)
+        val restore = app.substring(start, end)
+        val merge = restore.indexOf("val safeNextProfiles = preserveRetainedAnalysisImagePointers(")
+        val commit = restore.indexOf("gorillaJson.encodeToString(safeNextProfiles)", merge)
+        val result = restore.indexOf("Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved, safeNextProfiles)")
+        val publish = restore.indexOf("result.onSuccess { (added, skipped, syncBaselinesSaved, committedProfiles) ->")
+        assertTrue("Batch restore must merge durable retention tombstones before writing", merge >= 0 && commit > merge)
+        assertTrue("The returned result must contain the exact committed snapshot", result > commit)
+        assertTrue("Compose state must publish the committed snapshot", publish > result)
+        assertTrue(restore.contains("savedProfiles = committedProfiles"))
+        assertTrue("Batch restore must not reread and publish an unguarded profile snapshot", !restore.contains("val refreshed = gorillaJson.decodeFromString"))
+    }
+
+    @Test
     fun cloudRestorePublishesTheExactRetentionSafeSnapshotThatWasCommitted() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val start = app.indexOf("fun restoreCloudPlayerProfile(")
