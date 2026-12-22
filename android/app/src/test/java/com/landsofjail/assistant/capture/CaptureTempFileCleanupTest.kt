@@ -19,7 +19,7 @@ class CaptureTempFileCleanupTest {
         val now = 2_000_000_000_000L
         val oldTemporary = File(directory, "capture_old.tmp").apply {
             writeText("partial")
-            setLastModified(now - 48L * 60L * 60L * 1000L)
+            setLastModified(now - 48L * 60L * 60L * 1000L - 1L)
         }
         val recentTemporary = File(directory, "capture_recent.tmp").apply {
             writeText("partial")

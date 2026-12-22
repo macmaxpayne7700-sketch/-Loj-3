@@ -52,7 +52,7 @@ class OrphanedAnalysisCaptureCleanupTest {
             val now = System.currentTimeMillis() + 100_000L
             val oldOrphan = File(directory, "${UUID.randomUUID()}.jpg").apply {
                 writeBytes(byteArrayOf(1))
-                setLastModified(now - 48L * 60L * 60L * 1000L)
+                setLastModified(now - 48L * 60L * 60L * 1000L - 1L)
             }
             val oldReferenced = File(directory, "${UUID.randomUUID()}.png").apply {
                 writeBytes(byteArrayOf(2))

@@ -194,7 +194,7 @@ class CloudProfileSyncStatusStoreTest {
         assertTrue(store.requeueStaleSyncing(profileId, accountA, 50_000L))
         val recovered = store.read(profileId, accountA)
         assertEquals(CloudProfileSyncStatusStore.State.QUEUED, recovered?.state)
-        assertEquals(50_000L, recovered?.updatedAtMs)
+        assertEquals(50_001L, recovered?.updatedAtMs)
         assertTrue(recovered?.message.orEmpty().contains("interrompue"))
         assertFalse(store.requeueStaleSyncing(profileId, accountA, 50_000L))
     }

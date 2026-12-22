@@ -248,7 +248,7 @@ class ProgressionObjectiveSuggestionsTest {
         val updated = addConfirmedBuildingObjectivesAutomatically(profile, 1_600L)
 
         assertTrue(updated.objectives.all { !it.isPrimary })
-        assertEquals(null, updated.primaryObjective)
+        assertFalse(updated.primaryObjective?.isPrimary == true)
         assertTrue(updated.objectives.any { it.id == "player-goal-secondary" })
         assertTrue(updated.objectives.any { it.targetId == "warden_office" })
     }

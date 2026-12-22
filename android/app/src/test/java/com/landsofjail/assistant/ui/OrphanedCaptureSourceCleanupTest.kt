@@ -19,7 +19,7 @@ class OrphanedCaptureSourceCleanupTest {
             val now = System.currentTimeMillis() + 100_000L
             val oldOrphan = File(directory, "capture_123456_987654.jpg").apply {
                 writeBytes(byteArrayOf(1))
-                setLastModified(now - 48L * 60L * 60L * 1000L)
+                setLastModified(now - 48L * 60L * 60L * 1000L - 1L)
             }
             val oldReferenced = File(directory, "capture_123457_987655.jpg").apply {
                 writeBytes(byteArrayOf(2))

@@ -930,7 +930,7 @@ fun constrainAdviceTargetsToOwnedRoster(
     }
     val robotWasRemoved = robotName != null && robotMatches.orEmpty().size != 1
     val robotNeedsReview = robotMatches?.singleOrNull()?.let { robot ->
-        robot.incertain || !isKnownTacticalLevel(robot.niveau) || robot.competences.isEmpty() ||
+        robot.incertain || robot.niveau?.let { !isKnownTacticalLevel(it) } == true || robot.competences.isEmpty() ||
             robot.competences.any { skill ->
                 skill.incertain || !isKnownTacticalLevel(skill.niveau)
             }
