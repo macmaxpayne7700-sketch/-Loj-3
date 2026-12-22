@@ -163,10 +163,9 @@ class DashboardPreviewRenderTest {
         // Le shell écrit un marqueur de statut ; le workflow attend ce marqueur
         // avec une limite de temps avant de tirer et valider les PNG.
         val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; " +
-            "echo \\$? > /sdcard/$fileName.status"
+            "echo $? > /sdcard/$fileName.status"
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
             .close()
     }
-}
 }
