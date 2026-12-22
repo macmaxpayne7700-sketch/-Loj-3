@@ -1183,17 +1183,23 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         legacyResources = legacyResources
                     ) else profile
                 }
-                check(profilePreferences.edit()
-                    .putBoolean(migrationKey, true)
-                    .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
-                    .apply {
-                        (0..4).forEach { remove("svs_prep_check_$it") }
-                        remove("goal_power")
-                        remove("goal_troops")
-                        remove("goal_resources")
-                    }
-                    .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
-                migratedProfiles
+                BackupStorageCoordinator.withExclusive {
+                    val durable = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                        profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                    )
+                    val safeProfiles = preserveRetainedAnalysisImagePointers(migratedProfiles, durable)
+                    check(profilePreferences.edit()
+                        .putBoolean(migrationKey, true)
+                        .putString("player_profiles_v1", gorillaJson.encodeToString(safeProfiles))
+                        .apply {
+                            (0..4).forEach { remove("svs_prep_check_$it") }
+                            remove("goal_power")
+                            remove("goal_troops")
+                            remove("goal_resources")
+                        }
+                        .commit()) { "Impossible de migrer les objectifs et préparatifs SvS." }
+                    safeProfiles
+                }
             } else migrated
             val cloudMigrationKey = "profile_cloud_alliance_migrated_v1"
             val profilesWithCloudLink = if (
@@ -1210,15 +1216,22 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         profile.copy(cloudAllianceId = cloudId)
                     } else profile
                 }
-                check(profilePreferences.edit()
-                    .putBoolean(cloudMigrationKey, true)
-                    .putString("player_profiles_v1", gorillaJson.encodeToString(withLink))
-                    .remove("restored_cloud_alliance_id")
-                    .commit()) { "Impossible de migrer le lien cloud de l’alliance." }
+                val safeProfiles = BackupStorageCoordinator.withExclusive {
+                    val durable = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                        profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                    )
+                    val safe = preserveRetainedAnalysisImagePointers(withLink, durable)
+                    check(profilePreferences.edit()
+                        .putBoolean(cloudMigrationKey, true)
+                        .putString("player_profiles_v1", gorillaJson.encodeToString(safe))
+                        .remove("restored_cloud_alliance_id")
+                        .commit()) { "Impossible de migrer le lien cloud de l’alliance." }
+                    safe
+                }
                 check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
                     "Impossible de nettoyer l’ancien identifiant cloud après sa migration."
                 }
-                withLink
+                safeProfiles
             } else profilesWithProgress
             val gorillaMigrationKey = "gorilla_history_profile_migrated_v1"
             val profilesWithGorillaHistory = if (
@@ -1231,12 +1244,18 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         profile.copy(gorillaRuns = legacyRuns)
                     } else profile
                 }
-                check(profilePreferences.edit()
-                    .putString("player_profiles_v1", gorillaJson.encodeToString(migratedProfiles))
-                    .putBoolean(gorillaMigrationKey, true)
-                    .remove("gorilla_damage_log_v1")
-                    .commit()) { "Impossible de migrer l’ancien historique Gorille vers le profil actif." }
-                migratedProfiles
+                BackupStorageCoordinator.withExclusive {
+                    val durable = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                        profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                    )
+                    val safeProfiles = preserveRetainedAnalysisImagePointers(migratedProfiles, durable)
+                    check(profilePreferences.edit()
+                        .putString("player_profiles_v1", gorillaJson.encodeToString(safeProfiles))
+                        .putBoolean(gorillaMigrationKey, true)
+                        .remove("gorilla_damage_log_v1")
+                        .commit()) { "Impossible de migrer l’ancien historique Gorille vers le profil actif." }
+                    safeProfiles
+                }
             } else profilesWithCloudLink
             Triple(profilesWithGorillaHistory, activeId, false)
         }.getOrElse { failure ->
@@ -1532,11 +1551,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     legacyResources = profilePreferences.getString("goal_resources", "") ?: ""
                 ) else profile
             }
-            check(profilePreferences.edit()
-                .putString("player_profiles_v1", gorillaJson.encodeToString(migrated))
-                .apply { legacyProgressKeys.forEach(::remove) }
-                .commit()) { "Impossible de migrer les objectifs de l’ancienne sauvegarde." }
-            migrated
+            BackupStorageCoordinator.withExclusive {
+                val durable = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                )
+                val safeProfiles = preserveRetainedAnalysisImagePointers(migrated, durable)
+                check(profilePreferences.edit()
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(safeProfiles))
+                    .apply { legacyProgressKeys.forEach(::remove) }
+                    .commit()) { "Impossible de migrer les objectifs de l’ancienne sauvegarde." }
+                safeProfiles
+            }
         } else restoredFromArchive
         val restoredWithCloudLink = restored.map { profile ->
             if (profile.id == restoredActiveId && profile.cloudAllianceId.isBlank() && restoredCloudId.isNotBlank()) {
@@ -1544,10 +1569,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             } else profile
         }
         if (restoredCloudId.isNotBlank()) {
-            check(profilePreferences.edit()
-                .putString("player_profiles_v1", gorillaJson.encodeToString(restoredWithCloudLink))
-                .remove("restored_cloud_alliance_id")
-                .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
+            val safeProfiles = BackupStorageCoordinator.withExclusive {
+                val durable = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                )
+                val safe = preserveRetainedAnalysisImagePointers(restoredWithCloudLink, durable)
+                check(profilePreferences.edit()
+                    .putString("player_profiles_v1", gorillaJson.encodeToString(safe))
+                    .remove("restored_cloud_alliance_id")
+                    .commit()) { "Impossible de rattacher l’alliance cloud au profil restauré." }
+                safe
+            }
             check(accountPrefs.edit().remove("cloud_alliance_id").commit()) {
                 "Impossible de nettoyer l’ancien lien cloud global."
             }
