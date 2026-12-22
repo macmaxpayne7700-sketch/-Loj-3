@@ -918,11 +918,20 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **VALIDATION** — modification statique du paramètre de périodicité uniquement. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
 
 
-## Groupe 3229–3236 — raccordement du nettoyage à la vraie file de captures du jeu (22/12/2026)
+## Groupe 3229–3236 — vérification du raccordement des captures MediaProjection (22/12/2026)
 
-- **ANOMALIE CONFIRMÉE** — le service `GameForegroundMonitorService` écrit les captures MediaProjection dans `capture_analysis_queue_v1`, sous les clés `pending_screen_captures_<profileId>` (et l'ancienne clé `pending_screen_capture_<profileId>`). Le worker de rétention transmettait pourtant à `OrphanedCaptureSourceCleanup` les préférences `pending_shared_screenshot_inbox_v1`, utilisées par le partage Android d'images externes.
-- **RISQUE** — le nettoyeur ne lisait donc pas les références réelles des captures MediaProjection en attente. Un fichier source ancien pouvait être considéré orphelin et supprimé alors que sa capture était encore dans la file du profil.
-- **CORRECTION** — le worker transmet désormais le même objet `queues` (`capture_analysis_queue_v1`) à la purge des images d'analyse, au nettoyage des images orphelines et au nettoyage des fichiers sources MediaProjection. Le partage Android externe conserve son propre inbox et n'est pas confondu avec la file des captures du jeu.
-- **TEST DE GARDE** — test de câblage renommé et corrigé pour vérifier explicitement la préférence réelle `capture_analysis_queue_v1` et l'absence de l'ancien argument erroné.
-- **PORTÉE** — correction de lecture des références uniquement ; aucun seuil de 48 h, format de file, profil, compte, image ou texte OCR modifié.
-- **VALIDATION** — inspection du service producteur et du worker, modification du test de câblage. Les tests Gradle, build, lint, émulateur, workflow Actions et APK n'ont pas été exécutés dans ce lot. `main` reste inchangée.
+- **RECTIFICATION DE L'AUDIT PRÉCÉDENT** — la conclusion initiale annonçant un décalage entre deux fichiers de préférences était erronée. La relecture du code producteur montre que `GameForegroundMonitorService` écrit les clés `pending_screen_captures_<profileId>` et `pending_screen_capture_<profileId>` dans `capture_analysis_queue_v1`.
+- **ÉTAT RÉEL DU WORKER** — `AnalysisImageRetentionWorker` lit ce même fichier `capture_analysis_queue_v1` et transmet cet objet `queues` à `OrphanedCaptureSourceCleanup.deleteAbandoned`. Le producteur et le nettoyeur utilisent donc bien le même stockage ; aucune correction fonctionnelle de ce raccordement n'est justifiée.
+- **GARDE EXISTANTE** — `OrphanedCaptureSourceCleanupTest.contextCleanupPreservesOldCaptureReferencedByPendingInbox` couvre la conservation d'un fichier ancien référencé par la file. Le test de câblage du worker doit rester cohérent avec le nom de préférence réellement utilisé par le producteur.
+- **ACTION CORRECTIVE** — cette section remplace le constat erroné de la version précédente. Ne pas appliquer de migration vers `pending_shared_screenshot_inbox_v1` : cette préférence concerne le partage externe et ne doit pas remplacer la file MediaProjection du jeu.
+- **VALIDATION** — inspection statique des chemins producteur, worker et test de nettoyage. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
+
+
+## Groupe 3237–3244 — audit de rétention des images pendant l'export et la restauration ZIP (22/12/2026)
+
+- **EXPORT** — avant création de l'archive, `withoutExpiredBackupAnalysisImages` vide les références d'image dont `analyzedAtIso` est antérieur à la limite de 48 heures. Les données OCR et les autres champs d'analyse restent dans le profil exporté.
+- **IMPORT** — l'archive est d'abord validée (manifeste, références et intégrité des entrées), puis la même règle de rétention est appliquée au profil décodé avant de publier les fichiers restaurés. Les anciennes archives hors ligne ne peuvent donc pas réintroduire une image expirée.
+- **PUBLICATION** — seules les entrées référencées par les profils retenus sont copiées vers le dossier privé de restauration. Une référence non vide sans fichier restauré correspondant provoque l'annulation de l'import ; le profil ne reçoit pas une URI morte.
+- **HORODATAGE INCONNU** — la politique conserve prudemment les images dont la date est absente ou illisible. Cela évite une suppression irréversible fondée sur une date non fiable ; ces cas restent à surveiller séparément.
+- **COUVERTURE** — les tests vérifient la frontière exacte des 48 heures et le retrait des références expirées par le helper. L'audit statique n'a pas confirmé de défaut fonctionnel dans le chemin ZIP examiné ; un test d'intégration dédié à l'import d'une archive contenant une image expirée serait un renforcement utile.
+- **VALIDATION** — inspection statique de `PlayerProfileBackupArchive.kt` et de `PlayerProfileBackupArchiveTest.kt`. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
