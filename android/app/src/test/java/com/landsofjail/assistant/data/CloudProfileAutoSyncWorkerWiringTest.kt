@@ -424,7 +424,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertTrue(sync.contains("CloudProfileBatchIdentity(expectedUserId).requireSameAccount(active.user_id)"))
         assertTrue(sync.contains("&user_id=eq.\${queryValue(active.user_id)}"))
         assertTrue(sync.contains("put(\"user_id\", active.user_id)"))
-        assertTrue(sync.contains("Bearer ${active.access_token}"))
+        assertTrue(sync.contains("Bearer \${active.access_token}"))
     }
 
     @Test
