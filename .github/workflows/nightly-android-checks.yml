@@ -149,7 +149,7 @@ jobs:
               image = path.read_bytes()
               if len(image) < 24:
                   raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
-              if image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
+              if image[:8] != bytes((137, 80, 78, 71, 13, 10, 26, 10)):
                   raise SystemExit(f"Capture PNG invalide : {name}")
               width, height = struct.unpack(">II", image[16:24])
               if width < 320 or height < 480:
