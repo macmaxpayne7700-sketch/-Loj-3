@@ -185,3 +185,13 @@ Audit statique complémentaire des chemins de reprise et de suppression :
 - « Fermer la file » retire les références durables seulement après réussite de l'écriture ; les fichiers libérés deviennent candidats au nettoyage différé de 48 h, et non à une suppression immédiate concurrente.
 
 Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'audit statique ; les tests existants couvrent déjà la reprise après interruption, les corruptions/quarantaines, les références multi-profils et la conservation des captures en file. Les tests ne sont toujours pas exécutés. Une validation réelle du stockage et des arrêts forcés sur appareil reste nécessaire.
+
+
+## Addendum G — rétention des images OCR dans les exports ZIP (2026-12-22)
+
+- L’export ZIP parcourait les références d’images présentes dans les profils sans appliquer directement la fenêtre de rétention de 48 heures. Si le nettoyage périodique n’avait pas encore tourné, une capture expirée pouvait donc être ajoutée à une nouvelle archive.
+- Ajout de `shouldIncludeBackupAnalysisImage`, avec la même frontière inclusive (48 h) que le nettoyage : une capture exactement à la limite reste admissible ; une capture plus ancienne est exclue.
+- Les métadonnées et le texte OCR restent dans le profil exporté ; seul `imageUriString` est vidé pour une capture expirée.
+- Une date absente ou illisible reste conservée par prudence, conformément au comportement fail-closed du nettoyage existant (ne pas détruire une référence dont l’âge ne peut pas être établi).
+- Test unitaire ajouté pour la limite exacte, juste avant/après, et les dates inconnues.
+- Limite : audit statique et ajout de test uniquement ; tests Android, build, lint, workflow et APK non exécutés.
