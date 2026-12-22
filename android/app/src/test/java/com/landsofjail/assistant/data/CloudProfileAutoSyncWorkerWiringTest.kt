@@ -413,7 +413,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val finalGuard = worker.indexOf("if (!ownership.canSync(profileId, expectedUserId))")
         val remoteCall = worker.indexOf("auth.syncGameAccountProfile(", finalGuard)
         assertTrue("Ownership must be checked immediately before the remote operation", finalGuard >= 0 && remoteCall > finalGuard)
-        val call = worker.substring(remoteCall, worker.indexOf("\n                            )", remoteCall))
+        val call = worker.substring(remoteCall, worker.indexOf("\n                                )", remoteCall))
         assertTrue(call.contains("expectedUserId = expectedUserId"))
         val syncStart = repository.indexOf("suspend fun syncGameAccountProfile(")
         val syncEnd = repository.indexOf("\n    suspend fun ", syncStart + 1).takeIf { it > syncStart } ?: repository.length
