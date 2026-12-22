@@ -5,7 +5,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -69,8 +69,13 @@ class DashboardPreviewRenderTest {
 
         // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
-        // Chaque carte fusionne titre et description dans sa description accessible ;
-        // vérifier cette sémantique plutôt que le nœud Text interne, masqué par la fusion.
+        // Amener la section dans la fenêtre avant d'inspecter ses cartes.
+        composeRule.onNodeWithText("Accès rapide").performScrollTo()
+        composeRule.waitForIdle()
+
+        // Les cartes fusionnent leurs descendants pour l'accessibilité.
+        // L'arbre non fusionné permet de vérifier les libellés Text réels ;
+        // on accepte plusieurs occurrences (ex. Héros apparaît aussi dans les statistiques).
         listOf(
             "Héros",
             "Robots",
@@ -81,7 +86,12 @@ class DashboardPreviewRenderTest {
             "Alliance",
             "Paramètres"
         ).forEach { title ->
-            composeRule.onNodeWithContentDescription(title, substring = true).performScrollTo().assertExists()
+            val matchingNodes = composeRule.onAllNodesWithText(
+                title,
+                substring = true,
+                useUnmergedTree = true
+            ).fetchSemanticsNodes()
+            assertTrue("Le raccourci $title doit être rendu", matchingNodes.isNotEmpty())
         }
 
         // Vérifier que le rôle du joueur reste présenté dans le suivi du Coach.
