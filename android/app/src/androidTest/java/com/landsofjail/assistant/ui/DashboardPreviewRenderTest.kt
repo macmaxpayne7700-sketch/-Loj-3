@@ -83,11 +83,12 @@ class DashboardPreviewRenderTest {
             "Rôle du joueur",
             "Progression équilibrée et gestion stricte des ressources."
         ).forEach { label ->
-            composeRule.onAllNodesWithText(
+            val matchingNodes = composeRule.onAllNodesWithText(
                 label,
                 substring = true,
                 useUnmergedTree = true
-            ).assertExists()
+            ).fetchSemanticsNodes()
+            assertTrue("L'élément Coach $label doit être rendu", matchingNodes.isNotEmpty())
         }
 
         // Les raccourcis sont plus bas dans la LazyColumn : les atteindre par
