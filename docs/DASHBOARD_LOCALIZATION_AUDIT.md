@@ -11,3 +11,13 @@ Le paramètre italien est maintenant obligatoire et la fonction est accessible a
 ## Validation
 
 Test ajouté, non exécuté. Aucun build, compilation, lint, GitHub Actions ou APK lancé. Aucun profil, compte, capture, session ou donnée Supabase modifié. `main` inchangée.
+
+## Lot visuel prioritaire — finition du tableau de bord (22/12/2026)
+
+- État constaté avant ce lot : le tableau de bord Compose existait déjà, avec bannière prison responsive (112 dp sur téléphone / 144 dp sur grand écran), huit raccourcis colorés, loup du Coach compact (44 dp), identité de l'alliance issue du profil actif et accents saisonniers. La présentation n'était toutefois pas encore validée par une capture d'émulateur ; il ne faut donc pas la considérer comme « visuel final approuvé ».
+- Finition appliquée : éclaircissement de la palette bleu nuit des surfaces du tableau de bord (#081E36, #103456, #17466B) et du dégradé de fond (#0A2948 → bleu nuit → #12395B), en conservant les accents saisonniers et les contrastes des raccourcis.
+- Les sous-écrans continuent d'hériter du thème global saisonnier de LandsOfJailApp ; les écrans déjà raccordés à MaterialTheme.colorScheme conservent donc les accents saisonniers coordonnés. Cette passe ne prétend pas avoir redessiné chaque sous-écran individuellement.
+- Tests ajoutés/ajustés : seuil de contraste des raccourcis sur la nouvelle surface, seuils de contraste des accents saisonniers, hauteur responsive de la bannière, taille compacte du loup et lien du Coach avec l'alliance active.
+- Fichiers modifiés : DashboardScreen.kt, DashboardLayoutTest.kt, SeasonalThemeTest.kt.
+- Le rendu instrumenté Compose existe déjà dans DashboardPreviewRenderTest.kt et le workflow manuel nightly-android-checks.yml sait récupérer deux PNG réels. Il n'a pas été lancé dans ce lot ; aucune capture réelle n'est donc disponible pour validation visuelle humaine.
+- Statut : finition de code en cours, visuel non encore validé/figé. Avant APK final, exécuter les tests unitaires et le rendu sur émulateur, récupérer les deux PNG (en-tête et raccourcis), les examiner puis faire valider le rendu. Aucun changement sur main.
