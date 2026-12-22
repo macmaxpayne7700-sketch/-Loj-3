@@ -257,12 +257,13 @@ internal class CloudProfileSyncStatusStore(
         } ?: return false
         val current = parse(raw, profileId)?.takeIf { it.accountId == accountId } ?: return false
         if (current.state != State.SYNCING || current.updatedAtMs > staleBeforeMs) return false
-        val recovered = current.copy(
-            state = State.QUEUED,
-            updatedAtMs = clock().coerceAtLeast(0L),
-            message = "Synchronisation interrompue ; reprise planifiée."
+        // Route recovery through the shared writer to keep timestamps monotonic.
+        return write(
+            profileId,
+            accountId,
+            State.QUEUED,
+            "Synchronisation interrompue ; reprise planifiée."
         )
-        return preferences.edit().putString(scopedKey, encode(recovered)).commit()
     }
 
     /**
@@ -286,11 +287,13 @@ internal class CloudProfileSyncStatusStore(
         } ?: return false
         val current = parse(raw, profileId)?.takeIf { it.accountId == accountId } ?: return false
         if (current.state != State.QUEUED || current.updatedAtMs > staleBeforeMs) return false
-        val recovered = current.copy(
-            updatedAtMs = clock().coerceAtLeast(0L),
-            message = "Reprise de la synchronisation planifiée."
+        // Recovery is a durable state transition, not a raw timestamp rewrite.
+        return write(
+            profileId,
+            accountId,
+            State.QUEUED,
+            "Reprise de la synchronisation planifiée."
         )
-        return preferences.edit().putString(scopedKey, encode(recovered)).commit()
     }
 
     fun write(
