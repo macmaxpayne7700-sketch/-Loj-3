@@ -79,7 +79,27 @@ jobs:
 
       - name: Exécuter les tests unitaires Android uniquement
         working-directory: android
-        run: gradle testDebugUnitTest --no-daemon --stacktrace
+        shell: bash
+        run: |
+          set -uo pipefail
+          for attempt in 1 2 3; do
+            echo "Tests unitaires Gradle — tentative $attempt/3"
+            if gradle testDebugUnitTest --no-daemon --max-workers=2 --stacktrace 2>&1 | tee "/tmp/gradle-unit-tests-$attempt.log"; then
+              exit 0
+            fi
+            result=${PIPESTATUS[0]}
+            if ! grep -Eq 'HTTP 429|status code 429|Too Many Requests' "/tmp/gradle-unit-tests-$attempt.log"; then
+              echo "::error::Échec Gradle non lié à une limitation HTTP 429 ; aucune relance automatique."
+              exit "$result"
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Maven Central a encore renvoyé HTTP 429 après trois tentatives."
+              exit "$result"
+            fi
+            delay=$((attempt * 20))
+            echo "::warning::Limitation temporaire Maven Central (HTTP 429). Nouvelle tentative dans $delay secondes."
+            sleep "$delay"
+          done
 
       - name: Créer et démarrer un émulateur Android
         shell: bash
