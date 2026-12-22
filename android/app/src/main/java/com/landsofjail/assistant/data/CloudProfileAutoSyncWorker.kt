@@ -90,6 +90,13 @@ internal fun cloudSyncSessionStatus(
     else -> CloudSyncSessionStatus.EXPIRED
 }
 
+private data class CloudProfileUploadSnapshot(
+    val profileId: String,
+    val profileName: String,
+    val stateJson: String,
+    val observedStatusUpdatedAtMs: Long?
+)
+
 class CloudProfileAutoSyncWorker(
     appContext: Context,
     params: WorkerParameters
@@ -159,39 +166,46 @@ class CloudProfileAutoSyncWorker(
                     profiles
                         // Legacy and guest profiles are intentionally left untouched.
                         .filter { ownership.canSync(it.id, expectedUserId) }
-                        .filter { profile ->
-                            shouldSyncCloudProfile(statusStore.read(profile.id, expectedUserId))
-                        }
-                        .map { profile ->
-                        require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
-                        val progression = runBlocking(Dispatchers.IO) {
-                            ProgressionProfileMigration.loadForBackup(applicationContext, profile.id)
-                        }
-                        require(progression.profileId == profile.id)
-                        val cloudSafe = profile.copy(
-                            analyses = profile.analyses.map { it.copy(imageUriString = "") }
-                        )
-                        require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
-                            "Le profil « ${profile.name} » contient des données cloud invalides."
-                        }
-                        require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
-                            "La progression du profil « ${profile.name} » est invalide."
-                        }
-                        val state = codec.encodeToString(
-                            CloudGameAccountProfilePayload(
-                                playerProfile = cloudSafe,
-                                progressionProfile = progression
+                        .mapNotNull { profile ->
+                            val observedStatus = statusStore.read(profile.id, expectedUserId)
+                            if (!shouldSyncCloudProfile(observedStatus)) return@mapNotNull null
+                            require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
+                            val progression = runBlocking(Dispatchers.IO) {
+                                ProgressionProfileMigration.loadForBackup(applicationContext, profile.id)
+                            }
+                            require(progression.profileId == profile.id)
+                            val cloudSafe = profile.copy(
+                                analyses = profile.analyses.map { it.copy(imageUriString = "") }
                             )
-                        )
-                        require(state.toByteArray(Charsets.UTF_8).size <= 750_000) {
-                            "Le profil « ${profile.name} » dépasse la limite cloud."
+                            require(CloudProfilePayloadValidator.validate(cloudSafe) == null) {
+                                "Le profil « ${profile.name} » contient des données cloud invalides."
+                            }
+                            require(CloudProfilePayloadValidator.validateProgression(progression) == null) {
+                                "La progression du profil « ${profile.name} » est invalide."
+                            }
+                            val state = codec.encodeToString(
+                                CloudGameAccountProfilePayload(
+                                    playerProfile = cloudSafe,
+                                    progressionProfile = progression
+                                )
+                            )
+                            require(state.toByteArray(Charsets.UTF_8).size <= 750_000) {
+                                "Le profil « ${profile.name} » dépasse la limite cloud."
+                            }
+                            CloudProfileUploadSnapshot(
+                                cloudSafe.id,
+                                cloudSafe.name.trim(),
+                                state,
+                                observedStatus?.updatedAtMs
+                            )
                         }
-                        Triple(cloudSafe.id, cloudSafe.name.trim(), state)
-                    }
                 }
             }
 
-            for ((profileId, profileName, stateJson) in snapshot) {
+            for (upload in snapshot) {
+                val profileId = upload.profileId
+                val profileName = upload.profileName
+                val stateJson = upload.stateJson
                 when (validateOrRefreshSession(auth, expectedUserId)) {
                     CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()
                     CloudSyncSessionStatus.EXPIRED -> return Result.retry()
@@ -200,16 +214,13 @@ class CloudProfileAutoSyncWorker(
                 // Carry forward the last cloud revision acknowledged by this device.
                 // A missing baseline is safe only for a first upload to an empty cloud slot.
                 val expectedRemoteUpdatedAt = statusStore.read(profileId, expectedUserId)?.remoteRevision
-                // Do not start a remote write if the durable local status cannot record
-                // that this profile entered the syncing state.
-                if (!statusStore.write(
-                    profileId, expectedUserId,
-                    CloudProfileSyncStatusStore.State.SYNCING
-                )) {
-                    throw IOException("Impossible d'enregistrer le statut local de synchronisation.")
-                }
-                val syncClaimedAt = statusStore.read(profileId, expectedUserId)?.updatedAtMs
-                    ?: throw IOException("Impossible de confirmer le statut de synchronisation.")
+                // Claim only the exact status observed alongside the snapshot. A newer
+                // QUEUED edit means this payload is stale and must not reach the server.
+                val syncClaimedAt = statusStore.claimQueuedIfUnchanged(
+                    profileId,
+                    expectedUserId,
+                    upload.observedStatusUpdatedAtMs
+                ) ?: continue
                 // Serialize the final ownership check and remote write with ZIP restore.
                 // Restore clears ownership under this same lock. Holding it through the
                 // request closes the window where a prepared snapshot could be uploaded
