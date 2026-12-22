@@ -3293,7 +3293,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
                                     heroRosterSnapshot = heroes.toString(),
                                     robotRosterSnapshot = robots.toString(),
-                                    powerSnapshot = trustedPowerText(currentPower)
+                                    powerSnapshot = trustedPowerText(currentPower).orEmpty()
                                 )
                                 try {
                                     errorMessage = null
@@ -3628,7 +3628,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                                 gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
                                                 heroRosterSnapshot = heroes.toString(),
                                                 robotRosterSnapshot = robots.toString(),
-                                                powerSnapshot = trustedPowerText(currentPower)
+                                                powerSnapshot = trustedPowerText(currentPower).orEmpty()
                                             )
                                             fun currentAdviceContext() = TacticalAdviceUiContext(
                                                 profileId = activeProfileId,
@@ -3640,7 +3640,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                                 gorillaName = selectedGorilla.takeIf { selectedAdviceMode == AdviceMode.GORILLA_LEGION },
                                                 heroRosterSnapshot = heroes.toString(),
                                                 robotRosterSnapshot = robots.toString(),
-                                                powerSnapshot = trustedPowerText(currentPower)
+                                                powerSnapshot = trustedPowerText(currentPower).orEmpty()
                                             )
                                             try {
                                                 repository.fetchTacticalAdvice(
