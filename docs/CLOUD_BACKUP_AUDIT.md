@@ -864,3 +864,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **TEST AJOUTÉ / NON EXÉCUTÉ** — `retentionWorkerProtectsPendingCapturesUsingTheDedicatedInboxPreferences` vérifie le nom exact du magasin et l’argument passé au nettoyage.
 - **PÉRIMÈTRE** — raccordement local du Worker de rétention et test de câblage ; aucune modification du format des captures, des profils, des comptes ou du cloud.
 - **DONNÉES** — aucune capture réelle, file, profil, compte, session, jeton ou donnée Supabase modifié ou supprimé. Aucun test, build, lint, workflow Actions ou APK exécuté. `main` reste inchangée.
+
+
+## Groupe 3189–3196 — correction du rapprochement des ressources OCR (22/12/2026)
+
+- **DÉFAUT CORRIGÉ** — `supplementScreenshotAnalysis` construisait la liste fusionnée `resources` via `mergeScreenshotResourceRecords`, mais le retour de `ScreenshotAnalysis.copy` référençait `resourcesByKey`, variable locale à une autre fonction. Cette référence non résolue empêchait la compilation Kotlin.
+- **CORRECTION** — le champ `ressources` réutilise maintenant directement la liste `resources` déjà fusionnée. Les règles de priorité serveur/OCR, de détection des valeurs contradictoires et de conservation des libellés restent inchangées.
+- **TEST AJOUTÉ / NON EXÉCUTÉ** — `supplementReturnsMergedResourceListFromCanonicalMerge` vérifie que le résultat contient les ressources canoniques attendues, conserve la valeur serveur confirmée et ajoute une ressource locale manquante.
+- **PÉRIMÈTRE** — une référence de variable corrigée et un test ciblé ; aucune modification des données de profil, des captures, des comptes ou du cloud.
+- **VALIDATION** — correction statique confirmée dans le code source. Aucun test, build, lint, workflow Actions ou APK exécuté dans ce lot. `main` reste inchangée.
