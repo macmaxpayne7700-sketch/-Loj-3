@@ -229,3 +229,14 @@ The restore transaction now returns `safeNextProfiles` only after the combined p
 A static regression test, `cloudRestorePublishesTheExactRetentionSafeSnapshotThatWasCommitted`, checks merge/commit/return/publication ordering and rejects publication of the stale pre-lock list.
 
 Validation is static only. Android unit tests, compilation, lint, emulator checks and APK generation were not run as part of this lot.
+
+
+## Addendum J — batch cloud restore preserves durable image-retention tombstones
+
+The grouped cloud-profile recovery path also built its destination list from an active-profile snapshot captured before acquiring the storage lock. Unlike the single-profile path, it did not merge image-retention tombstones from the latest durable profile list before committing. Its success handler then reread SharedPreferences outside the storage lock.
+
+The batch restore now reads the latest durable profile list while holding the storage lock, merges it through `preserveRetainedAnalysisImagePointers`, commits that safe list, and returns the same committed list through the restore result. Compose state is updated from that returned value; it no longer performs an unguarded post-transaction reread.
+
+A static regression test, `batchCloudRestoreMergesRetentionTombstonesAndPublishesItsCommittedSnapshot`, checks merge/commit/result/publication ordering.
+
+Validation is static only. Android unit tests, compilation, lint, emulator checks and APK generation were not run as part of this lot.
