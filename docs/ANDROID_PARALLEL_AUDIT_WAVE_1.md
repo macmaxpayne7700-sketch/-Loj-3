@@ -159,3 +159,16 @@ Renforcement ajouté :
 - Nouveau test `zipRoundTripPreservesDistinctConfirmedCoachProgressForEveryPlayerProfile` : deux profils possèdent des niveaux manuels, stocks, objectifs principaux et horodatages différents ; après export, simulation d'une tablette avec progression parasite, puis import, le test vérifie la restitution séparée des deux progressions, le bon profil actif et l'élimination du profil parasite.
 
 Décision : aucune anomalie de mélange ou d'écrasement n'a été démontrée par l'inspection statique. Le nouveau test complète la couverture, mais il n'a pas été exécuté. Les tests Android et un vrai transfert entre deux appareils restent obligatoires avant validation finale.
+
+
+### E — File OCR : échec d'enregistrement de l'état terminal
+
+Un cas de reprise a été corrigé après audit de la boucle de traitement :
+- Si l'analyse et la validation utilisateur réussissaient, mais que l'écriture finale de la file échouait, l'état Compose restait auparavant à `analyzing`.
+- Comme le traitement était déjà sorti de l'écran de validation, la ligne ne proposait plus le bouton de reprise des erreurs dans la session courante. Un redémarrage la normalisait bien en `waiting`, mais il ne devait pas être nécessaire pour retrouver une action de reprise.
+- La ligne concernée est maintenant marquée `error` dans l'état en mémoire si l'écriture de l'état terminal échoue. La capture et son URI sont conservées ; le bouton existant « Réessayer les échecs » peut retenter l'écriture puis le traitement.
+- Le même repli est appliqué si l'écriture de l'état d'erreur échoue après une erreur OCR. L'état durable non modifié reste récupérable au prochain démarrage.
+
+Test ajouté : `failedTerminalQueueWriteLeavesOnlyTheReviewedItemRetryable`, qui vérifie le statut de reprise, la conservation de l'identifiant/URI/source et l'absence de modification des autres lignes.
+
+Limite : ce test est ajouté mais non exécuté. Aucun build, test Gradle, workflow, rendu PNG ou APK n'a été lancé.
