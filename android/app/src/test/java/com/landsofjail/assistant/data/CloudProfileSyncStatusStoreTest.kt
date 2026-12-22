@@ -385,4 +385,53 @@ class CloudProfileSyncStatusStoreTest {
         assertEquals(90_000L, store.read(profileId, accountA)?.updatedAtMs)
     }
 
+    @Test
+    fun queuedSnapshotClaimRejectsNewerEditAndPreservesItsQueuedMarker() {
+        val prefs = preferences()
+        var now = 100L
+        val store = CloudProfileSyncStatusStore(prefs) { now }
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val observed = store.read(profileId, accountA)!!.updatedAtMs
+
+        now = 200L
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val newer = store.read(profileId, accountA)!!
+
+        assertNull(store.claimQueuedIfUnchanged(profileId, accountA, observed))
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(profileId, accountA)?.state)
+        assertEquals(newer.updatedAtMs, store.read(profileId, accountA)?.updatedAtMs)
+    }
+
+    @Test
+    fun queuedSnapshotClaimAtomicallyTransitionsOnlyTheObservedStatusToSyncing() {
+        val prefs = preferences()
+        var now = 100L
+        val store = CloudProfileSyncStatusStore(prefs) { now }
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val observed = store.read(profileId, accountA)!!.updatedAtMs
+
+        now = 200L
+        val claim = store.claimQueuedIfUnchanged(profileId, accountA, observed)
+
+        assertNotNull(claim)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCING, store.read(profileId, accountA)?.state)
+        assertEquals(claim, store.read(profileId, accountA)?.updatedAtMs)
+    }
+
+    @Test
+    fun firstSyncClaimFailsIfAQueuedEditAppearsAfterSnapshotWasPrepared() {
+        val prefs = preferences()
+        var now = 100L
+        val store = CloudProfileSyncStatusStore(prefs) { now }
+        assertNull(store.read(profileId, accountA))
+
+        now = 200L
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val queued = store.read(profileId, accountA)!!
+
+        assertNull(store.claimQueuedIfUnchanged(profileId, accountA, null))
+        assertEquals(CloudProfileSyncStatusStore.State.QUEUED, store.read(profileId, accountA)?.state)
+        assertEquals(queued.updatedAtMs, store.read(profileId, accountA)?.updatedAtMs)
+    }
+
 }
