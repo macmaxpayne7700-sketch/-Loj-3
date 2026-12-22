@@ -17,21 +17,37 @@ Base : `81c27c9becfb213cd2e47bb9c279759fd7666118`
 1. **Images d’analyses protégées par les profils.** Le nettoyeur d’images de staging lit toutes les analyses de tous les profils persistés et protège les fichiers locaux existants situés directement dans `analysis-captures`. Une analyse conservée dans un profil reste donc protégée même si son élément de file est ensuite effacé.
 2. **Files en attente protégées.** Le nettoyeur ajoute aux références les fichiers de chaque file persistée. Si une entrée de file est mal formée, si son type de préférence est inattendu, si le JSON est invalide ou si un fichier référencé est absent/hors répertoire, le passage de nettoyage s’arrête sans supprimer de fichier.
 3. **Quarantaine respectée.** La présence d’une clé `queue_corrupt_backup_*` suspend le nettoyage des images de staging.
-4. **Nettoyage strictement limité.** Seuls les noms UUID et extensions autorisés, dans le répertoire canonique privé, non référencés et âgés de plus de 24 heures sont supprimés. Les fichiers récents, arbitraires et les chemins externes sont préservés.
+4. **Nettoyage strictement limité.** Seuls les noms UUID et extensions autorisés, dans le répertoire canonique privé, non référencés et âgés au-delà du seuil de rétention sont supprimés. Les fichiers récents, arbitraires et les chemins externes sont préservés.
 5. **Sources MediaProjection séparées.** Les JPEG finalisés du répertoire `captures` sont protégés par les URI de toutes les inbox de profils. Les inbox corrompues suspendent le nettoyage. Seuls les fichiers au nom `capture_<timestamp>_<nonce>.jpg` non référencés et anciens sont candidats.
 6. **Écritures temporaires séparées.** Le nettoyeur des fichiers `.tmp` ne touche pas aux JPEG finaux. Il se limite aux fichiers `capture_*.tmp` anciens et situés directement dans le répertoire canonique.
 7. **Images restaurées par ZIP.** Le nettoyage de `PlayerProfileBackupArchive` est sérialisé par `BackupStorageCoordinator.withExclusive`. Il conserve les images SHA-256 encore référencées dans les profils et abandonne le nettoyage si le snapshot des profils ne peut pas être décodé.
 8. **Effacement de file sans effacement d’historique.** Le bouton « Fermer la file » vide uniquement la file persistée. Les analyses et leurs références d’image restent dans le profil ; les fichiers correspondants restent donc protégés.
 
-## Conclusion
+## Conclusion initiale
 
-Aucun défaut certain de suppression prématurée d’une image référencée n’a été établi dans le parcours inspecté. Aucun changement Kotlin n’est justifié par cet audit.
+Aucun défaut certain de suppression prématurée d’une image référencée n’a été établi dans le parcours inspecté. Aucun changement Kotlin n’était justifié par cet audit initial.
 
 Les scénarios de concurrence extrême entre confirmation, nettoyage et effacement de file, ainsi que les tests d’intégration de restauration, restent à valider dans le groupe K. Les tests existants de nettoyeurs ont été lus mais non exécutés.
 
+## Addendum — vérification de la rétention 48 h (2026-12-22)
+
+Vérification complémentaire sur la branche courante :
+
+- `MainActivity.onCreate()` appelle bien `AnalysisImageRetentionWorker.schedule(this)` : la tâche n’est donc pas seulement définie, elle est planifiée au démarrage de l’application.
+- Le worker est unique (`analysis-image-retention-48h`) et périodique, avec une cadence demandée de 12 heures. WorkManager peut décaler l’exécution selon les contraintes du système ; 48 h est le seuil d’éligibilité, pas une garantie d’effacement à la seconde près.
+- Les images liées aux analyses terminées deviennent éligibles après 48 h selon `analyzedAtIso`. Avant suppression, le nettoyeur vide uniquement `imageUriString` dans le profil et valide l’écriture persistante ; les champs OCR/résultats de jeu sont conservés.
+- Les images toujours référencées par une file en attente ou par un autre profil restent protégées. Les fichiers source MediaProjection orphelins et les fichiers temporaires utilisent également un seuil de 48 h basé sur leur date de modification.
+- En cas de JSON corrompu, de quarantaine ou de référence ambiguë, le nettoyage s’interrompt prudemment. Le worker retente après une erreur ordinaire.
+- Le test `CaptureHistoryPrivacyTest` confirme qu’aucune destination d’historique OCR n’est déclarée dans la navigation racine. Il s’agit d’un test statique ciblé, pas d’une inspection exhaustive de chaque pixel ou écran.
+- Les captures sont copiées dans `filesDir/analysis-captures`, stockage privé de l’application. Les URI cloud ne sont pas réutilisées comme chemins d’image locaux lors d’une restauration.
+
+**Clarification de la règle :** les fichiers images de capture sont temporaires et soumis à la rétention de 48 h ; les données OCR structurées utiles au Coach (ressources, niveaux, héros, robots et résultats validés) restent des données de profil, pas un album d’images. Aucun écran d’historique des captures ne doit les exposer sous forme de galerie ou de journal de captures.
+
+**Limites restantes :** cadence WorkManager réelle et suppression sur appareil devront être confirmées par un test instrumenté/appareil. Les tests unitaires listés dans le dépôt n’ont pas été exécutés pendant cet audit.
+
 ## Impact
 
-- Aucun code applicatif modifié.
+- Aucun code applicatif modifié dans ce lot d’audit.
 - Aucun test, lint, build Gradle, workflow Actions ou APK lancé.
 - Aucune donnée utilisateur modifiée.
 - Aucune intervention Supabase.
