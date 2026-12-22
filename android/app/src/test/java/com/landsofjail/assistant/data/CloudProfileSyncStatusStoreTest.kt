@@ -386,6 +386,22 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
+    fun statusWritesRemainStrictlyMonotonicWhenClockDoesNotAdvance() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 500L }
+
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val queuedAt = store.read(profileId, accountA)!!.updatedAtMs
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.QUEUED))
+        val newerQueuedAt = store.read(profileId, accountA)!!.updatedAtMs
+        assertTrue(store.write(profileId, accountA, CloudProfileSyncStatusStore.State.SYNCING))
+        val claimedAt = store.read(profileId, accountA)!!.updatedAtMs
+
+        assertTrue(newerQueuedAt > queuedAt)
+        assertTrue(claimedAt > newerQueuedAt)
+    }
+
+    @Test
     fun queuedSnapshotClaimRejectsNewerEditAndPreservesItsQueuedMarker() {
         val prefs = preferences()
         var now = 100L
