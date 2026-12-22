@@ -235,8 +235,8 @@ class ProgressionObjectiveSuggestionsTest {
     fun automaticGoalsDoNotBecomePrimaryWhenPlayerHasNotChosenAPriority() {
         val existingSecondary = ProgressionObjective(
             id = "player-goal-secondary",
-            domain = ProgressionDomain.POWER,
-            targetId = "account_power",
+            domain = ProgressionDomain.TROOPS,
+            targetId = "troop_power",
             targetLevel = 10
         )
         val profile = ProgressionPlayerProfile(
