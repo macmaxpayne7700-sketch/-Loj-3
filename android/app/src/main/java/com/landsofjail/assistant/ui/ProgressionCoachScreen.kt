@@ -42,6 +42,7 @@ import com.landsofjail.assistant.model.gateCatalogStepsByProfile
 import com.landsofjail.assistant.model.canonicalProgressionResourceId
 import com.landsofjail.assistant.model.canonicalProgressionBuildingId
 import com.landsofjail.assistant.model.suggestNextBuildingObjectives
+import com.landsofjail.assistant.model.addConfirmedBuildingObjectivesAutomatically
 import com.landsofjail.assistant.model.ProgressionDomain
 import com.landsofjail.assistant.model.ProgressionLevelRecord
 import com.landsofjail.assistant.model.ProgressionObjective
@@ -241,15 +242,17 @@ fun ProgressionCoachScreen(
         val restoredProfileKey = "progression_profile_$profileId"
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == restoredProfileKey) {
-                try {
-                    profile = ProgressionProfileMigration.load(context, profileId)
-                    profileLoaded = true
-                    statusMessage = ""
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (error: Exception) {
-                    profileLoaded = false
-                    statusMessage = progressionLoadFailureMessage(language)
+                screenScope.launch {
+                    try {
+                        profile = ProgressionProfileMigration.load(context, profileId)
+                        profileLoaded = true
+                        statusMessage = ""
+                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        profileLoaded = false
+                        statusMessage = progressionLoadFailureMessage(language)
+                    }
                 }
             }
         }
