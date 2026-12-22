@@ -147,4 +147,32 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Durable profile snapshot must be read while holding the storage lock", lockStart >= 0)
         assertTrue("Autosave must merge retention tombstones before writing", merge > lockStart && commit > merge)
     }
+
+    @Test
+    fun everyStaleProfileReplacementPreservesDurableCaptureRetentionTombstones() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+
+        val cloudStart = app.indexOf("fun restoreCloudPlayerProfile(")
+        val cloudEnd = app.indexOf("fun restoreMissingCloudProfiles(", cloudStart)
+        assertTrue(cloudStart >= 0 && cloudEnd > cloudStart)
+        val cloud = app.substring(cloudStart, cloudEnd)
+        val cloudMerge = cloud.indexOf("preserveRetainedAnalysisImagePointers(")
+        val cloudCommit = cloud.indexOf("gorillaJson.encodeToString(safeNextProfiles)")
+        assertTrue("Cloud restore must merge durable retention tombstones before commit", cloudMerge >= 0 && cloudCommit > cloudMerge)
+
+        val reviewStart = app.indexOf("val confirmed = review.copy(")
+        val reviewEnd = app.indexOf("if (!committed)", reviewStart)
+        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
+        val review = app.substring(reviewStart, reviewEnd)
+        val reviewMerge = review.indexOf("preserveRetainedAnalysisImagePointers(")
+        val reviewCommit = review.indexOf("gorillaJson.encodeToString(safeNextProfiles)")
+        assertTrue("OCR confirmation must merge durable retention tombstones before commit", reviewMerge >= 0 && reviewCommit > reviewMerge)
+
+        val adoptionStart = app.indexOf("// Adoption uses a snapshot captured before the storage lock.")
+        val adoptionEnd = app.indexOf("ownershipStore.writeTo(editor, accepted.registry)", adoptionStart)
+        assertTrue(adoptionStart >= 0 && adoptionEnd > adoptionStart)
+        val adoption = app.substring(adoptionStart, adoptionEnd)
+        assertTrue("Profile adoption must merge the current durable profile snapshot", adoption.contains("preserveRetainedAnalysisImagePointers("))
+        assertTrue(adoption.contains("gorillaJson.encodeToString(safeNextProfiles)"))
+    }
 }
