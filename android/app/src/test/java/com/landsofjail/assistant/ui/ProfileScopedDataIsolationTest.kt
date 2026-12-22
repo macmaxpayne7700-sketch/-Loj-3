@@ -196,4 +196,17 @@ class ProfileScopedDataIsolationTest {
 
     private fun String.countOccurrences(token: String): Int =
         windowed(token.length, 1).count { it == token }
+
+    @Test
+    fun ocrReviewPublishesExactlyTheRetentionSafeSnapshotThatWasCommitted() {
+        val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
+        val reviewStart = app.indexOf("val confirmed = review.copy(")
+        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
+        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
+        val review = app.substring(reviewStart, reviewEnd)
+        assertTrue("The safe snapshot must be returned only after SharedPreferences commit", review.contains("safeNextProfiles.takeIf { committed }"))
+        assertTrue("A failed commit must not publish the profile", review.contains("if (committedProfiles == null)"))
+        assertTrue("The UI must publish the exact committed snapshot", review.contains("savedProfiles = committedProfiles"))
+        assertTrue("The stale pre-merge snapshot must not be published", !review.contains("savedProfiles = nextProfiles"))
+    }
 }
