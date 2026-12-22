@@ -285,3 +285,19 @@ Regression tests:
 - `workerClaimsOnlyTheStatusObservedWithItsPreparedSnapshot`
 
 Validation is static/code-review only. Android unit tests, Gradle build, lint, emulator checks and APK generation were not run in this lot.
+
+
+## Addendum M — inventaire : audit du modèle avant ajout des quantités « sac »
+
+Un contrôle du code existant confirme que l’écran `ResourcesScreen` affiche actuellement une seule quantité par ressource (`ResourceRecord.quantiteTexte`). Le modèle `ResourceRecord` ne distingue pas encore la quantité générale de la quantité « dans le sac », et le parseur OCR construit les enregistrements à partir d’une seule valeur détectée.
+
+Conséquence : la nouvelle présentation à deux colonnes ne doit pas être maquettée en dupliquant cette valeur, ni en traitant une valeur absente comme zéro. Ce serait trompeur pour le Coach et les calculateurs.
+
+Travail nécessaire avant implémentation :
+- introduire deux champs explicitement séparés dans le modèle de ressource, avec compatibilité de désérialisation des anciens profils ;
+- router les valeurs OCR selon leur zone/contexte (quantité générale vs « Dans votre sac ») et préserver les deux valeurs indépendamment ;
+- garder les états « non détecté », « incertain » et « confirmé » distincts pour chaque quantité ;
+- adapter les fusions OCR, l’autosave, la sauvegarde ZIP, la synchronisation cloud et les tests de profil pour éviter qu’une valeur remplace l’autre ;
+- afficher les deux valeurs dans l’inventaire, avec libellés traduits FR/EN/DE/TR/RU/ZH/IT.
+
+Aucune modification de schéma ni d’interface n’est déclarée dans cet addendum : il documente le point de départ réel et les protections nécessaires avant une implémentation sûre.
