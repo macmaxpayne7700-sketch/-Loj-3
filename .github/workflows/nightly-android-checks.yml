@@ -70,12 +70,21 @@ jobs:
           EMULATOR="$ANDROID_HOME/emulator/emulator"
           echo "no" | "$AVDMANAGER" create avd --force --name dashboard-preview --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
           nohup "$EMULATOR" -avd dashboard-preview -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data >/tmp/dashboard-emulator.log 2>&1 &
-          adb wait-for-device
+          # Fail fast if the emulator process starts but ADB never sees a device.
+          timeout 180s adb wait-for-device
+          boot_completed=false
           for attempt in $(seq 1 60); do
-            if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then break; fi
+            if [ "$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = "1" ]; then
+              boot_completed=true
+              break
+            fi
             sleep 5
           done
-          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          if [ "$boot_completed" != "true" ]; then
+            echo "Échec du démarrage Android après 5 minutes."
+            tail -n 160 /tmp/dashboard-emulator.log || true
+            exit 1
+          fi
           adb shell input keyevent 82
 
       - name: Exécuter le rendu Compose instrumenté
