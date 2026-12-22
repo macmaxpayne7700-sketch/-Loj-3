@@ -103,9 +103,11 @@ internal fun DashboardScreenExtracted(
     val displayedPlayerName = playerName.ifBlank { profileName }
     val allPermissionsGranted = hasUsagePermission
 
-    val dashboardNavy = Color(0xFF06182D)
-    val dashboardPanel = Color(0xFF0C2A4B)
-    val dashboardPanelRaised = Color(0xFF12385F)
+    // Palette bleu nuit plus lumineuse : conserve le contraste tout en donnant
+    // davantage de profondeur au tableau de bord moderne.
+    val dashboardNavy = Color(0xFF081E36)
+    val dashboardPanel = Color(0xFF103456)
+    val dashboardPanelRaised = Color(0xFF17466B)
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
     val dashboardIce = Color(seasonalSecondaryArgbForMonth(currentMonth))
@@ -122,7 +124,7 @@ internal fun DashboardScreenExtracted(
             secondaryContainer = dashboardPanelRaised, onSecondaryContainer = dashboardWhite
         )
     ) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF03101F), dashboardNavy, Color(0xFF092747)))), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)))), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
