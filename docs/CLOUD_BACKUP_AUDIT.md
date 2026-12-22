@@ -837,3 +837,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **PÉRIMÈTRE** — parsing local des métadonnées de taille de l'historique ZIP cloud. Aucun format valide dans la limite, transfert TUS, archive, compte ou donnée distante n'est modifié.
 - **COMMITS** — source `c0051c4f67e855e92d1500387bc4ce402f7ac46d` ; test `33ad155ecd1ae0bc474904c2dfa914ead59e76c6`.
 - **VALIDATION DIFFÉRÉE** — test ajouté mais non exécuté ; aucun test global, compilation, lint, build, APK ou workflow Actions lancé. `main` reste intacte.
+
+
+## Groupe 3553–3572 — monotonie des horodatages de reprise cloud (22/12/2026)
+
+- **DÉFAUT CORRIGÉ** — les chemins de récupération des statuts SYNCING et QUEUED réécrivaient directement updatedAtMs depuis l'horloge système. En cas de recul de l'horloge, cette transition pouvait produire un horodatage inférieur à celui du statut remplacé.
+- **CORRECTION** — les deux chemins passent maintenant par le writer commun, qui garantit un horodatage strictement supérieur au précédent (sauf saturation théorique de Long.MAX_VALUE) et conserve la dernière révision cloud acquittée.
+- **TESTS AJOUTÉS / NON EXÉCUTÉS** — récupération SYNCING et QUEUED avec horloge reculant de 500 à 1 ; chaque transition doit créer un marqueur QUEUED plus récent.
+- **PORTÉE** — statuts locaux de synchronisation, sans changement du payload, des données de profil ou de la révision distante.
+- **COMMITS** — source d4943cf7229fe427f4a851689163635c9d9dcc60 ; tests 0cce2b295ccb16fcbe8586b07db394c0cf15a7ae.
+- **VALIDATION RESTANTE** — tests ciblés et suite globale non exécutés ; aucune compilation, lint, build, exécution GitHub Actions ou APK. main non modifiée.
