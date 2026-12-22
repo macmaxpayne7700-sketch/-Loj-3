@@ -139,9 +139,10 @@ jobs:
             adb shell pm list packages | grep -i land || true
             exit 1
           fi
-          DEVICE_PREVIEW_DIR="/sdcard/Android/data/$APP_ID/files"
-          adb pull "$DEVICE_PREVIEW_DIR/dashboard-preview.png" dashboard-preview/dashboard-preview.png
-          adb pull "$DEVICE_PREVIEW_DIR/dashboard-shortcuts-preview.png" dashboard-preview/dashboard-shortcuts-preview.png
+          echo "Package Android détecté : $APP_ID"
+          adb shell run-as "$APP_ID" ls -l
+          adb exec-out run-as "$APP_ID" cat dashboard-preview.png > dashboard-preview/dashboard-preview.png
+          adb exec-out run-as "$APP_ID" cat dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
@@ -150,7 +151,7 @@ jobs:
               image = path.read_bytes()
               if len(image) < 24:
                   raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
-              if image[:8] != b"\x89PNG\r\n\x1a\n":
+              if image[:8] != b"\\x89PNG\\r\\n\\x1a\\n":
                   raise SystemExit(f"Capture PNG invalide : {name}")
               width, height = struct.unpack(">II", image[16:24])
               if width < 320 or height < 480:
