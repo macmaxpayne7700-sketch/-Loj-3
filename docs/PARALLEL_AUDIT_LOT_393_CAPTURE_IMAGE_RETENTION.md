@@ -74,3 +74,20 @@ Commits code : `a4d495af615f405986e15cecfd457ae9146224dd`, `59808aab79e5be3d1d7c
 Commit test : `245c0fbeee7e18776efff0f118fea3aee4125908`.
 
 Les tests restent à exécuter. Aucun build, workflow, aperçu PNG ou APK n'a été lancé.
+
+
+## Addendum — autres écritures de profils et tombstones de rétention (2026-12-22)
+
+La recherche des chemins qui remplacent player_profiles_v1 a révélé trois autres scénarios où un snapshot pouvait avoir été préparé avant que le worker de rétention vide une URI :
+
+- confirmation d'une analyse OCR depuis la fenêtre de validation ;
+- restauration d'un profil cloud existant ;
+- association d'un profil local au compte utilisateur.
+
+Dans ces trois parcours, le commit est désormais précédé, sous BackupStorageCoordinator.withExclusive, d'une relecture du profil durable et de preserveRetainedAnalysisImagePointers. Une URI déjà effacée par la rétention ne peut donc pas être réintroduite par le snapshot plus ancien. Les nouveaux identifiants d'analyse restent admissibles ; la protection est limitée au même profil et au même identifiant d'analyse.
+
+La restauration groupée cloud lit déjà les profils locaux sous le verrou et force les URI des profils nouvellement ajoutés à vide. L'import ZIP, lui, restaure les fichiers archivés vérifiés et leurs nouvelles URI locales ; il invalide les autosaves en attente avant et après l'import.
+
+Un test statique supplémentaire couvre les trois chemins corrigés dans ProfileScopedDataIsolationTest.
+
+**État de validation :** commits réalisés, mais tests non exécutés. Aucun build Gradle, lint, workflow Actions, aperçu PNG ou APK n'a été lancé. La branche main n'a pas été modifiée.
