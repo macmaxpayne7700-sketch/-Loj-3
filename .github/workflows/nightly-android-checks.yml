@@ -114,14 +114,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          adb exec-out run-as com.landsofjail.assistant cat files/dashboard-preview.png > dashboard-preview/dashboard-preview.png
-          adb exec-out run-as com.landsofjail.assistant cat files/dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
+          adb exec-out run-as com.landsofjail.assistant cat dashboard-preview.png > dashboard-preview/dashboard-preview.png
+          adb exec-out run-as com.landsofjail.assistant cat dashboard-shortcuts-preview.png > dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
           for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png"):
               path = Path("dashboard-preview") / name
               image = path.read_bytes()
+              if len(image) < 24:
+                  raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
               if image[:8] != b"\x89PNG\r\n\x1a\n":
                   raise SystemExit(f"Capture PNG invalide : {name}")
               width, height = struct.unpack(">II", image[16:24])
