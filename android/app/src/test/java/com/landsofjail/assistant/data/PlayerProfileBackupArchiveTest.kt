@@ -617,6 +617,28 @@ class PlayerProfileBackupArchiveTest {
         assertFalse(shouldIncludeBackupAnalysisImage(expired, now))
         assertTrue(shouldIncludeBackupAnalysisImage("", now))
         assertTrue(shouldIncludeBackupAnalysisImage("date-invalide", now))
+
+        val profile = SavedPlayerProfile(
+            id = "retention01",
+            name = "Profil",
+            analyses = listOf(
+                ScreenshotAnalysis(
+                    id = "expired",
+                    analyzedAtIso = expired,
+                    imageUriString = "file:///expired.jpg",
+                    resumeCapture = "Texte OCR conservé"
+                ),
+                ScreenshotAnalysis(
+                    id = "recent",
+                    analyzedAtIso = recent,
+                    imageUriString = "file:///recent.jpg"
+                )
+            )
+        )
+        val sanitized = withoutExpiredBackupAnalysisImages(listOf(profile), now).single()
+        assertEquals("", sanitized.analyses[0].imageUriString)
+        assertEquals("Texte OCR conservé", sanitized.analyses[0].resumeCapture)
+        assertEquals("file:///recent.jpg", sanitized.analyses[1].imageUriString)
     }
 
     @Test
