@@ -189,4 +189,24 @@ class ScreenshotAnalysisSupplementTest {
         assertTrue(normalized.ressources.single().incertain)
         assertTrue(normalized.ressources.single().raisonIncertitude.orEmpty().contains("Conflicting"))
     }
+
+    @Test
+    fun supplementReturnsMergedResourceListFromCanonicalMerge() {
+        val remote = ScreenshotAnalysis(
+            ressources = listOf(ResourceRecord("Food", "10M", 10_000_000.0, incertain = false))
+        )
+        val local = ScreenshotAnalysis(
+            ressources = listOf(
+                ResourceRecord("Nourriture", "9M", 9_000_000.0, incertain = true),
+                ResourceRecord("Bois", "5M", 5_000_000.0, incertain = true)
+            )
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(2, merged.ressources.size)
+        assertEquals("10M", merged.ressources.first { it.nom == "Food" }.quantiteTexte)
+        assertTrue(merged.ressources.any { it.nom == "Bois" && it.quantiteTexte == "5M" })
+    }
+
 }
