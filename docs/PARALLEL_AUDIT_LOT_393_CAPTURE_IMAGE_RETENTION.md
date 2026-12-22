@@ -100,3 +100,16 @@ L'audit exhaustif des autres écritures de profils a également couvert les migr
 Ces migrations pouvaient elles aussi réécrire un snapshot lu avant le nettoyage 48 h. Elles relisent maintenant les profils persistants sous le verrou exclusif et fusionnent les tombstones de rétention avant le commit. Après une migration du lien cloud post-restauration, l'état en mémoire est également réaligné sur le snapshot effectivement enregistré.
 
 Un test statique supplémentaire vérifie les trois migrations au démarrage et les deux migrations post-restauration. Les tests restent non exécutés ; aucune validation Gradle ou sur appareil n'est revendiquée.
+
+
+## Addendum — publication du snapshot OCR réellement validé (2026-12-22)
+
+La revue de la file OCR a confirmé que le worker attend bien la confirmation de l'utilisateur avant de marquer l'élément comme terminé. La confirmation enregistre d'abord le profil et l'image ; en cas d'échec de ce commit, le signal de fin n'est pas envoyé et la capture reste à réessayer.
+
+Un défaut plus subtil subsistait : après la fusion des tombstones de rétention, l'interface publiait encore le snapshot pré-fusion dans son état Compose. Le stockage durable était correct, mais l'état en mémoire pouvait conserver une ancienne URI. La confirmation récupère désormais le snapshot sûr uniquement si le commit SharedPreferences réussit, puis publie exactement cette version dans savedProfiles.
+
+Deux tests statiques couvrent :
+- la publication exclusive du snapshot réellement commité ;
+- l'ordre commit durable du profil puis signal de fin de revue puis mise à jour de la file.
+
+Les tests ne sont pas exécutés. Aucun build, lint, workflow, aperçu PNG ou APK n'a été lancé.
