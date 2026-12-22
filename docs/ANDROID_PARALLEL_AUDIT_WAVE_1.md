@@ -198,3 +198,13 @@ Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'
 
 - Complément restauration : les anciennes archives sont désormais validées sur leurs références d’origine, puis filtrées avec la même règle de 48 h avant publication des images. Une restauration ne peut donc pas faire réapparaître une capture expirée ; ses informations OCR restent présentes.
 - Test complémentaire : le filtrage enlève uniquement le pointeur image expiré et conserve le texte OCR ainsi que les images récentes.
+
+
+## Addendum H — sérialisation des migrations au démarrage (2026-12-22)
+
+- L’audit a identifié une fenêtre de concurrence dans le chargement initial : la liste de profils était lue et la migration historique commençait avant l’acquisition du verrou partagé ; chaque sous-migration protégeait ensuite seulement son propre commit.
+- Un autosave ou un nettoyage de rétention pouvait donc s’intercaler entre la lecture initiale et le premier commit de migration. La migration risquait alors de réécrire une liste calculée à partir d’un instantané antérieur.
+- Le chargement initial, la lecture de la liste, la migration historique, la migration SvS/objectifs, le lien d’alliance cloud et l’historique Gorille sont désormais regroupés sous un même verrou réentrant `BackupStorageCoordinator.withExclusive`.
+- Les verrous internes existants restent valides car le coordinateur utilise un `ReentrantLock`.
+- Test statique ajouté pour vérifier que la lecture initiale et les étapes de migration se trouvent après l’acquisition du verrou extérieur.
+- Tests Android/build/lint non exécutés ; pas d’APK.
