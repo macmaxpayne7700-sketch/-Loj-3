@@ -422,7 +422,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val sync = repository.substring(syncStart, syncEnd)
         assertTrue(sync.contains("val active = refreshSession().getOrThrow()"))
         assertTrue(sync.contains("CloudProfileBatchIdentity(expectedUserId).requireSameAccount(active.user_id)"))
-        assertTrue(sync.contains("&user_id=eq.${queryValue(active.user_id)}"))
+        assertTrue(sync.contains("&user_id=eq.\${queryValue(active.user_id)}"))
         assertTrue(sync.contains("put(\"user_id\", active.user_id)"))
         assertTrue(sync.contains("Bearer ${active.access_token}"))
     }
