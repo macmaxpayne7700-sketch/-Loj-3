@@ -51,7 +51,7 @@ class AnalysisImageRetentionWorker(
 
         fun schedule(context: Context) {
             val request = PeriodicWorkRequestBuilder<AnalysisImageRetentionWorker>(
-                12, TimeUnit.HOURS
+                1, TimeUnit.HOURS
             ).build()
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(
                 UNIQUE_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
