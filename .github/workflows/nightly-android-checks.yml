@@ -19,7 +19,7 @@ jobs:
     name: Tests Android et capture Compose (sans APK distribuable)
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 35
     steps:
       - name: Récupérer la branche Android active
         uses: actions/checkout@v4
@@ -129,16 +129,34 @@ jobs:
         run: |
           # Supprimer toute capture d'un éventuel passage précédent : seules les
           # images exportées par ce test pourront être récupérées ensuite.
-          adb shell rm -f /sdcard/dashboard-preview.png /sdcard/dashboard-shortcuts-preview.png
-          gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          adb shell rm -f /sdcard/dashboard-preview.png /sdcard/dashboard-shortcuts-preview.png /sdcard/dashboard-preview.png.status /sdcard/dashboard-shortcuts-preview.png.status
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Récupérer les captures réelles du tableau de bord
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          # L'Orchestrator nettoie le package cible après les tests. Les images
-          # sont donc exportées pendant le test vers /sdcard, puis tirées ici.
+          # L'Orchestrator nettoie le package cible après les tests. Le test
+          # dépose un marqueur de statut après chaque copie vers /sdcard.
+          for file in dashboard-preview.png dashboard-shortcuts-preview.png; do
+            status_file="/sdcard/$file.status"
+            ready=false
+            for attempt in $(seq 1 30); do
+              status="$(adb shell cat "$status_file" 2>/dev/null | tr -d '\\r' || true)"
+              if [ "$status" = "0" ]; then
+                ready=true
+                break
+              fi
+              sleep 1
+            done
+            if [ "$ready" != "true" ]; then
+              echo "::error::Export de $file non confirmé après 30 secondes."
+              adb shell ls -l /sdcard/ || true
+              adb shell cat "$status_file" 2>/dev/null || true
+              exit 1
+            fi
+          done
           adb pull /sdcard/dashboard-preview.png dashboard-preview/dashboard-preview.png
           adb pull /sdcard/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'

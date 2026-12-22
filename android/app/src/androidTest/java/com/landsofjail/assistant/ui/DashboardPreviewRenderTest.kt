@@ -158,22 +158,15 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        // Toujours renvoyer le code de sortie et stderr : un échec run-as ne doit
-        // jamais produire un message vide qui masque sa véritable cause.
-        val command = "{ run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; status=\$?; " +
-            "if [ \$status -ne 0 ]; then echo RUN_AS_FAILED:\$status; " +
-            "elif [ ! -s /sdcard/$fileName ]; then echo EXPORT_EMPTY; " +
-            "else echo EXPORT_OK; fi; } 2>&1"
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Ne pas lire le flux retourné par executeShellCommand : sur l'émulateur
+        // CI, son EOF peut ne jamais arriver et bloquer l'instrumentation.
+        // Le shell écrit un marqueur de statut ; le workflow attend ce marqueur
+        // avec une limite de temps avant de tirer et valider les PNG.
+        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; " +
+            "echo \\$? > /sdcard/$fileName.status"
+        InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-            .use { descriptor ->
-                java.io.FileInputStream(descriptor.fileDescriptor)
-                    .bufferedReader()
-                    .use { it.readText() }
-            }
-        assertTrue(
-            "La capture $fileName doit être exportée vers /sdcard avant le nettoyage Orchestrator. Résultat: $output",
-            output.contains("EXPORT_OK")
-        )
+            .close()
     }
+}
 }
