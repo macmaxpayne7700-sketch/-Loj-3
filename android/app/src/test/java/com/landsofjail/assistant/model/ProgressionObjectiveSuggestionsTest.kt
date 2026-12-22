@@ -114,8 +114,8 @@ class ProgressionObjectiveSuggestionsTest {
     fun confirmingCapturedLevelRemovesReviewSuggestionAndPreservesExistingPrimaryGoal() {
         val primary = ProgressionObjective(
             id = "existing-primary-power",
-            domain = ProgressionDomain.POWER,
-            targetId = "account_power",
+            domain = ProgressionDomain.HERO,
+            targetId = "hero_progress",
             targetLevel = 12,
             isPrimary = true
         )
