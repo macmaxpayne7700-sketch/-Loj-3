@@ -1950,9 +1950,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     )
                                 }
                                 val nextProfiles = baseProfiles + addedProfiles
+                                // The active snapshot was captured before this lock. Merge any
+                                // durable retention tombstones before publishing the batch restore.
+                                val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
+                                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                )
+                                val safeNextProfiles = preserveRetainedAnalysisImagePointers(
+                                    nextProfiles, durableProfiles
+                                )
                                 val ownershipStore = ProfileOwnershipStore(profilePreferences)
                                 val editor = profilePreferences.edit()
-                                    .putString("player_profiles_v1", gorillaJson.encodeToString(nextProfiles))
+                                    .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                     .putString("active_profile_id", activeIdAtStart)
                                     .putBoolean("gorilla_history_profile_migrated_v1", true)
                                     .remove("gorilla_damage_log_v1")
@@ -2002,16 +2010,13 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                         )
                                     if (!saved) syncBaselinesSaved = false
                                 }
-                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved)
+                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved, safeNextProfiles)
                             }
                         }
                     }
                 }
-                result.onSuccess { (added, skipped, syncBaselinesSaved) ->
-                    val refreshed = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
-                        profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
-                    )
-                    savedProfiles = refreshed
+                result.onSuccess { (added, skipped, syncBaselinesSaved, committedProfiles) ->
+                    savedProfiles = committedProfiles
                     activeProfileId = activeIdAtStart
                     snackbarHostState.showSnackbar(
                         if (syncBaselinesSaved) {
