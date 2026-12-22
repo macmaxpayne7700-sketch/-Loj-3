@@ -935,3 +935,12 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **HORODATAGE INCONNU** — la politique conserve prudemment les images dont la date est absente ou illisible. Cela évite une suppression irréversible fondée sur une date non fiable ; ces cas restent à surveiller séparément.
 - **COUVERTURE** — les tests vérifient la frontière exacte des 48 heures et le retrait des références expirées par le helper. L'audit statique n'a pas confirmé de défaut fonctionnel dans le chemin ZIP examiné ; un test d'intégration dédié à l'import d'une archive contenant une image expirée serait un renforcement utile.
 - **VALIDATION** — inspection statique de `PlayerProfileBackupArchive.kt` et de `PlayerProfileBackupArchiveTest.kt`. Aucun test Gradle, build, lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
+
+
+## Groupe 3245–3252 — test d'intégration ZIP pour image expirée après export (22/12/2026)
+
+- **SCÉNARIO** — création d'un profil avec une capture récente, export réel en ZIP, puis modification du seul horodatage `analyzedAtIso` dans `profiles.json` pour simuler une capture devenue âgée de 49 heures avant import.
+- **INTÉGRITÉ DU SCÉNARIO** — le test recalcule SHA-256 de `profiles.json` et met à jour le checksum du manifeste. L'archive reste donc cohérente et passe les validations d'intégrité ; le test atteint réellement la logique de rétention de l'import.
+- **RÉSULTAT ATTENDU** — l'import restaure le profil et son texte OCR, ne restaure aucune image (rapport `images = 0`) et vide uniquement `imageUriString` pour l'analyse expirée.
+- **COUVERTURE** — nouveau test `zipImportDoesNotRestoreImageWhoseAnalysisExpiredAfterExport` dans `PlayerProfileBackupArchiveTest.kt`. Le test est ajouté mais n'a pas encore été exécuté ; aucun résultat de compilation ne doit être déduit de sa présence.
+- **VALIDATION** — inspection statique du test et du chemin réel d'import. Aucun Gradle test/build/lint, émulateur, workflow Actions ou APK exécuté dans ce groupe. `main` reste inchangée.
