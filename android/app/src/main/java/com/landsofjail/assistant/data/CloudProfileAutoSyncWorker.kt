@@ -167,6 +167,11 @@ class CloudProfileAutoSyncWorker(
                         // Legacy and guest profiles are intentionally left untouched.
                         .filter { ownership.canSync(it.id, expectedUserId) }
                         .mapNotNull { profile ->
+                            // A previous process may have died after claiming this profile.
+                            // Recover abandoned SYNCING state here, so login-triggered work
+                            // can resume without requiring the backup screen to be opened.
+                            val staleBeforeMs = System.currentTimeMillis() - STALE_SYNC_TIMEOUT_MS
+                            statusStore.requeueStaleSyncing(profile.id, expectedUserId, staleBeforeMs)
                             val observedStatus = statusStore.read(profile.id, expectedUserId)
                             if (!shouldSyncCloudProfile(observedStatus)) return@mapNotNull null
                             require(profile.id.matches(Regex("[A-Za-z0-9_-]{8,80}")))
@@ -282,6 +287,7 @@ class CloudProfileAutoSyncWorker(
     companion object {
         const val KEY_ACCOUNT_ID = "expected_account_id"
         private const val UNIQUE_PREFIX = "cloud-profile-auto-sync:"
+        private const val STALE_SYNC_TIMEOUT_MS = 15L * 60L * 1000L
 
         /** Enqueue only an account ID; never persist access/refresh tokens in WorkManager input. */
         fun enqueue(context: Context, accountId: String): Boolean {
