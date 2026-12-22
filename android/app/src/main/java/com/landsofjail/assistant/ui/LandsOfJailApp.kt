@@ -602,6 +602,23 @@ internal fun resetFailedCaptureQueueItems(queue: List<AndroidQueuedUri>): List<A
         ) else item
     }
 
+/**
+ * If a terminal queue-state write fails after review, keep the item retryable
+ * in memory instead of leaving an invisible "analyzing" row until process death.
+ * The durable row remains untouched and startup recovery also maps it to waiting.
+ */
+internal fun markCaptureQueueItemRetryable(
+    queue: List<AndroidQueuedUri>,
+    itemId: String,
+    reason: String
+): List<AndroidQueuedUri> = queue.map { item ->
+    if (item.id == itemId) item.copy(
+        status = "error",
+        progress = 0,
+        summary = reason
+    ) else item
+}
+
 internal fun areSharedScreenshotUrisDurablyQueued(
     sharedUris: List<Uri>,
     queuedItems: List<AndroidQueuedUri>
@@ -2271,7 +2288,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         currentTab = AssistantTab.TABLEAU
                         val approved = reviewCompletion.await()
                         pendingReviewCompletion = null
-                        replaceAnalysisQueue(analysisQueue.map {
+                        val terminalQueue = analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
                                     status = if (approved) "done" else "skipped",
@@ -2279,21 +2296,28 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     summary = if (approved) analysis.resumeCapture else "Capture ignorée par l'utilisateur"
                                 )
                             } else it
-                        })
+                        }
+                        if (!replaceAnalysisQueue(terminalQueue)) {
+                            // Expose the durable-write failure as retryable in the current
+                            // session; otherwise the row remains "analyzing" with no retry UI.
+                            analysisQueue = markCaptureQueueItemRetryable(
+                                analysisQueue, nextItem.id,
+                                "État final non enregistré ; réessaie cette capture."
+                            )
+                        }
                     }.onFailure { err ->
                         // Cancellation means the owning lifecycle/job is stopping, not
                         // that the screenshot analysis failed. Leave the persisted item
                         // as "analyzing": startup recovery will safely return it to waiting.
                         rethrowCancellationOrFatalAppStorageFailure(err)
-                        replaceAnalysisQueue(analysisQueue.map {
-                            if (it.id == nextItem.id) {
-                                it.copy(
-                                    status = "error",
-                                    progress = 0,
-                                    summary = err.message ?: "Erreur"
-                                )
-                            } else it
-                        })
+                        val failedQueue = markCaptureQueueItemRetryable(
+                            analysisQueue, nextItem.id, err.message ?: "Erreur"
+                        )
+                        if (!replaceAnalysisQueue(failedQueue)) {
+                            // Keep a retry affordance even when recording the error itself
+                            // failed; the original durable item is preserved for startup recovery.
+                            analysisQueue = failedQueue
+                        }
                     }
                 }
                 val doneCount = analysisQueue.count { it.status == "done" }
