@@ -21,9 +21,6 @@ class AnalysisImageRetentionWorker(
         BackupStorageCoordinator.withExclusive {
             val profiles = applicationContext.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
             val queues = applicationContext.getSharedPreferences("capture_analysis_queue_v1", Context.MODE_PRIVATE)
-            val pendingCaptureInbox = applicationContext.getSharedPreferences(
-                "pending_shared_screenshot_inbox_v1", Context.MODE_PRIVATE
-            )
             OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(
                 applicationContext, queues, profiles
             )
@@ -36,7 +33,7 @@ class AnalysisImageRetentionWorker(
                 maxAgeMillis = 48L * 60L * 60L * 1000L
             )
             OrphanedCaptureSourceCleanup.deleteAbandoned(
-                applicationContext, pendingCaptureInbox,
+                applicationContext, queues,
                 maxAgeMillis = 48L * 60L * 60L * 1000L
             )
         }
