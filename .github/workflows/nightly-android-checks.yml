@@ -126,8 +126,13 @@ jobs:
         shell: bash
         run: |
           mkdir -p dashboard-preview/diagnostics
-          adb logcat -d -t 5000 > dashboard-preview/diagnostics/logcat-failure.txt 2>&1 || true
-          cp /tmp/dashboard-emulator.log dashboard-preview/diagnostics/emulator-failure.log 2>/dev/null || true
+          # A failed emulator may leave ADB unresponsive; diagnostics must never hang the job.
+          timeout 15s adb logcat -d -t 5000 > dashboard-preview/diagnostics/logcat-failure.txt 2>&1 || true
+          if [ -f /tmp/dashboard-emulator.log ]; then
+            tail -n 200 /tmp/dashboard-emulator.log > dashboard-preview/diagnostics/emulator-failure.log
+          else
+            echo "Journal de l'émulateur absent." > dashboard-preview/diagnostics/emulator-failure.log
+          fi
 
       - name: Archiver les rapports et diagnostics Android
         if: always()
