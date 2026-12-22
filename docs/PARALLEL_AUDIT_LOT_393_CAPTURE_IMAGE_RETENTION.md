@@ -52,3 +52,25 @@ Vérification complémentaire sur la branche courante :
 - Aucune donnée utilisateur modifiée.
 - Aucune intervention Supabase.
 - Branche `main` non touchée.
+
+
+## Addendum — course de sauvegarde concurrente corrigé (2026-12-22)
+
+L'audit a identifié une course précise : une sauvegarde Compose pouvait capturer un snapshot contenant une ancienne URI, attendre le verrou pendant que le worker effaçait cette URI et supprimait le fichier, puis réécrire le snapshot périmé après la fin du nettoyage.
+
+Correction appliquée :
+
+- Ajout de `preserveRetainedAnalysisImagePointers` dans `GameModels.kt`.
+- Juste avant la sauvegarde, sous le verrou exclusif, le code relit les profils durables.
+- Si le même profil et le même identifiant d'analyse portent déjà une URI vide dans les données durables, cette suppression (tombstone de rétention) prévaut sur l'ancien snapshot Compose.
+- Les nouveaux enregistrements et les autres profils/analyses ne sont pas affectés.
+- Si la lecture/désérialisation des données durables échoue, l'autosave échoue sans écraser les données existantes.
+
+Tests ajoutés :
+- `ProfileImageRetentionMergeTest` : restauration impossible d'une URI expirée, portée par profil + analyse, nouvelles captures préservées.
+- `ProfileScopedDataIsolationTest` : vérifie que la fusion se fait sous le verrou avant le commit.
+
+Commits code : `a4d495af615f405986e15cecfd457ae9146224dd`, `59808aab79e5be3d1d7cc0ba8f8289b1a0d9718d`.  
+Commit test : `245c0fbeee7e18776efff0f118fea3aee4125908`.
+
+Les tests restent à exécuter. Aucun build, workflow, aperçu PNG ou APK n'a été lancé.
