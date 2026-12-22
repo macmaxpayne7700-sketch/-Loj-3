@@ -23,14 +23,14 @@ class DashboardLayoutTest {
     fun quickAccessShortcutsUseEightDistinctReadableSeasonalIndependentAccents() {
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
         assertEquals("Every quick-access tile must have its own accent", 8, accents.toSet().size)
-        assertEquals(0xFFC4B5FD, accents[0])
-        assertEquals(0xFF67E8F9, accents[1])
-        assertEquals(0xFF86EFAC, accents[2])
-        assertEquals(0xFFFCD34D, accents[3])
-        assertEquals(0xFF93C5FD, accents[4])
-        assertEquals(0xFFF9A8D4, accents[5])
-        assertEquals(0xFFA5B4FC, accents[6])
-        assertEquals(0xFFCBD5E1, accents[7])
+        assertEquals(0xFFC4B5FD.toInt(), accents[0])
+        assertEquals(0xFF67E8F9.toInt(), accents[1])
+        assertEquals(0xFF86EFAC.toInt(), accents[2])
+        assertEquals(0xFFFCD34D.toInt(), accents[3])
+        assertEquals(0xFF93C5FD.toInt(), accents[4])
+        assertEquals(0xFFF9A8D4.toInt(), accents[5])
+        assertEquals(0xFFA5B4FC.toInt(), accents[6])
+        assertEquals(0xFFCBD5E1.toInt(), accents[7])
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
@@ -428,7 +428,7 @@ class DashboardLayoutTest {
             java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
         }.firstOrNull { it.isFile }?.readText()
             ?: error("Cannot locate DashboardScreen.kt")
-        val header = screen.substringAfter('Text("LAND OF JAIL"')
+        val header = screen.substringAfter("Text(\"LAND OF JAIL\"")
             .substringBefore("Text(\"ASSISTANT\"")
         assertTrue("Brand title must stay on one line and visibly truncate", header.contains("maxLines = 1") && header.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("Brand title must remain inside the flexible header column", screen.contains("Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp))"))
@@ -436,9 +436,9 @@ class DashboardLayoutTest {
 
     @Test
     fun dashboardKeepsThePrisonBannerResponsiveAndCoachMascotCompactAndAllianceLinked() {
-        assertEquals(112, dashboardBannerHeightDp(360))
-        assertEquals(112, dashboardBannerHeightDp(600))
-        assertEquals(144, dashboardBannerHeightDp(900))
+        assertEquals(112L, dashboardBannerHeightDp(360))
+        assertEquals(112L, dashboardBannerHeightDp(600))
+        assertEquals(144L, dashboardBannerHeightDp(900))
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
