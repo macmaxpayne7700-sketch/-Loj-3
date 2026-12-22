@@ -109,6 +109,17 @@ internal fun shouldIncludeBackupAnalysisImage(
     return analyzedAt >= cutoff
 }
 
+internal fun withoutExpiredBackupAnalysisImages(
+    profiles: List<SavedPlayerProfile>,
+    nowEpochMillis: Long
+): List<SavedPlayerProfile> = profiles.map { profile ->
+    profile.copy(analyses = profile.analyses.map { analysis ->
+        if (analysis.imageUriString.isNotBlank() &&
+            !shouldIncludeBackupAnalysisImage(analysis.analyzedAtIso, nowEpochMillis)
+        ) analysis.copy(imageUriString = "") else analysis
+    })
+}
+
 /** Exact numeric conversion: reject fractions, overflow and lossy floating-point coercion. */
 internal fun parseBackupNonNegativeLong(raw: Any?): Long? = when (raw) {
     is Int -> raw.toLong().takeIf { it >= 0L }
@@ -674,16 +685,13 @@ private data class StagedArchiveEntries(
         var totalImageBytes = 0L
 
         try {
-        val archivedProfiles = profiles.map { profile ->
+        val exportProfiles = withoutExpiredBackupAnalysisImages(profiles, System.currentTimeMillis())
+        val archivedProfiles = exportProfiles.map { profile ->
             profile.copy(
                 analyses = profile.analyses.map { analysis ->
                     val source = analysis.imageUriString.trim()
-                    if (source.isEmpty() || !shouldIncludeBackupAnalysisImage(
-                            analysis.analyzedAtIso, System.currentTimeMillis()
-                        )
-                    ) {
-                        // Keep OCR text and metadata, but never carry an expired image into a new ZIP.
-                        analysis.copy(imageUriString = "")
+                    if (source.isEmpty()) {
+                        analysis
                     } else {
                         val image = imageBytes[source] ?: readImage(app, source).let { loaded ->
                             // Different source URIs can resolve to identical image bytes.
@@ -973,7 +981,17 @@ private data class StagedArchiveEntries(
         require(payload.profiles.any { it.id == payload.activeProfileId }) {
             "Le profil actif indiqué est absent de la sauvegarde."
         }
+        // Validate the archive's original references first, then apply current retention
+        // before publishing any restored image. Old offline ZIPs must not resurrect
+        // screenshots whose 48-hour image window has already elapsed.
         validateBackupImageReferences(payload.profiles, imageEntries.toSet())
+        val retainedProfiles = withoutExpiredBackupAnalysisImages(payload.profiles, System.currentTimeMillis())
+        val retainedImageEntries = retainedProfiles.flatMap { profile ->
+            profile.analyses.mapNotNull { analysis ->
+                analysis.imageUriString.takeIf(String::isNotBlank)
+                    ?.removePrefix(ARCHIVE_URI_PREFIX)
+            }
+        }.toSet()
 
         val imageFolder = File(app.filesDir, IMAGE_DIR).apply {
             if (!exists() && !mkdirs()) error("Impossible de créer le dossier des captures restaurées.")
@@ -982,7 +1000,7 @@ private data class StagedArchiveEntries(
         var preserveCreatedFilesForRecovery = false
         try {
             val restoredImages = linkedMapOf<String, File>()
-            imageEntries.forEach { entryName ->
+            retainedImageEntries.forEach { entryName ->
                 val expectedName = entryName.removePrefix(IMAGE_PREFIX)
                 require(expectedName.matches(Regex("[0-9a-f]{64}\\.bin"))) {
                     "Nom de capture non valide dans la sauvegarde."
@@ -1015,7 +1033,7 @@ private data class StagedArchiveEntries(
                 restoredImages[ARCHIVE_URI_PREFIX + entryName] = destinationFile
             }
 
-            val restoredProfiles = payload.profiles.map { profile ->
+            val restoredProfiles = retainedProfiles.map { profile ->
                 profile.copy(
                     analyses = profile.analyses.map { analysis ->
                         val archivedUri = analysis.imageUriString
