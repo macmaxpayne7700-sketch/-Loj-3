@@ -873,3 +873,13 @@ Rapport détaillé : [PARALLEL_AUDIT_LOTS_3433_3452.md](PARALLEL_AUDIT_LOTS_3433
 - **TEST AJOUTÉ / NON EXÉCUTÉ** — `supplementReturnsMergedResourceListFromCanonicalMerge` vérifie que le résultat contient les ressources canoniques attendues, conserve la valeur serveur confirmée et ajoute une ressource locale manquante.
 - **PÉRIMÈTRE** — une référence de variable corrigée et un test ciblé ; aucune modification des données de profil, des captures, des comptes ou du cloud.
 - **VALIDATION** — correction statique confirmée dans le code source. Aucun test, build, lint, workflow Actions ou APK exécuté dans ce lot. `main` reste inchangée.
+
+
+## Groupe 3197–3204 — audit de séparation des stocks « sac » et « général » (22/12/2026)
+
+- **COMPORTEMENT CONFIRMÉ** — `LandsOfJailOcrParser.parseLocalOcrText` garde une seule occurrence par ressource via `seenResKeys`. Si le même libellé apparaît deux fois dans une capture, la deuxième quantité est ignorée.
+- **DEUXIÈME FILTRE** — `ResourcesScreen` regroupe aussi les lignes par identité canonique (`canonicalScreenshotResourceIdentity`) avant affichage. Ajouter seulement une deuxième ligne au parseur ne suffirait donc pas : elle serait encore fusionnée dans l’interface.
+- **RISQUE ÉVITÉ** — retirer ces deux dédoublonnages sans distinguer les zones mélangerait le stock du sac et la quantité générale. Les calculateurs et le Coach pourraient alors recevoir une quantité ambiguë.
+- **CONCEPTION À IMPLÉMENTER** — ajouter deux champs indépendants et rétrocompatibles à `ResourceRecord` (quantité générale et quantité du sac), avec leurs valeurs numériques et états d’incertitude séparés ; classifier chaque observation OCR par zone avant fusion ; préserver ces champs dans JSON/ZIP, sauvegarde cloud, restauration, changement de profil et calculs ; afficher deux valeurs clairement libellées dans l’inventaire et traduire les libellés dans les sept langues de l’application.
+- **DÉCISION DE SÉCURITÉ** — aucune duplication artificielle d’une quantité, aucune sélection arbitraire de la première ou dernière valeur, et aucun changement de calcul tant que la zone n’est pas identifiée de manière fiable.
+- **PÉRIMÈTRE** — audit statique et documentation uniquement. Aucun format de profil, valeur OCR, capture, compte, donnée cloud ou écran modifié dans ce lot. Aucun test, build, lint, workflow Actions ou APK exécuté. `main` reste inchangée.
