@@ -118,7 +118,7 @@ internal fun supplementScreenshotAnalysis(
             ?: local.typeCapture,
         resumeCapture = summary,
         puissance = remote.puissance ?: local.puissance,
-        ressources = resourcesByKey.values.toList(),
+        ressources = resources,
         heros = heroesByKey.values.toList(),
         robots = robotsByKey.values.toList(),
         champsIncertains = uncertainty,
