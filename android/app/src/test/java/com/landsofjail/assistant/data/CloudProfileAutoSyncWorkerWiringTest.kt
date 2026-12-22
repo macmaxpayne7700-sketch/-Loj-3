@@ -242,19 +242,18 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
-    fun workerChecksDurableStatusWritesBeforeClaimingSyncState() {
+    fun workerDurablyClaimsTheObservedSnapshotBeforeAnyRemoteWrite() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
         )
-        val syncingWrite = worker.indexOf("CloudProfileSyncStatusStore.State.SYNCING")
+        val claim = worker.indexOf("statusStore.claimQueuedIfUnchanged(")
         val networkWrite = worker.indexOf("auth.syncGameAccountProfile(")
         val syncedWrite = worker.indexOf("statusStore.writeSyncedIfClaimUnchanged(")
-        assertTrue(syncingWrite >= 0)
-        assertTrue(networkWrite > syncingWrite)
+        assertTrue(claim >= 0)
+        assertTrue(networkWrite > claim)
         assertTrue(syncedWrite > networkWrite)
-        assertTrue(worker.contains("if (!statusStore.write("))
-        assertTrue(worker.contains("Impossible d'enregistrer le statut local de synchronisation."))
-        assertTrue(worker.contains("return Result.failure()"))
+        assertTrue(worker.contains("upload.observedStatusUpdatedAtMs"))
+        assertTrue(worker.contains("val syncClaimedAt = statusStore.claimQueuedIfUnchanged("))
     }
 
 
@@ -317,8 +316,10 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val status = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileSyncStatusStore.kt"
         )
-        assertTrue(worker.contains("val syncClaimedAt = statusStore.read(profileId, expectedUserId)?.updatedAtMs"))
+        assertTrue(worker.contains("val syncClaimedAt = statusStore.claimQueuedIfUnchanged("))
+        assertTrue(worker.contains("upload.observedStatusUpdatedAtMs"))
         assertTrue(worker.contains("statusStore.writeSyncedIfClaimUnchanged("))
+        assertTrue(status.contains("fun claimQueuedIfUnchanged("))
         assertTrue(status.contains("fun writeSyncedIfClaimUnchanged("))
         assertTrue(status.contains("current.state != State.SYNCING || current.updatedAtMs != claimedAtMs"))
         assertTrue(status.contains("synchronized(processLock)"))
