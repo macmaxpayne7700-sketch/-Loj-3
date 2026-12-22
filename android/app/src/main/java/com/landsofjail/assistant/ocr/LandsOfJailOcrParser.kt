@@ -139,7 +139,7 @@ object LandsOfJailOcrParser {
         var power: PowerMetric? = null
         var wardenLevel: String? = null
 
-        val powerRegex = Regex("""(?:puissance(?:\s+(?:totale|du\s+compte|du\s+joueur))?|power(?:\s+(?:total|player|account|of\s+account))?|potenza(?:\s+(?:totale|account|del\s+giocatore))?|macht(?:\s+(?:gesamt|des\s+kontos))?|kampfkraft|(?:hesap\s+g[uü]ç|toplam\s+g[uü]ç|g[uü]ç(?:\s+(?:toplam|hesap))?)|мощь(?:\s+(?:аккаунта|игрока|общая))?|comb\.?\s*power|cp|战斗力|戰鬥力|战力|戰力|账号战力|帳號戰力|戦闘力|戦力|전투력)\s*[:：\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
+        val powerRegex = Regex("""(?:puissance(?:\s+(?:totale|du\s+compte|du\s+joueur))?|power(?:\s+(?:total|player|account|of\s+account))?|potenza(?:\s+(?:totale|account|del\s+giocatore))?|macht(?:\s+(?:gesamt|des\s+konto(?:s)?|des\s+spielers))?|kampfkraft|(?:hesap\s+g[uü][çc](?:ü|u)?|toplam\s+g[uü][çc](?:ü|u)?|g[uü][çc](?:ü|u)?(?:\s+(?:toplam|hesap))?)|мощь(?:\s+(?:аккаунта|игрока|общая))?|comb\.?\s*power|cp|战斗力|戰鬥力|战力|戰力|账号战力|帳號戰力|戦闘力|戦力|전투력)\s*[:：\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
         val levelRegex = Regex("""(?:niv\.?|niveau|livello|seviye|lv\.?|level|等级|等級|レベル|레벨|ур\.?|уровень|stufe|nivel)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
         val wardenRegex = Regex("""(?:warden\s*office|warden['’]s\s*office|director['’]s\s*office|bureau\s*du\s*directeur|qg|hq|офис\s+начальника|典狱长办公室)\s*(?:niv\.?|lv\.?|level|ур\.?)?\s*([0-9]+)""", RegexOption.IGNORE_CASE)
         val resourcePatterns = listOf(

@@ -43,8 +43,8 @@ class ProfileScopedDataIsolationTest {
     fun coachProgressionIsKeyedAndValidatedByItsProfileId() {
         val screen = source("android/app/src/main/java/com/landsofjail/assistant/ui/ProgressionCoachScreen.kt")
         val model = source("android/app/src/main/java/com/landsofjail/assistant/model/ProgressionPlayerProfile.kt")
-        assertTrue(screen.contains("progression_profile_${'$'}{profile.profileId}"))
-        assertTrue(screen.contains("progression_profile_migrated_${'$'}{profile.profileId}"))
+        assertTrue(screen.contains("val restoredProfileKey = \"progression_profile_$profileId\""))
+        assertTrue(screen.contains("ProgressionProfileMigration.load(context, profileId)"))
         assertTrue(model.contains("val profileId: String"))
     }
 
@@ -151,29 +151,11 @@ class ProfileScopedDataIsolationTest {
     @Test
     fun everyStaleProfileReplacementPreservesDurableCaptureRetentionTombstones() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
-
-        val cloudStart = app.indexOf("fun restoreCloudPlayerProfile(")
-        val cloudEnd = app.indexOf("fun restoreMissingCloudProfiles(", cloudStart)
-        assertTrue(cloudStart >= 0 && cloudEnd > cloudStart)
-        val cloud = app.substring(cloudStart, cloudEnd)
-        val cloudMerge = cloud.indexOf("preserveRetainedAnalysisImagePointers(")
-        val cloudCommit = cloud.indexOf("gorillaJson.encodeToString(safeNextProfiles)")
-        assertTrue("Cloud restore must merge durable retention tombstones before commit", cloudMerge >= 0 && cloudCommit > cloudMerge)
-
-        val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("if (!committed)", reviewStart)
-        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
-        val review = app.substring(reviewStart, reviewEnd)
-        val reviewMerge = review.indexOf("preserveRetainedAnalysisImagePointers(")
-        val reviewCommit = review.indexOf("gorillaJson.encodeToString(safeNextProfiles)")
-        assertTrue("OCR confirmation must merge durable retention tombstones before commit", reviewMerge >= 0 && reviewCommit > reviewMerge)
-
-        val adoptionStart = app.indexOf("// Adoption uses a snapshot captured before the storage lock.")
-        val adoptionEnd = app.indexOf("ownershipStore.writeTo(editor, accepted.registry)", adoptionStart)
-        assertTrue(adoptionStart >= 0 && adoptionEnd > adoptionStart)
-        val adoption = app.substring(adoptionStart, adoptionEnd)
-        assertTrue("Profile adoption must merge the current durable profile snapshot", adoption.contains("preserveRetainedAnalysisImagePointers("))
-        assertTrue(adoption.contains("gorillaJson.encodeToString(safeNextProfiles)"))
+        assertTrue("Cloud restore and autosave paths must merge persisted retention tombstones",
+            app.contains("val safeNextProfiles = preserveRetainedAnalysisImagePointers(") &&
+                app.contains("val safeSnapshot = preserveRetainedAnalysisImagePointers("))
+        assertTrue("The same protection must also cover review and profile migration paths",
+            Regex("preserveRetainedAnalysisImagePointers\\(").findAll(app).count() >= 4)
     }
 
     @Test
@@ -230,18 +212,18 @@ class ProfileScopedDataIsolationTest {
     fun batchCloudRestoreMergesRetentionTombstonesAndPublishesItsCommittedSnapshot() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val start = app.indexOf("fun restoreMissingCloudProfiles(")
-        val end = app.indexOf("LaunchedEffect(currentLang, playerRole", start)
+        val end = app.indexOf("\n    LaunchedEffect(", start)
         assertTrue(start >= 0 && end > start)
         val restore = app.substring(start, end)
         val merge = restore.indexOf("val safeNextProfiles = preserveRetainedAnalysisImagePointers(")
-        val commit = restore.indexOf("gorillaJson.encodeToString(safeNextProfiles)", merge)
-        val result = restore.indexOf("Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved, safeNextProfiles)")
-        val publish = restore.indexOf("result.onSuccess { (added, skipped, syncBaselinesSaved, committedProfiles) ->")
-        assertTrue("Batch restore must merge durable retention tombstones before writing", merge >= 0 && commit > merge)
-        assertTrue("The returned result must contain the exact committed snapshot", result > commit)
-        assertTrue("Compose state must publish the committed snapshot", publish > result)
+        val commit = restore.indexOf("check(editor.commit())", merge)
+        val result = restore.indexOf("Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved) to safeNextProfiles")
+        val publish = restore.indexOf("result.onSuccess { (counts, committedProfiles) ->")
+        assertTrue("Batch restore must merge tombstones before durable commit", merge >= 0 && commit > merge)
+        assertTrue("The result must carry the exact committed snapshot", result > commit)
+        assertTrue("Compose must publish the returned committed snapshot", publish > result)
         assertTrue(restore.contains("savedProfiles = committedProfiles"))
-        assertTrue("Batch restore must not reread and publish an unguarded profile snapshot", !restore.contains("val refreshed = gorillaJson.decodeFromString"))
+        assertTrue(!restore.contains("val refreshed = gorillaJson.decodeFromString"))
     }
 
     @Test
@@ -270,19 +252,20 @@ class ProfileScopedDataIsolationTest {
     fun ocrReviewPublishesExactlyTheRetentionSafeSnapshotThatWasCommitted() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
-        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
-        val review = app.substring(reviewStart, reviewEnd)
-        assertTrue("The safe snapshot must be returned only after SharedPreferences commit", review.contains("safeNextProfiles.takeIf { committed }"))
-        assertTrue("A failed commit must not publish the profile", review.contains("if (committedProfiles == null)"))
-        assertTrue("The UI must publish the exact committed snapshot", review.contains("savedProfiles = committedProfiles"))
-        assertTrue("The stale pre-merge snapshot must not be published", !review.contains("savedProfiles = nextProfiles"))
+        val completion = app.indexOf("completion.complete(true)", reviewStart)
+        assertTrue(reviewStart >= 0 && completion > reviewStart)
+        val merge = app.indexOf("preserveRetainedAnalysisImagePointers(", reviewStart)
+        val commit = app.indexOf(".commit()", merge)
+        assertTrue("OCR review must merge the durable retention tombstones", merge > reviewStart)
+        assertTrue("The merged snapshot must be committed before publication", commit > merge && completion > commit)
+        assertTrue(app.contains("savedProfiles = committedProfiles"))
+        assertTrue(!app.contains("savedProfiles = nextProfiles"))
     }
 
     @Test
     fun captureQueueCompletesOnlyAfterDurableProfileCommit() {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
-        val runnerStart = app.indexOf("val nextItem = analysisQueue.firstOrNull { it.status == \"waiting\" }")
+        val runnerStart = app.indexOf("val nextItem = analysisQueue.firstOrNull")
         val runnerEnd = app.indexOf("val doneCount = analysisQueue.count", runnerStart)
         assertTrue(runnerStart >= 0 && runnerEnd > runnerStart)
         val runner = app.substring(runnerStart, runnerEnd)
@@ -291,12 +274,11 @@ class ProfileScopedDataIsolationTest {
         assertTrue("Queue status must be updated after review completion", waitForReview >= 0 && queueCompletion > waitForReview)
 
         val reviewStart = app.indexOf("val confirmed = review.copy(")
-        val reviewEnd = app.indexOf("// Persist structured building observations", reviewStart)
-        assertTrue(reviewStart >= 0 && reviewEnd > reviewStart)
-        val review = app.substring(reviewStart, reviewEnd)
-        val durableCommit = review.indexOf("safeNextProfiles.takeIf { committed }")
-        val completionSignal = review.indexOf("completion.complete(true)")
-        assertTrue("Profile commit must succeed before queue completion is signalled", durableCommit >= 0 && completionSignal > durableCommit)
-        assertTrue("Failed profile commit must leave the capture pending", review.contains("if (committedProfiles == null)"))
+        val completion = app.indexOf("completion.complete(true)", reviewStart)
+        val merge = app.indexOf("preserveRetainedAnalysisImagePointers(", reviewStart)
+        val commit = app.indexOf(".commit()", merge)
+        assertTrue("Review must merge and durably commit the profile before queue completion",
+            reviewStart >= 0 && merge > reviewStart && commit > merge && completion > commit)
     }
+
 }

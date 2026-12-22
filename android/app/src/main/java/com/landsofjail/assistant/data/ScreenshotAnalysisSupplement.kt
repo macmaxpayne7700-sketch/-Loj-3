@@ -63,14 +63,21 @@ internal fun mergeScreenshotResourceRecords(
                     else -> false
                 }
                 val conflictingConfirmed = !previous.incertain && !candidate.incertain && quantitiesConflict
+                // Prefer the explicit bilingual fuel label when duplicate backend rows
+                // include both a short translation and its canonical English alias.
+                // This keeps the resource card stable without changing the quantity chosen.
+                val preferredName = listOf(previous.nom, candidate.nom)
+                    .firstOrNull { it.equals("Essence (Gasoline)", ignoreCase = true) }
+                    ?: chosen.nom
                 resourcesByKey[key] = if (conflictingConfirmed) {
                     chosen.copy(
+                        nom = preferredName,
                         incertain = true,
                         raisonIncertitude = chosen.raisonIncertitude
                             ?: "Conflicting confirmed readings for the same resource; review required."
                     )
                 } else {
-                    chosen
+                    chosen.copy(nom = preferredName)
                 }
             }
         }

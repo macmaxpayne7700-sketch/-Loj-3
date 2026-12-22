@@ -267,7 +267,7 @@ class DashboardLayoutTest {
         val coach = screen.indexOf("dashboardCoachTitle(")
         assertTrue("Prison banner must be present", banner >= 0)
         val bannerLayout = screen.substringAfter("val bannerHeight = dashboardBannerHeightDp").substringBefore("// Game identity is sourced")
-        assertTrue("Prison banner must adapt its height to available width", bannerLayout.contains("dashboardBannerHeightDp(maxWidth.value.toInt())"))
+        assertTrue("Prison banner must adapt its height to available width", screen.contains("dashboardBannerHeightDp(maxWidth.value.toInt())"))
         assertTrue("Prison banner title must stay centered and wrap to at most two lines", bannerLayout.contains("Text(\n                        dashboardBannerTitle(currentLang)") && bannerLayout.contains("textAlign = TextAlign.Center") && bannerLayout.contains("maxLines = 2"))
         assertTrue("Prison banner title must truncate rather than overflow", bannerLayout.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("Prison banner artwork must crop within rounded bounds", bannerLayout.contains("contentScale = ContentScale.Crop") && bannerLayout.contains(".clip(RoundedCornerShape(22.dp))"))
@@ -356,7 +356,7 @@ class DashboardLayoutTest {
             ?: error("Cannot locate DashboardScreen.kt")
         val monitoring = screen.substringAfter("val narrowActions = dashboardCaptureActionsUseStackedLayout")
             .substringBefore("if (isGameForeground)")
-        assertTrue("Wide monitoring row must occupy the card width", monitoring.contains("Row(\\n                                modifier = Modifier.fillMaxWidth(),\\n                                horizontalArrangement = Arrangement.spacedBy(8.dp)"))
+        assertTrue("Wide monitoring row must occupy the card width", monitoring.contains("Row(") && monitoring.contains("modifier = Modifier.fillMaxWidth()") && monitoring.contains("horizontalArrangement = Arrangement.spacedBy(8.dp)"))
         assertTrue("Start monitoring action must share the available row width", monitoring.contains("enabled = hasUsagePermission,\\n                                        modifier = Modifier.weight(1f)"))
         assertTrue("Stop monitoring action must share the available row width", monitoring.contains("onClick = onStopMonitoring,\\n                                        modifier = Modifier.weight(1f)"))
         assertTrue("Translated monitoring labels must wrap to two lines", monitoring.contains("maxLines = 2") && monitoring.contains("overflow = TextOverflow.Ellipsis"))
@@ -375,7 +375,7 @@ class DashboardLayoutTest {
             .substringBefore("// Le rôle et les priorités")
         assertTrue("Local profile name must be the fallback identity", screen.contains("val displayedPlayerName = playerName.ifBlank { profileName }"))
         assertTrue("Identity card must appear when only the local profile name is available", identity.contains("if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank())"))
-        assertTrue("Avatar initial must use the displayed fallback name", identity.contains("displayedPlayerName.trim().firstOrNull()?.uppercaseChar()?.toString()"))
+        assertTrue("Avatar initial must use the displayed fallback name", identity.contains("displayedPlayerName.ifBlank { allianceName }.ifBlank { server }"))
         assertTrue("Identity title must use the displayed fallback name", identity.contains("displayedPlayerName,"))
     }
 
@@ -436,9 +436,9 @@ class DashboardLayoutTest {
 
     @Test
     fun dashboardKeepsThePrisonBannerResponsiveAndCoachMascotCompactAndAllianceLinked() {
-        assertEquals(112L, dashboardBannerHeightDp(360))
-        assertEquals(112L, dashboardBannerHeightDp(600))
-        assertEquals(144L, dashboardBannerHeightDp(900))
+        assertEquals(112, dashboardBannerHeightDp(360))
+        assertEquals(112, dashboardBannerHeightDp(600))
+        assertEquals(144, dashboardBannerHeightDp(900))
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")

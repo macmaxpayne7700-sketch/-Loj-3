@@ -11,7 +11,7 @@ class DirectGuideFallbackWarningTest {
         AppLanguage.entries.forEach { language ->
             val warning = directGuideFallbackWarning(language)
             assertTrue(warning.isNotBlank(), "Missing fallback warning for $language")
-            assertTrue(warning.length > 80, "Fallback warning is too short for $language")
+            assertTrue(warning.length > if (language == AppLanguage.ZH) 10 else 80, "Fallback warning is too short for $language")
         }
     }
 

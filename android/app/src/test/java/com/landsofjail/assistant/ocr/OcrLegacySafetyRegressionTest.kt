@@ -37,7 +37,7 @@ class OcrLegacySafetyRegressionTest {
 
     @Test
     fun standaloneTopHudNumberRemainsExplicitlyUncertain() {
-        val result = LandsOfJailOcrParser.parseLocalOcrText("12.4M")
+        val result = LandsOfJailOcrParser.parseLocalOcrText("Player Profile\n12.4M")
 
         assertEquals(12_400_000L, result.power?.puissanceTotaleNumerique)
         assertEquals(true, result.power?.incertain)

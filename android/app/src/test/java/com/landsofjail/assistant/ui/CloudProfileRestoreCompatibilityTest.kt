@@ -103,7 +103,7 @@ class CloudProfileRestoreCompatibilityTest {
         val card = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
         )
-        val restoreStart = card.indexOf("val result = auth.downloadPlayerProfileArchive(archive, destination)")
+        val restoreStart = card.indexOf("val result = auth.downloadPlayerProfileArchive(archive, tempFile)")
         val restoreEnd = card.indexOf("busy = false", restoreStart)
         assertTrue(restoreStart >= 0)
         assertTrue(restoreEnd > restoreStart)
@@ -129,7 +129,7 @@ class CloudProfileRestoreCompatibilityTest {
             "android/app/src/main/java/com/landsofjail/assistant/ui/CloudPlayerProfileBackupCard.kt"
         )
         val restoreStart = card.indexOf("var destination: File? = null")
-        val restoreEnd = card.indexOf("selectedArchive?.let", restoreStart)
+        val restoreEnd = card.indexOf("Text(say(\"Confirmer la restauration\"", restoreStart)
         assertTrue("ZIP restore block must exist", restoreStart >= 0)
         assertTrue("ZIP restore block boundary must exist", restoreEnd > restoreStart)
         val restore = card.substring(restoreStart, restoreEnd)

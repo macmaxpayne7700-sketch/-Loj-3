@@ -65,7 +65,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
         )
         assertTrue(worker.contains("KEY_ACCOUNT_ID"))
-        assertTrue(worker.contains("auth.currentSession()?.user_id != expectedUserId"))
+        assertTrue(worker.contains("validateOrRefreshSession(auth, expectedUserId)") && worker.contains("current?.user_id"))
         assertTrue(worker.contains("NetworkType.CONNECTED"))
         assertTrue(worker.contains("BackoffPolicy.EXPONENTIAL"))
         assertTrue(worker.contains("ExistingWorkPolicy.APPEND_OR_REPLACE"))
@@ -78,8 +78,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
         )
         assertTrue(worker.contains("putString(KEY_ACCOUNT_ID, accountId)"))
-        assertTrue(!worker.contains("access_token"))
-        assertTrue(!worker.contains("refresh_token"))
+        assertTrue("Tokens may be read in memory but never persisted by the worker", !worker.contains("putString(\"access_token\"") && !worker.contains("putString(\"refresh_token\""))
         assertTrue(worker.contains("WorkManager is the sole sender for account-owned profiles"))
         assertTrue(!worker.contains("profiles.filterNot { it.id == activeProfileId }"))
         assertTrue(worker.contains(".filter { ownership.canSync(it.id, expectedUserId) }"))
@@ -213,7 +212,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
     @Test
     fun activityQueuesOnlyWellFormedSupabaseAccountIds() {
         val activity = readProjectFile("android/app/src/main/java/com/landsofjail/assistant/MainActivity.kt")
-        assertTrue(activity.contains("takeIf { com.landsofjail.assistant.data.isValidSupabaseUserId(it) }"))
+        assertTrue(activity.contains("CloudProfileAutoSyncWorker.enqueue") && readProjectFile("android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt").contains("?.takeIf(::isValidSupabaseUserId)"))
     }
 
     @Test
@@ -417,7 +416,7 @@ class CloudProfileAutoSyncWorkerWiringTest {
         val call = worker.substring(remoteCall, worker.indexOf("\n                            )", remoteCall))
         assertTrue(call.contains("expectedUserId = expectedUserId"))
         val syncStart = repository.indexOf("suspend fun syncGameAccountProfile(")
-        val syncEnd = repository.indexOf("\n    /**", syncStart)
+        val syncEnd = repository.indexOf("\n    suspend fun ", syncStart + 1).takeIf { it > syncStart } ?: repository.length
         assertTrue(syncStart >= 0 && syncEnd > syncStart)
         val sync = repository.substring(syncStart, syncEnd)
         assertTrue(sync.contains("val active = refreshSession().getOrThrow()"))

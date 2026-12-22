@@ -318,14 +318,29 @@ data class ProgressionPlayerProfile(
                 )
             }
         }
-        val stockRows = parsed.map { (resource, resourceId, quantity) ->
-            PlayerResourceStock(
-                resourceId = resourceId,
-                quantity = quantity,
-                confirmed = !resource.incertain,
-                updatedAtEpochMillis = capturedAtEpochMillis
-            )
-        }
+        // A player-entered value is an explicit override in MIXED mode.
+        // Do not mirror a later OCR reading into the legacy stock list: legacy
+        // confirmed rows are interpreted as manual confirmations on reload and
+        // would otherwise outrank the real manual override by timestamp.
+        val manualOverrideIds = calculatorObservations.asSequence()
+            .filter {
+                it.fieldKey.startsWith("progression:stock:") &&
+                    it.manualOverride &&
+                    (it.source == CalculatorValueSource.MANUAL_ENTRY ||
+                        it.source == CalculatorValueSource.MANUAL_CONFIRMATION)
+            }
+            .map { canonicalProgressionResourceId(it.fieldKey.removePrefix("progression:stock:")) }
+            .toSet()
+        val stockRows = parsed
+            .filterNot { (_, resourceId, _) -> resourceId in manualOverrideIds }
+            .map { (resource, resourceId, quantity) ->
+                PlayerResourceStock(
+                    resourceId = resourceId,
+                    quantity = quantity,
+                    confirmed = !resource.incertain,
+                    updatedAtEpochMillis = capturedAtEpochMillis
+                )
+            }
         return updated.copy(
             resourceStocks = mergeProgressionStocks(updated.resourceStocks, stockRows),
             updatedAtEpochMillis = maxOf(updated.updatedAtEpochMillis, capturedAtEpochMillis)
