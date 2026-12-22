@@ -158,9 +158,17 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName"
-        InstrumentationRegistry.getInstrumentation().uiAutomation
+        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName && test -s /sdcard/$fileName && echo EXPORT_OK 2>&1"
+        val output = InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-            .use { }
+            .use { descriptor ->
+                java.io.FileInputStream(descriptor.fileDescriptor)
+                    .bufferedReader()
+                    .use { it.readText() }
+            }
+        assertTrue(
+            "La capture $fileName doit être exportée vers /sdcard avant le nettoyage Orchestrator. Résultat: $output",
+            output.contains("EXPORT_OK")
+        )
     }
 }
