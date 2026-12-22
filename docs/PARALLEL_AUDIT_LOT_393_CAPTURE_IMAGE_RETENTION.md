@@ -91,3 +91,12 @@ La restauration groupée cloud lit déjà les profils locaux sous le verrou et f
 Un test statique supplémentaire couvre les trois chemins corrigés dans ProfileScopedDataIsolationTest.
 
 **État de validation :** commits réalisés, mais tests non exécutés. Aucun build Gradle, lint, workflow Actions, aperçu PNG ou APK n'a été lancé. La branche main n'a pas été modifiée.
+
+
+## Addendum — migrations de démarrage et après restauration (2026-12-22)
+
+L'audit exhaustif des autres écritures de profils a également couvert les migrations des anciennes préférences : objectifs SvS, lien cloud d'alliance, historique Gorille et migrations exécutées après une restauration ZIP.
+
+Ces migrations pouvaient elles aussi réécrire un snapshot lu avant le nettoyage 48 h. Elles relisent maintenant les profils persistants sous le verrou exclusif et fusionnent les tombstones de rétention avant le commit. Après une migration du lien cloud post-restauration, l'état en mémoire est également réaligné sur le snapshot effectivement enregistré.
+
+Un test statique supplémentaire vérifie les trois migrations au démarrage et les deux migrations post-restauration. Les tests restent non exécutés ; aucune validation Gradle ou sur appareil n'est revendiquée.
