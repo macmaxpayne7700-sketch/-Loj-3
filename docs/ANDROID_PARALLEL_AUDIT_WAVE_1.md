@@ -195,3 +195,6 @@ Décision : aucun défaut supplémentaire démontré dans ces chemins lors de l'
 - Une date absente ou illisible reste conservée par prudence, conformément au comportement fail-closed du nettoyage existant (ne pas détruire une référence dont l’âge ne peut pas être établi).
 - Test unitaire ajouté pour la limite exacte, juste avant/après, et les dates inconnues.
 - Limite : audit statique et ajout de test uniquement ; tests Android, build, lint, workflow et APK non exécutés.
+
+- Complément restauration : les anciennes archives sont désormais validées sur leurs références d’origine, puis filtrées avec la même règle de 48 h avant publication des images. Une restauration ne peut donc pas faire réapparaître une capture expirée ; ses informations OCR restent présentes.
+- Test complémentaire : le filtrage enlève uniquement le pointeur image expiré et conserve le texte OCR ainsi que les images récentes.
