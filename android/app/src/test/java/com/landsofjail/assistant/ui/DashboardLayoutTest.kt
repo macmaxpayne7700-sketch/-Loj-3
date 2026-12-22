@@ -43,7 +43,7 @@ class DashboardLayoutTest {
         val panel = 0xFF103456.toInt()
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
         accents.forEach { accent ->
-            val ratio = contrastRatio(accent, panel)
+            val ratio = contrastRatio(accent.toInt(), panel)
             assertTrue("Shortcut accent must retain at least 4.5:1 contrast: $ratio", ratio >= 4.5)
         }
     }
