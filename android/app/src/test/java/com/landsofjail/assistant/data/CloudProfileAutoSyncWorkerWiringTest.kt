@@ -293,6 +293,23 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun workerClaimsOnlyTheStatusObservedWithItsPreparedSnapshot() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val status = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileSyncStatusStore.kt"
+        )
+        assertTrue(worker.contains("observedStatus?.updatedAtMs"))
+        assertTrue(worker.contains("upload.observedStatusUpdatedAtMs"))
+        assertTrue(worker.contains("statusStore.claimQueuedIfUnchanged("))
+        assertTrue(status.contains("fun claimQueuedIfUnchanged("))
+        assertTrue(status.contains("current?.updatedAtMs != expectedUpdatedAtMs"))
+        assertTrue(status.contains("current.state != State.QUEUED"))
+        assertTrue(status.contains("write(profileId, accountId, State.SYNCING)"))
+    }
+
+    @Test
     fun workerDoesNotClearANewerQueuedEditWhenAnOlderUploadCompletes() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
