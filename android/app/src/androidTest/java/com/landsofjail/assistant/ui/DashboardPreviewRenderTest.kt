@@ -160,8 +160,8 @@ class DashboardPreviewRenderTest {
     ) {
         // Toujours renvoyer le code de sortie et stderr : un échec run-as ne doit
         // jamais produire un message vide qui masque sa véritable cause.
-        val command = "{ run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; status=\\$?; " +
-            "if [ \\$status -ne 0 ]; then echo RUN_AS_FAILED:\\$status; " +
+        val command = "{ run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; status=\$?; " +
+            "if [ \$status -ne 0 ]; then echo RUN_AS_FAILED:\$status; " +
             "elif [ ! -s /sdcard/$fileName ]; then echo EXPORT_EMPTY; " +
             "else echo EXPORT_OK; fi; } 2>&1"
         val output = InstrumentationRegistry.getInstrumentation().uiAutomation
