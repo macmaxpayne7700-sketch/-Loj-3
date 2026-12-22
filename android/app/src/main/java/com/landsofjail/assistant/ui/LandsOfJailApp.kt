@@ -1817,11 +1817,12 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
                                 }
+                                safeNextProfiles
                             }
                         }
                     }
                 }
-                restoredResult.onSuccess {
+                restoredResult.onSuccess { committedProfiles ->
                     val syncStatusStore = CloudProfileSyncStatusStore(
                         context.getSharedPreferences(
                             CloudProfileSyncStatusStore.PREFERENCES_NAME,
@@ -1834,26 +1835,28 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         CloudProfileSyncStatusStore.State.SYNCED,
                         remoteRevision = cloudUpdatedAt
                     )
-                    savedProfiles = nextProfiles
-                    activeProfileId = restored.id
-                    currentLang = AppLanguage.entries.firstOrNull { it.code == restored.languageCode } ?: AppLanguage.FR
-                    playerRole = PlayerRole.entries.firstOrNull { it.name == restored.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
-                    analyses = restored.analyses
-                    heroes = restored.heroes
-                    robots = restored.robots
-                    resources = restored.resources
-                    currentPower = restored.currentPower
-                    forticladLevel = restored.forticladLevel.coerceIn(0, 10)
-                    forticladBuildings = restored.forticladBuildings
-                    forticladLabProgress = restored.forticladLabProgress
-                    gorillaRuns = restored.gorillaRuns
-                    eventRecords = restored.eventRecords
-                    allianceWorkspace = restored.allianceWorkspace
-                    cloudAllianceId = restored.cloudAllianceId
-                    svsPreparationChecks = restored.svsPreparationChecks
-                    objectivePower = restored.objectivePower
-                    objectiveTroops = restored.objectiveTroops
-                    objectiveResources = restored.objectiveResources
+                    val committedActive = committedProfiles.firstOrNull { it.id == restored.id }
+                        ?: error("Le profil cloud validé est introuvable après enregistrement.")
+                    savedProfiles = committedProfiles
+                    activeProfileId = committedActive.id
+                    currentLang = AppLanguage.entries.firstOrNull { it.code == committedActive.languageCode } ?: AppLanguage.FR
+                    playerRole = PlayerRole.entries.firstOrNull { it.name == committedActive.playerRoleName } ?: PlayerRole.POLYVALENT_F2P
+                    analyses = committedActive.analyses
+                    heroes = committedActive.heroes
+                    robots = committedActive.robots
+                    resources = committedActive.resources
+                    currentPower = committedActive.currentPower
+                    forticladLevel = committedActive.forticladLevel.coerceIn(0, 10)
+                    forticladBuildings = committedActive.forticladBuildings
+                    forticladLabProgress = committedActive.forticladLabProgress
+                    gorillaRuns = committedActive.gorillaRuns
+                    eventRecords = committedActive.eventRecords
+                    allianceWorkspace = committedActive.allianceWorkspace
+                    cloudAllianceId = committedActive.cloudAllianceId
+                    svsPreparationChecks = committedActive.svsPreparationChecks
+                    objectivePower = committedActive.objectivePower
+                    objectiveTroops = committedActive.objectiveTroops
+                    objectiveResources = committedActive.objectiveResources
                     adviceResult = null
                     pendingReview = null
                     currentTab = AssistantTab.TABLEAU
