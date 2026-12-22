@@ -434,4 +434,29 @@ class DashboardLayoutTest {
         assertTrue("Brand title must remain inside the flexible header column", screen.contains("Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp))"))
     }
 
+    @Test
+    fun dashboardKeepsThePrisonBannerResponsiveAndCoachMascotCompactAndAllianceLinked() {
+        assertEquals(112, dashboardBannerHeightDp(360))
+        assertEquals(112, dashboardBannerHeightDp(600))
+        assertEquals(144, dashboardBannerHeightDp(900))
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Coach mascot must remain compact instead of dominating the dashboard", screen.contains("modifier = Modifier.padding(4.dp).size(44.dp)"))
+        assertTrue("Coach title must use the active profile alliance", screen.contains("dashboardCoachTitle(allianceName"))
+        assertTrue("Prison banner must use its responsive height helper", screen.contains("dashboardBannerHeightDp(maxWidth.value.toInt())"))
+    }
+
+    @Test
+    fun brighterDashboardPaletteKeepsTheModernBlueSurfacesAndSeasonalGradient() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue(screen.contains("Color(0xFF081E36)"))
+        assertTrue(screen.contains("Color(0xFF103456)"))
+        assertTrue(screen.contains("Color(0xFF17466B)"))
+        assertTrue(screen.contains("Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)"))
+        assertTrue("Seasonal accents must still drive the dashboard palette", screen.contains("seasonalAccentArgbForMonth") && screen.contains("seasonalSecondaryArgbForMonth"))
+    }
+
 }
