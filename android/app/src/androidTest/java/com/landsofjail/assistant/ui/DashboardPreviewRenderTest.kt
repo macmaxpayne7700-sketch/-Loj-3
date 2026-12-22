@@ -69,6 +69,21 @@ class DashboardPreviewRenderTest {
         composeRule.onNodeWithText("Joueur Démo").assertExists()
         composeRule.waitForIdle()
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        // Capturer l'en-tête dès le rendu initial, avant tout défilement :
+        // la LazyColumn retire ensuite les éléments hors fenêtre de l'arbre.
+        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
+            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
+            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            headerBitmap.recycle()
+        }
+
         // Vérifier toute la carte Coach avant de faire défiler la LazyColumn :
         // les éléments hors fenêtre sont retirés de l'arbre sémantique Compose.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
@@ -117,22 +132,6 @@ class DashboardPreviewRenderTest {
                 useUnmergedTree = true
             ).fetchSemanticsNodes()
             assertTrue("Le raccourci $title doit être rendu", matchingNodes.isNotEmpty())
-        }
-
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-
-        // Première capture : identité, bannière prison et mascotte Coach.
-        composeRule.onNodeWithText("LAND OF JAIL").performScrollTo()
-        composeRule.waitForIdle()
-        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        try {
-            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
-            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
-            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
-            }
-        } finally {
-            headerBitmap.recycle()
         }
 
         // Deuxième capture : les huit raccourcis et leurs accents colorés.
