@@ -7,6 +7,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
@@ -69,9 +71,12 @@ class DashboardPreviewRenderTest {
 
         // Vérifier que le Coach utilise bien l'alliance du profil actif et que les raccourcis sont présents.
         composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
-        // Amener la section dans la fenêtre avant d'inspecter ses cartes.
-        composeRule.onNodeWithText("Accès rapide").performScrollTo()
-        composeRule.waitForIdle()
+        // Faire défiler la LazyColumn par gestes réels : la section peut ne pas
+        // être composée tant qu'elle n'entre pas dans la fenêtre de défilement.
+        repeat(5) {
+            composeRule.onRoot().performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
 
         // Les cartes fusionnent leurs descendants pour l'accessibilité.
         // L'arbre non fusionné permet de vérifier les libellés Text réels ;
@@ -116,8 +121,10 @@ class DashboardPreviewRenderTest {
         }
 
         // Deuxième capture : les huit raccourcis et leurs accents colorés.
-        composeRule.onNodeWithText("Accès rapide").performScrollTo()
-        composeRule.waitForIdle()
+        repeat(5) {
+            composeRule.onRoot().performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
         val shortcutsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
