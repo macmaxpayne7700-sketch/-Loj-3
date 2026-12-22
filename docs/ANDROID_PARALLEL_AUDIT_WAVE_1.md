@@ -266,3 +266,22 @@ Demande utilisateur ajoutée au backlog de finition visuelle :
 - Ne pas produire ni annoncer d'APK final avant la validation des tests et du visuel.
 
 Statut : exigences et ordre de travail consignés ; aucune implémentation de ces éléments visuels ni génération d'icône/APK n'est déclarée dans cet addendum.
+
+
+## Addendum L — cloud sync refuses a snapshot older than its durable queued marker
+
+A concurrency audit of `CloudProfileAutoSyncWorker` found a gap before the existing in-flight claim protection. The worker prepared a profile payload under the storage lock, released that lock, then unconditionally wrote `SYNCING`. If a newer local edit committed and wrote `QUEUED` in that interval, the worker could overwrite the newer marker and upload the older payload. The later claim timestamp check only protected edits occurring after the unconditional `SYNCING` write.
+
+Correction:
+- The worker now captures the account-scoped status timestamp together with each eligible profile snapshot.
+- `CloudProfileSyncStatusStore.claimQueuedIfUnchanged` atomically verifies that the current status is still the exact observed status (including the absent-status first-upload case) and that it is still `QUEUED` when present.
+- Only then does it durably transition to `SYNCING`. A stale snapshot is skipped; the newer queued edit remains available for a subsequent worker run.
+- Existing final ownership check and remote compare-and-swap remain in place.
+
+Regression tests:
+- `queuedSnapshotClaimRejectsNewerEditAndPreservesItsQueuedMarker`
+- `queuedSnapshotClaimAtomicallyTransitionsOnlyTheObservedStatusToSyncing`
+- `firstSyncClaimFailsIfAQueuedEditAppearsAfterSnapshotWasPrepared`
+- `workerClaimsOnlyTheStatusObservedWithItsPreparedSnapshot`
+
+Validation is static/code-review only. Android unit tests, Gradle build, lint, emulator checks and APK generation were not run in this lot.
