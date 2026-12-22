@@ -17,6 +17,9 @@ import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import com.landsofjail.assistant.model.TacticalAdviceResult
 import com.landsofjail.assistant.model.constrainAdviceTargetsToOwnedRoster
+import com.landsofjail.assistant.model.normalizeTacticalAdviceRequestContext
+import com.landsofjail.assistant.model.trustedHeroesForTacticalAdvice
+import com.landsofjail.assistant.model.trustedRobotsForTacticalAdvice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
