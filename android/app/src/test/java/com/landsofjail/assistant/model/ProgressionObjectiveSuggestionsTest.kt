@@ -170,8 +170,8 @@ class ProgressionObjectiveSuggestionsTest {
     fun automaticObjectiveCreationIsIdempotentAndPreservesExistingPrimaryGoal() {
         val primary = ProgressionObjective(
             id = "manual-primary",
-            domain = ProgressionDomain.POWER,
-            targetId = "account_power",
+            domain = ProgressionDomain.HERO,
+            targetId = "hero_progress",
             targetLevel = 10,
             isPrimary = true
         )
