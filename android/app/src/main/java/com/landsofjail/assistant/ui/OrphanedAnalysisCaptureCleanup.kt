@@ -1,5 +1,7 @@
 package com.landsofjail.assistant.ui
 
+private const val ANALYSIS_IMAGE_RETENTION_MILLIS = 48L * 60L * 60L * 1000L
+
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.Uri
