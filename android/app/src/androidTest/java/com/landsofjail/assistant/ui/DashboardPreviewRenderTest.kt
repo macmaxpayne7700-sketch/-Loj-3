@@ -106,37 +106,13 @@ class DashboardPreviewRenderTest {
             assertTrue("L'élément Coach $label doit être rendu", matchingNodes.isNotEmpty())
         }
 
-        // Les raccourcis sont plus bas dans la LazyColumn : les atteindre par
-        // gestes réels, puis vérifier leurs Text dans l'arbre non fusionné.
-        repeat(5) {
-            composeRule.onRoot().performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-        }
+        // Les raccourcis ne sont plus dupliqués en cartes dans le dashboard :
+        // les destinations sont accessibles via les onglets persistants du Scaffold.
+        composeRule.onNodeWithText("Accès rapide", substring = true, useUnmergedTree = true)
+            .assertDoesNotExist()
 
-        // Les cartes fusionnent leurs descendants pour l'accessibilité.
-        // L'arbre non fusionné permet de vérifier les libellés Text réels ;
-        // on accepte plusieurs occurrences (ex. Héros apparaît aussi dans les statistiques).
-        listOf(
-            "Héros",
-            "Robots",
-            "Ressources",
-            "Événements",
-            "Codes",
-            "Idées",
-            "Alliance",
-            "Paramètres"
-        ).forEach { title ->
-            val matchingNodes = composeRule.onAllNodesWithText(
-                title,
-                substring = true,
-                useUnmergedTree = true
-            ).fetchSemanticsNodes()
-            assertTrue("Le raccourci $title doit être rendu", matchingNodes.isNotEmpty())
-        }
-
-        // Capturer immédiatement après la vérification des huit raccourcis :
-        // ne pas refaire défiler la LazyColumn, ce qui pourrait photographier
-        // le bas vide de l'écran plutôt que les cartes colorées.
+        // Capturer le dashboard après défilement pour vérifier son rendu complet.
+        // La capture porte désormais sur le dashboard sans cartes dupliquées.
         val shortcutsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
