@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.PlayerRole
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -74,6 +75,7 @@ class DashboardPreviewRenderTest {
         // Capturer l'en-tête dès le rendu initial, avant tout défilement :
         // la LazyColumn retire ensuite les éléments hors fenêtre de l'arbre.
         val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val initialFrame = headerBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         try {
             assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
             assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
@@ -114,17 +116,28 @@ class DashboardPreviewRenderTest {
                 .fetchSemanticsNodes().isEmpty()
         )
 
-        // Capturer le dashboard après défilement pour vérifier son rendu complet.
-        // La capture porte désormais sur le dashboard sans cartes dupliquées.
-        val shortcutsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        // Faire défiler réellement la LazyColumn : performScrollTo() ci-dessus
+        // ne déplaçait pas la liste car le titre Coach était déjà visible.
+        composeRule.onRoot().performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+
+        // Le nom de fichier est conservé pour ne pas casser le workflow existant.
+        // Cette seconde image est la vue basse du tableau de bord, pas une capture
+        // des onglets Scaffold (qui ne sont pas composés dans ce test isolé).
+        val lowerDashboardBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
-            assertTrue("La capture des raccourcis doit avoir une largeur exploitable", shortcutsBitmap.width >= 320)
-            assertTrue("La capture des raccourcis doit avoir une hauteur exploitable", shortcutsBitmap.height >= 480)
+            assertTrue("La capture basse doit avoir une largeur exploitable", lowerDashboardBitmap.width >= 320)
+            assertTrue("La capture basse doit avoir une hauteur exploitable", lowerDashboardBitmap.height >= 480)
+            assertFalse(
+                "La capture après défilement doit différer de la capture initiale",
+                lowerDashboardBitmap.sameAs(initialFrame)
+            )
             context.openFileOutput("dashboard-shortcuts-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture des raccourcis PNG doit être écrite", shortcutsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+                assertTrue("La capture basse PNG doit être écrite", lowerDashboardBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
         } finally {
-            shortcutsBitmap.recycle()
+            lowerDashboardBitmap.recycle()
+            initialFrame.recycle()
         }
         // L'Orchestrator désinstalle/nettoie le package cible après le scénario.
         // Copier les captures vers le stockage partagé AVANT cette phase permet
