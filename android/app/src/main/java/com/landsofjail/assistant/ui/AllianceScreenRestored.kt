@@ -226,7 +226,7 @@ internal fun AllianceScreenRestored(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("ESPACE ALLIANCE", "ALLIANCE SPACE", "ALLIANZBEREICH", "İTTİFAK ALANI", "ПРОСТРАНСТВО АЛЬЯНСА", "联盟空间", "SPAZIO ALLEANZA", "同盟スペース", "연맹 공간"), style = MaterialTheme.typography.titleLarge)
                     OutlinedTextField(server, { server = it.filter(Char::isDigit).take(6) }, label = { Text(tr("Serveur", "Server", "Server", "Sunucu", "Сервер", "服务器", "Server", "サーバー", "서버")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -279,7 +279,7 @@ internal fun AllianceScreenRestored(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Roster local · ${workspace.members.size} membre(s)", "Local roster · ${workspace.members.size} member(s)", "Lokaler Kader · ${workspace.members.size} Mitglied(er)", "Yerel kadro · ${workspace.members.size} üye", "Локальный состав · ${workspace.members.size} участн.", "本地名单 · ${workspace.members.size} 名成员", "Roster locale · ${workspace.members.size} membri", "ローカル名簿 · ${workspace.members.size} 人", "로컬 명단 · ${workspace.members.size}명"), style = MaterialTheme.typography.titleMedium)
                     OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text(tr("Pseudo du membre", "Member nickname", "Mitgliedsname", "Üye takma adı", "Ник участника", "成员昵称", "Nickname del membro", "メンバー名", "회원 닉네임")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -304,7 +304,7 @@ internal fun AllianceScreenRestored(
             }
         }
         items(workspace.members, key = { it.id }) { member ->
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(member.playerName, style = MaterialTheme.typography.titleMedium)
                     Text("${member.rank.name} · ${member.powerText.ifBlank { tr("Puissance non renseignée", "Power not provided", "Stärke nicht angegeben", "Güç belirtilmedi", "Мощь не указана", "未填写战力", "Potenza non indicata", "戦力未入力", "전투력 정보 없음") }}")
@@ -314,7 +314,7 @@ internal fun AllianceScreenRestored(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Lier l’alliance au cloud", "Link alliance to cloud", "Allianz mit der Cloud verknüpfen", "İttifakı buluta bağla", "Связать альянс с облаком", "将联盟关联到云端", "Collega l’alleanza al cloud", "同盟をクラウドにリンク", "연맹을 클라우드에 연결"), style = MaterialTheme.typography.titleMedium)
                     if (linkedAllianceId.isBlank()) {
@@ -507,7 +507,7 @@ internal fun AllianceScreenRestored(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Annonces de l’alliance", "Alliance announcements", "Allianzankündigungen", "İttifak duyuruları", "Объявления альянса", "联盟公告", "Annunci dell’alleanza", "同盟のお知らせ", "연맹 공지"), style = MaterialTheme.typography.titleMedium)
                     Text(actionStatus, style = MaterialTheme.typography.bodySmall)
@@ -565,7 +565,7 @@ internal fun AllianceScreenRestored(
                         Text(tr("Les annonces réservées aux officiers ne sont pas visibles ici. Les messages diffusés à toute l’alliance apparaissent dans les notifications ci-dessous.", "Officer-only announcements are not visible here. Messages sent to the whole alliance appear in the notifications below.", "Nur für Offiziere bestimmte Ankündigungen sind hier nicht sichtbar. Nachrichten an die gesamte Allianz erscheinen in den Benachrichtigungen unten.", "Yalnızca subaylara yönelik duyurular burada görünmez. Tüm ittifaka gönderilen mesajlar aşağıdaki bildirimlerde görünür.", "Объявления только для офицеров здесь не отображаются. Сообщения для всего альянса появятся в уведомлениях ниже.", "此处不会显示仅限官员的公告。发送给整个联盟的消息会显示在下方通知中。", "Gli annunci riservati agli ufficiali non sono visibili qui. I messaggi inviati a tutta l’alleanza appaiono nelle notifiche qui sotto.", "将校限定のお知らせはここには表示されません。同盟全体へのメッセージは下の通知に表示されます。", "장교 전용 공지는 여기에 표시되지 않습니다. 연맹 전체에 보낸 메시지는 아래 알림에 표시됩니다。"), style = MaterialTheme.typography.bodySmall)
                     }
                     messages.forEach { message ->
-                        Card(Modifier.fillMaxWidth()) {
+                        NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(message.title, style = MaterialTheme.typography.titleSmall)
                                 Text(message.body)
@@ -601,7 +601,7 @@ internal fun AllianceScreenRestored(
         }
         item {
             if (permissions.canManageAlliance) {
-                Card(Modifier.fillMaxWidth()) {
+                NordicPanelCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(tr("Demandes d’adhésion · R4/R5", "Membership requests · R4/R5", "Beitrittsanfragen · R4/R5", "Katılma istekleri · R4/R5", "Заявки на вступление · R4/R5", "加入申请 · R4/R5", "Richieste di adesione · R4/R5", "参加申請 · R4/R5", "가입 신청 · R4/R5"), style = MaterialTheme.typography.titleMedium)
                     Text(tr("${pendingRequests.size} demande(s) en attente", "${pendingRequests.size} pending request(s)", "${pendingRequests.size} ausstehende Anfrage(n)", "Bekleyen istek sayısı: ${pendingRequests.size}", "Заявок ожидает: ${pendingRequests.size}", "待处理申请：${pendingRequests.size}", "${pendingRequests.size} richiesta/e in attesa", "保留中の申請：${pendingRequests.size}件", "대기 중인 요청 ${pendingRequests.size}건"))
@@ -667,7 +667,7 @@ internal fun AllianceScreenRestored(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(tr("Synchronisation cloud", "Cloud sync", "Cloud-Synchronisierung", "Bulut eşitleme", "Облачная синхронизация", "云同步", "Sincronizzazione cloud", "クラウド同期", "클라우드 동기화"), style = MaterialTheme.typography.titleMedium)
                     Text(cloudStatus, style = MaterialTheme.typography.bodySmall)
@@ -736,7 +736,7 @@ internal fun AllianceScreenRestored(
                     cloudMembers.forEach { member ->
                         var rankMenuOpen by remember(member.id) { mutableStateOf(false) }
                         var selectedRank by remember(member.id, member.rank) { mutableStateOf(member.rank) }
-                        Card(Modifier.fillMaxWidth()) {
+                        NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(member.playerName, style = MaterialTheme.typography.titleSmall)
                                 Text("${member.rank.name} · ${member.powerText}")
@@ -841,7 +841,7 @@ internal fun AllianceScreenRestored(
                     }
                     Text(tr("Notifications de l’alliance", "Alliance notifications", "Allianzbenachrichtigungen", "İttifak bildirimleri", "Уведомления альянса", "联盟通知", "Notifiche dell’alleanza", "同盟通知", "연맹 알림"), style = MaterialTheme.typography.titleMedium)
                     memberNotifications.forEach { notification ->
-                        Card(Modifier.fillMaxWidth()) {
+                        NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(notification.title, style = MaterialTheme.typography.titleSmall)
                                 Text(notification.body)
