@@ -105,14 +105,14 @@ internal fun RobotsScreenExtracted(
             )
         }
         if (robots.isEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Text(labels[3], Modifier.padding(18.dp))
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 items(robots.indices.toList(), key = { index -> "${robots[index].nom}-$index" }) { index ->
                     val robot = robots[index]
-                    Card(Modifier.fillMaxWidth()) {
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
