@@ -2881,54 +2881,6 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                         )
                     },
                     actions = {
-                        // Keep a permanent route to the main dashboard and a compact
-                        // destination menu on every screen. The dashboard's existing
-                        // quick-access cards remain the primary shortcuts; this is not
-                        // a second tab bar.
-                        IconButton(onClick = { currentTab = AssistantTab.TABLEAU }) {
-                            Icon(
-                                Icons.Outlined.Home,
-                                contentDescription = when (currentLang) {
-                                    AppLanguage.FR -> "Accueil"
-                                    AppLanguage.EN -> "Home"
-                                    AppLanguage.DE -> "Startseite"
-                                    AppLanguage.TR -> "Ana sayfa"
-                                    AppLanguage.RU -> "Главная"
-                                    AppLanguage.ZH -> "主页"
-                                    AppLanguage.IT -> "Inizio"
-                                }
-                            )
-                        }
-                        Box {
-                            IconButton(onClick = { showNavigationMenu = true }) {
-                                Icon(
-                                    Icons.Outlined.Menu,
-                                    contentDescription = when (currentLang) {
-                                        AppLanguage.FR -> "Ouvrir les rubriques"
-                                        AppLanguage.EN -> "Open sections"
-                                        AppLanguage.DE -> "Bereiche öffnen"
-                                        AppLanguage.TR -> "Bölümleri aç"
-                                        AppLanguage.RU -> "Открыть разделы"
-                                        AppLanguage.ZH -> "打开栏目"
-                                        AppLanguage.IT -> "Apri sezioni"
-                                    }
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = showNavigationMenu,
-                                onDismissRequest = { showNavigationMenu = false }
-                            ) {
-                                AssistantTab.entries.forEach { destination ->
-                                    DropdownMenuItem(
-                                        text = { Text(destination.titleFor(currentLang)) },
-                                        onClick = {
-                                            currentTab = destination
-                                            showNavigationMenu = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
                         Box {
                             TextButton(onClick = { showLanguageMenu = true }) {
                                 Text(currentLang.label)
@@ -2971,9 +2923,29 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     }
                 )
             },
-            // The dashboard quick-access cards are the single primary navigation.
-            // Avoid duplicating the same destinations in a persistent bottom tab bar.
-            bottomBar = {}
+            // Persistent selectable destinations: reuse the existing screens and
+            // keep every section reachable without the hamburger menu.
+            bottomBar = {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    tonalElevation = 6.dp
+                ) {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(AssistantTab.entries.toList()) { destination ->
+                            FilterChip(
+                                selected = currentTab == destination,
+                                onClick = { currentTab = destination },
+                                label = { Text(destination.titleFor(currentLang), maxLines = 1) }
+                            )
+                        }
+                    }
+                }
+            }
         ) { innerPadding ->
             Column(
                 modifier = Modifier
