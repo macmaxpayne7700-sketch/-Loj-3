@@ -158,18 +158,24 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        // Le workflow ne dépend pas de stdout : il attend un fichier .status
-        // créé sur le stockage partagé après la copie. Cela évite de déduire
-        // le succès d'un flux stdout parfois vide via UiAutomation.
+        // La redirection doit être exécutée par le shell Android (UID shell),
+        // pas à l'intérieur de run-as : l'UID de l'application ne peut pas
+        // écrire librement à la racine de /sdcard avec le stockage cloisonné.
         val statusFile = "/sdcard/$fileName.status"
-        val command = "run-as ${context.packageName} sh -c 'cat files/$fileName > /sdcard/$fileName'; " +
-            "result=\$?; echo \$result > $statusFile"
+        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName 2>/dev/null; " +
+            "result=\$?; printf '%s\\n' \"\$result\" > \"$statusFile\"; " +
+            "echo COPY_EXIT=\$result; " +
+            "if [ \"\$result\" -eq 0 ] && [ -s \"/sdcard/$fileName\" ]; then " +
+            "echo COPY_VALID=1; else echo COPY_VALID=0; fi"
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-        // Lire jusqu'à EOF pour laisser la commande shell terminer avant que
-        // le test ne rende la main à AndroidJUnitRunner / Orchestrator.
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-            while (input.read() != -1) { /* drain shell output */ }
+        val output = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            input.bufferedReader().readText()
         }
+        assertTrue(
+            "La copie de $fileName vers /sdcard doit réussir. Sortie shell : $output",
+            output.contains("COPY_EXIT=0") && output.contains("COPY_VALID=1")
+        )
     }
+}
 }
