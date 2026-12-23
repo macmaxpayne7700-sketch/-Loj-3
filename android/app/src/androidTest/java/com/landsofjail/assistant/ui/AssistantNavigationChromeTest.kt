@@ -3,7 +3,6 @@ package com.landsofjail.assistant.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -50,15 +49,15 @@ class AssistantNavigationChromeTest {
             }
         }
 
-        composeRule.onNodeWithText("Lands of Jail").assertExists()
-        composeRule.onNodeWithText("Analyser l’écran").assertExists()
+        composeRule.onNodeWithText("Lands of Jail").fetchSemanticsNode()
+        composeRule.onNodeWithText("Analyser l’écran").fetchSemanticsNode()
         val frenchDestinations = listOf(
             "Tableau", "Héros", "Robots", "Ressources", "Événements",
             "Codes", "Idées", "Paramètres", "Alliance"
         )
         frenchDestinations.forEachIndexed { index, label ->
             composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(index)
-            composeRule.onNodeWithText(label).assertExists()
+            composeRule.onNodeWithText(label).fetchSemanticsNode()
         }
         composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(0)
 
@@ -66,7 +65,7 @@ class AssistantNavigationChromeTest {
         composeRule.onNodeWithText("IT").performClick()
         composeRule.waitForIdle()
         assertEquals(AppLanguage.IT, language)
-        composeRule.onNodeWithText("Inizio").assertExists()
+        composeRule.onNodeWithText("Inizio").fetchSemanticsNode()
 
         composeRule.onNodeWithText("Eroi").performClick()
         composeRule.waitForIdle()
