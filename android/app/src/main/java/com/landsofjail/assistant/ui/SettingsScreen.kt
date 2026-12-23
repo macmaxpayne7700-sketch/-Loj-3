@@ -73,7 +73,7 @@ internal fun SettingsScreenExtracted(
     val context = LocalContext.current
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Language, contentDescription = null)
@@ -107,7 +107,7 @@ internal fun SettingsScreenExtracted(
         item { OptionalAppUpdateCard(language = currentLang) }
         item { SupabaseAccountCard(language = currentLang, onAuthenticatedSession = onAuthenticatedSession, onSignedOut = onSessionInvalidated) }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(t("Sauvegarde et restauration", "Backup and restore", "Sicherung und Wiederherstellung", "Yedekleme ve geri yükleme", "Резервное копирование и восстановление", "备份与恢复", "Backup e ripristino"), style = MaterialTheme.typography.titleLarge)
                     Text(t("Toutes les opérations sont regroupées ici : Cloud Supabase et archives ZIP locales.", "All backup operations are grouped here: Supabase cloud and local ZIP archives.", "Alle Sicherungsaktionen an einem Ort: Supabase-Cloud und lokale ZIP-Archive.", "Tüm yedekleme işlemleri burada: Supabase bulutu ve yerel ZIP arşivleri.", "Все операции резервного копирования здесь: облако Supabase и локальные ZIP-архивы.", "所有备份操作集中在这里：Supabase 云端和本地 ZIP 存档。", "Tutte le operazioni di backup sono qui: cloud Supabase e archivi ZIP locali."), style = MaterialTheme.typography.bodySmall)
@@ -135,7 +135,7 @@ internal fun SettingsScreenExtracted(
             )
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.ShoppingCart, contentDescription = null)
@@ -160,7 +160,7 @@ internal fun SettingsScreenExtracted(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Security, contentDescription = null)
@@ -174,7 +174,7 @@ internal fun SettingsScreenExtracted(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.material3.Icon(Icons.Outlined.Tune, contentDescription = null)
