@@ -1,6 +1,8 @@
 package com.landsofjail.assistant.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -122,5 +124,58 @@ internal fun AssistantDestinationBar(
                 )
             }
         }
+    }
+}
+
+
+/**
+ * Existing active-game-profile row extracted without changing its placement
+ * or owning profile creation/switching state.
+ */
+@Composable
+internal fun AssistantProfileSelectorRow(
+    activeProfileName: String,
+    profiles: List<Pair<String, String>>,
+    onSelectProfile: (String) -> Unit,
+    onAddProfile: () -> Unit
+) {
+    var showProfilesMenu by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)
+            .testTag("assistant-profile-selector"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            "Compte : $activeProfileName",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        androidx.compose.foundation.layout.Box {
+            TextButton(
+                onClick = { showProfilesMenu = true },
+                modifier = Modifier.testTag("assistant-profile-change")
+            ) { Text("Changer") }
+            DropdownMenu(
+                expanded = showProfilesMenu,
+                onDismissRequest = { showProfilesMenu = false }
+            ) {
+                profiles.forEach { (profileId, profileName) ->
+                    DropdownMenuItem(
+                        text = { Text(profileName) },
+                        onClick = {
+                            showProfilesMenu = false
+                            onSelectProfile(profileId)
+                        }
+                    )
+                }
+            }
+        }
+        TextButton(
+            onClick = onAddProfile,
+            modifier = Modifier.testTag("assistant-profile-add")
+        ) { Text("+ Profil") }
     }
 }
