@@ -7,6 +7,8 @@ import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.landsofjail.assistant.model.AppLanguage
 import org.junit.Assert.assertEquals
@@ -50,9 +52,15 @@ class AssistantNavigationChromeTest {
 
         composeRule.onNodeWithText("Lands of Jail").assertExists()
         composeRule.onNodeWithText("Analyser l’écran").assertExists()
-        composeRule.onNodeWithText("Tableau").assertExists()
-        listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Paramètres", "Alliance")
-            .forEach { composeRule.onNodeWithText(it).assertExists() }
+        val frenchDestinations = listOf(
+            "Tableau", "Héros", "Robots", "Ressources", "Événements",
+            "Codes", "Idées", "Paramètres", "Alliance"
+        )
+        frenchDestinations.forEachIndexed { index, label ->
+            composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(index)
+            composeRule.onNodeWithText(label).assertExists()
+        }
+        composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(0)
 
         composeRule.onNodeWithText("FR").performClick()
         composeRule.onNodeWithText("IT").performClick()
