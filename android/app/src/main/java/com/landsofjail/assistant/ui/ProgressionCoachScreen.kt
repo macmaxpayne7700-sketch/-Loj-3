@@ -423,7 +423,7 @@ fun ProgressionCoachScreen(
         }
         if (automaticSuggestions.isNotEmpty()) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                NordicPanelCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text(fr = "Objectifs proposés automatiquement",
@@ -532,7 +532,7 @@ fun ProgressionCoachScreen(
             }
         }
         item {
-            Card(Modifier.fillMaxWidth()) {
+            NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text(fr = "Nouvel objectif", en = "New goal", de = "Neues Ziel", tr = "Yeni hedef", ru = "Новая цель", zh = "新目标", it = "Nuovo obiettivo"),
                         style = MaterialTheme.typography.titleMedium)
@@ -648,7 +648,7 @@ fun ProgressionCoachScreen(
         } else {
             items(profile.objectives.size) { index ->
                 val goal = profile.objectives[index]
-                Card(Modifier.fillMaxWidth()) {
+                NordicPanelCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
                         Text("${progressionLabel(goal.domain, language)} · ${goal.targetId}",
                             style = MaterialTheme.typography.titleSmall)
@@ -724,7 +724,7 @@ fun ProgressionCoachScreen(
 
         if (supportedBuildingGoal != null) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                NordicPanelCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(text(fr = "Calculateur : $buildingDisplayName", en = "$buildingDisplayName calculator",
                             de = "$buildingDisplayName-Rechner", tr = "$buildingDisplayName hesaplayıcısı",
