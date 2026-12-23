@@ -294,7 +294,7 @@ internal fun ResourcesScreenExtracted(
                     }
                 } else {
                     items(displayedResources, key = { resourceDisplayKey(it.nom) }) { res ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -331,7 +331,7 @@ internal fun ResourcesScreenExtracted(
                 val req = WARDEN_LEVELS_TABLE.firstOrNull { it.level == targetBuildingLvl }
                     ?: WARDEN_LEVELS_TABLE.first()
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 "${buildingLabels[0]} (Warden Office) → ${buildingLabels[2]} $targetBuildingLvl",
@@ -401,7 +401,7 @@ internal fun ResourcesScreenExtracted(
                         (it.nom.contains("advanced", true) || it.nom.contains("avancé", true))
                 }
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(forticladCostLabels[0], fontWeight = FontWeight.SemiBold)
                             Text(
@@ -482,7 +482,7 @@ internal fun ResourcesScreenExtracted(
                     onForticladLabProgressChange(forticladLabProgress + (selectedLabTroop to updated))
                 }
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(forticladLabLabels[0], fontWeight = FontWeight.Bold)
                             Text(forticladLabLabels[1], style = MaterialTheme.typography.bodySmall)
@@ -535,7 +535,7 @@ internal fun ResourcesScreenExtracted(
                 val totalKnowledge = ((tomeFrom + 1)..tomeTo).sumOf { knowledgeMap[it] ?: 0 }
 
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(when (currentLang) { AppLanguage.FR -> "Éclats de héros ($starFrom★ → $starTo★)"; AppLanguage.EN -> "Hero shards ($starFrom★ → $starTo★)"; AppLanguage.IT -> "Frammenti eroe ($starFrom★ → $starTo★)"; AppLanguage.DE -> "Heldenfragmente ($starFrom★ → $starTo★)"; AppLanguage.RU -> "Осколки героев ($starFrom★ → $starTo★)"; AppLanguage.TR -> "Kahraman parçaları ($starFrom★ → $starTo★)"; AppLanguage.ZH -> "英雄碎片（$starFrom★ → $starTo★）" }, fontWeight = FontWeight.SemiBold)
                             Text(when (currentLang) { AppLanguage.FR -> "Total 1★→5★ : 1 075 éclats (+10 recrutement). Seuil 4★ recommandé : 475 éclats."; AppLanguage.EN -> "Total 1★→5★: 1,075 shards (+10 to recruit). Recommended 4★ threshold: 475 shards."; AppLanguage.IT -> "Totale da 1★ a 5★: 1.075 frammenti (+10 per il reclutamento). Soglia consigliata per 4★: 475 frammenti."; AppLanguage.DE -> "Gesamt 1★→5★: 1.075 Fragmente (+10 zur Rekrutierung). Empfohlener Wert für 4★: 475."; AppLanguage.RU -> "Всего от 1★ до 5★: 1 075 осколков (+10 для найма). Рекомендуемый порог 4★: 475."; AppLanguage.TR -> "1★→5★ toplam: 1.075 parça (+10 işe alım). Önerilen 4★ eşiği: 475 parça."; AppLanguage.ZH -> "1★至5★共需1,075碎片（另加10个招募）。建议达到4★：475碎片。" })
@@ -560,7 +560,7 @@ internal fun ResourcesScreenExtracted(
                     }
                 }
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(when (currentLang) { AppLanguage.FR -> "Tomes de troupes (Niv. $tomeFrom → $tomeTo)"; AppLanguage.EN -> "Troop tomes (Lv. $tomeFrom → $tomeTo)"; AppLanguage.IT -> "Manuali delle truppe (liv. $tomeFrom → $tomeTo)"; AppLanguage.DE -> "Truppenbücher (Lvl. $tomeFrom → $tomeTo)"; AppLanguage.RU -> "Фолианты войск (ур. $tomeFrom → $tomeTo)"; AppLanguage.TR -> "Birlik tomarları (Sv. $tomeFrom → $tomeTo)"; AppLanguage.ZH -> "部队典籍（等级 $tomeFrom → $tomeTo）" }, fontWeight = FontWeight.SemiBold)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -585,7 +585,7 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.EVENEMENTS -> {
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(eventJournalLabels[0], fontWeight = FontWeight.Bold)
                             Text(eventJournalLabels[1], style = MaterialTheme.typography.bodySmall)
@@ -652,7 +652,7 @@ internal fun ResourcesScreenExtracted(
                     item { Text(eventJournalLabels[6], style = MaterialTheme.typography.bodySmall) }
                 } else {
                     items(eventRecords.sortedByDescending { it.updatedAtIso }, key = { it.id }) { record ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(record.eventName, fontWeight = FontWeight.SemiBold)
                                 Text(listOf(record.date, record.score).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -704,7 +704,7 @@ internal fun ResourcesScreenExtracted(
                         task.pausedRemainingMs
                     }
                     val isDue = task.enabled && rem != null && rem <= 0L
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -827,7 +827,7 @@ internal fun ResourcesScreenExtracted(
 
             ResourceSubTab.PREPA_SVS -> {
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(when (currentLang) { AppLanguage.FR -> "Préparation SvS"; AppLanguage.TR -> "SvS Hazırlığı"; AppLanguage.RU -> "Подготовка к SvS"; AppLanguage.ZH -> "SvS 备战"; AppLanguage.DE -> "SvS-Vorbereitung"; AppLanguage.EN -> "SvS Preparation"; AppLanguage.IT -> "Preparazione SvS" }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(when (currentLang) { AppLanguage.FR -> "Coche les préparatifs au fur et à mesure. Ton avancement est conservé sur cet appareil."; AppLanguage.TR -> "Hazırlıkları tamamladıkça işaretle. İlerlemen bu cihazda saklanır."; AppLanguage.RU -> "Отмечайте выполненные пункты. Прогресс сохраняется на этом устройстве."; AppLanguage.ZH -> "逐项勾选准备事项。进度保存在此设备上。"; AppLanguage.DE -> "Markiere erledigte Vorbereitungen. Dein Fortschritt wird auf diesem Gerät gespeichert."; AppLanguage.EN -> "Check off preparations as you complete them. Your progress is saved on this device."; AppLanguage.IT -> "Spunta le preparazioni man mano che le completi. I progressi vengono salvati su questo dispositivo." }, style = MaterialTheme.typography.bodySmall)
@@ -956,7 +956,7 @@ internal fun ResourcesScreenExtracted(
                     AppLanguage.EN -> listOf("My goals", "Set your personal goals. They are saved on this device.", "Power goal", "Troop goal", "Resource goal")
                 }
                 item {
-                    Card(Modifier.fillMaxWidth()) {
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(objectiveLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(objectiveLabels[1], style = MaterialTheme.typography.bodySmall)
