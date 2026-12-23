@@ -158,26 +158,18 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        // Garder le descripteur ouvert jusqu'à la fin réelle de la commande.
-        // Le fermer immédiatement interrompait l'export avant la création du
-        // fichier dans /sdcard, même si le scénario Compose était réussi.
-        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; " +
-            "result=\$?; echo LOJ_EXPORT_STATUS=\$result; echo LOJ_EXPORT_DONE"
+        // Le workflow ne dépend pas de stdout : il attend un fichier .status
+        // créé sur le stockage partagé après la copie. Cela évite de déduire
+        // le succès d'un flux stdout parfois vide via UiAutomation.
+        val statusFile = "/sdcard/$fileName.status"
+        val command = "run-as ${context.packageName} sh -c 'cat files/$fileName > /sdcard/$fileName'; " +
+            "result=\$?; echo \$result > $statusFile"
         val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-        val status = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
-            .bufferedReader()
-            .use { reader ->
-                var exportStatus: String? = null
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    if (line.startsWith("LOJ_EXPORT_STATUS=")) {
-                        exportStatus = line.substringAfter("=")
-                    }
-                    if (line == "LOJ_EXPORT_DONE") break
-                }
-                exportStatus
-            }
-        assertTrue("L'export de $fileName doit se terminer avec le statut 0 (reçu: $status)", status == "0")
+        // Lire jusqu'à EOF pour laisser la commande shell terminer avant que
+        // le test ne rende la main à AndroidJUnitRunner / Orchestrator.
+        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
+            input.copyTo(java.io.OutputStream.nullOutputStream())
+        }
     }
-}
+}}
