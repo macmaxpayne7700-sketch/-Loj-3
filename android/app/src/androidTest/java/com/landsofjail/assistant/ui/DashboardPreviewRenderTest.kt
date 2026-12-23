@@ -158,23 +158,50 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        // La redirection doit être exécutée par le shell Android (UID shell),
-        // pas à l'intérieur de run-as : l'UID de l'application ne peut pas
-        // écrire librement à la racine de /sdcard avec le stockage cloisonné.
-        val statusFile = "/sdcard/$fileName.status"
-        val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName 2>/dev/null; " +
-            "result=\$?; printf '%s\\n' \"\$result\" > \"$statusFile\"; " +
-            "echo COPY_EXIT=\$result; " +
-            "if [ \"\$result\" -eq 0 ] && [ -s \"/sdcard/$fileName\" ]; then " +
-            "echo COPY_VALID=1; else echo COPY_VALID=0; fi"
-        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
-            .executeShellCommand(command)
-        val output = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-            input.bufferedReader().readText()
+        // MediaStore publie le PNG dans Downloads sans accès shell ni permission
+        // générale de stockage. Le fichier survit au nettoyage des données de test
+        // effectué par Android Test Orchestrator et reste récupérable par adb pull.
+        val source = java.io.File(context.filesDir, fileName)
+        assertTrue("La capture interne $fileName doit exister", source.isFile && source.length() > 0L)
+
+        val values = android.content.ContentValues().apply {
+            put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+            put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/png")
+            put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Download/LandOfJailAssistant")
+            put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
         }
-        assertTrue(
-            "La copie de $fileName vers /sdcard doit réussir. Sortie shell : $output",
-            output.contains("COPY_EXIT=0") && output.contains("COPY_VALID=1")
-        )
+        val resolver = context.contentResolver
+        val uri = resolver.insert(
+            android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+            values
+        ) ?: throw AssertionError("MediaStore n'a pas créé l'entrée pour $fileName")
+
+        try {
+            resolver.openOutputStream(uri, "w")?.use { output ->
+                source.inputStream().use { input -> input.copyTo(output) }
+            } ?: throw AssertionError("Impossible d'ouvrir la destination MediaStore pour $fileName")
+
+            val published = resolver.update(
+                uri,
+                android.content.ContentValues().apply {
+                    put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                },
+                null,
+                null
+            )
+            assertTrue("La publication MediaStore de $fileName doit réussir", published == 1)
+
+            resolver.openInputStream(uri)?.use { input ->
+                val signature = ByteArray(8)
+                assertTrue("Le PNG $fileName doit contenir sa signature", input.read(signature) == 8)
+                assertTrue(
+                    "La signature PNG de $fileName doit être valide",
+                    signature.contentEquals(byteArrayOf(137.toByte(), 80, 78, 71, 13, 10, 26, 10))
+                )
+            } ?: throw AssertionError("Impossible de relire la capture publiée $fileName")
+        } catch (failure: Throwable) {
+            resolver.delete(uri, null, null)
+            throw failure
+        }
     }
 }
