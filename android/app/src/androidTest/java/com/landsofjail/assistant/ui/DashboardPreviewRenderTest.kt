@@ -158,14 +158,26 @@ class DashboardPreviewRenderTest {
         context: android.content.Context,
         fileName: String
     ) {
-        // Ne pas lire le flux retourné par executeShellCommand : sur l'émulateur
-        // CI, son EOF peut ne jamais arriver et bloquer l'instrumentation.
-        // Le shell écrit un marqueur de statut ; le workflow attend ce marqueur
-        // avec une limite de temps avant de tirer et valider les PNG.
+        // Garder le descripteur ouvert jusqu'à la fin réelle de la commande.
+        // Le fermer immédiatement interrompait l'export avant la création du
+        // fichier dans /sdcard, même si le scénario Compose était réussi.
         val command = "run-as ${context.packageName} cat files/$fileName > /sdcard/$fileName; " +
-            "echo $? > /sdcard/$fileName.status"
-        InstrumentationRegistry.getInstrumentation().uiAutomation
+            "result=\$?; echo LOJ_EXPORT_STATUS=\$result; echo LOJ_EXPORT_DONE"
+        val descriptor = InstrumentationRegistry.getInstrumentation().uiAutomation
             .executeShellCommand(command)
-            .close()
+        val status = android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+            .bufferedReader()
+            .use { reader ->
+                var exportStatus: String? = null
+                while (true) {
+                    val line = reader.readLine() ?: break
+                    if (line.startsWith("LOJ_EXPORT_STATUS=")) {
+                        exportStatus = line.substringAfter("=")
+                    }
+                    if (line == "LOJ_EXPORT_DONE") break
+                }
+                exportStatus
+            }
+        assertTrue("L'export de $fileName doit se terminer avec le statut 0 (reçu: $status)", status == "0")
     }
 }
