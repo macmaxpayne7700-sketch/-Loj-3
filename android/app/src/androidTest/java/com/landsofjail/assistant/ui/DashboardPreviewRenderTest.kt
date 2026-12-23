@@ -2,7 +2,6 @@ package com.landsofjail.assistant.ui
 
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
@@ -109,8 +108,11 @@ class DashboardPreviewRenderTest {
 
         // Les raccourcis ne sont plus dupliqués en cartes dans le dashboard :
         // les destinations sont accessibles via les onglets persistants du Scaffold.
-        composeRule.onNodeWithText("Accès rapide", substring = true, useUnmergedTree = true)
-            .assertDoesNotExist()
+        assertTrue(
+            "La section de cartes Accès rapide ne doit plus être dupliquée",
+            composeRule.onAllNodesWithText("Accès rapide", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isEmpty()
+        )
 
         // Capturer le dashboard après défilement pour vérifier son rendu complet.
         // La capture porte désormais sur le dashboard sans cartes dupliquées.
