@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -2926,11 +2927,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             // Persistent selectable destinations: reuse the existing screens and
             // keep every section reachable without the hamburger menu.
             bottomBar = {
+                val tabListState = rememberLazyListState()
+                LaunchedEffect(currentTab) {
+                    val selectedIndex = AssistantTab.entries.indexOf(currentTab)
+                    if (selectedIndex >= 0) tabListState.animateScrollToItem(selectedIndex)
+                }
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     tonalElevation = 6.dp
                 ) {
                     LazyRow(
+                        state = tabListState,
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
