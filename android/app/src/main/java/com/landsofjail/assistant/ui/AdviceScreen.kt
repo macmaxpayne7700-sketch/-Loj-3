@@ -170,10 +170,7 @@ internal fun AdviceScreenExtracted(
                 }
             }
             Spacer(Modifier.height(6.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
+            NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         selectedMode.titleFor(currentLang),
@@ -208,10 +205,7 @@ internal fun AdviceScreenExtracted(
                     }
                 }
                 Text(gt("Choisis le nom exact visible : ne te fie pas uniquement au jour de la semaine.", "Choose the exact name shown; do not rely only on the day of the week.", "Wähle den genau angezeigten Namen; verlasse dich nicht nur auf den Wochentag.", "Görünen tam adı seç; yalnızca haftanın gününe güvenme.", "Выбери точное отображаемое название, а не только день недели.", "请选择游戏中显示的准确名称，不要只根据星期判断。", "Scegli il nome esatto mostrato nel gioco: non basarti solo sul giorno della settimana."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
+                NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(gt("Journal des dégâts Gorilla", "Gorilla damage log", "Gorilla-Schadensprotokoll", "Goril hasar günlüğü", "Журнал урона горилле", "大猩猩伤害记录", "Registro dei danni al Gorilla"), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                         Text(gt("Enregistre tes essais pour comparer les compositions sur ce même gorille.", "Record attempts to compare lineups against this same gorilla.", "Speichere Versuche, um Aufstellungen gegen denselben Gorilla zu vergleichen.", "Aynı gorile karşı dizilimleri karşılaştırmak için denemelerini kaydet.", "记录挑战，以比较对同一只大猩猩的阵容效果。", "记录挑战结果，以比较针对同一只大猩猩的阵容。", "Registra i tentativi per confrontare le formazioni contro lo stesso Gorilla."), style = MaterialTheme.typography.bodySmall)
@@ -471,7 +465,7 @@ internal fun AdviceScreenExtracted(
             }
 
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(gt("Synthèse", "Summary", "Zusammenfassung", "Özet", "Сводка", "摘要", "Riepilogo") + " (${adviceDate.take(10)})", fontWeight = FontWeight.SemiBold)
                         Text(res.synthese)
@@ -499,7 +493,7 @@ internal fun AdviceScreenExtracted(
                     capacity?.let { total -> calculateRallyTroopAllocation(total, validatedRatio) }
                 } else null
                 item {
-                    Card(modifier = Modifier.fillMaxWidth()) {
+                    NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(gt("Effectifs calculés", "Calculated troop counts", "Berechnete Truppen", "Hesaplanan birlik sayıları", "Рассчитанное число войск", "计算部队数量", "Quantità di truppe calcolate"), fontWeight = FontWeight.SemiBold)
                             if (validatedRatio == null) {
@@ -533,7 +527,7 @@ internal fun AdviceScreenExtracted(
             }
 
             items(res.recommandations) { rec ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                NordicPanelCard(modifier = Modifier.fillMaxWidth()) {
                     Column {
                         if (!rec.imageUrl.isNullOrBlank()) {
                             AsyncImage(
