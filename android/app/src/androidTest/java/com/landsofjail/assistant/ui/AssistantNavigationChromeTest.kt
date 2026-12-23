@@ -74,4 +74,33 @@ class AssistantNavigationChromeTest {
         composeRule.onNodeWithText("Analizza schermata").performClick()
         assertTrue("L'action d'analyse d'écran doit être transmise au shell", scanRequested)
     }
+    @Test
+    fun profileSelectorKeepsCurrentAccountAndForwardsSwitchAndAddActions() {
+        var selectedProfileId: String? = null
+        var addRequested = false
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                AssistantProfileSelectorRow(
+                    activeProfileName = "Compte principal",
+                    profiles = listOf(
+                        "profile-main" to "Compte principal",
+                        "profile-secondary" to "Compte secondaire"
+                    ),
+                    onSelectProfile = { selectedProfileId = it },
+                    onAddProfile = { addRequested = true }
+                )
+            }
+        }
+
+        composeRule.onNodeWithText("Compte : Compte principal").fetchSemanticsNode()
+        composeRule.onNodeWithText("Changer").performClick()
+        composeRule.onNodeWithText("Compte secondaire").performClick()
+        composeRule.waitForIdle()
+        assertEquals("profile-secondary", selectedProfileId)
+
+        composeRule.onNodeWithText("+ Profil").performClick()
+        assertTrue("Le bouton + Profil doit transmettre la demande de création", addRequested)
+    }
+
 }
