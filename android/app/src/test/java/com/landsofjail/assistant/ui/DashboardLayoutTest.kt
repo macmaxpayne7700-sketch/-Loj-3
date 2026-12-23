@@ -437,7 +437,7 @@ class DashboardLayoutTest {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
-        assertTrue("Coach mascot must remain compact instead of dominating the dashboard", screen.contains("modifier = Modifier.padding(4.dp).size(44.dp)"))
+        assertTrue("Coach mascot must remain compact instead of dominating the dashboard", screen.contains("modifier = Modifier.padding(3.dp).size(34.dp)"))
         assertTrue("Coach title must use the active profile alliance", screen.contains("dashboardCoachTitle(allianceName"))
         assertTrue("Prison banner must use its responsive height helper", screen.contains("dashboardBannerHeightDp(maxWidth.value.toInt())"))
     }
