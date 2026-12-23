@@ -564,8 +564,14 @@ internal fun DashboardScreenExtracted(
         // huit mêmes raccourcis sous forme de grandes cartes.
         
         // Carte capture & autorisations (les autorisations disparaissent dès qu'elles sont accordées)
+        // Reprendre explicitement le panneau nordique : la Card Material par défaut
+        // réintroduisait une surface grisâtre qui cassait le thème bleu du tableau de bord.
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = dashboardPanel),
+                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+            ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
