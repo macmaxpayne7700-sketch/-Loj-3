@@ -149,7 +149,7 @@ jobs:
         run: |
           # Supprimer toute capture d'un éventuel passage précédent : seules les
           # images exportées par ce test pourront être récupérées ensuite.
-          adb shell rm -f /sdcard/dashboard-preview.png /sdcard/dashboard-shortcuts-preview.png /sdcard/dashboard-preview.png.status /sdcard/dashboard-shortcuts-preview.png.status
+          adb shell rm -f /sdcard/Download/LandOfJailAssistant/dashboard-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Récupérer les captures réelles du tableau de bord
@@ -157,28 +157,26 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview
-          # L'Orchestrator nettoie le package cible après les tests. Le test
-          # dépose un marqueur de statut après chaque copie vers /sdcard.
+          # Les PNG sont publiés par MediaStore dans Downloads : ils survivent
+          # au nettoyage du package cible par Android Test Orchestrator.
           for file in dashboard-preview.png dashboard-shortcuts-preview.png; do
-            status_file="/sdcard/$file.status"
+            device_file="/sdcard/Download/LandOfJailAssistant/$file"
             ready=false
             for attempt in $(seq 1 30); do
-              status="$(adb shell cat "$status_file" 2>/dev/null | tr -d '\\r' || true)"
-              if [ "$status" = "0" ]; then
+              if adb shell test -s "$device_file" >/dev/null 2>&1; then
                 ready=true
                 break
               fi
               sleep 1
             done
             if [ "$ready" != "true" ]; then
-              echo "::error::Export de $file non confirmé après 30 secondes."
-              adb shell ls -l /sdcard/ || true
-              adb shell cat "$status_file" 2>/dev/null || true
+              echo "::error::Capture MediaStore $file absente après 30 secondes."
+              adb shell ls -l /sdcard/Download/LandOfJailAssistant/ || true
               exit 1
             fi
           done
-          adb pull /sdcard/dashboard-preview.png dashboard-preview/dashboard-preview.png
-          adb pull /sdcard/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/dashboard-preview.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
