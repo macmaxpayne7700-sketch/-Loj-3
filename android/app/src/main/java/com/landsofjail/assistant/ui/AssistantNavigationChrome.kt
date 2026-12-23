@@ -9,6 +9,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -101,7 +102,10 @@ internal fun AssistantDestinationBar(
         val selectedIndex = AssistantTab.entries.indexOf(currentTab)
         if (selectedIndex >= 0) tabListState.animateScrollToItem(selectedIndex)
     }
-    Surface {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 6.dp
+    ) {
         LazyRow(
             state = tabListState,
             modifier = Modifier.fillMaxWidth(),
