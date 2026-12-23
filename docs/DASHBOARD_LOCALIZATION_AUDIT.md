@@ -1,3 +1,13 @@
+## Validation réelle du rendu — contrôle Android #71 (23/12/2026)
+
+Le contrôle #71 a exécuté `DashboardPreviewRenderTest` sur un émulateur Android et a récupéré les deux PNG via MediaStore/ADB.
+
+- `dashboard-preview.png` — 1080 × 1920 : en-tête, bannière prison, fiche joueur, titre Coach lié à l'alliance du profil de démonstration, mascotte loup de 44 dp et suivi du Coach.
+- `dashboard-shortcuts-preview.png` — 1080 × 1920 : huit raccourcis colorés en deux colonnes, avec descriptions et panneau d'actions de capture. La capture commence au milieu du défilement pour montrer l'ensemble des huit cartes.
+- Les deux images ont été ouvertes et inspectées. Les huit raccourcis sont visibles, les textes sont lisibles et les cartes ont un contraste distinct.
+- Résultat du contrôle : 1 193 tests unitaires Debug et 5 tests instrumentés, tous réussis. Cela valide le rendu sur l'émulateur et le contenu capturé, mais ne constitue pas encore une recette sur téléphone/tablette physique, ni une validation de toutes les traductions de chaque sous-écran.
+- Le visuel du tableau de bord est validé sur l'émulateur pour cette composition. La recette multi-tailles, paysage/tablette, navigation complète et launcher physique reste à effectuer.
+
 # Audit de localisation du tableau de bord — lots 2933–2952
 
 Branche : `android/rebuild-from-main`
