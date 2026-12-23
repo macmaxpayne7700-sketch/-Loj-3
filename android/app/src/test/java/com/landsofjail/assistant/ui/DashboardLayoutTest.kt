@@ -20,22 +20,17 @@ class DashboardLayoutTest {
         assertEquals(3, dashboardShortcutColumnCount(1200))
     }
     @Test
-    fun quickAccessShortcutsUseEightDistinctReadableSeasonalIndependentAccents() {
-        val accents = (0..7).map { dashboardShortcutAccentArgb(it).toInt() }
-        assertEquals("Every quick-access tile must have its own accent", 8, accents.toSet().size)
-        assertEquals(0xFFC4B5FD.toInt(), accents[0])
-        assertEquals(0xFF67E8F9.toInt(), accents[1])
-        assertEquals(0xFF86EFAC.toInt(), accents[2])
-        assertEquals(0xFFFCD34D.toInt(), accents[3])
-        assertEquals(0xFF93C5FD.toInt(), accents[4])
-        assertEquals(0xFFF9A8D4.toInt(), accents[5])
-        assertEquals(0xFFA5B4FC.toInt(), accents[6])
-        assertEquals(0xFFCBD5E1.toInt(), accents[7])
+    fun dashboardDoesNotDuplicateDestinationsAlreadyAvailableAsNavigationTabs() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
-        assertTrue("Shortcut cards must use their individual accent for the outline and icon background", screen.contains("accentColor.copy(alpha = 0.42f)") && screen.contains("accentColor.copy(alpha = 0.18f)") && screen.contains("tint = accentColor"))
-        assertTrue("Each shortcut must pass its own accent into the card", screen.contains("accentColor = shortcut.accentColor"))
+        val app = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate LandsOfJailApp.kt")
+        assertTrue("The dashboard must not render a duplicate quick-access card section", !screen.contains("Text(dashboardText(currentLang, \"Accès rapide\""))
+        listOf("TABLEAU", "HEROS", "ROBOTS", "RESSOURCES", "CONSEILS", "CODES", "IDEES", "PARAMETRES", "ALLIANCE").forEach { tab ->
+            assertTrue("The existing $tab destination must remain available", app.contains(tab))
+        }
+        assertTrue("The persistent navigation must remain horizontally scrollable", app.contains("LazyRow"))
     }
 
     @Test
