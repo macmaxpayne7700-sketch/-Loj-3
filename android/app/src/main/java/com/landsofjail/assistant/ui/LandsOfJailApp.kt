@@ -99,7 +99,7 @@ internal fun rethrowFatalAppStorageFailure(error: Throwable) {
     }
 }
 
-private enum class AssistantTab {
+internal enum class AssistantTab {
     TABLEAU, HEROS, ROBOTS, RESSOURCES, CONSEILS, CODES, IDEES, PARAMETRES, ALLIANCE;
 
     fun titleFor(lang: AppLanguage): String = when (this) {
@@ -2872,86 +2872,26 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         Scaffold(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            "Lands of Jail",
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                AssistantTopBar(
+                    currentLang = currentLang,
+                    onLanguageChange = { currentLang = it },
+                    onAnalyzeScreen = {
+                        context.startActivity(
+                            Intent(context, ScreenCaptureConsentActivity::class.java).apply {
+                                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            }
                         )
-                    },
-                    actions = {
-                        Box {
-                            TextButton(onClick = { showLanguageMenu = true }) {
-                                Text(currentLang.label)
-                            }
-                            DropdownMenu(
-                                expanded = showLanguageMenu,
-                                onDismissRequest = { showLanguageMenu = false }
-                            ) {
-                                AppLanguage.entries.forEach { language ->
-                                    DropdownMenuItem(
-                                        text = { Text(language.label) },
-                                        onClick = {
-                                            currentLang = language
-                                            showLanguageMenu = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                        TextButton(onClick = {
-                            context.startActivity(
-                                Intent(context, ScreenCaptureConsentActivity::class.java).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                            )
-                        }) {
-                            Text(
-                                when (currentLang) {
-                                    AppLanguage.FR -> "Analyser l’écran"
-                                    AppLanguage.TR -> "Ekranı Tara"
-                                    AppLanguage.RU -> "Сканировать"
-                                    AppLanguage.ZH -> "扫描屏幕"
-                                    AppLanguage.DE -> "Scannen"
-                                    AppLanguage.IT -> "Analizza schermata"
-            AppLanguage.EN -> "Scan screen"
-                                },
-                                maxLines = 1
-                            )
-                        }
                     }
                 )
             },
             // Persistent selectable destinations: reuse the existing screens and
             // keep every section reachable without the hamburger menu.
             bottomBar = {
-                val tabListState = rememberLazyListState()
-                LaunchedEffect(currentTab) {
-                    val selectedIndex = AssistantTab.entries.indexOf(currentTab)
-                    if (selectedIndex >= 0) tabListState.animateScrollToItem(selectedIndex)
-                }
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp
-                ) {
-                    LazyRow(
-                        state = tabListState,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        items(AssistantTab.entries.toList()) { destination ->
-                            FilterChip(
-                                selected = currentTab == destination,
-                                onClick = { currentTab = destination },
-                                label = { Text(destination.titleFor(currentLang), maxLines = 1) }
-                            )
-                        }
-                    }
-                }
+                AssistantDestinationBar(
+                    currentTab = currentTab,
+                    currentLang = currentLang,
+                    onSelectDestination = { currentTab = it }
+                )
             }
         ) { innerPadding ->
             Column(
