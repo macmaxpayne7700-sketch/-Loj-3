@@ -1301,7 +1301,6 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         mutableStateOf(PlayerRole.entries.firstOrNull { it.name == initialProfile?.playerRoleName } ?: PlayerRole.POLYVALENT_F2P)
     }
     val packageFilter = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
-    var showProfilesMenu by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showNavigationMenu by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
@@ -2900,36 +2899,19 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     .fillMaxSize()
                     .padding(horizontal = 16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "Compte : ${savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal"}",
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Box {
-                        TextButton(onClick = { showProfilesMenu = true }) { Text("Changer") }
-                        DropdownMenu(expanded = showProfilesMenu, onDismissRequest = { showProfilesMenu = false }) {
-                            savedProfiles.forEach { profile ->
-                                DropdownMenuItem(
-                                    text = { Text(profile.name) },
-                                    onClick = {
-                                        showProfilesMenu = false
-                                        if (profile.id != activeProfileId) switchGameProfile(profile)
-                                    }
-                                )
-                            }
+                AssistantProfileSelectorRow(
+                    activeProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
+                    profiles = savedProfiles.map { it.id to it.name },
+                    onSelectProfile = { selectedProfileId ->
+                        savedProfiles.firstOrNull { it.id == selectedProfileId }?.let { profile ->
+                            if (profile.id != activeProfileId) switchGameProfile(profile)
                         }
+                    },
+                    onAddProfile = {
+                        newProfileName = ""
+                        showCreateProfileDialog = true
                     }
-                    TextButton(onClick = { newProfileName = ""; showCreateProfileDialog = true }) {
-                        Text("+ Profil")
-                    }
-                }
+                )
                 if (showCreateProfileDialog) {
                     AlertDialog(
                         onDismissRequest = { showCreateProfileDialog = false },
