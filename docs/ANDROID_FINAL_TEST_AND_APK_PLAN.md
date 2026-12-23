@@ -1,3 +1,21 @@
+# État courant vérifié — 23/12/2026
+
+Ce bloc fait foi pour le statut actuel. Les notes historiques ci-dessous décrivent les lots au moment où ils ont été écrits et peuvent contenir des statuts devenus obsolètes.
+
+- Branche active : `android/rebuild-from-main`, commit `31a06b77a9a9c3c688b448852ca701203dedc1d8`.
+- Contrôle #71 : workflow terminé avec succès.
+- Variant exécuté : Debug. Tests unitaires : 1 193, 0 échec, 0 erreur, 0 ignoré. Tests instrumentés sur émulateur : 5, 0 échec, 0 erreur, 0 ignoré (4 tests OCR russe hors ligne et 1 test de rendu Dashboard Compose).
+- Captures réelles Compose récupérées : `dashboard-preview.png` et `dashboard-shortcuts-preview.png`, 1080 × 1920 chacune. Inspection visuelle faite : en-tête/profil/Coach/mascotte et les huit raccourcis colorés sont rendus. La capture des raccourcis commence au milieu du défilement pour inclure les huit cartes et les actions de capture.
+- Les quatre illustrations de loup saisonnières WebP ont été inspectées visuellement : loup seul, visage dégagé, sans casque. Les alias et ressources adaptatives sont présents. L'affichage réel par un launcher physique reste à tester.
+- `.github/workflows/android-apk.yml` est actuellement un workflow de contrôles sans APK : `testReleaseUnitTest`, `lintRelease`, archivage des rapports. Il ne compile ni ne signe ni ne publie d'APK. Ne pas se fier aux anciennes sections qui décrivent une publication déjà configurée.
+- Tests Release et lint Release : pas encore exécutés dans le contrôle #71. Secrets de signature : présence et validité non vérifiées. Aucun APK final n'est disponible.
+- `main` est restée inchangée à `592b02bbe25cf575beaa6bb1983b6cbb95f3465a`.
+- Les artefacts du contrôle #71 sont archivés dans GitHub Actions : `dashboard-compose-previews` et `android-test-diagnostics` (expiration prévue le 30/12/2026).
+
+Avant APK final : terminer les audits fonctionnels et sécurité ouverts, réconcilier le workflow Release réel avec cette procédure, vérifier les secrets de signature, exécuter les tests/lint Release, puis construire et vérifier le seul APK final. Ne pas créer d'APK intermédiaire.
+
+---
+
 # Android — préparation de la validation finale et de l’APK Release
 
 Branche de travail : `android/rebuild-from-main`  
