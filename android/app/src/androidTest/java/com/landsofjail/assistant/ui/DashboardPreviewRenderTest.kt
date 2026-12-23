@@ -169,7 +169,7 @@ class DashboardPreviewRenderTest {
         // Lire jusqu'à EOF pour laisser la commande shell terminer avant que
         // le test ne rende la main à AndroidJUnitRunner / Orchestrator.
         android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { input ->
-            input.copyTo(java.io.OutputStream.nullOutputStream())
+            while (input.read() != -1) { /* drain shell output */ }
         }
     }
-}}
+}
