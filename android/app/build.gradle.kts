@@ -1,5 +1,6 @@
 import java.net.URL
 import java.security.MessageDigest
+import org.gradle.api.tasks.testing.Test
 
 plugins {
     id("com.android.application")
@@ -173,4 +174,10 @@ val downloadRussianTessdata by tasks.registering {
 
 tasks.named("preBuild").configure {
     dependsOn(downloadRussianTessdata)
+}
+
+// Robolectric must use the canonical Maven Central endpoint. The repo1 hostname
+// was rate-limited (HTTP 429) during CI and caused unrelated unit tests to fail.
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
