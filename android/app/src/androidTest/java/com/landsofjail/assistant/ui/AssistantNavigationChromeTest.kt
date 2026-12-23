@@ -1,0 +1,70 @@
+package com.landsofjail.assistant.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.landsofjail.assistant.model.AppLanguage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Exercises the exact header and destination bar composables used by the
+ * authenticated Scaffold. This deliberately does not fabricate an auth session:
+ * the test scope is the shared navigation chrome, not the full auth lifecycle.
+ */
+@RunWith(AndroidJUnit4::class)
+class AssistantNavigationChromeTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun headerLanguageMenuAndAllNineDestinationsRemainInteractive() {
+        var language by mutableStateOf(AppLanguage.FR)
+        var selectedTab by mutableStateOf(AssistantTab.TABLEAU)
+        var scanRequested = false
+
+        composeRule.setContent {
+            androidx.compose.material3.MaterialTheme {
+                androidx.compose.foundation.layout.Column {
+                    AssistantTopBar(
+                        currentLang = language,
+                        onLanguageChange = { language = it },
+                        onAnalyzeScreen = { scanRequested = true }
+                    )
+                    AssistantDestinationBar(
+                        currentTab = selectedTab,
+                        currentLang = language,
+                        onSelectDestination = { selectedTab = it }
+                    )
+                }
+            }
+        }
+
+        composeRule.onNodeWithText("Lands of Jail").assertExists()
+        composeRule.onNodeWithText("Analyser l’écran").assertExists()
+        composeRule.onNodeWithText("Tableau").assertExists()
+        listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Paramètres", "Alliance")
+            .forEach { composeRule.onNodeWithText(it).assertExists() }
+
+        composeRule.onNodeWithText("FR").performClick()
+        composeRule.onNodeWithText("IT").performClick()
+        composeRule.waitForIdle()
+        assertEquals(AppLanguage.IT, language)
+        composeRule.onNodeWithText("Inizio").assertExists()
+
+        composeRule.onNodeWithText("Eroi").performClick()
+        composeRule.waitForIdle()
+        assertEquals(AssistantTab.HEROS, selectedTab)
+
+        composeRule.onNodeWithText("Analizza schermata").performClick()
+        assertTrue("L'action d'analyse d'écran doit être transmise au shell", scanRequested)
+    }
+}
