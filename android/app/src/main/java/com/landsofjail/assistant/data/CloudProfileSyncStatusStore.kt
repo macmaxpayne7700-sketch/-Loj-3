@@ -371,6 +371,20 @@ internal class CloudProfileSyncStatusStore(
         remoteRevision = remoteRevision
     )
 
+    /** Reads only the account-scoped key and never migrates a legacy record. */
+    fun readScopedWithoutMigration(profileId: String, expectedAccountId: String): Status? =
+        synchronized(processLock) {
+            require(isValidSupabaseUserId(expectedAccountId)) { "Identifiant de compte invalide." }
+            val scopedKey = key(profileId, expectedAccountId)
+            if (!preferences.contains(scopedKey)) return@synchronized null
+            val raw = try {
+                preferences.getString(scopedKey, null)
+            } catch (_: ClassCastException) {
+                return@synchronized null
+            } ?: return@synchronized null
+            parse(raw, profileId)?.takeIf { it.accountId == expectedAccountId }
+        }
+
     /**
      * Writes a fully specified status without reading/migrating legacy state.
      * Restore transactions use this after journaling the exact prior values.
