@@ -422,7 +422,7 @@ internal class LocalProfileRestoreRecoveryStore(
         if (!journalDeleted) return false
         // The journal is removed first. If image cleanup fails, only orphaned private
         // copies remain; the recovery point is never deleted before the journal decision.
-        return imageStore.resolve(profileId, accountId, operationId)
+        return imageStore.deleteAfterJournalResolved(profileId, accountId, operationId)
     }
 
     private fun write(file: AtomicFile, snapshot: Snapshot): Boolean {
