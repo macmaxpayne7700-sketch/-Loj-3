@@ -191,7 +191,7 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                                 busy = false
                                                 operationError = !ok
                                                 if (ok) reload()
-                                            },
+                                            }
                                         },
                                         enabled = !busy
                                     ) {
