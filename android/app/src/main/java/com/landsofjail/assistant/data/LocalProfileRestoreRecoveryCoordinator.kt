@@ -146,6 +146,82 @@ internal class LocalProfileRestoreRecoveryCoordinator(
         }
 
     /**
+     * Safely abandons an uncommitted PREPARED restore while retaining the local
+     * copy. A missing operation marker alone is insufficient: every captured
+     * local value and both raw sync-status values must still match exactly.
+     */
+    fun keepLocalCopyWhenPrepared(profileId: String, accountId: String): Boolean =
+        BackupStorageCoordinator.withExclusive {
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            val recoveryStore = LocalProfileRestoreRecoveryStore(appContext)
+            val snapshot = recoveryStore.read(profileId, accountId) ?: return@withExclusive false
+            if (snapshot.state != LocalProfileRestoreRecoveryStore.State.PREPARED ||
+                !snapshot.preferenceStateCaptured || !snapshot.imageManifestCaptured ||
+                !snapshot.cloudSnapshotCaptured
+            ) return@withExclusive false
+
+            val markerKey = recoveryStore.operationMarkerPreferenceKey(profileId)
+            val marker = try {
+                profilePreferences.getString(markerKey, null)
+            } catch (_: ClassCastException) {
+                return@withExclusive false
+            }
+            val operationMarker = recoveryStore.operationMarkerValue(
+                profileId, accountId, snapshot.operationId
+            )
+            if (marker == operationMarker) return@withExclusive false
+
+            fun matchesRawString(
+                preferences: SharedPreferences,
+                key: String,
+                expected: String?
+            ): Boolean = try {
+                if (expected == null) !preferences.contains(key)
+                else preferences.contains(key) && preferences.getString(key, null) == expected
+            } catch (_: ClassCastException) {
+                false
+            }
+
+            // The profile list, target Coach value and ownership registry are
+            // compared byte-for-byte to the captured raw preferences.
+            if (!matchesRawString(profilePreferences, PROFILES_KEY, snapshot.profileJson)) {
+                return@withExclusive false
+            }
+            val progressionKey = "progression_profile_$profileId"
+            if (!matchesRawString(profilePreferences, progressionKey, snapshot.progressionJson) ||
+                !matchesRawString(profilePreferences, ProfileOwnershipStore.KEY, snapshot.ownershipRegistryJson)
+            ) return@withExclusive false
+
+            // All captured profile preferences except active_profile_id must be
+            // unchanged. The active selection is a live UI choice and may move.
+            if (!recoveryStore.verifyCapturedProfilePreferences(profilePreferences, snapshot)) {
+                return@withExclusive false
+            }
+
+            // Sync status lives in a separate preferences file; verify exact
+            // presence, type and raw value before declaring the operation aborted.
+            val scopedKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountId"
+            val legacyKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId"
+            for (key in listOf(scopedKey, legacyKey)) {
+                val expected = snapshot.additionalPreferences[key] ?: return@withExclusive false
+                val raw = when (expected.type) {
+                    LocalProfileRestoreRecoveryStore.PreferenceType.ABSENT -> null
+                    LocalProfileRestoreRecoveryStore.PreferenceType.STRING -> expected.stringValue
+                    LocalProfileRestoreRecoveryStore.PreferenceType.BOOLEAN -> return@withExclusive false
+                }
+                if (!matchesRawString(syncStatusPreferences, key.removePrefix(
+                        CloudProfileSyncStatusStore.PREFERENCES_NAME + ":"
+                    ), raw)) return@withExclusive false
+            }
+
+            val retained = recoveryStore.markPreparedLocalCopyRetained(
+                profileId, accountId, snapshot.operationId
+            ) ?: return@withExclusive false
+            retained.state == LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED &&
+                recoveryStore.resolve(profileId, accountId, snapshot.operationId)
+        }
+
+    /**
      * Finalizes an interrupted cloud restore only when the exact cloud profile,
      * Coach progression and account ownership are still present. Sync status is
      * written and verified before the operation marker and journal are removed.
