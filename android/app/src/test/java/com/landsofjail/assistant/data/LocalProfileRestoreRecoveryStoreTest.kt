@@ -19,6 +19,7 @@ class LocalProfileRestoreRecoveryStoreTest {
 
     private fun context(): Context = RuntimeEnvironment.getApplication().also {
         File(it.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+        File(it.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
     }
 
     private fun preferences(id: String = profileId) = mapOf(
@@ -149,7 +150,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         file.writeText("""{"body":"tampered","sha256":"0000"}""")
         assertNull(LocalProfileRestoreRecoveryStore(context).read(profileId, accountA))
         assertTrue("Corrupt journal must not be deleted automatically", file.exists())
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences()))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1")))
     }
 
     @Test
@@ -367,6 +368,57 @@ class LocalProfileRestoreRecoveryStoreTest {
             LocalProfileRestoreRecoveryStore.PreferenceValue.string(priorMarker),
             captured.getValue("restore_operation_$profileId")
         )
+    }
+
+    @Test
+    fun v3JournalBindsExactDurableImageManifestMetadata() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        val snapshot = prepare(store)!!
+        assertTrue(snapshot.preferenceStateCaptured)
+        assertTrue(snapshot.imageManifestCaptured)
+        assertEquals(0, snapshot.imageCount)
+        assertEquals(0L, snapshot.imageTotalBytes)
+        assertEquals(64, snapshot.imageManifestSha256!!.length)
+        assertEquals(snapshot, store.read(profileId, accountA))
+    }
+
+    @Test
+    fun previousV2JournalIsReadableButCannotBeCommittedWithoutImageManifest() {
+        val context = context()
+        val body = org.json.JSONObject()
+            .put("version", 2)
+            .put("operationId", "restore_legacy2")
+            .put("profileId", profileId)
+            .put("accountId", accountA)
+            .put("savedAtMs", 123L)
+            .put("state", "PREPARED")
+            .put("profileJson", """{"name":"legacy"}""")
+            .put("progressionJson", org.json.JSONObject.NULL)
+            .put("ownershipRegistryJson", org.json.JSONObject.NULL)
+            .put("preferenceStateCaptured", true)
+            .put("additionalPreferences", org.json.JSONObject().apply {
+                put("active_profile_id", org.json.JSONObject().put("type", "STRING").put("value", profileId))
+                put("gorilla_history_profile_migrated_v1", org.json.JSONObject().put("type", "BOOLEAN").put("value", true))
+                put("gorilla_damage_log_v1", org.json.JSONObject().put("type", "ABSENT"))
+                put("progression_profile_migrated_$profileId", org.json.JSONObject().put("type", "BOOLEAN").put("value", false))
+                put("restore_operation_$profileId", org.json.JSONObject().put("type", "ABSENT"))
+            })
+            .toString()
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(body.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
+
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = store.read(profileId, accountA)
+        assertNotNull(snapshot)
+        assertTrue(snapshot!!.preferenceStateCaptured)
+        assertFalse(snapshot.imageManifestCaptured)
+        assertNull(snapshot.imageManifestSha256)
+        assertNull(store.markCommitted(profileId, accountA, "restore_legacy2"))
+        assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
     }
 
 }
