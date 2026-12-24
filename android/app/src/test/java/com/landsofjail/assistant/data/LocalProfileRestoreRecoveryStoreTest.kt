@@ -158,7 +158,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         file.writeText("""{"body":"tampered","sha256":"0000"}""")
         assertNull(LocalProfileRestoreRecoveryStore(context).read(profileId, accountA))
         assertTrue("Corrupt journal must not be deleted automatically", file.exists())
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1")))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
     }
 
     @Test
