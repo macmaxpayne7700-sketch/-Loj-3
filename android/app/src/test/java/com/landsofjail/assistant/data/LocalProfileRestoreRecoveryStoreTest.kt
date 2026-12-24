@@ -144,6 +144,9 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertNotNull(prepare(store))
         assertFalse(store.resolve(profileId, accountA, "restore_other12"))
         assertNotNull(store.read(profileId, accountA))
+        // PREPARED journals must remain available until the profile write is verified.
+        assertFalse(store.resolve(profileId, accountA, "restore_123456"))
+        assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
         assertTrue(store.resolve(profileId, accountA, "restore_123456"))
         assertNull(store.read(profileId, accountA))
         assertFalse("Journal and its durable images must both be resolved", store.hasAnyUnresolved())
@@ -219,7 +222,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             progressionJson = null,
             ownershipRegistryJson = null,
             additionalPreferences = preferences(secondProfile, accountB),
-            imageManifest = emptyImageManifest("restore_second1", secondProfile),
+            imageManifest = emptyImageManifest("restore_second1", secondProfile, accountB),
             cloudProfileJson = """{"id":"$secondProfile"}""",
             cloudProgressionJson = null,
             cloudOwnerUserId = accountA,
@@ -721,7 +724,8 @@ class LocalProfileRestoreRecoveryStoreTest {
         val editor = store.writeCapturedProfilePreferencesTo(prefs.edit(), snapshot)
         assertTrue(editor.commit())
         assertTrue(store.verifyCapturedProfilePreferences(prefs, snapshot))
-        assertEquals(profileId, prefs.getString("active_profile_id", null))
+        // A targeted rollback must not change which profile the user currently selected.
+        assertEquals("profile_other123", prefs.getString("active_profile_id", null))
         assertTrue(prefs.getBoolean("gorilla_history_profile_migrated_v1", false))
         assertFalse(prefs.contains("gorilla_damage_log_v1"))
         assertFalse(prefs.getBoolean("progression_profile_migrated_$profileId", true))
