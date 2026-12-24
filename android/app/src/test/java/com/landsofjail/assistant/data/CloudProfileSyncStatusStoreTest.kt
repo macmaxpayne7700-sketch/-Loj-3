@@ -529,13 +529,14 @@ class CloudProfileSyncStatusStoreTest {
     }
 
     @Test
-    fun restoreCapturedRawFailsClosedWhenCommitCannotBeVerified() {
+    fun restoreCapturedRawReplacesUnexpectedStoredTypeWithExactCapturedString() {
         val prefs = preferences()
         val store = CloudProfileSyncStatusStore(prefs) { 1L }
         val scopedKey = "profile:$profileId:account:$accountA"
         prefs.edit().putInt(scopedKey, 42).commit()
-        assertFalse(store.restoreCapturedRaw(profileId, accountA, """{"raw":"expected"}""", null))
-        assertEquals(42, prefs.all[scopedKey])
+        val captured = """{"raw":"captured-before-transaction"}"""
+        assertTrue(store.restoreCapturedRaw(profileId, accountA, captured, null))
+        assertEquals(captured, prefs.getString(scopedKey, null))
     }
 
 }
