@@ -175,12 +175,23 @@ internal class CloudProfileBatchRestoreRecoveryCoordinator(
         snapshot.entries.all { entry ->
             val profile = byId[entry.profileId] ?: return@all false
             // Compare stable identity and cloud payload content, ignoring JSON key order.
-            profile.toString() == JSONObject(entry.cloudProfileJson).toString() &&
-                ownership.ownerOf(entry.profileId) == PlayerProfileOwnership.Account(accountId = entry.cloudOwnerUserId)
+            canonicalJson(profile) == canonicalJson(JSONObject(entry.cloudProfileJson)) &&
+                (ownership.ownerOf(entry.profileId) as? PlayerProfileOwnership.Account)
+                    ?.userId?.equals(entry.cloudOwnerUserId, ignoreCase = true) == true
         }
     }.getOrElse { error ->
         rethrowFatalOwnershipFailure(error)
         false
+    }
+
+    private fun canonicalJson(value: Any?): String = when (value) {
+        is JSONObject -> value.keys().asSequence().toList().sorted().joinToString(
+            prefix = "{", postfix = "}"
+        ) { key -> JSONObject.quote(key) + ":" + canonicalJson(value.get(key)) }
+        is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") {
+            canonicalJson(value.get(it))
+        }
+        else -> JSONObject.valueToString(value)
     }
 
     private fun writeCloudSyncStatuses(
@@ -219,7 +230,7 @@ internal class CloudProfileBatchRestoreRecoveryCoordinator(
         entry: CloudProfileBatchRestoreRecoveryStore.Entry,
         accountId: String
     ): Boolean {
-        val status = store.readWithoutMigration(entry.profileId, accountId) ?: return false
+        val status = store.readScopedWithoutMigration(entry.profileId, accountId) ?: return false
         return status.accountId == accountId &&
             status.state == CloudProfileSyncStatusStore.State.SYNCED &&
             status.remoteRevision == entry.cloudRevision
