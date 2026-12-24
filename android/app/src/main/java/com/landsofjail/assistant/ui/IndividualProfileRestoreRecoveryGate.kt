@@ -45,6 +45,7 @@ import kotlinx.serialization.json.Json
 @Composable
 internal fun IndividualProfileRestoreRecoveryGate(
     accountId: String,
+    refreshKey: Int = 0,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -128,7 +129,7 @@ internal fun IndividualProfileRestoreRecoveryGate(
         }
     }
 
-    LaunchedEffect(accountId) { reload() }
+    LaunchedEffect(accountId, refreshKey) { reload() }
 
     if (!loading && !failure && snapshots.isEmpty() && !hasForeignJournal) {
         content()
