@@ -92,7 +92,7 @@ internal class LocalProfileRestoreRecoveryStore(
             .put("progressionJson", snapshot.progressionJson)
             .put("ownershipRegistryJson", snapshot.ownershipRegistryJson)
             .put("preferenceStateCaptured", snapshot.preferenceStateCaptured)
-            .put("additionalPreferences", encodePreferences(snapshot.additionalPreferences, snapshot.profileId))
+            .put("additionalPreferences", encodePreferences(snapshot.additionalPreferences, snapshot.profileId, snapshot.accountId))
             .put("imageManifestSha256", snapshot.imageManifestSha256)
             .put("imageCount", snapshot.imageCount)
             .put("imageTotalBytes", snapshot.imageTotalBytes)
@@ -112,9 +112,11 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun captureAdditionalPreferences(
         preferences: SharedPreferences,
-        profileId: String
+        syncStatusPreferences: SharedPreferences,
+        profileId: String,
+        accountId: String
     ): Map<String, PreferenceValue> {
-        require(profileId.matches(PROFILE_ID)) { "Identifiant de profil invalide." }
+        validateIdentity(profileId, accountId)
         fun stringValue(key: String): PreferenceValue =
             if (!preferences.contains(key)) PreferenceValue.absent()
             else PreferenceValue.string(
@@ -130,11 +132,31 @@ internal class LocalProfileRestoreRecoveryStore(
             "gorilla_history_profile_migrated_v1" to booleanValue("gorilla_history_profile_migrated_v1"),
             "gorilla_damage_log_v1" to stringValue("gorilla_damage_log_v1"),
             "progression_profile_migrated_$profileId" to booleanValue("progression_profile_migrated_$profileId"),
-            "restore_operation_$profileId" to stringValue("restore_operation_$profileId")
+            "restore_operation_$profileId" to stringValue("restore_operation_$profileId"),
+            cloudSyncScopedKey(profileId, accountId) to syncStringValue(syncStatusPreferences, scopedCloudSyncKey(profileId, accountId)),
+            cloudSyncLegacyKey(profileId) to syncStringValue(syncStatusPreferences, legacyCloudSyncKey(profileId))
         )
     }
 
-    private fun requiredAdditionalPreferenceKeys(profileId: String): Set<String> = setOf(
+    private fun syncStringValue(preferences: SharedPreferences, key: String): PreferenceValue =
+        if (!preferences.contains(key)) PreferenceValue.absent()
+        else PreferenceValue.string(
+            preferences.getString(key, null)
+                ?: error("Préférence STRING illisible : $key")
+        )
+
+    private fun scopedCloudSyncKey(profileId: String, accountId: String) =
+        "profile:$profileId:account:$accountId"
+
+    private fun legacyCloudSyncKey(profileId: String) = "profile:$profileId"
+
+    private fun cloudSyncScopedKey(profileId: String, accountId: String) =
+        "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:" + scopedCloudSyncKey(profileId, accountId)
+
+    private fun cloudSyncLegacyKey(profileId: String) =
+        "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:" + legacyCloudSyncKey(profileId)
+
+    private fun requiredProfilePreferenceKeys(profileId: String): Set<String> = setOf(
         "active_profile_id",
         "gorilla_history_profile_migrated_v1",
         "gorilla_damage_log_v1",
@@ -142,8 +164,14 @@ internal class LocalProfileRestoreRecoveryStore(
         "restore_operation_$profileId"
     )
 
-    private fun encodePreferences(values: Map<String, PreferenceValue>, profileId: String): JSONObject {
-        require(values.keys == requiredAdditionalPreferenceKeys(profileId))
+    private fun requiredAdditionalPreferenceKeys(profileId: String, accountId: String): Set<String> =
+        requiredProfilePreferenceKeys(profileId) + setOf(
+            cloudSyncScopedKey(profileId, accountId),
+            cloudSyncLegacyKey(profileId)
+        )
+
+    private fun encodePreferences(values: Map<String, PreferenceValue>, profileId: String, accountId: String): JSONObject {
+        require(values.keys == requiredAdditionalPreferenceKeys(profileId, accountId))
         val json = JSONObject()
         values.toSortedMap().forEach { (key, value) ->
             val item = JSONObject().put("type", value.type.name)
@@ -157,11 +185,20 @@ internal class LocalProfileRestoreRecoveryStore(
         return json
     }
 
-    private fun decodePreferences(json: JSONObject, profileId: String): Map<String, PreferenceValue> {
+    private fun decodePreferences(
+        json: JSONObject,
+        profileId: String,
+        accountId: String,
+        includeCloudSyncStatus: Boolean
+    ): Map<String, PreferenceValue> {
         val keys = mutableSetOf<String>()
         val iterator = json.keys()
         while (iterator.hasNext()) keys += iterator.next()
-        val required = requiredAdditionalPreferenceKeys(profileId)
+        val required = if (includeCloudSyncStatus) {
+            requiredAdditionalPreferenceKeys(profileId, accountId)
+        } else {
+            requiredProfilePreferenceKeys(profileId)
+        }
         require(keys == required) { "Clés de préférences de récupération incomplètes." }
         return required.associateWith { key ->
             val item = json.getJSONObject(key)
@@ -209,7 +246,14 @@ internal class LocalProfileRestoreRecoveryStore(
         require(operationId.matches(OPERATION_ID))
         val savedAt = json.getLong("savedAtMs")
         require(savedAt >= 0L)
-        val additional = if (version >= PREVIOUS_FORMAT_VERSION) decodePreferences(json.getJSONObject("additionalPreferences"), profileId) else emptyMap()
+        val additional = if (version >= PREVIOUS_FORMAT_VERSION) {
+            decodePreferences(
+                json.getJSONObject("additionalPreferences"),
+                profileId,
+                accountId,
+                includeCloudSyncStatus = version == FORMAT_VERSION
+            )
+        } else emptyMap()
         val preferenceStateCaptured = if (version >= PREVIOUS_FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
         require(version < FORMAT_VERSION || preferenceStateCaptured)
         val imageManifestSha256 = if (version == FORMAT_VERSION) json.getString("imageManifestSha256") else null
@@ -245,10 +289,10 @@ internal class LocalProfileRestoreRecoveryStore(
     ): Snapshot? {
         validateIdentity(profileId, accountId)
         require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
-        require(additionalPreferences.keys == requiredAdditionalPreferenceKeys(profileId)) {
+        require(additionalPreferences.keys == requiredAdditionalPreferenceKeys(profileId, accountId)) {
             "Toutes les anciennes préférences doivent être capturées."
         }
-        encodePreferences(additionalPreferences, profileId)
+        encodePreferences(additionalPreferences, profileId, accountId)
         require(imageManifest.profileId == profileId && imageManifest.accountId == accountId &&
             imageManifest.operationId == operationId) { "Manifeste d'images rattaché à un autre profil ou opération." }
         require(imageManifest.manifestSha256.matches(SHA256))
