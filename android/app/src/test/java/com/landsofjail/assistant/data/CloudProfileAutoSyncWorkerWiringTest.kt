@@ -487,4 +487,25 @@ class CloudProfileAutoSyncWorkerWiringTest {
         assertFalse(cleanupArgs.contains("pendingCaptureInbox"))
     }
 
+    @Test
+    fun cloudProfileSyncAcknowledgesOnlyAnIdenticalRemotePayloadAfterLostResponse() {
+        val repository = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/SupabaseAuthRepository.kt"
+        )
+        val syncStart = repository.indexOf("suspend fun syncGameAccountProfile(")
+        val syncEnd = repository.indexOf("\n    /** Metadata for one immutable", syncStart)
+        assertTrue(syncStart >= 0 && syncEnd > syncStart)
+        val sync = repository.substring(syncStart, syncEnd)
+        val lookup = sync.indexOf("?select=updated_at,profile_name,state")
+        val acknowledgement = sync.indexOf("isCloudProfilePayloadAlreadyApplied(")
+        val revisionGuard = sync.indexOf("requireMatchingCloudRevision(expectedRemoteUpdatedAt, existingUpdatedAt)")
+        val sessionGuard = sync.indexOf("currentSession()?.user_id == active.user_id", acknowledgement)
+        assertTrue(lookup >= 0)
+        assertTrue(acknowledgement > lookup)
+        assertTrue(revisionGuard > acknowledgement)
+        assertTrue(sessionGuard > acknowledgement)
+        assertTrue(sync.contains("return@runCatching acknowledgedRevision"))
+        assertTrue(repository.contains("remoteState == expectedState"))
+    }
+
 }
