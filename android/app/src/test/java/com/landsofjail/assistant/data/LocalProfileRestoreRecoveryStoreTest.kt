@@ -110,4 +110,37 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertNull(snapshot?.progressionJson)
         assertNull(snapshot?.ownershipRegistryJson)
     }
+
+    @Test
+    fun startupGateIsClearOnlyWhenRecoveryDirectoryIsEmpty() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertFalse(store.hasAnyUnresolved())
+        assertNotNull(prepare(store))
+        assertTrue(store.hasAnyUnresolved())
+        assertTrue(LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
+
+    @Test
+    fun startupGateTreatsCorruptAndUnknownEntriesAsUnresolved() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "unrecognized.restore.json.bak").writeText("broken")
+        assertTrue(store.hasAnyUnresolved())
+    }
+
+    @Test
+    fun startupGateRemainsClosedAfterCorruptJournalRead() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(prepare(store))
+        val file = File(
+            File(context.noBackupFilesDir, "local_profile_restore_recovery_v1"),
+            "$accountA-$profileId.restore.json"
+        )
+        file.writeText("corrupt")
+        assertNull(store.read(profileId, accountA))
+        assertTrue(store.hasAnyUnresolved())
+    }
 }
