@@ -1,0 +1,199 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import android.util.AtomicFile
+import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.security.MessageDigest
+
+/**
+ * Durable rollback point for a single local profile before a cloud restore.
+ *
+ * This store is intentionally independent from CloudProfilePendingSnapshotStore:
+ * it is a recovery journal, not an upload queue. A record is retained until an
+ * explicit recovery/finalization decision is made by the caller.
+ */
+internal class LocalProfileRestoreRecoveryStore(
+    context: Context,
+    private val clock: () -> Long = System::currentTimeMillis
+) {
+    enum class State { PREPARED, COMMITTED }
+
+    data class Snapshot(
+        val operationId: String,
+        val profileId: String,
+        val accountId: String,
+        val savedAtMs: Long,
+        val state: State,
+        /** Exact serialized local profile object, or null when the profile did not exist. */
+        val profileJson: String?,
+        /** Exact Coach preference value, or null when the preference was absent. */
+        val progressionJson: String?,
+        /** Exact ownership registry preference value, or null when it was absent. */
+        val ownershipRegistryJson: String?
+    )
+
+    private val directory = File(context.noBackupFilesDir, DIRECTORY_NAME).apply {
+        if (!exists()) check(mkdirs() || isDirectory) { "Impossible de créer le dossier de récupération locale." }
+    }
+
+    private fun validateIdentity(profileId: String, accountId: String) {
+        require(profileId.matches(PROFILE_ID)) { "Identifiant de profil invalide." }
+        require(isValidSupabaseUserId(accountId)) { "Identifiant de compte invalide." }
+    }
+
+    private fun atomic(profileId: String, accountId: String): AtomicFile {
+        validateIdentity(profileId, accountId)
+        return AtomicFile(File(directory, "$accountId-$profileId.restore.json"))
+    }
+
+    private fun digest(raw: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(raw.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+
+    private fun encode(snapshot: Snapshot): String {
+        val body = JSONObject()
+            .put("version", FORMAT_VERSION)
+            .put("operationId", snapshot.operationId)
+            .put("profileId", snapshot.profileId)
+            .put("accountId", snapshot.accountId)
+            .put("savedAtMs", snapshot.savedAtMs)
+            .put("state", snapshot.state.name)
+            .put("profileJson", snapshot.profileJson)
+            .put("progressionJson", snapshot.progressionJson)
+            .put("ownershipRegistryJson", snapshot.ownershipRegistryJson)
+        val canonicalBody = body.toString()
+        return JSONObject()
+            .put("body", canonicalBody)
+            .put("sha256", digest(canonicalBody))
+            .toString()
+    }
+
+    private fun decode(raw: String, profileId: String, accountId: String): Snapshot {
+        require(raw.toByteArray(Charsets.UTF_8).size <= MAX_FILE_BYTES) { "Snapshot de récupération trop volumineux." }
+        val envelope = JSONObject(raw)
+        val body = envelope.getString("body")
+        require(envelope.getString("sha256") == digest(body)) { "Empreinte du snapshot de récupération invalide." }
+        val json = JSONObject(body)
+        require(json.getInt("version") == FORMAT_VERSION) { "Version du snapshot de récupération non prise en charge." }
+        val savedProfileId = json.getString("profileId")
+        val savedAccountId = json.getString("accountId")
+        require(savedProfileId == profileId && savedAccountId == accountId) {
+            "Le snapshot de récupération appartient à un autre compte ou profil."
+        }
+        val profile = json.opt("profileJson") as? String
+        val progression = json.opt("progressionJson") as? String
+        val ownership = json.opt("ownershipRegistryJson") as? String
+        require(json.isNull("profileJson") || profile != null)
+        require(json.isNull("progressionJson") || progression != null)
+        require(json.isNull("ownershipRegistryJson") || ownership != null)
+        require(listOfNotNull(profile, progression, ownership).all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
+        val state = State.valueOf(json.getString("state"))
+        val operationId = json.getString("operationId")
+        require(operationId.matches(OPERATION_ID))
+        val savedAt = json.getLong("savedAtMs")
+        require(savedAt >= 0L)
+        return Snapshot(operationId, profileId, accountId, savedAt, state, profile, progression, ownership)
+    }
+
+    /** Writes and verifies a PREPARED rollback point. Existing unresolved data is never overwritten. */
+    @Synchronized
+    fun prepare(
+        profileId: String,
+        accountId: String,
+        operationId: String,
+        profileJson: String?,
+        progressionJson: String?,
+        ownershipRegistryJson: String?
+    ): Snapshot? {
+        validateIdentity(profileId, accountId)
+        require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
+        require(listOfNotNull(profileJson, progressionJson, ownershipRegistryJson)
+            .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES }) {
+            "Données de récupération trop volumineuses."
+        }
+        val file = atomic(profileId, accountId)
+        if (file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()) return null
+        val snapshot = Snapshot(
+            operationId, profileId, accountId, clock().coerceAtLeast(0L),
+            State.PREPARED, profileJson, progressionJson, ownershipRegistryJson
+        )
+        if (!write(file, snapshot)) return null
+        return read(profileId, accountId)?.takeIf { it == snapshot }
+    }
+
+    /** Changes PREPARED to COMMITTED only for the exact operation that owns the journal. */
+    @Synchronized
+    fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
+        val current = read(profileId, accountId) ?: return null
+        if (current.operationId != operationId || current.state != State.PREPARED) return null
+        val committed = current.copy(state = State.COMMITTED)
+        val file = atomic(profileId, accountId)
+        if (!write(file, committed)) return null
+        return read(profileId, accountId)?.takeIf { it == committed }
+    }
+
+    /** Corrupt or mismatched files are retained for diagnosis; never auto-delete them. */
+    @Synchronized
+    fun read(profileId: String, accountId: String): Snapshot? {
+        val file = atomic(profileId, accountId)
+        return try {
+            val bytes = file.openRead().use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(8 * 1024)
+                var total = 0
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count > MAX_FILE_BYTES - total) return null
+                    output.write(buffer, 0, count)
+                    total += count
+                }
+                output.toByteArray()
+            }
+            decode(String(bytes, Charsets.UTF_8), profileId, accountId)
+        } catch (_: FileNotFoundException) {
+            null
+        } catch (error: Exception) {
+            rethrowFatalOwnershipFailure(error)
+            null
+        }
+    }
+
+    /** Delete only after caller has completed an explicit restore or accepted finalization. */
+    @Synchronized
+    fun resolve(profileId: String, accountId: String, operationId: String): Boolean {
+        val current = read(profileId, accountId) ?: return false
+        if (current.operationId != operationId) return false
+        return runCatching { atomic(profileId, accountId).delete(); true }.getOrDefault(false)
+    }
+
+    private fun write(file: AtomicFile, snapshot: Snapshot): Boolean {
+        var stream: java.io.FileOutputStream? = null
+        return try {
+            val bytes = encode(snapshot).toByteArray(Charsets.UTF_8)
+            require(bytes.size <= MAX_FILE_BYTES) { "Snapshot de récupération trop volumineux." }
+            stream = file.startWrite()
+            stream.write(bytes)
+            stream.fd.sync()
+            file.finishWrite(stream)
+            true
+        } catch (error: Exception) {
+            rethrowFatalOwnershipFailure(error)
+            stream?.let(file::failWrite)
+            false
+        }
+    }
+
+    companion object {
+        private const val DIRECTORY_NAME = "local_profile_restore_recovery_v1"
+        private const val FORMAT_VERSION = 1
+        private const val MAX_COMPONENT_BYTES = 800_000
+        private const val MAX_FILE_BYTES = 2_410_000
+        private val PROFILE_ID = Regex("[A-Za-z0-9_-]{8,80}")
+        private val OPERATION_ID = Regex("[A-Za-z0-9_-]{8,80}")
+    }
+}
