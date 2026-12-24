@@ -138,6 +138,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertNotNull(store.read(profileId, accountA))
         assertTrue(store.resolve(profileId, accountA, "restore_123456"))
         assertNull(store.read(profileId, accountA))
+        assertFalse("Journal and its durable images must both be resolved", store.hasAnyUnresolved())
     }
 
     @Test
@@ -458,6 +459,20 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertNull(store.markCommitted(profileId, accountA, "restore_image123"))
         assertTrue(store.hasAnyUnresolved())
         assertTrue("Corrupted recovery image must be retained for diagnosis", imageFile.exists())
+    }
+
+    @Test
+    fun orphanedImageManifestBlocksStartupWhenJournalWasNeverWritten() {
+        val context = context()
+        val profile = com.landsofjail.assistant.model.SavedPlayerProfile(
+            id = profileId, name = "No images", analyses = emptyList()
+        )
+        val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+        assertNotNull(
+            LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+                .prepare(profileId, accountA, "restore_orphan1", report)
+        )
+        assertTrue(LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved())
     }
 
 }
