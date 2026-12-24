@@ -108,6 +108,10 @@ internal fun IndividualProfileRestoreRecoveryGate(
             language = result.second
             snapshots = all.filter { it.accountId.equals(accountId, ignoreCase = true) }
             hasForeignJournal = all.any { !it.accountId.equals(accountId, ignoreCase = true) }
+        } catch (cancelled: CancellationException) {
+            // Preserve Compose lifecycle cancellation; do not turn a disposed or
+            // superseded recovery read into a visible journal-corruption failure.
+            throw cancelled
         } catch (_: Exception) {
             snapshots = emptyList()
             hasForeignJournal = false
