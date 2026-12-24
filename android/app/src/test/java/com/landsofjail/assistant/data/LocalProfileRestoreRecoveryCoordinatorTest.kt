@@ -1,0 +1,194 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LocalProfileRestoreRecoveryCoordinatorTest {
+    private val targetId = "profile_12345678"
+    private val otherId = "profile_87654321"
+    private val accountId = "11111111-1111-4111-8111-111111111111"
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun context(): Context = RuntimeEnvironment.getApplication().also {
+        File(it.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+        File(it.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+        File(it.filesDir, "profile-backup-images").deleteRecursively()
+    }
+
+    private fun localPreferences(context: Context) =
+        context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE).also { prefs ->
+            prefs.edit().clear()
+                .putString("active_profile_id", targetId)
+                .putBoolean("gorilla_history_profile_migrated_v1", true)
+                .putBoolean("progression_profile_migrated_$targetId", true)
+                .commit()
+        }
+
+    private fun profile(name: String, id: String) = SavedPlayerProfile(id = id, name = name)
+
+    private fun prepareCommitted(
+        context: Context,
+        profilePreferences: android.content.SharedPreferences,
+        syncPreferences: android.content.SharedPreferences,
+        previousProfiles: List<SavedPlayerProfile>,
+        previousCoach: String?,
+        previousOwnership: String
+    ): LocalProfileRestoreRecoveryStore.Snapshot {
+        val operation = "restore_coord123"
+        val imageProfile = profile(targetId, targetId)
+        val manifest = LocalProfileRestoreImageStore(context).prepare(
+            targetId,
+            accountId,
+            operation,
+            LocalProfileRestoreImageInspector.inspect(context, imageProfile, 1_800_000_000_000L)
+        )!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val captured = store.captureAdditionalPreferences(
+            profilePreferences, syncPreferences, targetId, accountId
+        )
+        val snapshot = store.prepare(
+            profileId = targetId,
+            accountId = accountId,
+            operationId = operation,
+            profileJson = json.encodeToString(previousProfiles),
+            progressionJson = previousCoach,
+            ownershipRegistryJson = previousOwnership,
+            additionalPreferences = captured,
+            imageManifest = manifest,
+            cloudProfileJson = """{"id":"$targetId","name":"Cloud"}""",
+            cloudProgressionJson = null,
+            cloudOwnerUserId = accountId,
+            cloudUpdatedAt = "cloud-revision-rollback"
+        )!!
+        return store.markCommitted(targetId, accountId, operation)!!
+    }
+
+    @Test
+    fun rollbackRestoresOnlyTargetAndPreservesNewProfilesAndExactCoachAndCloudStatus() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val statusStore = CloudProfileSyncStatusStore(syncPrefs)
+        assertTrue(statusStore.writeExact(CloudProfileSyncStatusStore.Status(
+            targetId, accountId, CloudProfileSyncStatusStore.State.ERROR, 10L, "old scoped"
+        )))
+        val oldScopedRaw = syncPrefs.getString("profile:$targetId:account:$accountId", null)
+        val oldLegacyRaw = """{"legacy":"preserve-exactly"}"""
+        syncPrefs.edit().putString("profile:$targetId", oldLegacyRaw).commit()
+
+        val previousTarget = profile("Local before cloud", targetId)
+        val previousOther = profile("Other at snapshot", otherId)
+        val previousOwnership = """{"$targetId":"guest","$otherId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(previousTarget, previousOther)))
+            .putString("progression_profile_$targetId", """{"goal":"local-before"}""")
+            .putString(ProfileOwnershipStore.KEY, previousOwnership)
+            .commit()
+
+        val journal = prepareCommitted(
+            context, profilePrefs, syncPrefs,
+            listOf(previousTarget, previousOther),
+            """{"goal":"local-before"}""",
+            previousOwnership
+        )
+
+        val addedAfterSnapshot = profile("Added after snapshot", "profile_new12345")
+        val cloudTarget = profile("Cloud version", targetId)
+        val newOwnership = ProfileOwnershipRegistry(mapOf(
+            targetId to "account:$accountId",
+            otherId to "guest",
+            addedAfterSnapshot.id to "guest"
+        ))
+        ProfileOwnershipStore(profilePrefs).persist(newOwnership)
+        profilePrefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(cloudTarget, previousOther, addedAfterSnapshot)))
+            .putString("progression_profile_$targetId", """{"goal":"cloud"}""")
+            .putString("active_profile_id", otherId)
+            .commit()
+        assertTrue(statusStore.writeExact(CloudProfileSyncStatusStore.Status(
+            targetId, accountId, CloudProfileSyncStatusStore.State.SYNCED, 99L, "cloud"
+        )))
+
+        val coordinator = LocalProfileRestoreRecoveryCoordinator(
+            context, profilePrefs, syncPrefs, json
+        )
+        assertTrue(coordinator.restoreLocalCopy(targetId, accountId))
+
+        val restored = json.decodeFromString<List<SavedPlayerProfile>>(
+            profilePrefs.getString("player_profiles_v1", "[]")!!
+        )
+        assertEquals(previousTarget, restored.single { it.id == targetId })
+        assertEquals(previousOther, restored.single { it.id == otherId })
+        assertEquals(addedAfterSnapshot, restored.single { it.id == addedAfterSnapshot.id })
+        assertEquals(3, restored.size)
+        assertEquals("""{"goal":"local-before"}""", profilePrefs.getString("progression_profile_$targetId", null))
+        assertEquals("guest", ProfileOwnershipStore(profilePrefs).read().markers[targetId])
+        assertEquals("guest", ProfileOwnershipStore(profilePrefs).read().markers[addedAfterSnapshot.id])
+        assertEquals(otherId, profilePrefs.getString("active_profile_id", null))
+        assertEquals(oldScopedRaw, syncPrefs.getString("profile:$targetId:account:$accountId", null))
+        assertEquals(oldLegacyRaw, syncPrefs.getString("profile:$targetId", null))
+        assertNull(LocalProfileRestoreRecoveryStore(context).read(targetId, accountId))
+        assertFalse(journal.state == LocalProfileRestoreRecoveryStore.State.PREPARED)
+    }
+
+    @Test
+    fun rollbackRemovesTargetWhenItWasAbsentFromSnapshotWithoutRemovingOtherProfiles() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val previousOther = profile("Other local", otherId)
+        val previousOwnership = """{"$otherId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(previousOther)))
+            .putString(ProfileOwnershipStore.KEY, previousOwnership)
+            .commit()
+
+        val operation = "restore_absent123"
+        val manifest = LocalProfileRestoreImageStore(context).prepare(
+            targetId, accountId, operation,
+            LocalProfileRestoreImageInspector.inspect(context, profile(targetId, targetId), 1_800_000_000_000L)
+        )!!
+        val recovery = LocalProfileRestoreRecoveryStore(context)
+        val captured = recovery.captureAdditionalPreferences(profilePrefs, syncPrefs, targetId, accountId)
+        recovery.prepare(
+            targetId, accountId, operation, null, null, previousOwnership,
+            captured, manifest, """{"id":"$targetId"}""", null, accountId, "cloud-revision-absent"
+        )!!
+        recovery.markCommitted(targetId, accountId, operation)!!
+
+        val currentOwnership = ProfileOwnershipRegistry(mapOf(
+            targetId to "account:$accountId",
+            otherId to "guest"
+        ))
+        ProfileOwnershipStore(profilePrefs).persist(currentOwnership)
+        profilePrefs.edit().putString(
+            "player_profiles_v1",
+            json.encodeToString(listOf(profile(targetId, "Cloud target"), previousOther))
+        ).commit()
+
+        assertTrue(LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, json)
+            .restoreLocalCopy(targetId, accountId))
+        val restored = json.decodeFromString<List<SavedPlayerProfile>>(
+            profilePrefs.getString("player_profiles_v1", "[]")!!
+        )
+        assertEquals(listOf(previousOther), restored)
+        assertFalse(ProfileOwnershipStore(profilePrefs).read().markers.containsKey(targetId))
+        assertEquals("guest", ProfileOwnershipStore(profilePrefs).read().markers[otherId])
+        assertFalse(profilePrefs.contains("progression_profile_$targetId"))
+    }
+}
