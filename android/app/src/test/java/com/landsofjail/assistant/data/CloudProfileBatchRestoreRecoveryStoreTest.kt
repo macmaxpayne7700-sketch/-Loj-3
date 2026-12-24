@@ -95,6 +95,28 @@ class CloudProfileBatchRestoreRecoveryStoreTest {
     }
 
     @Test
+    fun preparedJournalCanBeAbandonedOnlyWhenCommitMarkerIsAbsent() {
+        val store = CloudProfileBatchRestoreRecoveryStore(context())
+        store.prepare(operationId, accountId, listOf(entry(profileA)))!!
+
+        assertFalse(store.discardPreparedIfMarkerAbsent(operationId, accountId, "{}"))
+        assertTrue(store.hasAnyUnresolved())
+        assertTrue(store.discardPreparedIfMarkerAbsent(operationId, accountId, null))
+        assertFalse(store.hasAnyUnresolved())
+        assertNull(store.read(operationId, accountId))
+    }
+
+    @Test
+    fun committedJournalCannotBeAbandonedEvenWhenMarkerIsAbsent() {
+        val store = CloudProfileBatchRestoreRecoveryStore(context())
+        store.prepare(operationId, accountId, listOf(entry(profileA)))!!
+        store.markCommitted(operationId, accountId)!!
+
+        assertFalse(store.discardPreparedIfMarkerAbsent(operationId, accountId, null))
+        assertTrue(store.hasAnyUnresolved())
+    }
+
+    @Test
     fun committedJournalCannotBeDeletedUntilResolutionIsDurablyApplied() {
         val store = CloudProfileBatchRestoreRecoveryStore(context())
         store.prepare(operationId, accountId, listOf(entry(profileA)))!!
