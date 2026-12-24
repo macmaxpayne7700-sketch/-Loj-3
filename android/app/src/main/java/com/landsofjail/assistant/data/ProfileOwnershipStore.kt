@@ -74,6 +74,31 @@ class ProfileOwnershipStore(private val preferences: SharedPreferences) {
         return editor.putString(KEY, json.toString())
     }
 
+    /**
+     * Adds a targeted ownership rollback to a larger SharedPreferences transaction.
+     * It re-reads the current registry and changes only profileId, preserving every
+     * unrelated marker that may have been added since the recovery snapshot.
+     * marker=null removes only the target entry.
+     */
+    @Synchronized
+    fun writeTargetMarkerTo(
+        editor: SharedPreferences.Editor,
+        profileId: String,
+        marker: String?
+    ): SharedPreferences.Editor {
+        require(profileId.matches(PROFILE_ID)) { "Invalid local profile ID." }
+        val current = read()
+        require(!current.corrupt) { "Cannot restore ownership into a corrupt registry." }
+        if (marker == null) {
+            return writeTo(editor, current.copy(markers = current.markers - profileId))
+        }
+        val candidate = ProfileOwnershipRegistry(mapOf(profileId to marker))
+        require(candidate.ownerOf(profileId, hasLocalData = false) != PlayerProfileOwnership.Invalid) {
+            "Invalid ownership marker."
+        }
+        return writeTo(editor, current.copy(markers = current.markers + (profileId to marker)))
+    }
+
     @Synchronized
     fun persist(registry: ProfileOwnershipRegistry): Boolean =
         runCatching { writeTo(preferences.edit(), registry).commit() }.getOrElse { error ->
