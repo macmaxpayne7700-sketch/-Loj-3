@@ -1,0 +1,156 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import org.json.JSONObject
+
+/**
+ * Applies the user's explicit "restore local copy" decision for one committed
+ * cloud-restore journal. Every operation is repeatable until the journal is resolved.
+ *
+ * The profile/Coach/ownership/preferences are committed together in the profile
+ * preferences file. Cloud sync status lives in a separate file and is restored
+ * afterwards; the journal remains durable across that boundary.
+ */
+internal class LocalProfileRestoreRecoveryCoordinator(
+    context: Context,
+    private val profilePreferences: SharedPreferences,
+    private val syncStatusPreferences: SharedPreferences,
+    private val json: Json
+) {
+    private val appContext = context.applicationContext
+
+    fun restoreLocalCopy(profileId: String, accountId: String): Boolean =
+        BackupStorageCoordinator.withExclusive {
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            val recoveryStore = LocalProfileRestoreRecoveryStore(appContext)
+            val snapshot = recoveryStore.read(profileId, accountId) ?: return@withExclusive false
+            if (snapshot.state != LocalProfileRestoreRecoveryStore.State.COMMITTED ||
+                !snapshot.preferenceStateCaptured || !snapshot.imageManifestCaptured ||
+                !snapshot.cloudSnapshotCaptured
+            ) return@withExclusive false
+
+            val ownershipStore = ProfileOwnershipStore(profilePreferences)
+            val currentOwnership = ownershipStore.read()
+            if (currentOwnership.corrupt) return@withExclusive false
+            val previousMarker = readPreviousTargetMarker(snapshot, profileId) ?: return@withExclusive false
+
+            val restoredImages = LocalProfileRestoreImageStore(appContext)
+                .materializeForRestore(profileId, accountId, snapshot.operationId)
+                ?: return@withExclusive false
+
+            val previousTarget = snapshot.profileJson?.let { raw ->
+                val decoded = json.decodeFromString<List<SavedPlayerProfile>>(raw)
+                require(decoded.map { it.id }.distinct().size == decoded.size) {
+                    "Le snapshot local contient des profils dupliqués."
+                }
+                decoded.singleOrNull { it.id == profileId }
+            }
+
+            val restoredTarget = previousTarget?.let { profile ->
+                val missingImage = profile.analyses.any {
+                    it.imageUriString.isNotBlank() && it.id !in restoredImages
+                }
+                require(!missingImage) {
+                    "Une image du profil local n'est pas présente dans l'archive de récupération."
+                }
+                profile.copy(
+                    analyses = profile.analyses.map { analysis ->
+                        analysis.copy(imageUriString = restoredImages[analysis.id].orEmpty())
+                    }
+                )
+            }
+
+            val currentRaw = profilePreferences.getString(PROFILES_KEY, "[]") ?: "[]"
+            val currentProfiles = json.decodeFromString<List<SavedPlayerProfile>>(currentRaw)
+            require(currentProfiles.map { it.id }.distinct().size == currentProfiles.size) {
+                "La liste actuelle des profils contient des doublons."
+            }
+            val mergedProfiles = currentProfiles.filterNot { it.id == profileId } +
+                listOfNotNull(restoredTarget)
+            require(mergedProfiles.size <= MAX_PROFILES) {
+                "La restauration dépasserait la limite de profils."
+            }
+            val mergedJson = json.encodeToString(mergedProfiles)
+
+            val progressionKey = "progression_profile_$profileId"
+            val profileEditor = profilePreferences.edit().putString(PROFILES_KEY, mergedJson)
+            if (snapshot.progressionJson == null) profileEditor.remove(progressionKey)
+            else profileEditor.putString(progressionKey, snapshot.progressionJson)
+            recoveryStore.writeCapturedProfilePreferencesTo(profileEditor, snapshot)
+            ownershipStore.writeTargetMarkerTo(profileEditor, profileId, previousMarker)
+
+            if (!profileEditor.commit()) return@withExclusive false
+
+            val committedProfiles = runCatching {
+                json.decodeFromString<List<SavedPlayerProfile>>(
+                    profilePreferences.getString(PROFILES_KEY, "[]") ?: "[]"
+                )
+            }.getOrNull() ?: return@withExclusive false
+            val targetMatches = committedProfiles.singleOrNull { it.id == profileId } == restoredTarget
+            val otherProfilesPreserved = committedProfiles.filterNot { it.id == profileId } ==
+                mergedProfiles.filterNot { it.id == profileId }
+            val progressionMatches = try {
+                if (snapshot.progressionJson == null) !profilePreferences.contains(progressionKey)
+                else profilePreferences.getString(progressionKey, null) == snapshot.progressionJson
+            } catch (_: ClassCastException) {
+                false
+            }
+            val ownershipMatches = !ownershipStore.read().corrupt &&
+                ownershipStore.read().markers[profileId] == previousMarker
+            if (!targetMatches || !otherProfilesPreserved || !progressionMatches ||
+                !ownershipMatches ||
+                !recoveryStore.verifyCapturedProfilePreferences(profilePreferences, snapshot)
+            ) return@withExclusive false
+
+            val scopedKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountId"
+            val legacyKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId"
+            val scopedRaw = snapshot.additionalPreferences[scopedKey].asCapturedString()
+                ?: return@withExclusive false
+            val legacyRaw = snapshot.additionalPreferences[legacyKey].asCapturedString()
+                ?: return@withExclusive false
+            val statusStore = CloudProfileSyncStatusStore(syncStatusPreferences)
+            if (!statusStore.restoreCapturedRaw(profileId, accountId, scopedRaw, legacyRaw)) {
+                return@withExclusive false
+            }
+
+            recoveryStore.markResolutionApplied(profileId, accountId, snapshot.operationId)
+                ?: return@withExclusive false
+            recoveryStore.resolve(profileId, accountId, snapshot.operationId)
+        }
+
+    private fun readPreviousTargetMarker(
+        snapshot: LocalProfileRestoreRecoveryStore.Snapshot,
+        profileId: String
+    ): String? {
+        val raw = snapshot.ownershipRegistryJson ?: return null
+        val jsonObject = JSONObject(raw)
+        if (!jsonObject.has(profileId)) return null
+        val marker = jsonObject.get(profileId) as? String
+            ?: error("Marqueur de propriété local invalide.")
+        val candidate = ProfileOwnershipRegistry(mapOf(profileId to marker))
+        require(candidate.ownerOf(profileId, hasLocalData = false) != PlayerProfileOwnership.Invalid) {
+            "Marqueur de propriété local invalide."
+        }
+        return marker
+    }
+
+    private fun LocalProfileRestoreRecoveryStore.PreferenceValue?.asCapturedString(): String? {
+        val value = this ?: return null
+        return when (value.type) {
+            LocalProfileRestoreRecoveryStore.PreferenceType.ABSENT -> null
+            LocalProfileRestoreRecoveryStore.PreferenceType.STRING -> value.stringValue
+            LocalProfileRestoreRecoveryStore.PreferenceType.BOOLEAN ->
+                error("Type de préférence cloud inattendu dans le journal.")
+        }
+    }
+
+    private companion object {
+        const val PROFILES_KEY = "player_profiles_v1"
+        const val MAX_PROFILES = 100
+    }
+}
