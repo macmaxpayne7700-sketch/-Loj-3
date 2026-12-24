@@ -97,10 +97,10 @@ internal object LocalProfileRestoreImageInspector {
                 continue
             }
             val uri = runCatching { Uri.parse(uriText) }.getOrNull()
-                ?: run {
-                    results += ImageReference(analysis.id, uriText, Status.INVALID_URI)
-                    continue
-                }
+            if (uri == null) {
+                results += ImageReference(analysis.id, uriText, Status.INVALID_URI)
+                continue
+            }
             if (uri.scheme != "file") {
                 results += ImageReference(analysis.id, uriText, Status.UNSUPPORTED_URI)
                 continue
@@ -181,10 +181,7 @@ internal object LocalProfileRestoreImageInspector {
     }
 
     private fun canonicalDirectory(file: File): File? =
-        runCatching {
-            if (!file.exists()) file.mkdirs()
-            file.canonicalFile.takeIf { it.isDirectory }
-        }.getOrNull()
+        runCatching { file.canonicalFile }.getOrNull()
 
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
