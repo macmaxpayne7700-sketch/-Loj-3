@@ -308,7 +308,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             .digest(body.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
-        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").apply { mkdirs() }
         File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
 
         val store = LocalProfileRestoreRecoveryStore(context)
@@ -444,7 +444,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             .digest(body.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
-        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").apply { mkdirs() }
         File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
 
         val store = LocalProfileRestoreRecoveryStore(context)
@@ -604,7 +604,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             .digest(body.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
         val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
-        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").apply { mkdirs() }
         File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
 
         val store = LocalProfileRestoreRecoveryStore(context)
