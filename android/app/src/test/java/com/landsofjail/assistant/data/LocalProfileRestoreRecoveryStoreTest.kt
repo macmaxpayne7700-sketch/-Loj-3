@@ -234,7 +234,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         val original = preferences()
         assertNotNull(prepare(store))
         val snapshot = store.read(profileId, accountA)!!
-        assertTrue(snapshot.fullRollbackDataCaptured)
+        assertTrue(snapshot.preferenceStateCaptured)
         assertEquals(original, snapshot.additionalPreferences)
         assertEquals(LocalProfileRestoreRecoveryStore.PreferenceType.STRING,
             snapshot.additionalPreferences.getValue("active_profile_id").type)
@@ -280,7 +280,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         val store = LocalProfileRestoreRecoveryStore(context)
         val snapshot = store.read(profileId, accountA)
         assertNotNull(snapshot)
-        assertFalse(snapshot!!.fullRollbackDataCaptured)
+        assertFalse(snapshot!!.preferenceStateCaptured)
         assertTrue(snapshot.additionalPreferences.isEmpty())
         assertNull(store.markCommitted(profileId, accountA, "restore_legacy1"))
         assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
