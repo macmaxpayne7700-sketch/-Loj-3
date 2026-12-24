@@ -625,6 +625,7 @@ internal class LocalProfileRestoreRecoveryStore(
         val current = read(profileId, accountId) ?: return null
         if (current.operationId != operationId) return null
         if (current.state == State.RESOLUTION_APPLIED) return current
+        if (current.state != State.COMMITTED) return null
         val applied = current.copy(state = State.RESOLUTION_APPLIED)
         val file = atomic(profileId, accountId)
         if (!write(file, applied)) return null
@@ -639,7 +640,9 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun resolve(profileId: String, accountId: String, operationId: String): Boolean {
         val current = read(profileId, accountId) ?: return false
-        if (current.operationId != operationId) return false
+        if (current.operationId != operationId ||
+            (current.state != State.COMMITTED && current.state != State.RESOLUTION_APPLIED)
+        ) return false
         val applied = markResolutionApplied(profileId, accountId, operationId) ?: return false
         if (applied.state != State.RESOLUTION_APPLIED) return false
         if (!imageStore.deleteAfterJournalResolved(profileId, accountId, operationId)) return false
