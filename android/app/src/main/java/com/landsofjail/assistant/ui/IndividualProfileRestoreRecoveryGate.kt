@@ -36,6 +36,7 @@ import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryStore
 import com.landsofjail.assistant.data.isValidSupabaseUserId
 import com.landsofjail.assistant.model.AppLanguage
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -185,7 +186,13 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                 busy = true
                                 operationError = false
                                 scope.launch {
-                                    val ok = runCatching { onSignOut() }.getOrDefault(false)
+                                    val ok = try {
+                                        onSignOut()
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        false
+                                    }
                                     busy = false
                                     operationError = !ok
                                 }
