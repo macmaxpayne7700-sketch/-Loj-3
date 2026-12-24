@@ -1867,6 +1867,10 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     // progression left on this device for the same profile ID.
                                     editor.remove(progressionKey).putBoolean(migrationKey, true)
                                 }
+                                editor.putString(
+                                    "restore_operation_${restored.id}",
+                                    recoveryStore.operationMarkerValue(restored.id, authenticatedUserId, operationId)
+                                )
                                 ownershipStore.writeTo(editor, acceptedOwnership.registry)
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
@@ -1905,7 +1909,11 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                     val recoveryFinalized = if (syncStatusSaved) {
                         val recoveryStore = LocalProfileRestoreRecoveryStore(context)
                         val operationId = recoveryStore.read(restored.id, cloudOwnerUserId)?.operationId
-                        operationId != null && recoveryStore.resolve(restored.id, cloudOwnerUserId, operationId)
+                        val markerCleared = profilePreferences.edit()
+                            .remove("restore_operation_${restored.id}")
+                            .commit() && !profilePreferences.contains("restore_operation_${restored.id}")
+                        markerCleared && operationId != null &&
+                            recoveryStore.resolve(restored.id, cloudOwnerUserId, operationId)
                     } else false
                     val syncBaselineSaved = syncStatusSaved && recoveryFinalized
                     val committedActive = committedProfiles.firstOrNull { it.id == restored.id }
