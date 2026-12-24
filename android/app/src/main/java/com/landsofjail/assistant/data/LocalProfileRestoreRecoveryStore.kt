@@ -57,7 +57,12 @@ internal class LocalProfileRestoreRecoveryStore(
         val imageManifestSha256: String?,
         val imageCount: Int,
         val imageTotalBytes: Long,
-        val imageManifestCaptured: Boolean
+        val imageManifestCaptured: Boolean,
+        val cloudProfileJson: String?,
+        val cloudProgressionJson: String?,
+        val cloudOwnerUserId: String?,
+        val cloudUpdatedAt: String?,
+        val cloudSnapshotCaptured: Boolean
     )
 
     private val imageStore = LocalProfileRestoreImageStore(context)
@@ -97,6 +102,11 @@ internal class LocalProfileRestoreRecoveryStore(
             .put("imageCount", snapshot.imageCount)
             .put("imageTotalBytes", snapshot.imageTotalBytes)
             .put("imageManifestCaptured", snapshot.imageManifestCaptured)
+            .put("cloudProfileJson", snapshot.cloudProfileJson)
+            .put("cloudProgressionJson", snapshot.cloudProgressionJson)
+            .put("cloudOwnerUserId", snapshot.cloudOwnerUserId)
+            .put("cloudUpdatedAt", snapshot.cloudUpdatedAt)
+            .put("cloudSnapshotCaptured", snapshot.cloudSnapshotCaptured)
         val canonicalBody = body.toString()
         return JSONObject()
             .put("body", canonicalBody)
@@ -220,6 +230,20 @@ internal class LocalProfileRestoreRecoveryStore(
         }
     }
 
+    private fun validateCloudSnapshot(raw: String, profileId: String) {
+        require(raw.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES)
+        val json = JSONObject(raw)
+        require(json.getString("id") == profileId) { "La copie cloud ne correspond pas au profil du journal." }
+        val analyses = json.optJSONArray("analyses") ?: return
+        for (index in 0 until analyses.length()) {
+            val analysis = analyses.getJSONObject(index)
+            val imageUri = analysis.opt("imageUriString")
+            require(imageUri == null || imageUri == JSONObject.NULL || imageUri == "") {
+                "La copie cloud ne doit pas conserver d'URI d'image distante non fiable."
+            }
+        }
+    }
+
     private fun decode(raw: String, profileId: String, accountId: String): Snapshot {
         require(raw.toByteArray(Charsets.UTF_8).size <= MAX_FILE_BYTES) { "Snapshot de récupération trop volumineux." }
         val envelope = JSONObject(raw)
@@ -227,7 +251,9 @@ internal class LocalProfileRestoreRecoveryStore(
         require(envelope.getString("sha256") == digest(body)) { "Empreinte du snapshot de récupération invalide." }
         val json = JSONObject(body)
         val version = json.getInt("version")
-        require(version == LEGACY_FORMAT_VERSION || version == PREVIOUS_FORMAT_VERSION || version == FORMAT_VERSION) {
+        require(version == LEGACY_FORMAT_VERSION || version == PREVIOUS_PREVIOUS_FORMAT_VERSION ||
+            version == PREVIOUS_FORMAT_VERSION || version == FORMAT_VERSION
+        ) {
             "Version du snapshot de récupération non prise en charge."
         }
         val savedProfileId = json.getString("profileId")
@@ -252,27 +278,39 @@ internal class LocalProfileRestoreRecoveryStore(
                 json.getJSONObject("additionalPreferences"),
                 profileId,
                 accountId,
-                includeCloudSyncStatus = version == FORMAT_VERSION
+                includeCloudSyncStatus = version >= PREVIOUS_FORMAT_VERSION
             )
         } else emptyMap()
         val preferenceStateCaptured = if (version >= PREVIOUS_FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
         require(version < FORMAT_VERSION || preferenceStateCaptured)
-        val imageManifestSha256 = if (version == FORMAT_VERSION) json.getString("imageManifestSha256") else null
-        val imageCount = if (version == FORMAT_VERSION) json.getInt("imageCount") else 0
-        val imageTotalBytes = if (version == FORMAT_VERSION) json.getLong("imageTotalBytes") else 0L
-        val imageManifestCaptured = if (version == FORMAT_VERSION) json.getBoolean("imageManifestCaptured") else false
-        if (version == FORMAT_VERSION) {
+        val imageManifestSha256 = if (version >= PREVIOUS_FORMAT_VERSION) json.getString("imageManifestSha256") else null
+        val imageCount = if (version >= PREVIOUS_FORMAT_VERSION) json.getInt("imageCount") else 0
+        val imageTotalBytes = if (version >= PREVIOUS_FORMAT_VERSION) json.getLong("imageTotalBytes") else 0L
+        val imageManifestCaptured = if (version >= PREVIOUS_FORMAT_VERSION) json.getBoolean("imageManifestCaptured") else false
+        if (version >= PREVIOUS_FORMAT_VERSION) {
             require(requireNotNull(imageManifestSha256).matches(SHA256))
             require(imageCount in 0..MAX_IMAGE_REFERENCES)
             require(imageTotalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
             require(imageManifestCaptured)
+        }
+        val cloudProfileJson = if (version == FORMAT_VERSION) json.getString("cloudProfileJson") else null
+        val cloudProgressionJson = if (version == FORMAT_VERSION) json.opt("cloudProgressionJson") as? String else null
+        val cloudOwnerUserId = if (version == FORMAT_VERSION) json.getString("cloudOwnerUserId") else null
+        val cloudUpdatedAt = if (version == FORMAT_VERSION) json.getString("cloudUpdatedAt") else null
+        val cloudSnapshotCaptured = if (version == FORMAT_VERSION) json.getBoolean("cloudSnapshotCaptured") else false
+        if (version == FORMAT_VERSION) {
+            require(cloudSnapshotCaptured)
+            requireNotNull(cloudProfileJson).also { validateCloudSnapshot(it, profileId) }
+            require(isValidSupabaseUserId(requireNotNull(cloudOwnerUserId)))
+            require(cloudUpdatedAt != null && cloudUpdatedAt.length in 1..MAX_CLOUD_REVISION_LENGTH)
         }
         require(additional.values.mapNotNull { it.stringValue }
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
         return Snapshot(
             operationId, profileId, accountId, savedAt, state, profile, progression, ownership,
             additional, preferenceStateCaptured, imageManifestSha256, imageCount, imageTotalBytes,
-            imageManifestCaptured
+            imageManifestCaptured, cloudProfileJson, cloudProgressionJson, cloudOwnerUserId,
+            cloudUpdatedAt, cloudSnapshotCaptured
         )
     }
 
@@ -286,7 +324,11 @@ internal class LocalProfileRestoreRecoveryStore(
         progressionJson: String?,
         ownershipRegistryJson: String?,
         additionalPreferences: Map<String, PreferenceValue>,
-        imageManifest: LocalProfileRestoreImageStore.Manifest
+        imageManifest: LocalProfileRestoreImageStore.Manifest,
+        cloudProfileJson: String = """{"id":"$profileId"}""",
+        cloudProgressionJson: String? = null,
+        cloudOwnerUserId: String = accountId,
+        cloudUpdatedAt: String = "2026-12-24T00:00:00Z"
     ): Snapshot? {
         validateIdentity(profileId, accountId)
         require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
@@ -299,6 +341,9 @@ internal class LocalProfileRestoreRecoveryStore(
         require(imageManifest.manifestSha256.matches(SHA256))
         require(imageManifest.images.size <= MAX_IMAGE_REFERENCES)
         require(imageManifest.totalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
+        validateCloudSnapshot(cloudProfileJson, profileId)
+        require(isValidSupabaseUserId(cloudOwnerUserId) && cloudOwnerUserId == accountId)
+        require(cloudUpdatedAt.length in 1..MAX_CLOUD_REVISION_LENGTH)
         require(imageStore.read(profileId, accountId, operationId) == imageManifest) {
             "Le manifeste durable ou ses images ne sont pas vérifiables."
         }
@@ -313,7 +358,8 @@ internal class LocalProfileRestoreRecoveryStore(
             operationId, profileId, accountId, clock().coerceAtLeast(0L),
             State.PREPARED, profileJson, progressionJson, ownershipRegistryJson,
             additionalPreferences.toMap(), true,
-            imageManifest.manifestSha256, imageManifest.images.size, imageManifest.totalBytes, true
+            imageManifest.manifestSha256, imageManifest.images.size, imageManifest.totalBytes, true,
+            cloudProfileJson, cloudProgressionJson, cloudOwnerUserId, cloudUpdatedAt, true
         )
         if (!write(file, snapshot)) return null
         return read(profileId, accountId)?.takeIf { it == snapshot }
@@ -324,7 +370,7 @@ internal class LocalProfileRestoreRecoveryStore(
     fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
         val current = read(profileId, accountId) ?: return null
         if (current.operationId != operationId || current.state != State.PREPARED ||
-            !current.preferenceStateCaptured || !current.imageManifestCaptured
+            !current.preferenceStateCaptured || !current.imageManifestCaptured || !current.cloudSnapshotCaptured
         ) return null
         val manifest = imageStore.read(profileId, accountId, operationId) ?: return null
         if (manifest.manifestSha256 != current.imageManifestSha256 ||
@@ -503,10 +549,12 @@ internal class LocalProfileRestoreRecoveryStore(
     companion object {
         private const val DIRECTORY_NAME = "local_profile_restore_recovery_v1"
         private const val LEGACY_FORMAT_VERSION = 1
-        private const val PREVIOUS_FORMAT_VERSION = 2
-        private const val FORMAT_VERSION = 3
+        private const val PREVIOUS_PREVIOUS_FORMAT_VERSION = 2
+        private const val PREVIOUS_FORMAT_VERSION = 3
+        private const val FORMAT_VERSION = 4
         private const val MAX_COMPONENT_BYTES = 800_000
-        private const val MAX_FILE_BYTES = 2_410_000
+        private const val MAX_FILE_BYTES = 7_000_000
+        private const val MAX_CLOUD_REVISION_LENGTH = 80
         private const val MAX_IMAGE_REFERENCES = 1000
         private const val MAX_IMAGE_TOTAL_BYTES = 256L * 1024L * 1024L
         private val SHA256 = Regex("[0-9a-f]{64}")
