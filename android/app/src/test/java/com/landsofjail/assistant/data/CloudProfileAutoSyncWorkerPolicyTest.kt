@@ -43,6 +43,38 @@ class CloudProfileAutoSyncWorkerPolicyTest {
     }
 
     @Test
+    fun workerRejectsPreparedPayloadWhenLocalProfileChangedBeforeNetworkLock() {
+        val account = "11111111-1111-4111-8111-111111111111"
+        val profile = "profile_12345678"
+        val claim = CloudProfileSyncStatusStore.Status(
+            profileId = profile,
+            accountId = account,
+            state = CloudProfileSyncStatusStore.State.SYNCING,
+            updatedAtMs = 42L
+        )
+
+        assertSame(
+            true,
+            isClaimedCloudUploadCurrent("old-payload", "old-payload", claim, 42L)
+        )
+        assertSame(
+            false,
+            isClaimedCloudUploadCurrent("old-payload", "new-local-payload", claim, 42L)
+        )
+        assertSame(
+            false,
+            isClaimedCloudUploadCurrent("old-payload", "old-payload", claim.copy(
+                state = CloudProfileSyncStatusStore.State.QUEUED,
+                updatedAtMs = 43L
+            ), 42L)
+        )
+        assertSame(
+            false,
+            isClaimedCloudUploadCurrent("old-payload", null, claim, 42L)
+        )
+    }
+
+    @Test
     fun virtualMachineErrorsAreRethrownInsteadOfConvertedToWorkerFailure() {
         val failure = OutOfMemoryError("simulated VM exhaustion")
         try {
