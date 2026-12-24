@@ -48,6 +48,20 @@ internal fun isCloudSyncConflict(error: Throwable): Boolean {
 internal fun shouldSyncCloudProfile(status: CloudProfileSyncStatusStore.Status?): Boolean =
     status == null || status.state == CloudProfileSyncStatusStore.State.QUEUED
 
+/**
+ * A prepared payload may be sent only while both its durable local contents and
+ * the exact SYNCING claim still match. Call this while holding BackupStorageCoordinator's
+ * exclusive lock so a local profile commit cannot slip between validation and PATCH.
+ */
+internal fun isClaimedCloudUploadCurrent(
+    preparedPayload: String,
+    currentPayload: String?,
+    status: CloudProfileSyncStatusStore.Status?,
+    claimedAtMs: Long
+): Boolean = currentPayload == preparedPayload &&
+    status?.state == CloudProfileSyncStatusStore.State.SYNCING &&
+    status.updatedAtMs == claimedAtMs
+
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
     // Inspect wrapped causes too: repositories and HTTP clients may wrap the original
     // network or compare-and-swap failure in another exception.
@@ -235,14 +249,50 @@ class CloudProfileAutoSyncWorker(
                         if (!ownership.canSync(profileId, expectedUserId)) {
                             null
                         } else {
-                            runBlocking {
-                                auth.syncGameAccountProfile(
-                                    profileId = profileId,
-                                    profileName = profileName,
-                                    stateJson = stateJson,
-                                    expectedUserId = expectedUserId,
-                                    expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                            // Rebuild the exact cloud envelope from durable storage while
+                            // holding the same lock as local autosaves/restores. If an edit
+                            // committed after the worker's first snapshot, abandon this
+                            // stale payload and let the queued follow-up upload it instead.
+                            val durableProfiles = codec.decodeFromString<List<com.landsofjail.assistant.model.SavedPlayerProfile>>(
+                                prefs.getString("player_profiles_v1", "[]") ?: "[]"
+                            )
+                            val durableProfile = durableProfiles.singleOrNull { it.id == profileId }
+                            val currentPayload = durableProfile?.let { currentProfile ->
+                                val currentProgression = runBlocking(Dispatchers.IO) {
+                                    ProgressionProfileMigration.loadForBackup(applicationContext, profileId)
+                                }
+                                require(currentProgression.profileId == profileId)
+                                val cloudSafeCurrent = currentProfile.copy(
+                                    analyses = currentProfile.analyses.map { it.copy(imageUriString = "") }
                                 )
+                                codec.encodeToString(
+                                    CloudGameAccountProfilePayload(
+                                        playerProfile = cloudSafeCurrent,
+                                        progressionProfile = currentProgression
+                                    )
+                                )
+                            }
+                            val currentClaim = statusStore.read(profileId, expectedUserId)
+                            if (!isClaimedCloudUploadCurrent(
+                                    preparedPayload = stateJson,
+                                    currentPayload = currentPayload,
+                                    status = currentClaim,
+                                    claimedAtMs = syncClaimedAt
+                                )
+                            ) {
+                                null
+                            } else {
+                                // The local snapshot and claim are now proven current;
+                                // keep the shared storage lock through the compare-and-swap.
+                                runBlocking {
+                                    auth.syncGameAccountProfile(
+                                        profileId = profileId,
+                                        profileName = profileName,
+                                        stateJson = stateJson,
+                                        expectedUserId = expectedUserId,
+                                        expectedRemoteUpdatedAt = expectedRemoteUpdatedAt
+                                    )
+                                }
                             }
                         }
                     }
