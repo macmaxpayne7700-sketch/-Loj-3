@@ -29,6 +29,20 @@ class LocalProfileRestoreRecoveryStoreTest {
         "restore_operation_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
     )
 
+    private fun emptyImageManifest(
+        operation: String,
+        profile: String = profileId,
+        account: String = accountA
+    ): LocalProfileRestoreImageStore.Manifest {
+        val app = RuntimeEnvironment.getApplication()
+        val emptyProfile = com.landsofjail.assistant.model.SavedPlayerProfile(
+            id = profile, name = "Recovery", analyses = emptyList()
+        )
+        val report = LocalProfileRestoreImageInspector.inspect(app, emptyProfile, 1_800_000_000_000L)
+        return LocalProfileRestoreImageStore(app) { 1_800_000_000_000L }
+            .prepare(profile, account, operation, report)!!
+    }
+
     private fun prepare(store: LocalProfileRestoreRecoveryStore, operation: String = "restore_123456") =
         store.prepare(
             profileId = profileId,
@@ -37,7 +51,8 @@ class LocalProfileRestoreRecoveryStoreTest {
             profileJson = """{"name":"Local","power":123}""",
             progressionJson = """{"profileId":"$profileId","goal":"local"}""",
             ownershipRegistryJson = """{"$profileId":"guest"}""",
-            additionalPreferences = preferences()
+            additionalPreferences = preferences(),
+            imageManifest = emptyImageManifest(operation)
         )
 
     @Test
@@ -55,7 +70,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun absentProfileAndCoachProgressionAreRepresentedExplicitly() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null, preferences())
+        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null, preferences(), emptyImageManifest("restore_absent1"))
         assertNotNull(snapshot)
         assertNull(store.read(profileId, accountA)?.profileJson)
         assertNull(store.read(profileId, accountA)?.progressionJson)
@@ -73,9 +88,9 @@ class LocalProfileRestoreRecoveryStoreTest {
     fun unresolvedPreparedOrCommittedSnapshotCannotBeOverwritten() {
         val store = LocalProfileRestoreRecoveryStore(context())
         assertNotNull(prepare(store))
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences()))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1")))
         assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
-        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences()))
+        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences(), emptyImageManifest("restore_third123")))
     }
 
     @Test
@@ -140,7 +155,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun recoveryPointRetainsCoachAbsenceAndOwnershipAbsenceSeparately() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null, preferences()))
+        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null, preferences(), emptyImageManifest("restore_empty01")))
         val snapshot = store.read(profileId, accountA)
         assertNotNull(snapshot?.profileJson)
         assertNull(snapshot?.progressionJson)
@@ -193,7 +208,8 @@ class LocalProfileRestoreRecoveryStoreTest {
             profileJson = """{"name":"Second local"}""",
             progressionJson = null,
             ownershipRegistryJson = null,
-            additionalPreferences = preferences(secondProfile)
+            additionalPreferences = preferences(secondProfile),
+            imageManifest = emptyImageManifest("restore_second1", secondProfile)
         ))
         val snapshots = store.readAll()
         assertEquals(2, snapshots.size)
@@ -250,7 +266,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         val store = LocalProfileRestoreRecoveryStore(context())
         try {
             store.prepare(profileId, accountA, "restore_missing1", "{}", null, null,
-                preferences().minus("gorilla_damage_log_v1"))
+                preferences().minus("gorilla_damage_log_v1"), emptyImageManifest("restore_missing1"))
             fail("A complete rollback snapshot must include every tracked preference key")
         } catch (_: IllegalArgumentException) {
             assertFalse(store.hasAnyUnresolved())
