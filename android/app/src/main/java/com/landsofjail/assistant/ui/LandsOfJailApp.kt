@@ -55,6 +55,8 @@ import com.landsofjail.assistant.data.mergeLegacyProfileProgress
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
 import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryStore
+import com.landsofjail.assistant.data.LocalProfileRestoreImageInspector
+import com.landsofjail.assistant.data.LocalProfileRestoreImageStore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
@@ -1793,12 +1795,47 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 // Retention may have cleared an image URI after the UI snapshot
                                 // was prepared. Preserve that durable tombstone before replacing
                                 // the profile so cloud restore cannot resurrect a deleted file.
-                                val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
-                                    profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                val durableProfileJson = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
+                                val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(durableProfileJson)
+                                val safeNextProfiles = preserveRetainedAnalysisImagePointers(nextProfiles, durableProfiles)
+                                val recoveryStore = LocalProfileRestoreRecoveryStore(context)
+                                val syncPreferences = context.getSharedPreferences(
+                                    CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE
                                 )
-                                val safeNextProfiles = preserveRetainedAnalysisImagePointers(
-                                    nextProfiles, durableProfiles
+                                val previousLocalProfile = durableProfiles.firstOrNull { it.id == restored.id }
+                                val imageSourceProfile = previousLocalProfile ?: SavedPlayerProfile(
+                                    id = restored.id, name = restored.name, analyses = emptyList()
                                 )
+                                val imageReport = LocalProfileRestoreImageInspector.inspect(context, imageSourceProfile)
+                                check(imageReport.canRecoverAllImages) {
+                                    "Restauration cloud refusée : certaines images locales du profil cible ne peuvent pas être sauvegardées."
+                                }
+                                val operationId = "restore_" + UUID.randomUUID().toString().replace("-", "")
+                                val imageStore = LocalProfileRestoreImageStore(context)
+                                val imageManifest = imageStore.prepare(restored.id, authenticatedUserId, operationId, imageReport)
+                                    ?: error("Impossible de préparer une copie vérifiée des images locales.")
+                                val incomingCloudSnapshot = incoming.copy(
+                                    name = incoming.name.trim(),
+                                    analyses = incoming.analyses.map { it.copy(imageUriString = "") }
+                                )
+                                val cloudProgressionJson = progressionProfile?.let { ProgressionProfileCodec.encode(it) }
+                                recoveryStore.prepare(
+                                    profileId = restored.id,
+                                    accountId = authenticatedUserId,
+                                    operationId = operationId,
+                                    profileJson = durableProfileJson,
+                                    progressionJson = profilePreferences.getString("progression_profile_${restored.id}", null),
+                                    ownershipRegistryJson = profilePreferences.getString(ProfileOwnershipStore.KEY, null),
+                                    additionalPreferences = recoveryStore.captureAdditionalPreferences(profilePreferences, syncPreferences, restored.id, authenticatedUserId),
+                                    imageManifest = imageManifest,
+                                    cloudProfileJson = gorillaJson.encodeToString(incomingCloudSnapshot),
+                                    cloudProgressionJson = cloudProgressionJson,
+                                    cloudOwnerUserId = cloudOwnerUserId,
+                                    cloudUpdatedAt = cloudUpdatedAt
+                                ) ?: run {
+                                    imageStore.deleteAfterJournalResolved(restored.id, authenticatedUserId, operationId)
+                                    error("Journal de récupération déjà présent ou impossible à vérifier. Restauration bloquée.")
+                                }
                                 val editor = profilePreferences.edit()
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                     .putString("active_profile_id", restored.id)
@@ -1823,6 +1860,9 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
                                 }
+                                check(recoveryStore.markCommitted(restored.id, authenticatedUserId, operationId) != null) {
+                                    "Profil écrit, mais journal de récupération non confirmé. Reprise obligatoire avant utilisation."
+                                }
                                 safeNextProfiles
                             }
                         }
@@ -1830,17 +1870,22 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                 }
                 restoredResult.onSuccess { committedProfiles ->
                     val syncStatusStore = CloudProfileSyncStatusStore(
-                        context.getSharedPreferences(
-                            CloudProfileSyncStatusStore.PREFERENCES_NAME,
-                            android.content.Context.MODE_PRIVATE
+                        context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
+                    )
+                    val syncStatusSaved = syncStatusStore.writeExact(
+                        CloudProfileSyncStatusStore.Status(
+                            profileId = restored.id, accountId = cloudOwnerUserId,
+                            state = CloudProfileSyncStatusStore.State.SYNCED,
+                            updatedAtMs = System.currentTimeMillis().coerceAtLeast(0L),
+                            remoteRevision = cloudUpdatedAt
                         )
                     )
-                    val syncBaselineSaved = syncStatusStore.write(
-                        restored.id,
-                        cloudOwnerUserId,
-                        CloudProfileSyncStatusStore.State.SYNCED,
-                        remoteRevision = cloudUpdatedAt
-                    )
+                    val recoveryFinalized = if (syncStatusSaved) {
+                        val recoveryStore = LocalProfileRestoreRecoveryStore(context)
+                        val operationId = recoveryStore.read(restored.id, cloudOwnerUserId)?.operationId
+                        operationId != null && recoveryStore.resolve(restored.id, cloudOwnerUserId, operationId)
+                    } else false
+                    val syncBaselineSaved = syncStatusSaved && recoveryFinalized
                     val committedActive = committedProfiles.firstOrNull { it.id == restored.id }
                         ?: error("Le profil cloud validé est introuvable après enregistrement.")
                     savedProfiles = committedProfiles
