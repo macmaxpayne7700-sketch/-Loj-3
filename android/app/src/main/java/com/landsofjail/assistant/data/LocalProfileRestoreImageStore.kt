@@ -137,6 +137,29 @@ internal class LocalProfileRestoreImageStore(
     }
 
     @Synchronized
+    fun matchesJournals(expected: Set<Triple<String, String, String>>): Boolean {
+        if (!root.exists()) return expected.isEmpty()
+        if (!root.isDirectory) return false
+        val actual = mutableSetOf<Triple<String, String, String>>()
+        val accounts = root.listFiles() ?: return false
+        for (accountDirectory in accounts) {
+            if (!accountDirectory.isDirectory || !isValidSupabaseUserId(accountDirectory.name)) return false
+            val profiles = accountDirectory.listFiles() ?: return false
+            for (profileDirectory in profiles) {
+                if (!profileDirectory.isDirectory || !profileDirectory.name.matches(PROFILE_ID)) return false
+                val operations = profileDirectory.listFiles() ?: return false
+                for (operationDirectory in operations) {
+                    if (!operationDirectory.isDirectory || !operationDirectory.name.matches(OPERATION_ID)) return false
+                    val files = operationDirectory.list()?.toSet() ?: return false
+                    if (files.any { it != MANIFEST_NAME && it != "$MANIFEST_NAME.bak" }) return false
+                    if (!actual.add(Triple(accountDirectory.name, profileDirectory.name, operationDirectory.name))) return false
+                }
+            }
+        }
+        return actual == expected
+    }
+
+    @Synchronized
     fun hasAnyUnresolved(): Boolean {
         if (!root.exists()) return false
         if (!root.isDirectory) return true
