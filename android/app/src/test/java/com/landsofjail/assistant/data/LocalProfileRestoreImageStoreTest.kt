@@ -25,6 +25,7 @@ class LocalProfileRestoreImageStoreTest {
         val context = RuntimeEnvironment.getApplication()
         File(context.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
         File(context.filesDir, "analysis-captures").deleteRecursively()
+        File(context.filesDir, "profile-backup-images").deleteRecursively()
         return context
     }
 
@@ -147,6 +148,55 @@ class LocalProfileRestoreImageStoreTest {
         assertNull(store.prepare(profileId, accountId, operationId, report))
         assertTrue(source.exists())
         assertFalse(store.hasAnyUnresolved())
+    }
+
+    @Test
+    fun materializesDurableCopyAsStableContentAddressedProfileImageAfterSourceDeletion() {
+        val context = context()
+        val source = source(context)
+        val store = LocalProfileRestoreImageStore(context) { now }
+        val manifest = store.prepare(profileId, accountId, operationId, report(context, source))!!
+        source.delete()
+
+        val restoredUris = store.materializeForRestore(profileId, accountId, operationId)
+        assertNotNull(restoredUris)
+        val uri = Uri.parse(restoredUris!!.getValue("analysis_123456"))
+        val restoredFile = File(uri.path!!)
+        assertEquals("profile-backup-images", restoredFile.parentFile!!.name)
+        assertEquals(manifest.images.single().sha256 + ".bin", restoredFile.name)
+        assertEquals(manifest.images.single().sha256, sha256(restoredFile.readBytes()))
+
+        val restoredProfile = profile(uri.toString())
+        val inspected = LocalProfileRestoreImageInspector.inspect(context, restoredProfile, now)
+        assertEquals(
+            LocalProfileRestoreImageInspector.Status.AVAILABLE_BACKUP_IMAGE,
+            inspected.references.single().status
+        )
+        assertTrue(inspected.canRecoverAllImages)
+    }
+
+    @Test
+    fun refusesToOverwriteCorruptContentAddressedImageUsedByAnotherProfile() {
+        val context = context()
+        val source = source(context)
+        val store = LocalProfileRestoreImageStore(context) { now }
+        val manifest = store.prepare(profileId, accountId, operationId, report(context, source))!!
+        val directory = File(context.filesDir, "profile-backup-images").apply { mkdirs() }
+        val existing = File(directory, manifest.images.single().sha256 + ".bin")
+            .apply { writeBytes(byteArrayOf(1, 2, 3)) }
+
+        assertNull(store.materializeForRestore(profileId, accountId, operationId))
+        assertContentEquals(byteArrayOf(1, 2, 3), existing.readBytes())
+    }
+
+    @Test
+    fun emptyImageManifestMaterializesToAnEmptyReferenceMap() {
+        val context = context()
+        val noImage = SavedPlayerProfile(id = profileId, name = "No images")
+        val report = LocalProfileRestoreImageInspector.inspect(context, noImage, now)
+        val store = LocalProfileRestoreImageStore(context) { now }
+        assertNotNull(store.prepare(profileId, accountId, operationId, report))
+        assertEquals(emptyMap<String, String>(), store.materializeForRestore(profileId, accountId, operationId))
     }
 
 }
