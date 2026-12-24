@@ -1,0 +1,105 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class CloudProfileBatchRestoreRecoveryCoordinatorTest {
+    private val accountId = "11111111-1111-4111-8111-111111111111"
+    private val otherProfileId = "profile_other123"
+    private val targetId = "profile_target123"
+    private val operationId = "batch_restore_456"
+    private val cloudProfile = """{"id":"$targetId","name":"Cloud target","analyses":[]}"""
+
+    private fun context(): Context = RuntimeEnvironment.getApplication().also { context ->
+        File(context.noBackupFilesDir, "cloud_profile_batch_restore_recovery_v1").deleteRecursively()
+    }
+
+    private fun coordinator(context: Context, profilePrefs: android.content.SharedPreferences,
+                            statusPrefs: android.content.SharedPreferences) =
+        CloudProfileBatchRestoreRecoveryCoordinator(context, profilePrefs, statusPrefs) { 5000L }
+
+    private fun preparedStore(context: Context): CloudProfileBatchRestoreRecoveryStore {
+        val store = CloudProfileBatchRestoreRecoveryStore(context)
+        val entry = CloudProfileBatchRestoreRecoveryStore.Entry(
+            profileId = targetId,
+            previousProfileJson = null,
+            previousProgressionJson = null,
+            previousOwnershipMarker = null,
+            previousProgressionMigrationFlag = null,
+            previousScopedSyncStatusRaw = null,
+            previousLegacySyncStatusRaw = null,
+            cloudProfileJson = cloudProfile,
+            cloudProgressionJson = null,
+            cloudOwnerUserId = accountId,
+            cloudRevision = "revision-1"
+        )
+        val snapshot = store.prepare(operationId, accountId, listOf(entry))!!
+        return store.also {
+            // The marker models the same durable editor commit as the imported rows.
+            val prefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+            prefs.edit()
+                .putString("cloud_profile_batch_restore_operation_$operationId",
+                    store.operationMarkerValue(snapshot))
+                .commit()
+        }
+    }
+
+    @Test
+    fun localDecisionRemovesOnlyBatchTargetsAndRestoresStatusAndOwnership() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+        val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        preparedStore(context)
+        profilePrefs.edit().putString("player_profiles_v1", JSONArray()
+            .put(JSONObject(cloudProfile))
+            .put(JSONObject("""{"id":"$otherProfileId","name":"Keep me","analyses":[]}"""))
+            .toString()).commit()
+        ProfileOwnershipStore(profilePrefs).persist(
+            ProfileOwnershipRegistry(mapOf(
+                targetId to "account:$accountId",
+                otherProfileId to "account:$accountId"
+            ))
+        )
+        val previousStatus = """{"profileId":"$targetId","accountId":"$accountId","state":"ERROR","updatedAtMs":123,"message":"previous"}"""
+        statusPrefs.edit().putString("profile:$targetId:account:$accountId", previousStatus).commit()
+
+        assertTrue(coordinator(context, profilePrefs, statusPrefs).restoreLocalCopy(operationId, accountId))
+        val profiles = JSONArray(profilePrefs.getString("player_profiles_v1", "[]"))
+        assertEquals(1, profiles.length())
+        assertEquals(otherProfileId, profiles.getJSONObject(0).getString("id"))
+        assertEquals(setOf(otherProfileId), ProfileOwnershipStore(profilePrefs).read().markers.keys)
+        assertEquals(previousStatus, statusPrefs.getString("profile:$targetId:account:$accountId", null))
+        assertFalse(profilePrefs.contains("cloud_profile_batch_restore_operation_$operationId"))
+        assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
+
+    @Test
+    fun cloudDecisionVerifiesImportedProfileAndWritesScopedSyncedStatus() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+        val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        preparedStore(context)
+        profilePrefs.edit().putString("player_profiles_v1", JSONArray().put(JSONObject(cloudProfile)).toString()).commit()
+        ProfileOwnershipStore(profilePrefs).persist(
+            ProfileOwnershipRegistry(mapOf(targetId to "account:$accountId"))
+        )
+
+        assertTrue(coordinator(context, profilePrefs, statusPrefs).keepCloudCopy(operationId, accountId))
+        val status = CloudProfileSyncStatusStore(statusPrefs)
+            .readScopedWithoutMigration(targetId, accountId)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, status?.state)
+        assertEquals("revision-1", status?.remoteRevision)
+        assertFalse(profilePrefs.contains("cloud_profile_batch_restore_operation_$operationId"))
+        assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
+}
