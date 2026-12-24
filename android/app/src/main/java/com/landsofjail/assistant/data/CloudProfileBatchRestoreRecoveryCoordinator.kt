@@ -191,7 +191,10 @@ internal class CloudProfileBatchRestoreRecoveryCoordinator(
         is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") {
             canonicalJson(value.get(it))
         }
-        else -> JSONObject.valueToString(value)
+        null, JSONObject.NULL -> "null"
+        is String -> JSONObject.quote(value)
+        is Number, is Boolean -> value.toString()
+        else -> JSONObject.quote(value.toString())
     }
 
     private fun writeCloudSyncStatuses(
