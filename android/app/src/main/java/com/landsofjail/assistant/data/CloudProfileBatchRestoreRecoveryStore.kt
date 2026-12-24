@@ -292,18 +292,29 @@ internal class CloudProfileBatchRestoreRecoveryStore(
     fun readAll(): List<Snapshot> {
         val files = directory.listFiles() ?: error("Impossible de lire les journaux batch.")
         val names = files.map { file ->
-            require(file.isFile && file.name.matches(FILE_NAME)) {
-                "Fichier inconnu dans le dossier de récupération batch."
+            require(file.isFile) { "Fichier inconnu dans le dossier de récupération batch." }
+            when {
+                FILE_NAME.matches(file.name) -> file.name
+                file.name.endsWith(".batch.json.bak") -> file.name.removeSuffix(".bak")
+                    .also { require(FILE_NAME.matches(it)) { "Sauvegarde AtomicFile batch invalide." } }
+                else -> error("Fichier inconnu dans le dossier de récupération batch.")
             }
-            file.name
         }.distinct().sorted()
-        return names.map { name ->
+        val snapshots = names.map { name ->
             val match = FILE_NAME.matchEntire(name)!!
             val accountId = match.groupValues[1]
             val operationId = match.groupValues[2]
             read(operationId, accountId)
                 ?: error("Journal batch illisible ou corrompu : $name")
         }
+        // RESOLUTION_APPLIED proves that the coordinator verified all rollback
+        // writes. Finish interrupted cleanup before deciding whether startup is blocked.
+        snapshots.filter { it.state == State.RESOLUTION_APPLIED }.forEach { snapshot ->
+            check(resolve(snapshot.operationId, snapshot.accountId)) {
+                "Impossible de terminer le nettoyage du journal batch résolu."
+            }
+        }
+        return snapshots.filter { it.state != State.RESOLUTION_APPLIED }
     }
 
     private fun write(file: AtomicFile, raw: String): Boolean {
