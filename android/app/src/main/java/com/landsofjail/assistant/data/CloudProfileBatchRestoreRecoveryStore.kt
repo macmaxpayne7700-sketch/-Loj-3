@@ -251,6 +251,28 @@ internal class CloudProfileBatchRestoreRecoveryStore(
         return read(operationId, accountId)?.takeIf { it == applied }
     }
 
+    /**
+     * Abandons a PREPARED journal only when the caller, while holding the same
+     * exclusive profile-storage lock used by the restore commit, has confirmed
+     * that the operation marker is absent. A non-null marker must be reconciled
+     * instead; committed journals can never use this path.
+     */
+    @Synchronized
+    fun discardPreparedIfMarkerAbsent(
+        operationId: String,
+        accountId: String,
+        durableMarker: String?
+    ): Boolean {
+        if (durableMarker != null) return false
+        val current = read(operationId, accountId) ?: return false
+        if (current.state != State.PREPARED) return false
+        val file = atomic(operationId, accountId)
+        return runCatching {
+            file.delete()
+            !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()
+        }.getOrDefault(false)
+    }
+
     /** Delete only after the coordinator has verified every rollback/status write. */
     @Synchronized
     fun resolve(operationId: String, accountId: String): Boolean {
