@@ -147,4 +147,47 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
         assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
         assertEquals("[]", profilePrefs.getString("player_profiles_v1", "[]"))
     }
+
+    @Test
+    fun cloudDecisionRetriesAfterMarkerRemovalBeforeJournalFinalization() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+        val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val store = preparedStore(context)
+        val activeId = "profile_active123"
+        val otherProfile = JSONObject("""{"id":"$otherProfileId","name":"Keep me","analyses":[]}""")
+        profilePrefs.edit()
+            .putString("active_profile_id", activeId)
+            .putString("player_profiles_v1", JSONArray()
+                .put(JSONObject(cloudProfile))
+                .put(otherProfile)
+                .toString())
+            .commit()
+        ProfileOwnershipStore(profilePrefs).persist(
+            ProfileOwnershipRegistry(mapOf(
+                targetId to "account:$accountId",
+                otherProfileId to "account:$accountId"
+            ))
+        )
+        assertNotNull(store.markCommitted(operationId, accountId))
+
+        // Simulate process death after the durable operation marker was removed,
+        // but before the journal could be marked RESOLUTION_APPLIED.
+        profilePrefs.edit()
+            .remove("cloud_profile_batch_restore_operation_$operationId")
+            .commit()
+
+        assertTrue(coordinator(context, profilePrefs, statusPrefs).keepCloudCopy(operationId, accountId))
+        assertEquals(activeId, profilePrefs.getString("active_profile_id", null))
+        val profiles = JSONArray(profilePrefs.getString("player_profiles_v1", "[]"))
+        assertEquals(2, profiles.length())
+        assertEquals(targetId, profiles.getJSONObject(0).getString("id"))
+        assertEquals(otherProfileId, profiles.getJSONObject(1).getString("id"))
+        val status = CloudProfileSyncStatusStore(statusPrefs)
+            .readScopedWithoutMigration(targetId, accountId)
+        assertNotNull(status)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, status?.state)
+        assertEquals("revision-1", status?.remoteRevision)
+        assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
 }
