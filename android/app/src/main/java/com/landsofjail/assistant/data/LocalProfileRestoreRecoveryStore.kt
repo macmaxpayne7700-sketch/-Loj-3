@@ -216,7 +216,7 @@ internal class LocalProfileRestoreRecoveryStore(
         val imageTotalBytes = if (version == FORMAT_VERSION) json.getLong("imageTotalBytes") else 0L
         val imageManifestCaptured = if (version == FORMAT_VERSION) json.getBoolean("imageManifestCaptured") else false
         if (version == FORMAT_VERSION) {
-            require(imageManifestSha256.matches(SHA256))
+            require(requireNotNull(imageManifestSha256).matches(SHA256))
             require(imageCount in 0..MAX_IMAGE_REFERENCES)
             require(imageTotalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
             require(imageManifestCaptured)
