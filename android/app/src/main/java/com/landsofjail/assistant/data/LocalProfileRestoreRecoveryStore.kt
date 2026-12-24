@@ -402,6 +402,64 @@ internal class LocalProfileRestoreRecoveryStore(
         return read(profileId, accountId)?.takeIf { it == committed }
     }
 
+    /**
+     * Adds only the captured local-profile preference keys to a caller's existing
+     * transaction editor. Cloud sync keys are deliberately excluded because they
+     * belong to a different SharedPreferences file.
+     */
+    @Synchronized
+    fun writeCapturedProfilePreferencesTo(
+        editor: SharedPreferences.Editor,
+        snapshot: Snapshot
+    ): SharedPreferences.Editor {
+        validateIdentity(snapshot.profileId, snapshot.accountId)
+        require(snapshot.preferenceStateCaptured)
+        val allowed = requiredProfilePreferenceKeys(snapshot.profileId)
+        require(snapshot.additionalPreferences.keys.containsAll(allowed)) {
+            "Les préférences locales capturées sont incomplètes."
+        }
+        require(snapshot.additionalPreferences.keys ==
+            requiredAdditionalPreferenceKeys(snapshot.profileId, snapshot.accountId)) {
+            "Clés de récupération inconnues ou non autorisées."
+        }
+        allowed.sorted().forEach { key ->
+            val value = snapshot.additionalPreferences.getValue(key)
+            when (value.type) {
+                PreferenceType.ABSENT -> editor.remove(key)
+                PreferenceType.STRING -> editor.putString(key, requireNotNull(value.stringValue))
+                PreferenceType.BOOLEAN -> editor.putBoolean(key, requireNotNull(value.booleanValue))
+            }
+        }
+        return editor
+    }
+
+    /** Verifies the exact local preference state after the caller commits its editor. */
+    @Synchronized
+    fun verifyCapturedProfilePreferences(
+        preferences: SharedPreferences,
+        snapshot: Snapshot
+    ): Boolean {
+        if (!snapshot.preferenceStateCaptured) return false
+        val allowed = requiredProfilePreferenceKeys(snapshot.profileId)
+        if (snapshot.additionalPreferences.keys !=
+            requiredAdditionalPreferenceKeys(snapshot.profileId, snapshot.accountId)) return false
+        return runCatching {
+            allowed.all { key ->
+                val expected = snapshot.additionalPreferences.getValue(key)
+                when (expected.type) {
+                    PreferenceType.ABSENT -> !preferences.contains(key)
+                    PreferenceType.STRING -> preferences.contains(key) &&
+                        preferences.getString(key, null) == expected.stringValue
+                    PreferenceType.BOOLEAN -> preferences.contains(key) &&
+                        preferences.getBoolean(key, false) == expected.booleanValue
+                }
+            }
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            false
+        }
+    }
+
     /** Stable preference key for the operation marker committed with the cloud profile. */
     @Synchronized
     fun operationMarkerPreferenceKey(profileId: String): String {
