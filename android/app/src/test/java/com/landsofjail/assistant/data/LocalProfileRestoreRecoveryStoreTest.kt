@@ -380,7 +380,12 @@ class LocalProfileRestoreRecoveryStoreTest {
         val priorMarker = """{"version":2,"profileId":"$profileId","accountId":"$accountA","operationId":"restore_previous1"}"""
         prefs.edit().putString("restore_operation_$profileId", priorMarker).commit()
         val captured = LocalProfileRestoreRecoveryStore(context)
-            .captureAdditionalPreferences(prefs, profileId)
+            .captureAdditionalPreferences(
+                prefs,
+                context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                profileId,
+                accountA
+            )
         assertEquals(
             LocalProfileRestoreRecoveryStore.PreferenceValue.string(priorMarker),
             captured.getValue("restore_operation_$profileId")
