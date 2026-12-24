@@ -79,6 +79,32 @@ class LocalProfileRestoreRecoveryStoreTest {
     }
 
     @Test
+    fun reconcileRequiresExactDurableMarkerAndKeepsPreparedOnMismatch() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertNull(store.reconcileCommitted(profileId, accountA, "restore_123456", null))
+        assertNull(store.reconcileCommitted(profileId, accountA, "restore_123456", "{}"))
+        val wrongOperation = store.operationMarkerValue(profileId, accountA, "restore_other12")
+        assertNull(store.reconcileCommitted(profileId, accountA, "restore_123456", wrongOperation))
+        assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
+    }
+
+    @Test
+    fun matchingDurableMarkerReconcilesPreparedJournalButDoesNotResolveIt() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertEquals(
+            "restore_operation_$profileId",
+            store.operationMarkerPreferenceKey(profileId)
+        )
+        val marker = store.operationMarkerValue(profileId, accountA, "restore_123456")
+        val reconciled = store.reconcileCommitted(profileId, accountA, "restore_123456", marker)
+        assertEquals(LocalProfileRestoreRecoveryStore.State.COMMITTED, reconciled?.state)
+        assertNotNull("Journal must remain until an explicit recovery decision", store.read(profileId, accountA))
+        assertTrue(store.hasAnyUnresolved())
+    }
+
+    @Test
     fun explicitResolveIsRequiredAndMustMatchOperation() {
         val store = LocalProfileRestoreRecoveryStore(context())
         assertNotNull(prepare(store))
