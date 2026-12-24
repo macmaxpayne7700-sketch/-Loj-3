@@ -123,6 +123,29 @@ dependencies {
 val russianTessdataDir = layout.buildDirectory.dir("generated/russianTessdata")
 android.sourceSets.getByName("main").assets.srcDir(russianTessdataDir)
 
+fun downloadPinnedTessdataFile(url: URL, destination: File, readTimeoutMillis: Int) {
+    var lastFailure: IOException? = null
+    for (attempt in 1..5) {
+        try {
+            destination.delete()
+            val connection = url.openConnection()
+            connection.connectTimeout = 20_000
+            connection.readTimeout = readTimeoutMillis
+            connection.getInputStream().use { input ->
+                destination.outputStream().use { output -> input.copyTo(output) }
+            }
+            return
+        } catch (failure: IOException) {
+            destination.delete()
+            lastFailure = failure
+            if (attempt == 5) break
+            logger.warn("Téléchargement OCR temporairement indisponible (tentative $attempt/5) : ${failure.message}")
+            Thread.sleep(attempt * 2_000L)
+        }
+    }
+    throw GradleException("Impossible de télécharger le fichier OCR épinglé après 5 tentatives.", lastFailure)
+}
+
 val downloadRussianTessdata by tasks.registering {
     val modelFile = russianTessdataDir.map { it.file("tessdata/rus.traineddata") }
     outputs.files(modelFile, russianTessdataDir.map { it.file("tessdata/LICENSE.txt") })
@@ -131,15 +154,11 @@ val downloadRussianTessdata by tasks.registering {
         target.parentFile.mkdirs()
         if (!target.isFile || target.length() != 3_861_738L) {
             val temporary = target.resolveSibling(target.name + ".download")
-            val url = URL(
-                "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/rus.traineddata"
+            downloadPinnedTessdataFile(
+                URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/rus.traineddata"),
+                temporary,
+                readTimeoutMillis = 60_000
             )
-            val connection = url.openConnection()
-            connection.connectTimeout = 20_000
-            connection.readTimeout = 60_000
-            connection.getInputStream().use { input ->
-                temporary.outputStream().use { output -> input.copyTo(output) }
-            }
             check(temporary.renameTo(target)) { "Unable to install generated Russian OCR asset" }
         }
         val bytes = target.readBytes()
@@ -152,14 +171,11 @@ val downloadRussianTessdata by tasks.registering {
         val license = target.resolveSibling("LICENSE.txt")
         if (!license.isFile || license.length() != 11_358L) {
             val temporaryLicense = license.resolveSibling(license.name + ".download")
-            val licenseConnection = URL(
-                "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE"
-            ).openConnection()
-            licenseConnection.connectTimeout = 20_000
-            licenseConnection.readTimeout = 30_000
-            licenseConnection.getInputStream().use { input ->
-                temporaryLicense.outputStream().use { output -> input.copyTo(output) }
-            }
+            downloadPinnedTessdataFile(
+                URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE"),
+                temporaryLicense,
+                readTimeoutMillis = 30_000
+            )
             check(temporaryLicense.renameTo(license)) { "Unable to install Russian OCR model license" }
         }
         val licenseBytes = license.readBytes()
