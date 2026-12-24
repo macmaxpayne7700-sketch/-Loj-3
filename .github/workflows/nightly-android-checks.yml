@@ -88,7 +88,7 @@ jobs:
               exit 0
             fi
             result=${PIPESTATUS[0]}
-            if ! grep -Eiq 'HTTP 429|HTTP response code: 429|status code 429|Too Many Requests' "/tmp/gradle-unit-tests-$attempt.log"; then
+            if ! grep -Eiq 'HTTP[[:space:]]+429|HTTP response code:[[:space:]]*429|status code[[:space:]]*429|response code:[[:space:]]*429|429 for URL|Too Many Requests' "/tmp/gradle-unit-tests-$attempt.log"; then
               echo "::error::Échec Gradle non lié à une limitation HTTP 429 ; aucune relance automatique."
               exit "$result"
             fi
