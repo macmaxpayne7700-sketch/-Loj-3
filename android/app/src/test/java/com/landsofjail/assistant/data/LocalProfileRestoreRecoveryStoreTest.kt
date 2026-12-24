@@ -657,4 +657,63 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertEquals(snapshot, store.read(profileId, accountA))
     }
 
+
+    @Test
+    fun capturedProfilePreferencesRestoreExactValuesAndAbsenceWithoutTouchingCloudKeys() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = prepare(store)!!
+        val prefs = context.getSharedPreferences("restore-exact-target", Context.MODE_PRIVATE)
+        val scopedCloudKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountA"
+        val legacyCloudKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId"
+        prefs.edit()
+            .putString("active_profile_id", "profile_other123")
+            .putBoolean("gorilla_history_profile_migrated_v1", false)
+            .putString("gorilla_damage_log_v1", "new-damage")
+            .putBoolean("progression_profile_migrated_$profileId", true)
+            .putString("restore_operation_$profileId", "new-operation")
+            .putString(scopedCloudKey, "leave-scoped-alone")
+            .putString(legacyCloudKey, "leave-legacy-alone")
+            .commit()
+
+        val editor = store.writeCapturedProfilePreferencesTo(prefs.edit(), snapshot)
+        assertTrue(editor.commit())
+        assertTrue(store.verifyCapturedProfilePreferences(prefs, snapshot))
+        assertEquals(profileId, prefs.getString("active_profile_id", null))
+        assertTrue(prefs.getBoolean("gorilla_history_profile_migrated_v1", false))
+        assertFalse(prefs.contains("gorilla_damage_log_v1"))
+        assertFalse(prefs.getBoolean("progression_profile_migrated_$profileId", true))
+        assertFalse(prefs.contains("restore_operation_$profileId"))
+        assertEquals("leave-scoped-alone", prefs.getString(scopedCloudKey, null))
+        assertEquals("leave-legacy-alone", prefs.getString(legacyCloudKey, null))
+    }
+
+    @Test
+    fun capturedProfilePreferenceWriterRejectsUnknownOrCloudNamespacedKeys() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = prepare(store)!!
+        val prefs = context.getSharedPreferences("restore-reject-unknown", Context.MODE_PRIVATE)
+        val corrupted = snapshot.copy(
+            additionalPreferences = snapshot.additionalPreferences +
+                ("unrelated_profile_setting" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent())
+        )
+        try {
+            store.writeCapturedProfilePreferencesTo(prefs.edit(), corrupted)
+            fail("Unknown keys must never be written by the rollback helper")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(prefs.contains("active_profile_id"))
+        }
+    }
+
+    @Test
+    fun capturedProfilePreferenceVerificationFailsClosedOnWrongStoredType() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = prepare(store)!!
+        val prefs = context.getSharedPreferences("restore-verify-wrong-type", Context.MODE_PRIVATE)
+        prefs.edit().putString("gorilla_history_profile_migrated_v1", "true").commit()
+        assertFalse(store.verifyCapturedProfilePreferences(prefs, snapshot))
+    }
+
 }
