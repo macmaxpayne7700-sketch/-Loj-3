@@ -164,7 +164,7 @@ class LocalProfileRestoreImageStoreTest {
         val restoredFile = File(uri.path!!)
         assertEquals("profile-backup-images", restoredFile.parentFile!!.name)
         assertEquals(manifest.images.single().sha256 + ".bin", restoredFile.name)
-        assertEquals(manifest.images.single().sha256, sha256(restoredFile.readBytes()))
+        assertEquals(manifest.images.single().sha256, java.security.MessageDigest.getInstance("SHA-256").digest(restoredFile.readBytes()).joinToString("") { "%02x".format(it) })
 
         val restoredProfile = profile(uri.toString())
         val inspected = LocalProfileRestoreImageInspector.inspect(context, restoredProfile, now)
