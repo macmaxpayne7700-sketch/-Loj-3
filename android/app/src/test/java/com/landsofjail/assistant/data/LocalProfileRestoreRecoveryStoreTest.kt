@@ -286,4 +286,28 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
     }
 
+    @Test
+    fun v2JournalRejectsWrongPreferenceTypeEvenWithRecomputedDigest() {
+        val context = context()
+        assertNotNull(prepare(LocalProfileRestoreRecoveryStore(context)))
+        val file = File(
+            File(context.noBackupFilesDir, "local_profile_restore_recovery_v1"),
+            "$accountA-$profileId.restore.json"
+        )
+        val envelope = org.json.JSONObject(file.readText())
+        val body = org.json.JSONObject(envelope.getString("body"))
+        val prefs = body.getJSONObject("additionalPreferences")
+        prefs.put("gorilla_history_profile_migrated_v1",
+            org.json.JSONObject().put("type", "BOOLEAN").put("value", "true"))
+        val changedBody = body.toString()
+        val changedDigest = MessageDigest.getInstance("SHA-256")
+            .digest(changedBody.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        file.writeText(org.json.JSONObject().put("body", changedBody).put("sha256", changedDigest).toString())
+
+        assertNull(LocalProfileRestoreRecoveryStore(context).read(profileId, accountA))
+        assertTrue("Malformed journal must remain available for diagnosis", file.exists())
+        assertTrue(LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
+
 }
