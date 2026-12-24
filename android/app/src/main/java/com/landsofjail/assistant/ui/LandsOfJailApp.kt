@@ -2036,8 +2036,8 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     )
                                 }
                                 val nextProfiles = baseProfiles + addedProfiles
-                                // The active snapshot was captured before this lock. Merge any
-                                // durable retention tombstones before publishing the batch restore.
+                                // Merge durable retention tombstones from the locked on-disk snapshot
+                                // before publishing the batch restore.
                                 val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
                                     profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
                                 )
