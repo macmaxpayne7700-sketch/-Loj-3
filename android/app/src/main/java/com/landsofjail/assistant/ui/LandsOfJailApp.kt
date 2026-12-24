@@ -1981,8 +1981,6 @@ private fun AuthenticatedLandsOfJailAssistantApp(
             return
         }
         val activeIdAtStart = activeProfileId
-        val activeNameAtStart = savedProfiles.firstOrNull { it.id == activeIdAtStart }?.name ?: "Compte principal"
-        val activeSnapshotAtStart = snapshotProfile(activeIdAtStart, activeNameAtStart)
         isBackupImporting = true
         pauseProfileAutosave = true
         scope.launch {
@@ -1999,8 +1997,14 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 val storedProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(
                                     profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
                                 )
+                                // Capture the active Compose profile only after acquiring the
+                                // exclusive storage lock, so the batch cannot republish a stale
+                                // pre-lock snapshot over a newer durable profile state.
+                                val activeNameAtLock = storedProfiles.firstOrNull { it.id == activeIdAtStart }?.name
+                                    ?: "Compte principal"
+                                val activeSnapshotAtLock = snapshotProfile(activeIdAtStart, activeNameAtLock)
                                 val baseProfiles = storedProfiles.filterNot { it.id == activeIdAtStart } +
-                                    activeSnapshotAtStart
+                                    activeSnapshotAtLock
                                 val plan = planCloudProfileRestore(
                                     cloudRows = cloudRows,
                                     localProfiles = baseProfiles,
@@ -2039,11 +2043,64 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     nextProfiles, durableProfiles
                                 )
                                 val ownershipStore = ProfileOwnershipStore(profilePreferences)
+                                val syncStatusPreferences = context.getSharedPreferences(
+                                    CloudProfileSyncStatusStore.PREFERENCES_NAME,
+                                    android.content.Context.MODE_PRIVATE
+                                )
+                                val recoveryStore = CloudProfileBatchRestoreRecoveryStore(context)
+                                val operationId = "batch_restore_${java.util.UUID.randomUUID()}"
+                                fun captureRawStatus(key: String): String? {
+                                    if (!syncStatusPreferences.contains(key)) return null
+                                    return syncStatusPreferences.getString(key, null)
+                                        ?: error("Un statut cloud existant est invalide ; restauration groupée annulée.")
+                                }
+                                val recoveryEntries = plan.profilesToAdd.map { payload ->
+                                    val profileId = payload.playerProfile.id
+                                    val cloudRow = cloudRows.singleOrNull {
+                                        it.profileId == profileId && it.ownerUserId == expectedUserId
+                                    } ?: error("La sauvegarde cloud du profil $profileId est introuvable.")
+                                    require(cloudRow.updatedAt.isNotBlank() && cloudRow.updatedAt.length <= 80) {
+                                        "La révision cloud du profil $profileId est invalide."
+                                    }
+                                    val progressionKey = "progression_profile_$profileId"
+                                    val migrationKey = "progression_profile_migrated_$profileId"
+                                    val previousMigrationFlag = if (profilePreferences.contains(migrationKey)) {
+                                        profilePreferences.getBoolean(migrationKey, false)
+                                    } else null
+                                    val progression = payload.progressionProfile
+                                    if (progression != null) {
+                                        require(progression.profileId == profileId) {
+                                            "La progression Coach ne correspond pas au profil cloud."
+                                        }
+                                    }
+                                    CloudProfileBatchRestoreRecoveryStore.Entry(
+                                        profileId = profileId,
+                                        previousProfileJson = null,
+                                        previousProgressionJson = profilePreferences.getString(progressionKey, null),
+                                        previousOwnershipMarker = updatedRegistry.markers[profileId],
+                                        previousProgressionMigrationFlag = previousMigrationFlag,
+                                        previousScopedSyncStatusRaw = captureRawStatus("profile:$profileId:account:$expectedUserId"),
+                                        previousLegacySyncStatusRaw = captureRawStatus("profile:$profileId"),
+                                        cloudProfileJson = gorillaJson.encodeToString(
+                                            addedProfiles.single { it.id == profileId }
+                                        ),
+                                        cloudProgressionJson = progression?.let(ProgressionProfileCodec::encode),
+                                        cloudOwnerUserId = cloudRow.ownerUserId,
+                                        cloudRevision = cloudRow.updatedAt
+                                    )
+                                }
+                                val preparedRecovery = recoveryStore.prepare(
+                                    operationId, expectedUserId, recoveryEntries
+                                ) ?: error("Impossible de préparer le journal durable de restauration cloud groupée.")
                                 val editor = profilePreferences.edit()
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
                                     .putString("active_profile_id", activeIdAtStart)
                                     .putBoolean("gorilla_history_profile_migrated_v1", true)
                                     .remove("gorilla_damage_log_v1")
+                                    .putString(
+                                        "cloud_profile_batch_restore_operation_$operationId",
+                                        recoveryStore.operationMarkerValue(preparedRecovery)
+                                    )
                                 plan.profilesToAdd.forEach { payload ->
                                     val progressionKey = "progression_profile_${payload.playerProfile.id}"
                                     val migrationKey = "progression_profile_migrated_${payload.playerProfile.id}"
@@ -2065,32 +2122,21 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 }
                                 ownershipStore.writeTo(editor, updatedRegistry)
                                 check(editor.commit()) {
-                                    "Impossible d'enregistrer atomiquement les profils cloud récupérés."
+                                    "Le commit atomique de restauration cloud groupée a échoué. Le journal de reprise est conservé."
                                 }
-                                val syncStatusStore = CloudProfileSyncStatusStore(
-                                    context.getSharedPreferences(
-                                        CloudProfileSyncStatusStore.PREFERENCES_NAME,
-                                        android.content.Context.MODE_PRIVATE
-                                    )
-                                )
-                                var syncBaselinesSaved = true
-                                plan.profilesToAdd.forEach { payload ->
-                                    val cloudRow = cloudRows.singleOrNull {
-                                        it.profileId == payload.playerProfile.id &&
-                                            it.ownerUserId == expectedUserId
-                                    }
-                                    val saved = cloudRow != null &&
-                                        cloudRow.updatedAt.isNotBlank() &&
-                                        cloudRow.updatedAt.length <= 80 &&
-                                        syncStatusStore.write(
-                                            payload.playerProfile.id,
-                                            expectedUserId,
-                                            CloudProfileSyncStatusStore.State.SYNCED,
-                                            remoteRevision = cloudRow.updatedAt
-                                        )
-                                    if (!saved) syncBaselinesSaved = false
+                                // This coordinator verifies every imported profile and owner,
+                                // writes exact account-scoped SYNCED baselines, removes the marker,
+                                // and only then finalizes/deletes the durable journal.
+                                check(
+                                    CloudProfileBatchRestoreRecoveryCoordinator(
+                                        context,
+                                        profilePreferences,
+                                        syncStatusPreferences
+                                    ).keepCloudCopy(operationId, expectedUserId)
+                                ) {
+                                    "Les profils ont été importés, mais la vérification/résolution du journal batch reste en attente. Aucune synchronisation cloud ne sera considérée comme validée."
                                 }
-                                Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved) to safeNextProfiles
+                                Triple(plan.profilesToAdd.size, plan.skippedCount, true) to safeNextProfiles
                             }
                         }
                     }
