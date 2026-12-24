@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import android.content.Context
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -25,7 +26,7 @@ class IndividualProfileRestoreRecoveryGateTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun preparedWithoutMarkerShowsExplicitLocalRetentionChoiceBeforeAuthenticatedContent() {
+    fun newlyPreparedJournalImmediatelyBlocksAlreadyMountedAuthenticatedContent() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val accountId = "11111111-1111-4111-8111-111111111111"
         val profileId = "profile_12345678"
@@ -43,6 +44,22 @@ class IndividualProfileRestoreRecoveryGateTest {
         val previousLocale = Locale.getDefault()
         Locale.setDefault(Locale.FRENCH)
         try {
+            val refreshKey = mutableIntStateOf(0)
+            composeRule.setContent {
+                IndividualProfileRestoreRecoveryGate(
+                    accountId = accountId,
+                    refreshKey = refreshKey.intValue
+                ) {
+                    Text("CONTENU_AUTHENTIFIÉ")
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("CONTENU_AUTHENTIFIÉ").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertExists()
+
+            // Simulate a restore that writes its durable PREPARED journal but
+            // fails before the profile/operation-marker transaction commits.
             val profile = SavedPlayerProfile(id = profileId, name = "Profil test")
             val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
             val manifest = LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
@@ -72,14 +89,9 @@ class IndividualProfileRestoreRecoveryGateTest {
                 cloudOwnerUserId = accountId,
                 cloudUpdatedAt = "revision-gate-test"
             )
-            assertTrue("Le journal PREPARED doit être durable avant le rendu", snapshot != null)
+            assertTrue("Le journal PREPARED doit être durable", snapshot != null)
 
-            composeRule.setContent {
-                IndividualProfileRestoreRecoveryGate(accountId = accountId) {
-                    Text("CONTENU_AUTHENTIFIÉ")
-                }
-            }
-
+            composeRule.runOnIdle { refreshKey.intValue += 1 }
             composeRule.waitUntil(10_000) {
                 composeRule.onAllNodesWithText("Conserver la copie locale").fetchSemanticsNodes().isNotEmpty()
             }
