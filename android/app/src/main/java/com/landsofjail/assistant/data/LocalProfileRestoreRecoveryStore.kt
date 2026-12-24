@@ -171,6 +171,8 @@ internal class LocalProfileRestoreRecoveryStore(
         val additional = if (version == FORMAT_VERSION) decodePreferences(json.getJSONObject("additionalPreferences"), profileId) else emptyMap()
         val fullRollback = if (version == FORMAT_VERSION) json.getBoolean("fullRollbackDataCaptured") else false
         require(version != FORMAT_VERSION || fullRollback)
+        require(additional.values.mapNotNull { it.stringValue }
+            .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
         return Snapshot(operationId, profileId, accountId, savedAt, state, profile, progression, ownership, additional, fullRollback)
     }
 
