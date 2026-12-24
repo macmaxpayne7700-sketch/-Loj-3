@@ -326,7 +326,13 @@ internal class LocalProfileRestoreRecoveryStore(
         )
     }
 
-    /** Writes and verifies a PREPARED rollback point. Existing unresolved data is never overwritten. */
+    /**
+     * Writes and verifies a PREPARED rollback point. profileJson is the exact prior
+     * player_profiles_v1 value; progressionJson is the target profile's prior Coach
+     * value; ownershipRegistryJson is the exact prior registry preference. Cloud
+     * fields are the sanitized incoming cloud copy and its owner/revision.
+     * Existing unresolved data is never overwritten.
+     */
     @Synchronized
     fun prepare(
         profileId: String,
@@ -337,10 +343,10 @@ internal class LocalProfileRestoreRecoveryStore(
         ownershipRegistryJson: String?,
         additionalPreferences: Map<String, PreferenceValue>,
         imageManifest: LocalProfileRestoreImageStore.Manifest,
-        cloudProfileJson: String = """{"id":"$profileId"}""",
-        cloudProgressionJson: String? = null,
-        cloudOwnerUserId: String = accountId,
-        cloudUpdatedAt: String = "2026-12-24T00:00:00Z"
+        cloudProfileJson: String,
+        cloudProgressionJson: String?,
+        cloudOwnerUserId: String,
+        cloudUpdatedAt: String
     ): Snapshot? {
         validateIdentity(profileId, accountId)
         require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
