@@ -145,6 +145,103 @@ internal class LocalProfileRestoreRecoveryCoordinator(
             recoveryStore.resolve(profileId, accountId, snapshot.operationId)
         }
 
+    /**
+     * Finalizes an interrupted cloud restore only when the exact cloud profile,
+     * Coach progression and account ownership are still present. Sync status is
+     * written and verified before the operation marker and journal are removed.
+     */
+    fun keepCloudCopy(profileId: String, accountId: String): Boolean =
+        BackupStorageCoordinator.withExclusive {
+            BackupStorageCoordinator.invalidatePendingAutosaves()
+            val recoveryStore = LocalProfileRestoreRecoveryStore(appContext)
+            var snapshot = recoveryStore.read(profileId, accountId) ?: return@withExclusive false
+            if (snapshot.state == LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED) {
+                return@withExclusive recoveryStore.resolve(profileId, accountId, snapshot.operationId)
+            }
+            if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED) {
+                val marker = try {
+                    profilePreferences.getString(
+                        recoveryStore.operationMarkerPreferenceKey(profileId), null
+                    )
+                } catch (_: ClassCastException) {
+                    return@withExclusive false
+                }
+                snapshot = recoveryStore.reconcileCommitted(
+                    profileId, accountId, snapshot.operationId, marker
+                ) ?: return@withExclusive false
+            }
+            if (snapshot.state != LocalProfileRestoreRecoveryStore.State.COMMITTED ||
+                !snapshot.cloudSnapshotCaptured
+            ) return@withExclusive false
+
+            val currentProfiles = runCatching {
+                json.decodeFromString<List<SavedPlayerProfile>>(
+                    profilePreferences.getString(PROFILES_KEY, "[]") ?: "[]"
+                )
+            }.getOrNull() ?: return@withExclusive false
+            val currentProfile = currentProfiles.singleOrNull { it.id == profileId }
+                ?: return@withExclusive false
+            val cloudProfile = runCatching {
+                json.decodeFromString<SavedPlayerProfile>(snapshot.cloudProfileJson ?: return@runCatching null)
+            }.getOrNull() ?: return@withExclusive false
+            if (currentProfile != cloudProfile) return@withExclusive false
+
+            val progressionKey = "progression_profile_$profileId"
+            val currentProgression = try {
+                profilePreferences.getString(progressionKey, null)
+            } catch (_: ClassCastException) {
+                return@withExclusive false
+            }
+            if (currentProgression != snapshot.cloudProgressionJson) return@withExclusive false
+
+            val ownership = ProfileOwnershipStore(profilePreferences).read()
+            if (ownership.corrupt) return@withExclusive false
+            val owner = ownership.ownerOf(profileId) as? PlayerProfileOwnership.Account
+                ?: return@withExclusive false
+            if (!owner.userId.equals(snapshot.cloudOwnerUserId, ignoreCase = true) ||
+                !owner.userId.equals(accountId, ignoreCase = true)
+            ) return@withExclusive false
+
+            val revision = snapshot.cloudUpdatedAt ?: return@withExclusive false
+            val statusStore = CloudProfileSyncStatusStore(syncStatusPreferences)
+            val statusWritten = statusStore.writeExact(
+                CloudProfileSyncStatusStore.Status(
+                    profileId = profileId,
+                    accountId = accountId,
+                    state = CloudProfileSyncStatusStore.State.SYNCED,
+                    updatedAtMs = System.currentTimeMillis().coerceAtLeast(0L),
+                    remoteRevision = revision
+                )
+            )
+            if (!statusWritten) return@withExclusive false
+            val verifiedStatus = statusStore.readScopedWithoutMigration(profileId, accountId)
+                ?: return@withExclusive false
+            if (verifiedStatus.accountId != accountId ||
+                verifiedStatus.state != CloudProfileSyncStatusStore.State.SYNCED ||
+                verifiedStatus.remoteRevision != revision
+            ) return@withExclusive false
+
+            val markerKey = recoveryStore.operationMarkerPreferenceKey(profileId)
+            val marker = try {
+                profilePreferences.getString(markerKey, null)
+            } catch (_: ClassCastException) {
+                return@withExclusive false
+            }
+            val expectedMarker = recoveryStore.operationMarkerValue(
+                profileId, accountId, snapshot.operationId
+            )
+            if (marker != null && marker != expectedMarker) return@withExclusive false
+            if (marker == expectedMarker) {
+                if (!profilePreferences.edit().remove(markerKey).commit() ||
+                    profilePreferences.contains(markerKey)
+                ) return@withExclusive false
+            }
+
+            recoveryStore.markResolutionApplied(profileId, accountId, snapshot.operationId)
+                ?: return@withExclusive false
+            recoveryStore.resolve(profileId, accountId, snapshot.operationId)
+        }
+
     private fun readPreviousTargetMarker(
         snapshot: LocalProfileRestoreRecoveryStore.Snapshot,
         profileId: String
