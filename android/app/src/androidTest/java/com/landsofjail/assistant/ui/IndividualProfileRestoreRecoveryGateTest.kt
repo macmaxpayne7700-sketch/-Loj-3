@@ -103,4 +103,90 @@ class IndividualProfileRestoreRecoveryGateTest {
             Locale.setDefault(previousLocale)
         }
     }
+
+    @Test
+    fun newlyCommittedJournalImmediatelyBlocksAlreadyMountedAuthenticatedContent() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val accountId = "22222222-2222-4222-8222-222222222222"
+        val profileId = "profile_87654321"
+        val operationId = "restore_gate002"
+        val profilePreferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val syncPreferences = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        profilePreferences.edit().clear().commit()
+        syncPreferences.edit().clear().commit()
+        File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+        File(context.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+
+        val previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRENCH)
+        try {
+            val refreshKey = mutableIntStateOf(0)
+            composeRule.setContent {
+                IndividualProfileRestoreRecoveryGate(
+                    accountId = accountId,
+                    refreshKey = refreshKey.intValue
+                ) {
+                    Text("CONTENU_AUTHENTIFIÉ")
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("CONTENU_AUTHENTIFIÉ").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertExists()
+
+            val profile = SavedPlayerProfile(id = profileId, name = "Profil test")
+            val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+            val manifest = LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+                .prepare(profileId, accountId, operationId, report)
+            assertTrue("Le manifeste vide d'images doit être préparé", manifest != null)
+
+            val capturedPreferences = mapOf(
+                "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(profileId),
+                "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
+                "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "progression_profile_migrated_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false),
+                "restore_operation_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
+            )
+            val store = LocalProfileRestoreRecoveryStore(context)
+            val snapshot = store.prepare(
+                profileId = profileId,
+                accountId = accountId,
+                operationId = operationId,
+                profileJson = "[]",
+                progressionJson = null,
+                ownershipRegistryJson = null,
+                additionalPreferences = capturedPreferences,
+                imageManifest = requireNotNull(manifest),
+                cloudProfileJson = """{"id":"$profileId"}""",
+                cloudProgressionJson = null,
+                cloudOwnerUserId = accountId,
+                cloudUpdatedAt = "revision-gate-committed-test"
+            )
+            assertTrue("Le journal PREPARED doit être durable", snapshot != null)
+
+            val markerKey = store.operationMarkerPreferenceKey(profileId)
+            val markerValue = store.operationMarkerValue(profileId, accountId, operationId)
+            assertTrue("Le marqueur cloud doit être écrit", profilePreferences.edit()
+                .putString(markerKey, markerValue).commit())
+            assertTrue("Le journal doit passer à COMMITTED", store.markCommitted(profileId, accountId, operationId) != null)
+
+            composeRule.runOnIdle { refreshKey.intValue += 1 }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("Restaurer la copie locale").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Récupération du profil").assertExists()
+            composeRule.onNodeWithText("Restaurer la copie locale").assertExists()
+            composeRule.onNodeWithText("Conserver la copie cloud").assertExists()
+            composeRule.onNodeWithText("Conserver la copie locale").assertDoesNotExist()
+            composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertDoesNotExist()
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
 }
