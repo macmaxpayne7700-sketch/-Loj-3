@@ -145,9 +145,11 @@ internal class LocalProfileRestoreImageStore(
         for (accountDirectory in accounts) {
             if (!accountDirectory.isDirectory || !isValidSupabaseUserId(accountDirectory.name)) return false
             val profiles = accountDirectory.listFiles() ?: return false
+            if (profiles.isEmpty()) return false
             for (profileDirectory in profiles) {
                 if (!profileDirectory.isDirectory || !profileDirectory.name.matches(PROFILE_ID)) return false
                 val operations = profileDirectory.listFiles() ?: return false
+                if (operations.isEmpty()) return false
                 for (operationDirectory in operations) {
                     if (!operationDirectory.isDirectory || !operationDirectory.name.matches(OPERATION_ID)) return false
                     val files = operationDirectory.list()?.toSet() ?: return false
