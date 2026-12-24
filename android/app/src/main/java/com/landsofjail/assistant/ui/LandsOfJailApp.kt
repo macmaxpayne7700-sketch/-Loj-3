@@ -59,6 +59,8 @@ import com.landsofjail.assistant.data.LocalProfileRestoreImageInspector
 import com.landsofjail.assistant.data.LocalProfileRestoreImageStore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
+import com.landsofjail.assistant.data.CloudProfileBatchRestoreRecoveryStore
+import com.landsofjail.assistant.data.CloudProfileBatchRestoreRecoveryCoordinator
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
 import com.landsofjail.assistant.data.AdoptionResult
 import com.landsofjail.assistant.data.AdoptionBlock
