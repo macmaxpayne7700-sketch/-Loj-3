@@ -668,17 +668,19 @@ class LocalProfileRestoreRecoveryStoreTest {
         val applied = store.markResolutionApplied(profileId, accountA, operation)
         assertEquals(LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED, applied?.state)
 
-        // Simulate process death after archive cleanup but before journal deletion.
-        assertTrue(
-            LocalProfileRestoreImageStore(context)
-                .deleteAfterJournalResolved(profileId, accountA, operation)
+        // Simulate process death halfway through recursive archive cleanup.
+        val partialManifest = File(
+            context.noBackupFilesDir,
+            "local_profile_restore_images_v1/$accountA/$profileId/$operation/manifest.json"
         )
+        assertTrue(partialManifest.delete())
         val reopened = LocalProfileRestoreRecoveryStore(context)
         assertEquals(
             LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED,
             reopened.read(profileId, accountA)?.state
         )
         assertEquals(1, reopened.readAll().size)
+        assertFalse(LocalProfileRestoreImageStore(context).hasAnyUnresolved())
         assertTrue(reopened.resolve(profileId, accountA, operation))
         assertFalse(reopened.hasAnyUnresolved())
         assertTrue(reopened.readAll().isEmpty())
