@@ -105,4 +105,46 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
         assertFalse(profilePrefs.contains("cloud_profile_batch_restore_operation_$operationId"))
         assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
     }
+
+    @Test
+    fun retriesLocalDecisionAfterRollbackCommitBeforeStatusRestore() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+        val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val previousStatus = """{"profileId":"$targetId","accountId":"$accountId","state":"ERROR","updatedAtMs":321,"message":"before batch"}"""
+        val store = preparedStore(context, previousScopedSyncStatusRaw = previousStatus)
+        assertNotNull(store.markCommitted(operationId, accountId))
+
+        // Simulate process death after the atomic profile/ownership rollback commit:
+        // the batch target and marker are already gone, while the journal is COMMITTED
+        // and the independent sync-status preferences have not yet been restored.
+        profilePrefs.edit().putString("player_profiles_v1", JSONArray()
+            .put(JSONObject("""{"id":"$otherProfileId","name":"Keep me","analyses":[]}"""))
+            .toString())
+            .remove("cloud_profile_batch_restore_operation_$operationId")
+            .commit()
+        ProfileOwnershipStore(profilePrefs).persist(
+            ProfileOwnershipRegistry(mapOf(otherProfileId to "account:$accountId"))
+        )
+
+        assertTrue(coordinator(context, profilePrefs, statusPrefs).restoreLocalCopy(operationId, accountId))
+        assertEquals(previousStatus, statusPrefs.getString("profile:$targetId:account:$accountId", null))
+        assertEquals(setOf(otherProfileId), ProfileOwnershipStore(profilePrefs).read().markers.keys)
+        assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
+    }
+
+    @Test
+    fun preparedJournalWithoutDurableMarkerIsDiscardedAndWrongAccountCannotResolve() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
+        val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        preparedStore(context)
+        profilePrefs.edit().remove("cloud_profile_batch_restore_operation_$operationId").commit()
+
+        val recovery = coordinator(context, profilePrefs, statusPrefs)
+        assertFalse(recovery.restoreLocalCopy(operationId, "22222222-2222-4222-8222-222222222222"))
+        assertTrue(recovery.restoreLocalCopy(operationId, accountId))
+        assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
+        assertEquals("[]", profilePrefs.getString("player_profiles_v1", "[]"))
+    }
 }
