@@ -550,12 +550,16 @@ internal class LocalProfileRestoreRecoveryStore(
             read(profileId, accountId)
                 ?: error("Journal de récupération illisible ou corrompu : $name")
         }
+        // RESOLUTION_APPLIED is a durable proof that profile and sync-status writes
+        // were already verified. Any remaining archive directory is only interrupted
+        // cleanup, so finish deleting it before checking the journal/archive bijection.
+        snapshots.filter { it.state == State.RESOLUTION_APPLIED }.forEach { snapshot ->
+            check(imageStore.deleteAfterJournalResolved(
+                snapshot.profileId, snapshot.accountId, snapshot.operationId
+            )) { "Impossible de terminer le nettoyage d'une archive déjà résolue." }
+        }
         val expectedImageOperations = snapshots
-            .filter { snapshot ->
-                snapshot.imageManifestCaptured &&
-                    (snapshot.state != State.RESOLUTION_APPLIED ||
-                        imageStore.read(snapshot.profileId, snapshot.accountId, snapshot.operationId) != null)
-            }
+            .filter { it.imageManifestCaptured && it.state != State.RESOLUTION_APPLIED }
             .map { Triple(it.accountId, it.profileId, it.operationId) }
             .toSet()
         check(imageStore.matchesJournals(expectedImageOperations)) {
