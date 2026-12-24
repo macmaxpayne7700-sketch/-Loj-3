@@ -183,7 +183,9 @@ internal class LocalProfileRestoreImageStore(
         if (!backupDirectory.exists() && !backupDirectory.mkdirs()) return null
         val canonicalBackupDirectory = runCatching { backupDirectory.canonicalFile }.getOrNull()
             ?: return null
-        if (!canonicalBackupDirectory.isDirectory) return null
+        if (!canonicalBackupDirectory.isDirectory ||
+            canonicalBackupDirectory.parentFile != appContext.filesDir.canonicalFile
+        ) return null
 
         val restored = linkedMapOf<String, String>()
         for (image in manifest.images) {
