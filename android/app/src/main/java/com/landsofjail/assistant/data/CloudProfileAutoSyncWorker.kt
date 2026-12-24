@@ -280,6 +280,20 @@ class CloudProfileAutoSyncWorker(
                                     claimedAtMs = syncClaimedAt
                                 )
                             ) {
+                                // If the local commit won the race before its QUEUED
+                                // marker was persisted, release only our own claim. Never
+                                // overwrite a newer claim/queued edit from another run.
+                                if (currentClaim?.state == CloudProfileSyncStatusStore.State.SYNCING &&
+                                    currentClaim.updatedAtMs == syncClaimedAt
+                                ) {
+                                    statusStore.writeIfClaimUnchanged(
+                                        profileId,
+                                        expectedUserId,
+                                        syncClaimedAt,
+                                        CloudProfileSyncStatusStore.State.QUEUED,
+                                        "Snapshot local modifié avant l'envoi ; nouvelle synchronisation requise."
+                                    )
+                                }
                                 null
                             } else {
                                 // The local snapshot and claim are now proven current;
