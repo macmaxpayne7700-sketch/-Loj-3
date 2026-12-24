@@ -267,7 +267,10 @@ class LocalProfileRestoreRecoveryStoreTest {
         val store = LocalProfileRestoreRecoveryStore(context())
         try {
             store.prepare(profileId, accountA, "restore_missing1", "{}", null, null,
-                preferences().minus("gorilla_damage_log_v1"), emptyImageManifest("restore_missing1"))
+                preferences().minus("gorilla_damage_log_v1"),
+                LocalProfileRestoreImageStore.Manifest(
+                    "restore_missing1", profileId, accountA, 1L, emptyList(), "0".repeat(64), 0L
+                ))
             fail("A complete rollback snapshot must include every tracked preference key")
         } catch (_: IllegalArgumentException) {
             assertFalse(store.hasAnyUnresolved())
