@@ -1797,12 +1797,16 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 // the profile so cloud restore cannot resurrect a deleted file.
                                 val durableProfileJson = profilePreferences.getString("player_profiles_v1", "[]") ?: "[]"
                                 val durableProfiles = gorillaJson.decodeFromString<List<SavedPlayerProfile>>(durableProfileJson)
+                                val journalProfiles = if (currentSnapshot.id == restored.id) {
+                                    durableProfiles.filterNot { it.id == restored.id } + currentSnapshot
+                                } else durableProfiles
                                 val safeNextProfiles = preserveRetainedAnalysisImagePointers(nextProfiles, durableProfiles)
                                 val recoveryStore = LocalProfileRestoreRecoveryStore(context)
                                 val syncPreferences = context.getSharedPreferences(
                                     CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE
                                 )
-                                val previousLocalProfile = durableProfiles.firstOrNull { it.id == restored.id }
+                                val previousLocalProfile = if (currentSnapshot.id == restored.id) currentSnapshot
+                                    else durableProfiles.firstOrNull { it.id == restored.id }
                                 val imageSourceProfile = previousLocalProfile ?: SavedPlayerProfile(
                                     id = restored.id, name = restored.name, analyses = emptyList()
                                 )
@@ -1823,7 +1827,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     profileId = restored.id,
                                     accountId = authenticatedUserId,
                                     operationId = operationId,
-                                    profileJson = durableProfileJson,
+                                    profileJson = gorillaJson.encodeToString(journalProfiles),
                                     progressionJson = profilePreferences.getString("progression_profile_${restored.id}", null),
                                     ownershipRegistryJson = profilePreferences.getString(ProfileOwnershipStore.KEY, null),
                                     additionalPreferences = recoveryStore.captureAdditionalPreferences(profilePreferences, syncPreferences, restored.id, authenticatedUserId),
@@ -1859,6 +1863,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                 ownershipStore.writeTo(editor, acceptedOwnership.registry)
                                 check(editor.commit()) {
                                     "Impossible d’enregistrer atomiquement le profil cloud et son propriétaire sur cet appareil."
+                                }
+                                val expectedProfileJson = gorillaJson.encodeToString(safeNextProfiles)
+                                check(profilePreferences.getString("player_profiles_v1", null) == expectedProfileJson) {
+                                    "Le profil cloud relu après commit ne correspond pas au profil écrit."
+                                }
+                                val expectedCoachJson = cloudProgressionJson
+                                check(profilePreferences.contains("progression_profile_${restored.id}") == (expectedCoachJson != null) &&
+                                    (expectedCoachJson == null || profilePreferences.getString("progression_profile_${restored.id}", null) == expectedCoachJson)
+                                ) { "Les données du Coach ne correspondent pas après le commit cloud." }
+                                check(ProfileOwnershipStore(profilePreferences).read() == acceptedOwnership.registry) {
+                                    "Le registre de propriété relu diffère après le commit cloud."
                                 }
                                 check(recoveryStore.markCommitted(restored.id, authenticatedUserId, operationId) != null) {
                                     "Profil écrit, mais journal de récupération non confirmé. Reprise obligatoire avant utilisation."
