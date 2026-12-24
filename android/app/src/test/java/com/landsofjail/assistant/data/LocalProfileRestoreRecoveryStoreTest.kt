@@ -637,4 +637,24 @@ class LocalProfileRestoreRecoveryStoreTest {
         }
     }
 
+    @Test
+    fun v4JournalPreservesIncomingCloudCoachSnapshotExactly() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        val operation = "restore_cloudcoach1"
+        val cloudProfile = """{"id":"$profileId","name":"Cloud","analyses":[]}"""
+        val cloudCoach = """{"profileId":"$profileId","goal":"cloud"}"""
+        val manifest = emptyImageManifest(operation)
+        val snapshot = store.prepare(
+            profileId, accountA, operation, """{"id":"$profileId","name":"Local"}""", null, null,
+            preferences(), manifest,
+            cloudProfileJson = cloudProfile,
+            cloudProgressionJson = cloudCoach,
+            cloudOwnerUserId = accountA,
+            cloudUpdatedAt = "cloud-revision-42"
+        )!!
+        assertEquals(cloudProfile, snapshot.cloudProfileJson)
+        assertEquals(cloudCoach, snapshot.cloudProgressionJson)
+        assertEquals(snapshot, store.read(profileId, accountA))
+    }
+
 }
