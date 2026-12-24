@@ -54,6 +54,7 @@ import com.landsofjail.assistant.data.LegacyProfileMigration
 import com.landsofjail.assistant.data.mergeLegacyProfileProgress
 import com.landsofjail.assistant.data.PlayerProfileBackupArchive
 import com.landsofjail.assistant.data.BackupStorageCoordinator
+import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryStore
 import com.landsofjail.assistant.data.ProfileOwnershipStore
 import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
 import com.landsofjail.assistant.data.ProfileOwnershipAdoption
@@ -1175,6 +1176,12 @@ private fun AuthenticatedLandsOfJailAssistantApp(
     val initialProfileLoad = remember {
         runCatching {
             BackupStorageCoordinator.withExclusive {
+            // A recovery journal (including a corrupt/unknown entry) blocks startup
+            // migrations and all subsequent autosave until an explicit recovery flow
+            // exists. Never let startup treat an unresolved restore as an empty profile.
+            check(!LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved()) {
+                "Une récupération de profil cloud est en attente. Les écritures automatiques sont bloquées pour protéger les données locales."
+            }
             // The first read, all legacy migrations, and their durable commits form one
             // serialized snapshot. Otherwise autosave/retention could write between the
             // initial read and a migration commit, allowing a stale profile list to win.
