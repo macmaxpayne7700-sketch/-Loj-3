@@ -20,6 +20,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     private fun context(): Context = RuntimeEnvironment.getApplication().also {
         File(it.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
         File(it.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+        File(it.filesDir, "analysis-captures").deleteRecursively()
     }
 
     private fun preferences(id: String = profileId) = mapOf(
