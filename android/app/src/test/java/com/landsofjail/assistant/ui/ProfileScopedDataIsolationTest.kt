@@ -235,7 +235,7 @@ class ProfileScopedDataIsolationTest {
         val restore = app.substring(start, end)
         val merge = restore.indexOf("val safeNextProfiles = preserveRetainedAnalysisImagePointers(")
         val commit = restore.indexOf("gorillaJson.encodeToString(safeNextProfiles)", merge)
-        val result = restore.indexOf("Triple(plan.profilesToAdd.size, plan.skippedCount, syncBaselinesSaved) to safeNextProfiles")
+        val result = restore.indexOf("Triple(plan.profilesToAdd.size, plan.skippedCount, true) to safeNextProfiles")
         val publish = restore.indexOf("result.onSuccess { (counts, committedProfiles) ->")
         assertTrue("Batch restore must merge durable retention tombstones before writing", merge >= 0 && commit > merge)
         assertTrue("The returned result must contain the exact committed snapshot", result > commit)
