@@ -25,7 +25,8 @@ class LocalProfileRestoreRecoveryStoreTest {
         "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(id),
         "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
         "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
-        "progression_profile_migrated_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false)
+        "progression_profile_migrated_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false),
+        "restore_operation_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
     )
 
     private fun prepare(store: LocalProfileRestoreRecoveryStore, operation: String = "restore_123456") =
@@ -336,6 +337,20 @@ class LocalProfileRestoreRecoveryStoreTest {
         } catch (_: ClassCastException) {
             assertTrue(true)
         }
+    }
+
+    @Test
+    fun preferenceCapturePreservesExistingRestoreOperationMarker() {
+        val context = context()
+        val prefs = context.getSharedPreferences("restore-existing-marker", Context.MODE_PRIVATE)
+        val priorMarker = """{"version":2,"profileId":"$profileId","accountId":"$accountA","operationId":"restore_previous1"}"""
+        prefs.edit().putString("restore_operation_$profileId", priorMarker).commit()
+        val captured = LocalProfileRestoreRecoveryStore(context)
+            .captureAdditionalPreferences(prefs, profileId)
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.PreferenceValue.string(priorMarker),
+            captured.getValue("restore_operation_$profileId")
+        )
     }
 
 }
