@@ -35,9 +35,11 @@ import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryCoordinator
 import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryStore
 import com.landsofjail.assistant.data.isValidSupabaseUserId
 import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.SavedPlayerProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
 @Composable
@@ -54,9 +56,12 @@ internal fun IndividualProfileRestoreRecoveryGate(
         context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, android.content.Context.MODE_PRIVATE)
     }
     val codec = remember { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
-    val language = remember {
-        val code = java.util.Locale.getDefault().language
-        AppLanguage.entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: AppLanguage.FR
+    var language by remember {
+        mutableStateOf(
+            AppLanguage.entries.firstOrNull {
+                it.code.equals(java.util.Locale.getDefault().language, ignoreCase = true)
+            } ?: AppLanguage.FR
+        )
     }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -80,12 +85,24 @@ internal fun IndividualProfileRestoreRecoveryGate(
         loading = true
         failure = false
         try {
-            val all = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 BackupStorageCoordinator.withExclusive {
                     check(isValidSupabaseUserId(accountId))
-                    LocalProfileRestoreRecoveryStore(context).readAll()
+                    val selectedLanguage = runCatching {
+                        val rawProfiles = profilePrefs.getString("player_profiles_v1", "[]") ?: "[]"
+                        val profiles = codec.decodeFromString<List<SavedPlayerProfile>>(rawProfiles)
+                        val activeId = profilePrefs.getString("active_profile_id", "profile-main") ?: "profile-main"
+                        val languageCode = profiles.firstOrNull { it.id == activeId }?.languageCode
+                        AppLanguage.entries.firstOrNull { it.code.equals(languageCode, ignoreCase = true) }
+                    }.getOrNull() ?: AppLanguage.entries.firstOrNull {
+                        it.code.equals(java.util.Locale.getDefault().language, ignoreCase = true)
+                    } ?: AppLanguage.FR
+                    val all = LocalProfileRestoreRecoveryStore(context).readAll()
+                    all to selectedLanguage
                 }
             }
+            val all = result.first
+            language = result.second
             snapshots = all.filter { it.accountId.equals(accountId, ignoreCase = true) }
             hasForeignJournal = all.any { !it.accountId.equals(accountId, ignoreCase = true) }
         } catch (_: Exception) {
