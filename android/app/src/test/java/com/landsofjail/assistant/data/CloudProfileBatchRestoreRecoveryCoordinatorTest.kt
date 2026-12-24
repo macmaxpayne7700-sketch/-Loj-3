@@ -28,7 +28,10 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
                             statusPrefs: android.content.SharedPreferences) =
         CloudProfileBatchRestoreRecoveryCoordinator(context, profilePrefs, statusPrefs) { 5000L }
 
-    private fun preparedStore(context: Context): CloudProfileBatchRestoreRecoveryStore {
+    private fun preparedStore(
+        context: Context,
+        previousScopedSyncStatusRaw: String? = null
+    ): CloudProfileBatchRestoreRecoveryStore {
         val store = CloudProfileBatchRestoreRecoveryStore(context)
         val entry = CloudProfileBatchRestoreRecoveryStore.Entry(
             profileId = targetId,
@@ -36,7 +39,7 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
             previousProgressionJson = null,
             previousOwnershipMarker = null,
             previousProgressionMigrationFlag = null,
-            previousScopedSyncStatusRaw = null,
+            previousScopedSyncStatusRaw = previousScopedSyncStatusRaw,
             previousLegacySyncStatusRaw = null,
             cloudProfileJson = cloudProfile,
             cloudProgressionJson = null,
@@ -59,7 +62,8 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
         val context = context()
         val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
         val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
-        preparedStore(context)
+        val previousStatus = """{"profileId":"$targetId","accountId":"$accountId","state":"ERROR","updatedAtMs":123,"message":"previous"}"""
+        preparedStore(context, previousScopedSyncStatusRaw = previousStatus)
         profilePrefs.edit().putString("player_profiles_v1", JSONArray()
             .put(JSONObject(cloudProfile))
             .put(JSONObject("""{"id":"$otherProfileId","name":"Keep me","analyses":[]}"""))
@@ -70,7 +74,6 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
                 otherProfileId to "account:$accountId"
             ))
         )
-        val previousStatus = """{"profileId":"$targetId","accountId":"$accountId","state":"ERROR","updatedAtMs":123,"message":"previous"}"""
         statusPrefs.edit().putString("profile:$targetId:account:$accountId", previousStatus).commit()
 
         assertTrue(coordinator(context, profilePrefs, statusPrefs).restoreLocalCopy(operationId, accountId))
