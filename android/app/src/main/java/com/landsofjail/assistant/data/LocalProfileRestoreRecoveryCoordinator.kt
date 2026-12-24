@@ -85,8 +85,14 @@ internal class LocalProfileRestoreRecoveryCoordinator(
             require(currentProfiles.map { it.id }.distinct().size == currentProfiles.size) {
                 "La liste actuelle des profils contient des doublons."
             }
-            val mergedProfiles = currentProfiles.filterNot { it.id == profileId } +
-                listOfNotNull(restoredTarget)
+            val targetIndex = currentProfiles.indexOfFirst { it.id == profileId }
+            val mergedProfiles = when {
+                restoredTarget == null -> currentProfiles.filterNot { it.id == profileId }
+                targetIndex >= 0 -> currentProfiles.toMutableList().apply {
+                    this[targetIndex] = restoredTarget
+                }
+                else -> currentProfiles + restoredTarget
+            }
             require(mergedProfiles.size <= MAX_PROFILES) {
                 "La restauration dépasserait la limite de profils."
             }
