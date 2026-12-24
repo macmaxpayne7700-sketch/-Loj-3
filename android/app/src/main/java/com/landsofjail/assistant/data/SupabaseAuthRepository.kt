@@ -1520,7 +1520,8 @@ class SupabaseAuthRepository(context: Context) {
             // the exact same content instead of turning a harmless retry into a conflict.
             // JsonElement equality compares JSON structure, not whitespace or key order.
             val remoteState = existingRow?.get("state")
-            if (existingRow != null && existingUpdatedAt.isNullOrBlank().not() &&
+            val acknowledgedRevision = existingUpdatedAt?.takeIf { it.isNotBlank() }
+            if (existingRow != null && acknowledgedRevision != null &&
                 isCloudProfilePayloadAlreadyApplied(
                     remoteProfileName = existingRow["profile_name"]?.jsonPrimitive?.contentOrNull,
                     remoteState = remoteState,
@@ -1531,7 +1532,7 @@ class SupabaseAuthRepository(context: Context) {
                 require(currentSession()?.user_id == active.user_id) {
                     "Le compte a changé pendant la synchronisation. Reconnecte-toi avant de continuer."
                 }
-                return@runCatching existingUpdatedAt
+                return@runCatching acknowledgedRevision
             }
 
             // A compare-and-swap against the last locally acknowledged revision prevents
