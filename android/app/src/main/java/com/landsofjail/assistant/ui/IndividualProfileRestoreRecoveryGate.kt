@@ -46,6 +46,7 @@ import kotlinx.serialization.json.Json
 internal fun IndividualProfileRestoreRecoveryGate(
     accountId: String,
     refreshKey: Int = 0,
+    onSignOut: suspend () -> Boolean = { false },
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -167,16 +168,45 @@ internal fun IndividualProfileRestoreRecoveryGate(
                             Text(say("Réessayer", "Retry", "Erneut versuchen", "Tekrar dene", "Повторить", "重试", "Riprova"))
                         }
                     }
-                    hasForeignJournal && snapshots.isEmpty() -> Text(
-                        say("Une récupération locale liée à un autre compte est en attente. Connecte le compte correspondant sur cet appareil pour la traiter. Aucun détail de cet autre compte n’est affiché.",
-                            "A local recovery belonging to another account is pending. Sign in with that account on this device to resolve it. No details are shown.",
-                            "Eine Wiederherstellung eines anderen Kontos wartet. Melde dich mit diesem Konto an.",
-                            "Başka bir hesaba ait kurtarma bekliyor. İlgili hesapla giriş yap.",
-                            "Ожидает восстановление другого аккаунта. Войдите в соответствующий аккаунт.",
-                            "有另一个账户的本地恢复待处理。请登录对应账户。",
-                            "È in attesa un ripristino locale di un altro account. Accedi con l'account corrispondente."),
-                        color = Color(0xFFFFC4A8)
-                    )
+                    hasForeignJournal && snapshots.isEmpty() -> {
+                        Text(
+                            say("Une récupération locale liée à un autre compte est en attente. Connecte le compte correspondant sur cet appareil pour la traiter. Aucun détail de cet autre compte n’est affiché.",
+                                "A local recovery belonging to another account is pending. Sign in with that account on this device to resolve it. No details are shown.",
+                                "Eine Wiederherstellung eines anderen Kontos wartet. Melde dich mit diesem Konto an.",
+                                "Başka bir hesaba ait kurtarma bekliyor. İlgili hesapla giriş yap.",
+                                "Ожидает восстановление другого аккаунта. Войдите в соответствующий аккаунт.",
+                                "有另一个账户的本地恢复待处理。请登录对应账户。",
+                                "È in attesa un ripristino locale di un altro account. Accedi con l'account corrispondente."),
+                            color = Color(0xFFFFC4A8)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(
+                            onClick = {
+                                busy = true
+                                operationError = false
+                                scope.launch {
+                                    val ok = runCatching { onSignOut() }.getOrDefault(false)
+                                    busy = false
+                                    operationError = !ok
+                                }
+                            },
+                            enabled = !busy
+                        ) {
+                            Text(say("Se déconnecter pour changer de compte", "Sign out to switch account", "Abmelden, um das Konto zu wechseln", "Hesap değiştirmek için çıkış yap", "Выйти, чтобы сменить аккаунт", "退出登录以切换账户", "Esci per cambiare account"))
+                        }
+                        if (operationError) {
+                            Text(
+                                say("La déconnexion n’a pas abouti. Réessaie ; les données de récupération restent protégées.",
+                                    "Sign-out did not complete. Try again; recovery data remains protected.",
+                                    "Die Abmeldung ist fehlgeschlagen. Erneut versuchen; Wiederherstellungsdaten bleiben geschützt.",
+                                    "Çıkış tamamlanmadı. Yeniden dene; kurtarma verileri korunuyor.",
+                                    "Не удалось выйти. Повторите попытку; данные восстановления защищены.",
+                                    "退出未完成。请重试；恢复数据仍受到保护。",
+                                    "Disconnessione non riuscita. Riprova; i dati di ripristino restano protetti."),
+                                color = Color(0xFFFFC4A8)
+                            )
+                        }
+                    }
                     else -> {
                         Text(
                             say("Une restauration cloud a été interrompue. Choisis explicitement quelle copie conserver pour chaque profil.",
