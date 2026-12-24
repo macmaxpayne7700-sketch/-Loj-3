@@ -52,7 +52,7 @@ internal class LocalProfileRestoreRecoveryStore(
         val progressionJson: String?,
         val ownershipRegistryJson: String?,
         val additionalPreferences: Map<String, PreferenceValue>,
-        val fullRollbackDataCaptured: Boolean
+        val preferenceStateCaptured: Boolean
     )
 
     private val directory = File(context.noBackupFilesDir, DIRECTORY_NAME).apply {
@@ -85,7 +85,7 @@ internal class LocalProfileRestoreRecoveryStore(
             .put("profileJson", snapshot.profileJson)
             .put("progressionJson", snapshot.progressionJson)
             .put("ownershipRegistryJson", snapshot.ownershipRegistryJson)
-            .put("fullRollbackDataCaptured", snapshot.fullRollbackDataCaptured)
+            .put("preferenceStateCaptured", snapshot.preferenceStateCaptured)
             .put("additionalPreferences", encodePreferences(snapshot.additionalPreferences, snapshot.profileId))
         val canonicalBody = body.toString()
         return JSONObject()
@@ -169,7 +169,7 @@ internal class LocalProfileRestoreRecoveryStore(
         val savedAt = json.getLong("savedAtMs")
         require(savedAt >= 0L)
         val additional = if (version == FORMAT_VERSION) decodePreferences(json.getJSONObject("additionalPreferences"), profileId) else emptyMap()
-        val fullRollback = if (version == FORMAT_VERSION) json.getBoolean("fullRollbackDataCaptured") else false
+        val fullRollback = if (version == FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
         require(version != FORMAT_VERSION || fullRollback)
         require(additional.values.mapNotNull { it.stringValue }
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
@@ -213,7 +213,7 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
         val current = read(profileId, accountId) ?: return null
-        if (current.operationId != operationId || current.state != State.PREPARED || !current.fullRollbackDataCaptured) return null
+        if (current.operationId != operationId || current.state != State.PREPARED || !current.preferenceStateCaptured) return null
         val committed = current.copy(state = State.COMMITTED)
         val file = atomic(profileId, accountId)
         if (!write(file, committed)) return null
