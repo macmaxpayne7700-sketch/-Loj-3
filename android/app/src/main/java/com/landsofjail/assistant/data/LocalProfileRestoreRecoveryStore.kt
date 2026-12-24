@@ -368,7 +368,7 @@ internal class LocalProfileRestoreRecoveryStore(
                 else -> error("Fichier inconnu dans le dossier de récupération locale : $name")
             }
         }.distinct().sorted()
-        return baseNames.map { name ->
+        val snapshots = baseNames.map { name ->
             val match = JOURNAL_FILE.matchEntire(name)
                 ?: error("Nom de journal de récupération invalide : $name")
             val accountId = match.groupValues[1]
@@ -376,6 +376,14 @@ internal class LocalProfileRestoreRecoveryStore(
             read(profileId, accountId)
                 ?: error("Journal de récupération illisible ou corrompu : $name")
         }
+        val expectedImageOperations = snapshots
+            .filter { it.imageManifestCaptured }
+            .map { Triple(it.accountId, it.profileId, it.operationId) }
+            .toSet()
+        check(imageStore.matchesJournals(expectedImageOperations)) {
+            "Dossiers d'images orphelins ou manquants dans le stockage de récupération."
+        }
+        return snapshots
     }
 
     /** Corrupt or mismatched files are retained for diagnosis; never auto-delete them. */
