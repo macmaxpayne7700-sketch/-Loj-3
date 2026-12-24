@@ -120,7 +120,8 @@ internal class LocalProfileRestoreRecoveryStore(
             "active_profile_id" to stringValue("active_profile_id"),
             "gorilla_history_profile_migrated_v1" to booleanValue("gorilla_history_profile_migrated_v1"),
             "gorilla_damage_log_v1" to stringValue("gorilla_damage_log_v1"),
-            "progression_profile_migrated_$profileId" to booleanValue("progression_profile_migrated_$profileId")
+            "progression_profile_migrated_$profileId" to booleanValue("progression_profile_migrated_$profileId"),
+            "restore_operation_$profileId" to stringValue("restore_operation_$profileId")
         )
     }
 
@@ -128,7 +129,8 @@ internal class LocalProfileRestoreRecoveryStore(
         "active_profile_id",
         "gorilla_history_profile_migrated_v1",
         "gorilla_damage_log_v1",
-        "progression_profile_migrated_$profileId"
+        "progression_profile_migrated_$profileId",
+        "restore_operation_$profileId"
     )
 
     private fun encodePreferences(values: Map<String, PreferenceValue>, profileId: String): JSONObject {
