@@ -234,7 +234,10 @@ internal class LocalProfileRestoreRecoveryStore(
         require(raw.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES)
         val json = JSONObject(raw)
         require(json.getString("id") == profileId) { "La copie cloud ne correspond pas au profil du journal." }
-        val analyses = json.optJSONArray("analyses") ?: return
+        val rawAnalyses = json.opt("analyses")
+        if (rawAnalyses == null || rawAnalyses == JSONObject.NULL) return
+        val analyses = rawAnalyses as? org.json.JSONArray
+            ?: error("La liste d'analyses de la copie cloud est invalide.")
         for (index in 0 until analyses.length()) {
             val analysis = analyses.getJSONObject(index)
             val imageUri = analysis.opt("imageUriString")
@@ -294,7 +297,12 @@ internal class LocalProfileRestoreRecoveryStore(
             require(imageManifestCaptured)
         }
         val cloudProfileJson = if (version == FORMAT_VERSION) json.getString("cloudProfileJson") else null
-        val cloudProgressionJson = if (version == FORMAT_VERSION) json.opt("cloudProgressionJson") as? String else null
+        val cloudProgressionValue = if (version == FORMAT_VERSION) json.opt("cloudProgressionJson") else null
+        val cloudProgressionJson = when {
+            version != FORMAT_VERSION || cloudProgressionValue == null || cloudProgressionValue == JSONObject.NULL -> null
+            cloudProgressionValue is String -> cloudProgressionValue
+            else -> error("La progression cloud du journal est invalide.")
+        }
         val cloudOwnerUserId = if (version == FORMAT_VERSION) json.getString("cloudOwnerUserId") else null
         val cloudUpdatedAt = if (version == FORMAT_VERSION) json.getString("cloudUpdatedAt") else null
         val cloudSnapshotCaptured = if (version == FORMAT_VERSION) json.getBoolean("cloudSnapshotCaptured") else false
@@ -302,7 +310,11 @@ internal class LocalProfileRestoreRecoveryStore(
             require(cloudSnapshotCaptured)
             requireNotNull(cloudProfileJson).also { validateCloudSnapshot(it, profileId) }
             require(isValidSupabaseUserId(requireNotNull(cloudOwnerUserId)))
-            require(cloudUpdatedAt != null && cloudUpdatedAt.length in 1..MAX_CLOUD_REVISION_LENGTH)
+            require(cloudOwnerUserId == accountId)
+            require(cloudUpdatedAt != null && cloudUpdatedAt.isNotBlank() &&
+                cloudUpdatedAt.length <= MAX_CLOUD_REVISION_LENGTH)
+            require(cloudProgressionJson == null ||
+                cloudProgressionJson.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES)
         }
         require(additional.values.mapNotNull { it.stringValue }
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
@@ -343,11 +355,13 @@ internal class LocalProfileRestoreRecoveryStore(
         require(imageManifest.totalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
         validateCloudSnapshot(cloudProfileJson, profileId)
         require(isValidSupabaseUserId(cloudOwnerUserId) && cloudOwnerUserId == accountId)
-        require(cloudUpdatedAt.length in 1..MAX_CLOUD_REVISION_LENGTH)
+        require(cloudUpdatedAt.isNotBlank() && cloudUpdatedAt.length <= MAX_CLOUD_REVISION_LENGTH)
+        require(cloudProgressionJson == null ||
+            cloudProgressionJson.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES)
         require(imageStore.read(profileId, accountId, operationId) == imageManifest) {
             "Le manifeste durable ou ses images ne sont pas vérifiables."
         }
-        require((listOfNotNull(profileJson, progressionJson, ownershipRegistryJson) +
+        require((listOfNotNull(profileJson, progressionJson, ownershipRegistryJson, cloudProfileJson, cloudProgressionJson) +
             additionalPreferences.values.mapNotNull { it.stringValue })
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES }) {
             "Données de récupération trop volumineuses."
