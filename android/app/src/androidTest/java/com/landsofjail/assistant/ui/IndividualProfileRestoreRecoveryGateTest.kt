@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
@@ -184,6 +185,80 @@ class IndividualProfileRestoreRecoveryGateTest {
             composeRule.onNodeWithText("Conserver la copie cloud").assertExists()
             composeRule.onNodeWithText("Conserver la copie locale").assertDoesNotExist()
             composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertDoesNotExist()
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+
+
+    @Test
+    fun foreignAccountRecoveryGateAllowsSigningOutToSwitchAccounts() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val ownerAccountId = "33333333-3333-4333-8333-333333333333"
+        val signedInAccountId = "44444444-4444-4444-8444-444444444444"
+        val profileId = "profile_foreign01"
+        val operationId = "restore_foreign01"
+        context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE).edit().clear().commit()
+        context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        ).edit().clear().commit()
+        File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+        File(context.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+
+        val profile = SavedPlayerProfile(id = profileId, name = "Profil autre compte")
+        val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+        val manifest = LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+            .prepare(profileId, ownerAccountId, operationId, report)
+        assertTrue("Le manifeste d'images doit être préparé", manifest != null)
+        val capturedPreferences = mapOf(
+            "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(profileId),
+            "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
+            "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+            "progression_profile_migrated_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false),
+            "restore_operation_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+            "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$ownerAccountId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+            "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
+        )
+        val snapshot = LocalProfileRestoreRecoveryStore(context).prepare(
+            profileId = profileId,
+            accountId = ownerAccountId,
+            operationId = operationId,
+            profileJson = "[]",
+            progressionJson = null,
+            ownershipRegistryJson = null,
+            additionalPreferences = capturedPreferences,
+            imageManifest = requireNotNull(manifest),
+            cloudProfileJson = """{"id":"$profileId"}""",
+            cloudProgressionJson = null,
+            cloudOwnerUserId = ownerAccountId,
+            cloudUpdatedAt = "foreign-account-gate-test"
+        )
+        assertTrue("Le journal de l'autre compte doit être durable", snapshot != null)
+
+        val previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRENCH)
+        var signOutCalled = false
+        try {
+            composeRule.setContent {
+                IndividualProfileRestoreRecoveryGate(
+                    accountId = signedInAccountId,
+                    onSignOut = {
+                        signOutCalled = true
+                        true
+                    }
+                ) {
+                    Text("CONTENU_AUTHENTIFIÉ")
+                }
+            }
+            composeRule.waitUntil(10_000) {
+                composeRule.onAllNodesWithText("Se déconnecter pour changer de compte")
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onNodeWithText("Récupération du profil").assertExists()
+            composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertDoesNotExist()
+            composeRule.onNodeWithText("Se déconnecter pour changer de compte").performClick()
+            composeRule.waitUntil(10_000) { signOutCalled }
         } finally {
             Locale.setDefault(previousLocale)
         }
