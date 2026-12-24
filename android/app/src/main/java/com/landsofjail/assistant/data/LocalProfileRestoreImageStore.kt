@@ -360,7 +360,7 @@ internal class LocalProfileRestoreImageStore(
             Image(analysisId, fileName, hash, size, status)
         }
         require(directory.canonicalFile == operationDirectory(profileId, accountId, operationId).canonicalFile)
-        val totalBytes = images.sumOf { it.sizeBytes }
+        require(totalBytes == images.sumOf { it.sizeBytes })
         require(totalBytes <= MAX_TOTAL_BYTES)
         val manifestDigest = digest(encodeBody(Manifest(operationId, profileId, accountId, createdAt, images, "", totalBytes)))
         require(envelope.getString("sha256") == manifestDigest)
