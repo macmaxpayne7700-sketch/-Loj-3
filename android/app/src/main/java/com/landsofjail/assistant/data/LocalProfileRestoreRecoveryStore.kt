@@ -105,7 +105,8 @@ internal class LocalProfileRestoreRecoveryStore(
     }
 
     /**
-     * Captures the exact legacy preference types written by cloud profile restore.
+     * Captures the exact profile preferences and both scoped/legacy cloud-sync
+     * status keys that the cloud restore callback can mutate.
      * The caller must invoke this while holding the session lock and then the
      * BackupStorageCoordinator exclusive lock.
      */
