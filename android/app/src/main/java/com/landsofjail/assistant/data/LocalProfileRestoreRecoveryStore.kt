@@ -150,6 +150,35 @@ internal class LocalProfileRestoreRecoveryStore(
         return entries.isNotEmpty()
     }
 
+    /**
+     * Enumerates all readable recovery snapshots for an explicit recovery UI.
+     * Unknown entries or corrupt journals fail the whole enumeration: callers
+     * must not present a partial list as if it were complete.
+     */
+    @Synchronized
+    fun readAll(): List<Snapshot> {
+        if (!directory.exists()) return emptyList()
+        check(directory.isDirectory) { "Le dossier de récupération locale est invalide." }
+        val entries = directory.listFiles()
+            ?: error("Impossible de lire le dossier de récupération locale.")
+        val baseNames = entries.mapNotNull { entry ->
+            val name = entry.name
+            when {
+                name.endsWith(".restore.json") -> name
+                name.endsWith(".restore.json.bak") -> name.removeSuffix(".bak")
+                else -> error("Fichier inconnu dans le dossier de récupération locale : $name")
+            }
+        }.distinct().sorted()
+        return baseNames.map { name ->
+            val match = JOURNAL_FILE.matchEntire(name)
+                ?: error("Nom de journal de récupération invalide : $name")
+            val accountId = match.groupValues[1]
+            val profileId = match.groupValues[2]
+            read(profileId, accountId)
+                ?: error("Journal de récupération illisible ou corrompu : $name")
+        }
+    }
+
     /** Corrupt or mismatched files are retained for diagnosis; never auto-delete them. */
     @Synchronized
     fun read(profileId: String, accountId: String): Snapshot? {
@@ -209,5 +238,6 @@ internal class LocalProfileRestoreRecoveryStore(
         private const val MAX_FILE_BYTES = 2_410_000
         private val PROFILE_ID = Regex("[A-Za-z0-9_-]{8,80}")
         private val OPERATION_ID = Regex("[A-Za-z0-9_-]{8,80}")
+        private val JOURNAL_FILE = Regex("([0-9a-fA-F-]{36})-([A-Za-z0-9_-]{8,80})\\.restore\\.json")
     }
 }
