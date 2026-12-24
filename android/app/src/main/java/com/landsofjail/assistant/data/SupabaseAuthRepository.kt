@@ -50,6 +50,15 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
     ) throw error
 }
 
+/** A lost HTTP response is safe to acknowledge only when the remote row is the exact payload we sent. */
+internal fun isCloudProfilePayloadAlreadyApplied(
+    remoteProfileName: String?,
+    remoteState: kotlinx.serialization.json.JsonElement?,
+    expectedProfileName: String,
+    expectedState: kotlinx.serialization.json.JsonElement
+): Boolean =
+    remoteProfileName == expectedProfileName.trim() && remoteState == expectedState
+
 /** Rejects a cloud archive result if the signed-in account changed during transfer. */
 internal fun isCloudArchiveSessionCurrent(expectedUserId: String, currentUserId: String?): Boolean =
     expectedUserId.isNotBlank() && currentUserId == expectedUserId
@@ -1489,7 +1498,7 @@ class SupabaseAuthRepository(context: Context) {
             fun queryValue(value: String): String =
                 URLEncoder.encode(value, Charsets.UTF_8.name()).replace("+", "%20")
 
-            val rowUrl = "$BASE_URL/rest/v1/game_account_profiles?select=updated_at" +
+            val rowUrl = "$BASE_URL/rest/v1/game_account_profiles?select=updated_at,profile_name,state" +
                 "&user_id=eq.${queryValue(active.user_id)}&profile_id=eq.${queryValue(profileId)}"
             val lookup = Request.Builder()
                 .url(rowUrl)
@@ -1497,13 +1506,32 @@ class SupabaseAuthRepository(context: Context) {
                 .header("Authorization", "Bearer ${active.access_token}")
                 .get()
                 .build()
-            val existingUpdatedAt = client.newCall(lookup).execute().use { response ->
+            val existingRow = client.newCall(lookup).execute().use { response ->
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) error("HTTP ${response.code}: ${extractApiError(body, response.code)}")
                 val rows = json.parseToJsonElement(body).jsonArray
                 require(rows.size <= 1) { "Plusieurs sauvegardes cloud portent le même identifiant. Synchronisation bloquée." }
-                rows.singleOrNull()?.jsonObject?.get("updated_at")?.jsonPrimitive?.contentOrNull
-                    ?: if (rows.isEmpty()) null else error("Date de sauvegarde cloud absente.")
+                rows.singleOrNull()?.jsonObject
+            }
+            val existingUpdatedAt = existingRow?.get("updated_at")?.jsonPrimitive?.contentOrNull
+                ?: if (existingRow == null) null else error("Date de sauvegarde cloud absente ou invalide.")
+
+            // If the previous request committed but its response was lost, acknowledge
+            // the exact same content instead of turning a harmless retry into a conflict.
+            // JsonElement equality compares JSON structure, not whitespace or key order.
+            val remoteState = existingRow?.get("state")
+            if (existingRow != null && existingUpdatedAt.isNullOrBlank().not() &&
+                isCloudProfilePayloadAlreadyApplied(
+                    remoteProfileName = existingRow["profile_name"]?.jsonPrimitive?.contentOrNull,
+                    remoteState = remoteState,
+                    expectedProfileName = profileName,
+                    expectedState = state
+                )
+            ) {
+                require(currentSession()?.user_id == active.user_id) {
+                    "Le compte a changé pendant la synchronisation. Reconnecte-toi avant de continuer."
+                }
+                return@runCatching existingUpdatedAt
             }
 
             // A compare-and-swap against the last locally acknowledged revision prevents
