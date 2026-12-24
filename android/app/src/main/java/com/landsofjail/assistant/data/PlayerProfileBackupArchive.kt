@@ -31,7 +31,30 @@ import kotlinx.coroutines.runBlocking
  * Publishes a fully prepared archive to an app-private file with same-directory atomic rename.
  * The existing destination is never opened or truncated while bytes are being copied.
  */
-internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pair<Long, String> {
+internal interface BackupArchivePublicationFileOps {
+    fun copyAndSync(source: File, destination: File)
+    fun rename(source: File, destination: File): Boolean
+}
+
+private object DefaultBackupArchivePublicationFileOps : BackupArchivePublicationFileOps {
+    override fun copyAndSync(source: File, destination: File) {
+        FileInputStream(source).use { input ->
+            FileOutputStream(destination).use { output ->
+                input.copyTo(output)
+                output.flush()
+                output.fd.sync()
+            }
+        }
+    }
+
+    override fun rename(source: File, destination: File): Boolean = source.renameTo(destination)
+}
+
+internal fun publishBackupArchiveAtomically(
+    staged: File,
+    destination: File,
+    fileOps: BackupArchivePublicationFileOps = DefaultBackupArchivePublicationFileOps
+): Pair<Long, String> {
     require(staged.isFile) { "Archive temporaire absente." }
     val parent = requireNotNull(destination.absoluteFile.parentFile) {
         "Répertoire de destination absent."
@@ -57,13 +80,7 @@ internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pa
 
     val sibling = File.createTempFile(".${destination.name.take(32)}-", ".tmp", parent)
     try {
-        FileInputStream(staged).use { input ->
-            FileOutputStream(sibling).use { output ->
-                input.copyTo(output)
-                output.flush()
-                output.fd.sync()
-            }
-        }
+        fileOps.copyAndSync(staged, sibling)
         val verified = FileInputStream(sibling).use { input ->
             val digest = MessageDigest.getInstance("SHA-256")
             var total = 0L
@@ -83,7 +100,7 @@ internal fun publishBackupArchiveAtomically(staged: File, destination: File): Pa
         // Both files are siblings on the same filesystem. File.renameTo delegates to
         // the platform rename operation, atomically replacing an existing regular file
         // without a delete-then-rename window.
-        if (!sibling.renameTo(destination)) {
+        if (!fileOps.rename(sibling, destination)) {
             throw IOException("Impossible de publier atomiquement l'archive de sauvegarde.")
         }
         require(destination.isFile && destination.length() == verified.first) {
