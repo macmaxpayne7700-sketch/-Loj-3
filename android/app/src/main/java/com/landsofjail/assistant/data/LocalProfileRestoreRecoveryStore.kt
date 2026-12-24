@@ -211,7 +211,7 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
         val current = read(profileId, accountId) ?: return null
-        if (current.operationId != operationId || current.state != State.PREPARED) return null
+        if (current.operationId != operationId || current.state != State.PREPARED || !current.fullRollbackDataCaptured) return null
         val committed = current.copy(state = State.COMMITTED)
         val file = atomic(profileId, accountId)
         if (!write(file, committed)) return null
