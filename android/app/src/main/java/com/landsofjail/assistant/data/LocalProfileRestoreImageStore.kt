@@ -148,8 +148,27 @@ internal class LocalProfileRestoreImageStore(
         validateIdentity(profileId, accountId, operationId)
         val manifest = read(profileId, accountId, operationId) ?: return false
         if (manifest.operationId != operationId) return false
-        return runCatching { operationDirectory(profileId, accountId, operationId).deleteRecursively() }
-            .getOrDefault(false)
+        return deleteOperationDirectory(profileId, accountId, operationId)
+    }
+
+    /** Called only after the matching recovery journal has been explicitly deleted. */
+    @Synchronized
+    fun deleteAfterJournalResolved(profileId: String, accountId: String, operationId: String): Boolean {
+        validateIdentity(profileId, accountId, operationId)
+        return deleteOperationDirectory(profileId, accountId, operationId)
+    }
+
+    private fun deleteOperationDirectory(profileId: String, accountId: String, operationId: String): Boolean {
+        val directory = operationDirectory(profileId, accountId, operationId)
+        val deleted = runCatching { !directory.exists() || directory.deleteRecursively() }.getOrDefault(false)
+        if (!deleted) return false
+        var parent = directory.parentFile
+        while (parent != null && parent != root && parent.exists() && parent.list()?.isEmpty() == true) {
+            if (!parent.delete()) break
+            parent = parent.parentFile
+        }
+        if (root.exists() && root.list()?.isEmpty() == true) root.delete()
+        return true
     }
 
     private fun rootForSource(
