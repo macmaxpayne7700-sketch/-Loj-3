@@ -512,10 +512,17 @@ internal class LocalProfileRestoreRecoveryStore(
      */
     @Synchronized
     fun hasAnyUnresolved(): Boolean {
-        if (!directory.exists()) return imageStore.hasAnyUnresolved()
-        if (!directory.isDirectory) return true
-        val entries = directory.listFiles() ?: return true
-        return entries.isNotEmpty() || imageStore.hasAnyUnresolved()
+        return runCatching {
+            // Validate every journal before allowing startup. A durable
+            // RESOLUTION_APPLIED record is the only state that may be auto-cleaned.
+            readAll()
+            val entries = if (directory.exists()) directory.listFiles() ?: return@runCatching true
+                else emptyArray()
+            entries.isNotEmpty() || imageStore.hasAnyUnresolved()
+        }.getOrElse { error ->
+            rethrowFatalOwnershipFailure(error)
+            true
+        }
     }
 
     /**
@@ -554,9 +561,9 @@ internal class LocalProfileRestoreRecoveryStore(
         // were already verified. Any remaining archive directory is only interrupted
         // cleanup, so finish deleting it before checking the journal/archive bijection.
         snapshots.filter { it.state == State.RESOLUTION_APPLIED }.forEach { snapshot ->
-            check(imageStore.deleteAfterJournalResolved(
-                snapshot.profileId, snapshot.accountId, snapshot.operationId
-            )) { "Impossible de terminer le nettoyage d'une archive déjà résolue." }
+            check(resolve(snapshot.profileId, snapshot.accountId, snapshot.operationId)) {
+                "Impossible de terminer la suppression d'un journal déjà résolu."
+            }
         }
         val expectedImageOperations = snapshots
             .filter { it.imageManifestCaptured && it.state != State.RESOLUTION_APPLIED }
