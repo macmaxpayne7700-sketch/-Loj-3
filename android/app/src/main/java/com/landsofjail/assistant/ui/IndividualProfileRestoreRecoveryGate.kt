@@ -40,6 +40,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
@@ -117,7 +119,10 @@ internal fun IndividualProfileRestoreRecoveryGate(
             hasForeignJournal = false
             failure = true
         } finally {
-            loading = false
+            // A superseded or disposed LaunchedEffect must not publish completion
+            // into the state owned by a newer reload. In particular, cancellation
+            // must leave loading ownership to the replacement effect.
+            if (currentCoroutineContext().isActive) loading = false
         }
     }
 
