@@ -187,4 +187,44 @@ class ProfileOwnershipStoreTest {
         rethrowFatalOwnershipFailure(IllegalStateException("recoverable"))
     }
 
+
+    @Test
+    fun targetedRollbackRestoresOnlyTargetMarkerAndPreservesNewOtherProfileOwner() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val otherProfile = "profile_87654321"
+        val otherAccount = "22222222-2222-4222-8222-222222222222"
+
+        assertTrue(store.persist(ProfileOwnershipRegistry(mapOf(profileId to "guest"))))
+        // Simulate another profile being registered after the rollback snapshot.
+        assertTrue(store.persist(ProfileOwnershipRegistry(mapOf(
+            profileId to "account:$accountId",
+            otherProfile to "account:$otherAccount"
+        ))))
+
+        val editor = store.writeTargetMarkerTo(preferences.edit(), profileId, "guest")
+        assertTrue(editor.commit())
+
+        val reopened = ProfileOwnershipStore(preferences).read()
+        assertEquals(PlayerProfileOwnership.Guest, reopened.ownerOf(profileId))
+        assertEquals(PlayerProfileOwnership.Account(otherAccount), reopened.ownerOf(otherProfile))
+    }
+
+    @Test
+    fun targetedRollbackRemovesOnlyTargetMarkerWhenItWasPreviouslyAbsent() {
+        val preferences = freshPreferences()
+        val store = ProfileOwnershipStore(preferences)
+        val otherProfile = "profile_87654321"
+        assertTrue(store.persist(ProfileOwnershipRegistry(mapOf(
+            profileId to "account:$accountId",
+            otherProfile to "guest"
+        ))))
+
+        assertTrue(store.writeTargetMarkerTo(preferences.edit(), profileId, null).commit())
+
+        val reopened = ProfileOwnershipStore(preferences).read()
+        assertFalse(reopened.markers.containsKey(profileId))
+        assertEquals(PlayerProfileOwnership.Guest, reopened.ownerOf(otherProfile))
+    }
+
 }
