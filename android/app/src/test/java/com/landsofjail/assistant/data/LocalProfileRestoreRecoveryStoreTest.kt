@@ -421,4 +421,40 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
     }
 
+    @Test
+    fun journalReadAndCommitFailClosedWhenDurableImageCopyIsCorrupted() {
+        val context = context()
+        val sourceDirectory = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val source = File(sourceDirectory, "12345678-1234-1234-1234-123456789abc.jpg")
+            .apply { writeBytes(ByteArray(1024) { it.toByte() }) }
+        val profile = com.landsofjail.assistant.model.SavedPlayerProfile(
+            id = profileId,
+            name = "Local",
+            analyses = listOf(
+                com.landsofjail.assistant.model.ScreenshotAnalysis(
+                    id = "analysis_123456",
+                    analyzedAtIso = java.time.Instant.ofEpochMilli(1_799_996_400_000L).toString(),
+                    imageUriString = android.net.Uri.fromFile(source).toString()
+                )
+            )
+        )
+        val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+        val imageStore = LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+        val manifest = imageStore.prepare(profileId, accountA, "restore_image123", report)!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = store.prepare(
+            profileId, accountA, "restore_image123", """{"id":"$profileId"}""", null, null,
+            preferences(), manifest
+        )
+        assertNotNull(snapshot)
+        val imagePath = "local_profile_restore_images_v1/" + accountA + "/" + profileId +
+            "/restore_image123/" + manifest.images.single().fileName
+        val imageFile = File(context.noBackupFilesDir, imagePath)
+        imageFile.writeBytes(byteArrayOf(7, 7, 7))
+        assertNull(store.read(profileId, accountA))
+        assertNull(store.markCommitted(profileId, accountA, "restore_image123"))
+        assertTrue(store.hasAnyUnresolved())
+        assertTrue("Corrupted recovery image must be retained for diagnosis", imageFile.exists())
+    }
+
 }
