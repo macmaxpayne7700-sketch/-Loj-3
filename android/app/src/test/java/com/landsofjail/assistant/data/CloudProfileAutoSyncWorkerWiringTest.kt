@@ -60,6 +60,22 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun workerRevalidatesDurablePayloadAndClaimInsideSharedLockBeforeRemotePatch() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val lockStart = worker.indexOf("BackupStorageCoordinator.withExclusive {", worker.indexOf("val sync = withContext"))
+        val payloadCheck = worker.indexOf("isClaimedCloudUploadCurrent(", lockStart)
+        val remoteCall = worker.indexOf("auth.syncGameAccountProfile(", payloadCheck)
+        assertTrue(lockStart >= 0)
+        assertTrue("Durable payload and claim must be revalidated under the shared lock", payloadCheck > lockStart)
+        assertTrue("Remote PATCH must follow the in-lock snapshot check", remoteCall > payloadCheck)
+        assertTrue(worker.contains("ProgressionProfileMigration.loadForBackup(applicationContext, profileId)"))
+        assertTrue(worker.contains("statusStore.writeIfClaimUnchanged("))
+        assertTrue(worker.contains("Snapshot local modifié avant l'envoi"))
+    }
+
+    @Test
     fun workerIsAccountPinnedAndWaitsForNetwork() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
