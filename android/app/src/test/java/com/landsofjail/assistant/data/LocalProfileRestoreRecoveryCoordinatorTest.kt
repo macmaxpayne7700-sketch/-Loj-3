@@ -153,6 +153,7 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         )
         val previousOther = profile("Other local", otherId)
         val previousOwnership = """{"$otherId":"guest"}"""
+        profilePrefs.edit().putString("active_profile_id", otherId).commit()
         profilePrefs.edit()
             .putString("player_profiles_v1", json.encodeToString(listOf(previousOther)))
             .putString(ProfileOwnershipStore.KEY, previousOwnership)
