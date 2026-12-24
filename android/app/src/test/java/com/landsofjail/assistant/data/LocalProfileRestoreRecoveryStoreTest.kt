@@ -8,6 +8,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -132,7 +133,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         file.writeText("""{"body":"tampered","sha256":"0000"}""")
         assertNull(LocalProfileRestoreRecoveryStore(context).read(profileId, accountA))
         assertTrue("Corrupt journal must not be deleted automatically", file.exists())
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences()))
     }
 
     @Test
@@ -227,4 +228,62 @@ class LocalProfileRestoreRecoveryStoreTest {
             assertTrue(store.hasAnyUnresolved())
         }
     }
+    @Test
+    fun v2SnapshotPreservesTypedPreferenceValuesAndExplicitAbsence() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        val original = preferences()
+        assertNotNull(prepare(store))
+        val snapshot = store.read(profileId, accountA)!!
+        assertTrue(snapshot.fullRollbackDataCaptured)
+        assertEquals(original, snapshot.additionalPreferences)
+        assertEquals(LocalProfileRestoreRecoveryStore.PreferenceType.STRING,
+            snapshot.additionalPreferences.getValue("active_profile_id").type)
+        assertEquals(LocalProfileRestoreRecoveryStore.PreferenceType.BOOLEAN,
+            snapshot.additionalPreferences.getValue("gorilla_history_profile_migrated_v1").type)
+        assertEquals(LocalProfileRestoreRecoveryStore.PreferenceType.ABSENT,
+            snapshot.additionalPreferences.getValue("gorilla_damage_log_v1").type)
+    }
+
+    @Test
+    fun prepareRejectsMissingRequiredPreferenceKey() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        try {
+            store.prepare(profileId, accountA, "restore_missing1", "{}", null, null,
+                preferences().minus("gorilla_damage_log_v1"))
+            fail("A complete rollback snapshot must include every tracked preference key")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(store.hasAnyUnresolved())
+        }
+    }
+
+    @Test
+    fun legacyV1JournalRemainsReadableButCannotBeCommittedAsFullRollback() {
+        val context = context()
+        val body = org.json.JSONObject()
+            .put("version", 1)
+            .put("operationId", "restore_legacy1")
+            .put("profileId", profileId)
+            .put("accountId", accountA)
+            .put("savedAtMs", 123L)
+            .put("state", "PREPARED")
+            .put("profileJson", """{"name":"legacy"}""")
+            .put("progressionJson", org.json.JSONObject.NULL)
+            .put("ownershipRegistryJson", org.json.JSONObject.NULL)
+            .toString()
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(body.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
+
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = store.read(profileId, accountA)
+        assertNotNull(snapshot)
+        assertFalse(snapshot!!.fullRollbackDataCaptured)
+        assertTrue(snapshot.additionalPreferences.isEmpty())
+        assertNull(store.markCommitted(profileId, accountA, "restore_legacy1"))
+        assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, store.read(profileId, accountA)?.state)
+    }
+
 }
