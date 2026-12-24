@@ -23,12 +23,14 @@ class LocalProfileRestoreRecoveryStoreTest {
         File(it.filesDir, "analysis-captures").deleteRecursively()
     }
 
-    private fun preferences(id: String = profileId) = mapOf(
+    private fun preferences(id: String = profileId, account: String = accountA) = mapOf(
         "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(id),
         "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
         "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
         "progression_profile_migrated_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false),
-        "restore_operation_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
+        "restore_operation_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+        "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$id:account:$account" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+        "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
     )
 
     private fun emptyImageManifest(
@@ -211,7 +213,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             profileJson = """{"name":"Second local"}""",
             progressionJson = null,
             ownershipRegistryJson = null,
-            additionalPreferences = preferences(secondProfile),
+            additionalPreferences = preferences(secondProfile, accountA),
             imageManifest = emptyImageManifest("restore_second1", secondProfile)
         ))
         val snapshots = store.readAll()
@@ -344,7 +346,12 @@ class LocalProfileRestoreRecoveryStoreTest {
             .remove("gorilla_damage_log_v1")
             .commit()
         val captured = LocalProfileRestoreRecoveryStore(context)
-            .captureAdditionalPreferences(prefs, profileId)
+            .captureAdditionalPreferences(
+                prefs,
+                context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                profileId,
+                accountA
+            )
         assertEquals(preferences(), captured)
     }
 
@@ -354,7 +361,12 @@ class LocalProfileRestoreRecoveryStoreTest {
         val prefs = context.getSharedPreferences("restore-wrong-type", Context.MODE_PRIVATE)
         prefs.edit().putString("gorilla_history_profile_migrated_v1", "true").commit()
         try {
-            LocalProfileRestoreRecoveryStore(context).captureAdditionalPreferences(prefs, profileId)
+            LocalProfileRestoreRecoveryStore(context).captureAdditionalPreferences(
+                prefs,
+                context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE),
+                profileId,
+                accountA
+            )
             fail("A preference with the wrong SharedPreferences type must fail closed")
         } catch (_: ClassCastException) {
             assertTrue(true)
@@ -491,6 +503,44 @@ class LocalProfileRestoreRecoveryStoreTest {
             LocalProfileRestoreRecoveryStore(context).readAll()
             fail("An image-only recovery operation must not be hidden from recovery enumeration")
         } catch (_: IllegalStateException) {
+            assertTrue(true)
+        }
+    }
+
+    @Test
+    fun preferenceCapturePreservesScopedAndLegacyCloudSyncStatus() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("restore-sync-source", Context.MODE_PRIVATE)
+        val syncPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        val scopedKey = "profile:$profileId:account:$accountA"
+        val legacyKey = "profile:$profileId"
+        val scopedValue = """{"profileId":"$profileId","accountId":"$accountA","state":"ERROR","updatedAtMs":12}"""
+        val legacyValue = """{"profileId":"$profileId","accountId":"$accountA","state":"QUEUED","updatedAtMs":10}"""
+        syncPrefs.edit().putString(scopedKey, scopedValue).putString(legacyKey, legacyValue).commit()
+
+        val captured = LocalProfileRestoreRecoveryStore(context)
+            .captureAdditionalPreferences(profilePrefs, syncPrefs, profileId, accountA)
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.PreferenceValue.string(scopedValue),
+            captured.getValue("${CloudProfileSyncStatusStore.PREFERENCES_NAME}:$scopedKey")
+        )
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.PreferenceValue.string(legacyValue),
+            captured.getValue("${CloudProfileSyncStatusStore.PREFERENCES_NAME}:$legacyKey")
+        )
+    }
+
+    @Test
+    fun preferenceCaptureRejectsUnexpectedCloudSyncStatusType() {
+        val context = context()
+        val profilePrefs = context.getSharedPreferences("restore-sync-wrong-type", Context.MODE_PRIVATE)
+        val syncPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
+        syncPrefs.edit().putBoolean("profile:$profileId:account:$accountA", true).commit()
+        try {
+            LocalProfileRestoreRecoveryStore(context)
+                .captureAdditionalPreferences(profilePrefs, syncPrefs, profileId, accountA)
+            fail("A cloud sync status stored with a non-string type must fail closed")
+        } catch (_: ClassCastException) {
             assertTrue(true)
         }
     }
