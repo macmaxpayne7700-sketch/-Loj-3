@@ -47,7 +47,7 @@ internal class LocalProfileRestoreImageStore(
         report: LocalProfileRestoreImageInspector.Report
     ): Manifest? {
         validateIdentity(profileId, accountId, operationId)
-        require(report.canRecoverAllImages) { "Certaines images locales sont absentes ou non récupérables." }
+        if (!report.canRecoverAllImages) return null
         require(report.references.size <= MAX_REFERENCES) { "Trop de références d'image." }
         val parent = File(File(root, accountId), profileId)
         val operationDirectory = File(parent, operationId)
@@ -106,7 +106,7 @@ internal class LocalProfileRestoreImageStore(
         } catch (error: Exception) {
             rethrowFatal(error)
             // Do not leave a partial image set that could be mistaken for a valid manifest.
-            operationDirectory.deleteRecursively()
+            deleteOperationDirectory(profileId, accountId, operationId)
             return null
         }
     }
