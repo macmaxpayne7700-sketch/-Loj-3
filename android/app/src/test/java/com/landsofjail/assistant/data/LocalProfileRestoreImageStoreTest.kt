@@ -24,6 +24,7 @@ class LocalProfileRestoreImageStoreTest {
     private fun context(): Context {
         val context = RuntimeEnvironment.getApplication()
         File(context.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+        File(context.filesDir, "analysis-captures").deleteRecursively()
         return context
     }
 
@@ -136,4 +137,16 @@ class LocalProfileRestoreImageStoreTest {
         assertFalse(File(context.noBackupFilesDir, savedPath).exists())
         assertTrue(source.exists())
     }
+    @Test
+    fun refusesSourceThatChangesAfterTheReadOnlyInspection() {
+        val context = context()
+        val source = source(context)
+        val report = report(context, source)
+        source.writeBytes(ByteArray(4096) { 42 })
+        val store = LocalProfileRestoreImageStore(context) { now }
+        assertNull(store.prepare(profileId, accountId, operationId, report))
+        assertTrue(source.exists())
+        assertFalse(store.hasAnyUnresolved())
+    }
+
 }
