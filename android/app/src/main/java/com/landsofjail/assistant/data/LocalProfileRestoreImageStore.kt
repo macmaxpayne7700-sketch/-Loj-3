@@ -136,6 +136,13 @@ internal class LocalProfileRestoreImageStore(
         }
     }
 
+    @Synchronized
+    fun hasAnyUnresolved(): Boolean {
+        if (!root.exists()) return false
+        if (!root.isDirectory) return true
+        return root.listFiles()?.isNotEmpty() ?: true
+    }
+
     /** Remove only the exact operation directory after the caller has resolved its journal. */
     fun resolve(profileId: String, accountId: String, operationId: String): Boolean {
         validateIdentity(profileId, accountId, operationId)
