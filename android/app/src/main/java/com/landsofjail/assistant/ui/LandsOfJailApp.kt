@@ -1823,22 +1823,29 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     analyses = incoming.analyses.map { it.copy(imageUriString = "") }
                                 )
                                 val cloudProgressionJson = progressionProfile?.let { ProgressionProfileCodec.encode(it) }
-                                recoveryStore.prepare(
-                                    profileId = restored.id,
-                                    accountId = authenticatedUserId,
-                                    operationId = operationId,
-                                    profileJson = gorillaJson.encodeToString(journalProfiles),
-                                    progressionJson = profilePreferences.getString("progression_profile_${restored.id}", null),
-                                    ownershipRegistryJson = profilePreferences.getString(ProfileOwnershipStore.KEY, null),
-                                    additionalPreferences = recoveryStore.captureAdditionalPreferences(profilePreferences, syncPreferences, restored.id, authenticatedUserId),
-                                    imageManifest = imageManifest,
-                                    cloudProfileJson = gorillaJson.encodeToString(incomingCloudSnapshot),
-                                    cloudProgressionJson = cloudProgressionJson,
-                                    cloudOwnerUserId = cloudOwnerUserId,
-                                    cloudUpdatedAt = cloudUpdatedAt
-                                ) ?: run {
+                                val preparedJournal = runCatching {
+                                    recoveryStore.prepare(
+                                        profileId = restored.id,
+                                        accountId = authenticatedUserId,
+                                        operationId = operationId,
+                                        profileJson = gorillaJson.encodeToString(journalProfiles),
+                                        progressionJson = profilePreferences.getString("progression_profile_${restored.id}", null),
+                                        ownershipRegistryJson = profilePreferences.getString(ProfileOwnershipStore.KEY, null),
+                                        additionalPreferences = recoveryStore.captureAdditionalPreferences(profilePreferences, syncPreferences, restored.id, authenticatedUserId),
+                                        imageManifest = imageManifest,
+                                        cloudProfileJson = gorillaJson.encodeToString(incomingCloudSnapshot),
+                                        cloudProgressionJson = cloudProgressionJson,
+                                        cloudOwnerUserId = cloudOwnerUserId,
+                                        cloudUpdatedAt = cloudUpdatedAt
+                                    )
+                                }.getOrElse { failure ->
+                                    rethrowCancellationOrFatalAppStorageFailure(failure)
                                     imageStore.deleteAfterJournalResolved(restored.id, authenticatedUserId, operationId)
-                                    error("Journal de récupération déjà présent ou impossible à vérifier. Restauration bloquée.")
+                                    throw failure
+                                }
+                                check(preparedJournal != null) {
+                                    imageStore.deleteAfterJournalResolved(restored.id, authenticatedUserId, operationId)
+                                    "Journal de récupération déjà présent ou impossible à vérifier. Restauration bloquée."
                                 }
                                 val editor = profilePreferences.edit()
                                     .putString("player_profiles_v1", gorillaJson.encodeToString(safeNextProfiles))
