@@ -665,6 +665,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         val operation = "restore_cleanup1"
         assertNotNull(prepare(store, operation))
 
+        assertNotNull(store.markCommitted(profileId, accountA, operation))
         val applied = store.markResolutionApplied(profileId, accountA, operation)
         assertEquals(LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED, applied?.state)
 
@@ -692,6 +693,7 @@ class LocalProfileRestoreRecoveryStoreTest {
         val operation = "restore_cleanup2"
         assertNotNull(prepare(store, operation))
 
+        assertNotNull(store.markCommitted(profileId, accountA, operation))
         assertTrue(store.resolve(profileId, accountA, operation))
         assertFalse(store.hasAnyUnresolved())
         assertNull(store.read(profileId, accountA))
