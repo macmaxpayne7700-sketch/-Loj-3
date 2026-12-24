@@ -1844,7 +1844,6 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     throw failure
                                 }
                                 check(preparedJournal != null) {
-                                    imageStore.deleteAfterJournalResolved(restored.id, authenticatedUserId, operationId)
                                     "Journal de récupération déjà présent ou impossible à vérifier. Restauration bloquée."
                                 }
                                 val editor = profilePreferences.edit()
