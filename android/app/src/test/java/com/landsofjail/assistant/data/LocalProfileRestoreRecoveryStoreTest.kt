@@ -679,11 +679,10 @@ class LocalProfileRestoreRecoveryStoreTest {
             LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED,
             reopened.read(profileId, accountA)?.state
         )
-        assertEquals(1, reopened.readAll().size)
-        assertFalse(LocalProfileRestoreImageStore(context).hasAnyUnresolved())
-        assertTrue(reopened.resolve(profileId, accountA, operation))
-        assertFalse(reopened.hasAnyUnresolved())
         assertTrue(reopened.readAll().isEmpty())
+        assertFalse(LocalProfileRestoreImageStore(context).hasAnyUnresolved())
+        assertFalse(reopened.hasAnyUnresolved())
+        assertNull(reopened.read(profileId, accountA))
     }
 
     @Test
