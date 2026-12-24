@@ -53,7 +53,11 @@ internal class LocalProfileRestoreRecoveryStore(
         val progressionJson: String?,
         val ownershipRegistryJson: String?,
         val additionalPreferences: Map<String, PreferenceValue>,
-        val preferenceStateCaptured: Boolean
+        val preferenceStateCaptured: Boolean,
+        val imageManifestSha256: String?,
+        val imageCount: Int,
+        val imageTotalBytes: Long,
+        val imageManifestCaptured: Boolean
     )
 
     private val directory = File(context.noBackupFilesDir, DIRECTORY_NAME).apply {
@@ -88,6 +92,10 @@ internal class LocalProfileRestoreRecoveryStore(
             .put("ownershipRegistryJson", snapshot.ownershipRegistryJson)
             .put("preferenceStateCaptured", snapshot.preferenceStateCaptured)
             .put("additionalPreferences", encodePreferences(snapshot.additionalPreferences, snapshot.profileId))
+            .put("imageManifestSha256", snapshot.imageManifestSha256)
+            .put("imageCount", snapshot.imageCount)
+            .put("imageTotalBytes", snapshot.imageTotalBytes)
+            .put("imageManifestCaptured", snapshot.imageManifestCaptured)
         val canonicalBody = body.toString()
         return JSONObject()
             .put("body", canonicalBody)
@@ -180,7 +188,7 @@ internal class LocalProfileRestoreRecoveryStore(
         require(envelope.getString("sha256") == digest(body)) { "Empreinte du snapshot de récupération invalide." }
         val json = JSONObject(body)
         val version = json.getInt("version")
-        require(version == LEGACY_FORMAT_VERSION || version == FORMAT_VERSION) {
+        require(version == LEGACY_FORMAT_VERSION || version == PREVIOUS_FORMAT_VERSION || version == FORMAT_VERSION) {
             "Version du snapshot de récupération non prise en charge."
         }
         val savedProfileId = json.getString("profileId")
@@ -200,12 +208,26 @@ internal class LocalProfileRestoreRecoveryStore(
         require(operationId.matches(OPERATION_ID))
         val savedAt = json.getLong("savedAtMs")
         require(savedAt >= 0L)
-        val additional = if (version == FORMAT_VERSION) decodePreferences(json.getJSONObject("additionalPreferences"), profileId) else emptyMap()
-        val fullRollback = if (version == FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
-        require(version != FORMAT_VERSION || fullRollback)
+        val additional = if (version >= PREVIOUS_FORMAT_VERSION) decodePreferences(json.getJSONObject("additionalPreferences"), profileId) else emptyMap()
+        val preferenceStateCaptured = if (version >= PREVIOUS_FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
+        require(version < FORMAT_VERSION || preferenceStateCaptured)
+        val imageManifestSha256 = if (version == FORMAT_VERSION) json.getString("imageManifestSha256") else null
+        val imageCount = if (version == FORMAT_VERSION) json.getInt("imageCount") else 0
+        val imageTotalBytes = if (version == FORMAT_VERSION) json.getLong("imageTotalBytes") else 0L
+        val imageManifestCaptured = if (version == FORMAT_VERSION) json.getBoolean("imageManifestCaptured") else false
+        if (version == FORMAT_VERSION) {
+            require(imageManifestSha256.matches(SHA256))
+            require(imageCount in 0..MAX_IMAGE_REFERENCES)
+            require(imageTotalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
+            require(imageManifestCaptured)
+        }
         require(additional.values.mapNotNull { it.stringValue }
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES })
-        return Snapshot(operationId, profileId, accountId, savedAt, state, profile, progression, ownership, additional, fullRollback)
+        return Snapshot(
+            operationId, profileId, accountId, savedAt, state, profile, progression, ownership,
+            additional, preferenceStateCaptured, imageManifestSha256, imageCount, imageTotalBytes,
+            imageManifestCaptured
+        )
     }
 
     /** Writes and verifies a PREPARED rollback point. Existing unresolved data is never overwritten. */
@@ -217,7 +239,8 @@ internal class LocalProfileRestoreRecoveryStore(
         profileJson: String?,
         progressionJson: String?,
         ownershipRegistryJson: String?,
-        additionalPreferences: Map<String, PreferenceValue>
+        additionalPreferences: Map<String, PreferenceValue>,
+        imageManifest: LocalProfileRestoreImageStore.Manifest
     ): Snapshot? {
         validateIdentity(profileId, accountId)
         require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
@@ -225,6 +248,11 @@ internal class LocalProfileRestoreRecoveryStore(
             "Toutes les anciennes préférences doivent être capturées."
         }
         encodePreferences(additionalPreferences, profileId)
+        require(imageManifest.profileId == profileId && imageManifest.accountId == accountId &&
+            imageManifest.operationId == operationId) { "Manifeste d'images rattaché à un autre profil ou opération." }
+        require(imageManifest.manifestSha256.matches(SHA256))
+        require(imageManifest.images.size <= MAX_IMAGE_REFERENCES)
+        require(imageManifest.totalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
         require((listOfNotNull(profileJson, progressionJson, ownershipRegistryJson) +
             additionalPreferences.values.mapNotNull { it.stringValue })
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES }) {
@@ -235,7 +263,8 @@ internal class LocalProfileRestoreRecoveryStore(
         val snapshot = Snapshot(
             operationId, profileId, accountId, clock().coerceAtLeast(0L),
             State.PREPARED, profileJson, progressionJson, ownershipRegistryJson,
-            additionalPreferences.toMap(), true
+            additionalPreferences.toMap(), true,
+            imageManifest.manifestSha256, imageManifest.images.size, imageManifest.totalBytes, true
         )
         if (!write(file, snapshot)) return null
         return read(profileId, accountId)?.takeIf { it == snapshot }
@@ -245,7 +274,7 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
         val current = read(profileId, accountId) ?: return null
-        if (current.operationId != operationId || current.state != State.PREPARED || !current.preferenceStateCaptured) return null
+        if (current.operationId != operationId || current.state != State.PREPARED || !current.preferenceStateCaptured || !current.imageManifestCaptured) return null
         val committed = current.copy(state = State.COMMITTED)
         val file = atomic(profileId, accountId)
         if (!write(file, committed)) return null
@@ -394,9 +423,13 @@ internal class LocalProfileRestoreRecoveryStore(
     companion object {
         private const val DIRECTORY_NAME = "local_profile_restore_recovery_v1"
         private const val LEGACY_FORMAT_VERSION = 1
-        private const val FORMAT_VERSION = 2
+        private const val PREVIOUS_FORMAT_VERSION = 2
+        private const val FORMAT_VERSION = 3
         private const val MAX_COMPONENT_BYTES = 800_000
         private const val MAX_FILE_BYTES = 2_410_000
+        private const val MAX_IMAGE_REFERENCES = 1000
+        private const val MAX_IMAGE_TOTAL_BYTES = 256L * 1024L * 1024L
+        private val SHA256 = Regex("[0-9a-f]{64}")
         private val PROFILE_ID = Regex("[A-Za-z0-9_-]{8,80}")
         private val OPERATION_ID = Regex("[A-Za-z0-9_-]{8,80}")
         private val JOURNAL_FILE = Regex("([0-9a-fA-F-]{36})-([A-Za-z0-9_-]{8,80})\\.restore\\.json")
