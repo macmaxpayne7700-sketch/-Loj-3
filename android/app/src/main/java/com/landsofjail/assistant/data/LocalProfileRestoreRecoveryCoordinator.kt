@@ -169,7 +169,9 @@ internal class LocalProfileRestoreRecoveryCoordinator(
             val operationMarker = recoveryStore.operationMarkerValue(
                 profileId, accountId, snapshot.operationId
             )
-            if (marker == operationMarker) return@withExclusive false
+            // Any marker means this profile has a restore decision to reconcile;
+            // only a truly absent marker permits the no-commit local-retention path.
+            if (marker != null || operationMarker.isBlank()) return@withExclusive false
 
             fun matchesRawString(
                 preferences: SharedPreferences,
