@@ -1147,9 +1147,43 @@ fun LandsOfJailAssistantApp(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AuthenticatedLandsOfJailAssistantApp(
+    repository: GeminiAssistantRepository,
+    sharedScreenshotUris: List<Uri>,
+    onConsumeSharedUris: (List<Uri>) -> Unit,
+    capturedScreenPayload: CapturedScreenPayload?,
+    onConsumeCapturedScreen: () -> Unit,
+    allianceNotificationRequestCount: Int,
+    authenticatedUserId: String?,
+    onAuthenticatedSession: (String) -> Unit,
+    onSessionInvalidated: () -> Unit
+) {
+    val accountId = authenticatedUserId
+    if (accountId.isNullOrBlank() ||
+        !com.landsofjail.assistant.data.isValidSupabaseUserId(accountId)
+    ) {
+        AuthenticatedLandsOfJailAssistantAppContent(
+            repository, sharedScreenshotUris, onConsumeSharedUris,
+            capturedScreenPayload, onConsumeCapturedScreen,
+            allianceNotificationRequestCount, authenticatedUserId,
+            onAuthenticatedSession, onSessionInvalidated
+        )
+        return
+    }
+    IndividualProfileRestoreRecoveryGate(accountId) {
+        AuthenticatedLandsOfJailAssistantAppContent(
+            repository, sharedScreenshotUris, onConsumeSharedUris,
+            capturedScreenPayload, onConsumeCapturedScreen,
+            allianceNotificationRequestCount, authenticatedUserId,
+            onAuthenticatedSession, onSessionInvalidated
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AuthenticatedLandsOfJailAssistantAppContent(
     repository: GeminiAssistantRepository,
     sharedScreenshotUris: List<Uri>,
     onConsumeSharedUris: (List<Uri>) -> Unit,
