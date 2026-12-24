@@ -572,7 +572,7 @@ internal class LocalProfileRestoreRecoveryStore(
         check(imageStore.matchesJournals(expectedImageOperations)) {
             "Dossiers d'images orphelins ou manquants dans le stockage de récupération."
         }
-        return snapshots
+        return snapshots.filter { it.state != State.RESOLUTION_APPLIED }
     }
 
     /** Corrupt or mismatched files are retained for diagnosis; never auto-delete them. */
