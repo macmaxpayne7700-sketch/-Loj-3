@@ -1171,12 +1171,14 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         )
         return
     }
-    IndividualProfileRestoreRecoveryGate(accountId) {
+    var recoveryRefreshKey by remember(accountId) { mutableIntStateOf(0) }
+    IndividualProfileRestoreRecoveryGate(accountId, recoveryRefreshKey) {
         AuthenticatedLandsOfJailAssistantAppContent(
             repository, sharedScreenshotUris, onConsumeSharedUris,
             capturedScreenPayload, onConsumeCapturedScreen,
             allianceNotificationRequestCount, authenticatedUserId,
-            onAuthenticatedSession, onSessionInvalidated
+            onAuthenticatedSession, onSessionInvalidated,
+            onRecoveryPending = { recoveryRefreshKey += 1 }
         )
     }
 }
@@ -1192,7 +1194,8 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
     allianceNotificationRequestCount: Int,
     authenticatedUserId: String?,
     onAuthenticatedSession: (String) -> Unit,
-    onSessionInvalidated: () -> Unit
+    onSessionInvalidated: () -> Unit,
+    onRecoveryPending: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1989,7 +1992,20 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                 }
             } finally {
                 BackupStorageCoordinator.invalidatePendingAutosaves()
-                pauseProfileAutosave = false
+                // A failed post-commit verification leaves a durable recovery journal.
+                // Immediately remount the recovery gate instead of returning to a screen
+                // whose autosave could overwrite the only recoverable cloud/local copy.
+                val recoveryPending = withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) {
+                    BackupStorageCoordinator.withExclusive {
+                        LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved()
+                    }
+                }
+                if (recoveryPending) {
+                    pauseProfileAutosave = true
+                    onRecoveryPending()
+                } else {
+                    pauseProfileAutosave = false
+                }
             }
         }
     }
