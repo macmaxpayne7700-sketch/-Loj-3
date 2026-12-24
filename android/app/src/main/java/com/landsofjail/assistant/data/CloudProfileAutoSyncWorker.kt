@@ -59,7 +59,8 @@ internal fun isClaimedCloudUploadCurrent(
     status: CloudProfileSyncStatusStore.Status?,
     claimedAtMs: Long
 ): Boolean = currentPayload == preparedPayload &&
-    status?.state == CloudProfileSyncStatusStore.State.SYNCING &&
+    status != null &&
+    status.state == CloudProfileSyncStatusStore.State.SYNCING &&
     status.updatedAtMs == claimedAtMs
 
 internal fun isRetryableCloudSyncFailure(error: Throwable): Boolean {
