@@ -346,7 +346,7 @@ internal class LocalProfileRestoreRecoveryStore(
         if (!directory.exists()) return false
         if (!directory.isDirectory) return true
         val entries = directory.listFiles() ?: return true
-        return entries.isNotEmpty()
+        return entries.isNotEmpty() || imageStore.hasAnyUnresolved()
     }
 
     /**
@@ -418,7 +418,12 @@ internal class LocalProfileRestoreRecoveryStore(
     fun resolve(profileId: String, accountId: String, operationId: String): Boolean {
         val current = read(profileId, accountId) ?: return false
         if (current.operationId != operationId) return false
-        return runCatching { atomic(profileId, accountId).delete(); true }.getOrDefault(false)
+        val journalDeleted = runCatching { atomic(profileId, accountId).delete(); true }.getOrDefault(false)
+        if (!journalDeleted) return false
+        // The journal is removed first. If image cleanup fails, only orphaned private
+        // copies remain; the recovery point is never deleted before the journal decision.
+        imageStore.resolve(profileId, accountId, operationId)
+        return true
     }
 
     private fun write(file: AtomicFile, snapshot: Snapshot): Boolean {
