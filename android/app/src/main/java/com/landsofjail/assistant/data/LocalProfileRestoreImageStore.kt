@@ -1,6 +1,7 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
+import android.net.Uri
 import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
@@ -38,7 +39,8 @@ internal class LocalProfileRestoreImageStore(
         val totalBytes: Long
     )
 
-    private val root = File(context.noBackupFilesDir, ROOT_NAME)
+    private val appContext = context.applicationContext
+    private val root = File(appContext.noBackupFilesDir, ROOT_NAME)
 
     fun prepare(
         profileId: String,
@@ -159,6 +161,69 @@ internal class LocalProfileRestoreImageStore(
             }
         }
         return actual == expected
+    }
+
+    /**
+     * Recreates stable content-addressed image files for a local profile rollback.
+     * Returned URIs point only into files/profile-backup-images, whose filenames are
+     * verified SHA-256 values and which are not subject to the 48-hour capture purge.
+     * The caller must hold BackupStorageCoordinator.withExclusive while materializing
+     * and committing the restored profile references.
+     */
+    @Synchronized
+    fun materializeForRestore(
+        profileId: String,
+        accountId: String,
+        operationId: String
+    ): Map<String, String>? {
+        validateIdentity(profileId, accountId, operationId)
+        val manifest = read(profileId, accountId, operationId) ?: return null
+        val operationDirectory = operationDirectory(profileId, accountId, operationId).canonicalFile
+        val backupDirectory = File(appContext.filesDir, "profile-backup-images")
+        if (!backupDirectory.exists() && !backupDirectory.mkdirs()) return null
+        val canonicalBackupDirectory = runCatching { backupDirectory.canonicalFile }.getOrNull()
+            ?: return null
+        if (!canonicalBackupDirectory.isDirectory) return null
+
+        val restored = linkedMapOf<String, String>()
+        for (image in manifest.images) {
+            val source = File(operationDirectory, image.fileName).canonicalFile
+            if (source.parentFile != operationDirectory || !source.isFile ||
+                source.length() != image.sizeBytes || digest(source) != image.sha256
+            ) return null
+
+            val destination = File(canonicalBackupDirectory, image.sha256 + ".bin").canonicalFile
+            if (destination.parentFile != canonicalBackupDirectory) return null
+            if (destination.exists()) {
+                // Content-addressed files may be shared by other profiles. Never overwrite
+                // an existing path whose contents do not match its own filename.
+                if (!destination.isFile || destination.length() != image.sizeBytes ||
+                    digest(destination) != image.sha256
+                ) return null
+            } else {
+                val temporary = File(
+                    canonicalBackupDirectory,
+                    ".restore-" + digest(operationId) + "-" + image.sha256 + ".tmp"
+                )
+                if (temporary.exists() && !temporary.delete()) return null
+                val copiedDigest = runCatching { copyAndDigest(source, temporary) }.getOrNull()
+                if (copiedDigest != image.sha256 || temporary.length() != image.sizeBytes) {
+                    temporary.delete()
+                    return null
+                }
+                if (!temporary.renameTo(destination)) {
+                    temporary.delete()
+                    if (!destination.isFile || destination.length() != image.sizeBytes ||
+                        digest(destination) != image.sha256
+                    ) return null
+                }
+            }
+            if (!destination.isFile || destination.length() != image.sizeBytes ||
+                digest(destination) != image.sha256
+            ) return null
+            restored[image.analysisId] = Uri.fromFile(destination).toString()
+        }
+        return restored
     }
 
     @Synchronized
