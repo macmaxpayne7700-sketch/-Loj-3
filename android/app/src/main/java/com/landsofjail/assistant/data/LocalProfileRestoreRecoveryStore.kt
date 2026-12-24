@@ -60,6 +60,7 @@ internal class LocalProfileRestoreRecoveryStore(
         val imageManifestCaptured: Boolean
     )
 
+    private val imageStore = LocalProfileRestoreImageStore(context)
     private val directory = File(context.noBackupFilesDir, DIRECTORY_NAME).apply {
         if (!exists()) check(mkdirs() || isDirectory) { "Impossible de créer le dossier de récupération locale." }
     }
@@ -253,6 +254,9 @@ internal class LocalProfileRestoreRecoveryStore(
         require(imageManifest.manifestSha256.matches(SHA256))
         require(imageManifest.images.size <= MAX_IMAGE_REFERENCES)
         require(imageManifest.totalBytes in 0L..MAX_IMAGE_TOTAL_BYTES)
+        require(imageStore.read(profileId, accountId, operationId) == imageManifest) {
+            "Le manifeste durable ou ses images ne sont pas vérifiables."
+        }
         require((listOfNotNull(profileJson, progressionJson, ownershipRegistryJson) +
             additionalPreferences.values.mapNotNull { it.stringValue })
             .all { it.toByteArray(Charsets.UTF_8).size <= MAX_COMPONENT_BYTES }) {
@@ -274,7 +278,13 @@ internal class LocalProfileRestoreRecoveryStore(
     @Synchronized
     fun markCommitted(profileId: String, accountId: String, operationId: String): Snapshot? {
         val current = read(profileId, accountId) ?: return null
-        if (current.operationId != operationId || current.state != State.PREPARED || !current.preferenceStateCaptured || !current.imageManifestCaptured) return null
+        if (current.operationId != operationId || current.state != State.PREPARED ||
+            !current.preferenceStateCaptured || !current.imageManifestCaptured
+        ) return null
+        val manifest = imageStore.read(profileId, accountId, operationId) ?: return null
+        if (manifest.manifestSha256 != current.imageManifestSha256 ||
+            manifest.images.size != current.imageCount || manifest.totalBytes != current.imageTotalBytes
+        ) return null
         val committed = current.copy(state = State.COMMITTED)
         val file = atomic(profileId, accountId)
         if (!write(file, committed)) return null
@@ -386,7 +396,15 @@ internal class LocalProfileRestoreRecoveryStore(
                 }
                 output.toByteArray()
             }
-            decode(String(bytes, Charsets.UTF_8), profileId, accountId)
+            val snapshot = decode(String(bytes, Charsets.UTF_8), profileId, accountId)
+            if (snapshot.imageManifestCaptured) {
+                val manifest = imageStore.read(profileId, accountId, snapshot.operationId) ?: return null
+                if (manifest.manifestSha256 != snapshot.imageManifestSha256 ||
+                    manifest.images.size != snapshot.imageCount ||
+                    manifest.totalBytes != snapshot.imageTotalBytes
+                ) return null
+            }
+            snapshot
         } catch (_: FileNotFoundException) {
             null
         } catch (error: Exception) {
