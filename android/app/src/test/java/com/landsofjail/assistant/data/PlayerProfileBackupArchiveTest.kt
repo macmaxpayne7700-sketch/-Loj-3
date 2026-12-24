@@ -3177,6 +3177,41 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun privateArchivePublicationWriteFailurePreservesExistingDestinationAndCleansTemporaryFile() {
+        val parent = File(context.cacheDir, "atomic-backup-write-failure-test").apply { mkdirs() }
+        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6)) }
+        val destination = File(parent, "existing-backup.zip").apply {
+            writeBytes(byteArrayOf(9, 8, 7, 6))
+        }
+        val original = destination.readBytes()
+        val failingOps = object : BackupArchivePublicationFileOps {
+            override fun copyAndSync(source: File, target: File) {
+                target.writeBytes(byteArrayOf(1, 2))
+                throw IOException("Simulated ENOSPC while publishing archive")
+            }
+
+            override fun rename(source: File, destination: File): Boolean =
+                error("Rename must not run after a failed durable copy")
+        }
+
+        try {
+            val failure = runCatching {
+                publishBackupArchiveAtomically(staged, destination, failingOps)
+            }
+
+            assertTrue("The simulated storage exhaustion must fail publication", failure.exceptionOrNull() is IOException)
+            assertArrayEquals("The previous backup must remain byte-for-byte intact", original, destination.readBytes())
+            assertTrue("The staged source must remain available for retry", staged.isFile)
+            assertTrue("The incomplete sibling temporary file must be removed", parent.listFiles().orEmpty()
+                .none { it.name.endsWith(".tmp") })
+        } finally {
+            staged.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
+    @Test
     fun privateArchivePublicationPreparationFailurePreservesExistingDestination() {
         val parent = File(context.cacheDir, "atomic-backup-failure-test").apply { mkdirs() }
         val staged = File(parent, "missing-prepared.zip")
