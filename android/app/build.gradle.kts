@@ -1,3 +1,5 @@
+import java.io.File
+import java.io.IOException
 import java.net.URL
 import java.security.MessageDigest
 import org.gradle.api.tasks.testing.Test
