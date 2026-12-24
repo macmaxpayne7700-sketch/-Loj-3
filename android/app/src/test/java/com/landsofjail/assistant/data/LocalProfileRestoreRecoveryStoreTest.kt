@@ -143,4 +143,53 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertNull(store.read(profileId, accountA))
         assertTrue(store.hasAnyUnresolved())
     }
+
+    @Test
+    fun readAllReturnsEveryPendingSnapshotForRecoveryUi() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val secondProfile = "profile_87654321"
+        assertNotNull(prepare(store))
+        assertNotNull(store.prepare(
+            profileId = secondProfile,
+            accountId = accountB,
+            operationId = "restore_second1",
+            profileJson = """{"name":"Second local"}""",
+            progressionJson = null,
+            ownershipRegistryJson = null
+        ))
+        val snapshots = store.readAll()
+        assertEquals(2, snapshots.size)
+        assertEquals(setOf(profileId, secondProfile), snapshots.map { it.profileId }.toSet())
+        assertEquals(setOf(accountA, accountB), snapshots.map { it.accountId }.toSet())
+    }
+
+    @Test
+    fun readAllFailsClosedInsteadOfReturningPartialListWhenAnyJournalIsCorrupt() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(prepare(store))
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "$accountB-profile_87654321.restore.json").writeText("corrupt")
+        try {
+            store.readAll()
+            fail("A corrupt journal must prevent a misleading partial recovery list")
+        } catch (_: IllegalStateException) {
+            assertTrue(store.hasAnyUnresolved())
+        }
+    }
+
+    @Test
+    fun readAllFailsClosedOnUnknownDirectoryEntry() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "unexpected.tmp").writeText("unknown")
+        try {
+            store.readAll()
+            fail("Unknown entries must not be silently ignored")
+        } catch (_: IllegalStateException) {
+            assertTrue(store.hasAnyUnresolved())
+        }
+    }
 }
