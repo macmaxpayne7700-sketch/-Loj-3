@@ -1171,8 +1171,17 @@ private fun AuthenticatedLandsOfJailAssistantApp(
         )
         return
     }
+    val authContext = LocalContext.current
     var recoveryRefreshKey by remember(accountId) { mutableIntStateOf(0) }
-    IndividualProfileRestoreRecoveryGate(accountId, recoveryRefreshKey) {
+    IndividualProfileRestoreRecoveryGate(
+        accountId = accountId,
+        refreshKey = recoveryRefreshKey,
+        onSignOut = {
+            val result = SupabaseAuthRepository(authContext).signOut()
+            if (result.isSuccess) onSessionInvalidated()
+            result.isSuccess
+        }
+    ) {
         AuthenticatedLandsOfJailAssistantAppContent(
             repository, sharedScreenshotUris, onConsumeSharedUris,
             capturedScreenPayload, onConsumeCapturedScreen,
