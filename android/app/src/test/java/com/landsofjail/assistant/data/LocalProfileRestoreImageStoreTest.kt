@@ -186,7 +186,7 @@ class LocalProfileRestoreImageStoreTest {
             .apply { writeBytes(byteArrayOf(1, 2, 3)) }
 
         assertNull(store.materializeForRestore(profileId, accountId, operationId))
-        assertContentEquals(byteArrayOf(1, 2, 3), existing.readBytes())
+        assertArrayEquals(byteArrayOf(1, 2, 3), existing.readBytes())
     }
 
     @Test
