@@ -136,6 +136,50 @@ internal class LocalProfileRestoreRecoveryStore(
         return read(profileId, accountId)?.takeIf { it == committed }
     }
 
+    /** Stable preference key for the operation marker committed with the cloud profile. */
+    @Synchronized
+    fun operationMarkerPreferenceKey(profileId: String): String {
+        require(profileId.matches(PROFILE_ID)) { "Identifiant de profil invalide." }
+        return "restore_operation_$profileId"
+    }
+
+    /**
+     * Canonical marker value to write in the SAME SharedPreferences.Editor.commit()
+     * as the cloud profile, Coach progression, and ownership registry.
+     */
+    @Synchronized
+    fun operationMarkerValue(profileId: String, accountId: String, operationId: String): String {
+        validateIdentity(profileId, accountId)
+        require(operationId.matches(OPERATION_ID)) { "Identifiant d'opération invalide." }
+        return JSONObject()
+            .put("version", FORMAT_VERSION)
+            .put("profileId", profileId)
+            .put("accountId", accountId)
+            .put("operationId", operationId)
+            .toString()
+    }
+
+    /**
+     * Reconciles a PREPARED journal only when the durable marker read from the
+     * profile SharedPreferences exactly matches this journal's account, profile,
+     * and operation. A missing, malformed, or stale marker leaves it PREPARED.
+     */
+    @Synchronized
+    fun reconcileCommitted(
+        profileId: String,
+        accountId: String,
+        operationId: String,
+        durableMarkerValue: String?
+    ): Snapshot? {
+        validateIdentity(profileId, accountId)
+        if (durableMarkerValue == null) return null
+        val expected = runCatching {
+            operationMarkerValue(profileId, accountId, operationId)
+        }.getOrNull() ?: return null
+        if (durableMarkerValue != expected) return null
+        return markCommitted(profileId, accountId, operationId)
+    }
+
     /**
      * Fail-closed startup gate. Every directory entry is unresolved, including
      * AtomicFile backups, malformed names, and corrupt journals. Unknown files
