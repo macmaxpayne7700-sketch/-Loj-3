@@ -356,7 +356,12 @@ internal class LocalProfileRestoreRecoveryStore(
      */
     @Synchronized
     fun readAll(): List<Snapshot> {
-        if (!directory.exists()) return emptyList()
+        if (!directory.exists()) {
+            check(imageStore.matchesJournals(emptySet())) {
+                "Dossiers d'images orphelins dans le stockage de récupération."
+            }
+            return emptyList()
+        }
         check(directory.isDirectory) { "Le dossier de récupération locale est invalide." }
         val entries = directory.listFiles()
             ?: error("Impossible de lire le dossier de récupération locale.")
