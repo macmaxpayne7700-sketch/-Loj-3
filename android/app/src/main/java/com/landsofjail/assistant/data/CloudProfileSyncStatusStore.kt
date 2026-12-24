@@ -371,6 +371,56 @@ internal class CloudProfileSyncStatusStore(
         remoteRevision = remoteRevision
     )
 
+    /**
+     * Writes a fully specified status without reading/migrating legacy state.
+     * Restore transactions use this after journaling the exact prior values.
+     */
+    fun writeExact(status: Status): Boolean = synchronized(processLock) {
+        require(status.profileId.matches(Regex("^[A-Za-z0-9_-]{8,80}$")))
+        require(isValidSupabaseUserId(status.accountId))
+        require(status.updatedAtMs >= 0L && status.message.length <= MAX_MESSAGE_LENGTH)
+        require(status.remoteRevision == null || status.remoteRevision.length in 1..MAX_REMOTE_REVISION_LENGTH)
+        val scopedKey = key(status.profileId, status.accountId)
+        val legacyKey = profileKey(status.profileId)
+        val raw = encode(status)
+        val committed = preferences.edit()
+            .putString(scopedKey, raw)
+            .remove(legacyKey)
+            .commit()
+        if (!committed) return@synchronized false
+        try {
+            preferences.getString(scopedKey, null) == raw && !preferences.contains(legacyKey)
+        } catch (_: ClassCastException) {
+            false
+        }
+    }
+
+    /**
+     * Restores the exact scoped and legacy raw values captured before a transaction.
+     * Both keys are changed in one commit in this SharedPreferences file; null means absent.
+     */
+    fun restoreCapturedRaw(
+        profileId: String,
+        accountId: String,
+        scopedRaw: String?,
+        legacyRaw: String?
+    ): Boolean = synchronized(processLock) {
+        val scopedKey = key(profileId, accountId)
+        val legacyKey = profileKey(profileId)
+        val editor = preferences.edit()
+        if (scopedRaw == null) editor.remove(scopedKey) else editor.putString(scopedKey, scopedRaw)
+        if (legacyRaw == null) editor.remove(legacyKey) else editor.putString(legacyKey, legacyRaw)
+        if (!editor.commit()) return@synchronized false
+        try {
+            preferences.contains(scopedKey) == (scopedRaw != null) &&
+                preferences.contains(legacyKey) == (legacyRaw != null) &&
+                (scopedRaw == null || preferences.getString(scopedKey, null) == scopedRaw) &&
+                (legacyRaw == null || preferences.getString(legacyKey, null) == legacyRaw)
+        } catch (_: ClassCastException) {
+            false
+        }
+    }
+
     fun clear(profileId: String, accountId: String): Boolean = synchronized(processLock) {
         preferences.edit().remove(key(profileId, accountId)).commit()
     }
