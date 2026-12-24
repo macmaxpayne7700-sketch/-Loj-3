@@ -114,6 +114,20 @@ internal fun IndividualProfileRestoreRecoveryGate(
         }
     }
 
+    suspend fun currentMarkerPresent(profileId: String): Boolean = withContext(Dispatchers.IO) {
+        BackupStorageCoordinator.withExclusive {
+            try {
+                profilePrefs.getString(
+                    LocalProfileRestoreRecoveryStore(context).operationMarkerPreferenceKey(profileId), null
+                ) != null
+            } catch (_: ClassCastException) {
+                // A marker with an unexpected type is treated as present so no
+                // PREPARED journal can be incorrectly discarded as uncommitted.
+                true
+            }
+        }
+    }
+
     LaunchedEffect(accountId) { reload() }
 
     if (!loading && !failure && snapshots.isEmpty() && !hasForeignJournal) {
@@ -175,13 +189,11 @@ internal fun IndividualProfileRestoreRecoveryGate(
                         )
                         Spacer(Modifier.height(12.dp))
                         snapshots.forEach { snapshot ->
-                            val markerPresent = remember(snapshot.operationId, accountId) {
-                                try {
-                                    profilePrefs.getString(
-                                        LocalProfileRestoreRecoveryStore(context).operationMarkerPreferenceKey(snapshot.profileId), null
-                                    ) != null
-                                } catch (_: ClassCastException) { true }
-                            }
+                            val markerPresent = try {
+                                profilePrefs.getString(
+                                    LocalProfileRestoreRecoveryStore(context).operationMarkerPreferenceKey(snapshot.profileId), null
+                                ) != null
+                            } catch (_: ClassCastException) { true }
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color(0xFF151C27))
@@ -199,9 +211,17 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                             busy = true
                                             operationError = false
                                             scope.launch {
+                                                // Re-read the durable marker immediately before acting. If the
+                                                // UI's displayed choice is stale, refresh instead of executing it.
+                                                val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
+                                                if (latestMarkerPresent != markerPresent) {
+                                                    busy = false
+                                                    reload()
+                                                    return@launch
+                                                }
                                                 val ok = withContext(Dispatchers.IO) {
                                                     val coordinator = LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
-                                                    if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED && !markerPresent)
+                                                    if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED && !latestMarkerPresent)
                                                         coordinator.keepLocalCopyWhenPrepared(snapshot.profileId, accountId)
                                                     else coordinator.restoreLocalCopy(snapshot.profileId, accountId)
                                                 }
@@ -224,6 +244,12 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                                 busy = true
                                                 operationError = false
                                                 scope.launch {
+                                                    val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
+                                                    if (latestMarkerPresent != markerPresent) {
+                                                        busy = false
+                                                        reload()
+                                                        return@launch
+                                                    }
                                                     val ok = withContext(Dispatchers.IO) {
                                                         LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
                                                             .keepCloudCopy(snapshot.profileId, accountId)
