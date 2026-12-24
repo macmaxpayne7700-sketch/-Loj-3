@@ -2020,6 +2020,8 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                     "La limite de 100 profils locaux serait dépassée."
                                 }
                                 var updatedRegistry = ProfileOwnershipStore(profilePreferences).read()
+                                // Keep exact pre-import markers so rollback can undo guest/legacy promotion.
+                                val previousOwnershipMarkers = updatedRegistry.markers.toMap()
                                 plan.profilesToAdd.forEach { payload ->
                                     val profileId = payload.playerProfile.id
                                     val ownership = updatedRegistry.assignRestoredCloudProfile(
@@ -2079,7 +2081,7 @@ private fun AuthenticatedLandsOfJailAssistantApp(
                                         profileId = profileId,
                                         previousProfileJson = null,
                                         previousProgressionJson = profilePreferences.getString(progressionKey, null),
-                                        previousOwnershipMarker = updatedRegistry.markers[profileId],
+                                        previousOwnershipMarker = previousOwnershipMarkers[profileId],
                                         previousProgressionMigrationFlag = previousMigrationFlag,
                                         previousScopedSyncStatusRaw = captureRawStatus("profile:$profileId:account:$expectedUserId"),
                                         previousLegacySyncStatusRaw = captureRawStatus("profile:$profileId"),
