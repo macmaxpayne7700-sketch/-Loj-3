@@ -136,6 +136,20 @@ internal class LocalProfileRestoreRecoveryStore(
         return read(profileId, accountId)?.takeIf { it == committed }
     }
 
+    /**
+     * Fail-closed startup gate. Every directory entry is unresolved, including
+     * AtomicFile backups, malformed names, and corrupt journals. Unknown files
+     * must never be silently ignored because that could permit autosave to
+     * overwrite the only recoverable copy.
+     */
+    @Synchronized
+    fun hasAnyUnresolved(): Boolean {
+        if (!directory.exists()) return false
+        if (!directory.isDirectory) return true
+        val entries = directory.listFiles() ?: return true
+        return entries.isNotEmpty()
+    }
+
     /** Corrupt or mismatched files are retained for diagnosis; never auto-delete them. */
     @Synchronized
     fun read(profileId: String, accountId: String): Snapshot? {
