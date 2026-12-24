@@ -225,7 +225,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             imageManifest = emptyImageManifest("restore_second1", secondProfile, accountB),
             cloudProfileJson = """{"id":"$secondProfile"}""",
             cloudProgressionJson = null,
-            cloudOwnerUserId = accountA,
+            cloudOwnerUserId = accountB,
             cloudUpdatedAt = "2026-12-24T00:00:00Z"
         ))
         val snapshots = store.readAll()
