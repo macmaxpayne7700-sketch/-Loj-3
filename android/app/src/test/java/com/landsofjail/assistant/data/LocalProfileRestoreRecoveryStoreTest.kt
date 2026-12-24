@@ -1,0 +1,113 @@
+package com.landsofjail.assistant.data
+
+import android.content.Context
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LocalProfileRestoreRecoveryStoreTest {
+    private val profileId = "profile_12345678"
+    private val accountA = "11111111-1111-4111-8111-111111111111"
+    private val accountB = "22222222-2222-4222-8222-222222222222"
+
+    private fun context(): Context = RuntimeEnvironment.getApplication().also {
+        File(it.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+    }
+
+    private fun prepare(store: LocalProfileRestoreRecoveryStore, operation: String = "restore_123456") =
+        store.prepare(
+            profileId = profileId,
+            accountId = accountA,
+            operationId = operation,
+            profileJson = """{"name":"Local","power":123}""",
+            progressionJson = """{"profileId":"$profileId","goal":"local"}""",
+            ownershipRegistryJson = """{"$profileId":"guest"}"""
+        )
+
+    @Test
+    fun preparedSnapshotSurvivesStoreRecreationAndPreservesRawValues() {
+        val context = context()
+        assertNotNull(prepare(LocalProfileRestoreRecoveryStore(context)) )
+        val reopened = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = reopened.read(profileId, accountA)
+        assertEquals(LocalProfileRestoreRecoveryStore.State.PREPARED, snapshot?.state)
+        assertEquals("""{"name":"Local","power":123}""", snapshot?.profileJson)
+        assertEquals("""{"profileId":"$profileId","goal":"local"}""", snapshot?.progressionJson)
+        assertEquals("""{"$profileId":"guest"}""", snapshot?.ownershipRegistryJson)
+    }
+
+    @Test
+    fun absentProfileAndCoachProgressionAreRepresentedExplicitly() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null)
+        assertNotNull(snapshot)
+        assertNull(store.read(profileId, accountA)?.profileJson)
+        assertNull(store.read(profileId, accountA)?.progressionJson)
+    }
+
+    @Test
+    fun journalIsScopedToProfileAndAccount() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertNull(store.read(profileId, accountB))
+        assertNull(store.read("profile_87654321", accountA))
+    }
+
+    @Test
+    fun unresolvedPreparedOrCommittedSnapshotCannotBeOverwritten() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null))
+        assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
+        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null))
+    }
+
+    @Test
+    fun commitTransitionRequiresMatchingOperationAndPreparedState() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertNull(store.markCommitted(profileId, accountA, "restore_other12"))
+        val committed = store.markCommitted(profileId, accountA, "restore_123456")
+        assertEquals(LocalProfileRestoreRecoveryStore.State.COMMITTED, committed?.state)
+        assertNull(store.markCommitted(profileId, accountA, "restore_123456"))
+    }
+
+    @Test
+    fun explicitResolveIsRequiredAndMustMatchOperation() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(prepare(store))
+        assertFalse(store.resolve(profileId, accountA, "restore_other12"))
+        assertNotNull(store.read(profileId, accountA))
+        assertTrue(store.resolve(profileId, accountA, "restore_123456"))
+        assertNull(store.read(profileId, accountA))
+    }
+
+    @Test
+    fun corruptJournalIsRejectedAndRetainedForDiagnosis() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(prepare(store))
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        val file = File(directory, "$accountA-$profileId.restore.json")
+        file.writeText("""{"body":"tampered","sha256":"0000"}""")
+        assertNull(LocalProfileRestoreRecoveryStore(context).read(profileId, accountA))
+        assertTrue("Corrupt journal must not be deleted automatically", file.exists())
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null))
+    }
+
+    @Test
+    fun recoveryPointRetainsCoachAbsenceAndOwnershipAbsenceSeparately() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null))
+        val snapshot = store.read(profileId, accountA)
+        assertNotNull(snapshot?.profileJson)
+        assertNull(snapshot?.progressionJson)
+        assertNull(snapshot?.ownershipRegistryJson)
+    }
+}
