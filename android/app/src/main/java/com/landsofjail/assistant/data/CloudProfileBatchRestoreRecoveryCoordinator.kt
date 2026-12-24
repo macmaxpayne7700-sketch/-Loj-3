@@ -257,10 +257,14 @@ internal class CloudProfileBatchRestoreRecoveryCoordinator(
             false
         }
 
-    private fun readMarker(operationId: String): String? = try {
-        profilePreferences.getString(markerKey(operationId), null)
-    } catch (_: ClassCastException) {
-        null
+    private fun readMarker(operationId: String): String? {
+        val key = markerKey(operationId)
+        if (!profilePreferences.contains(key)) return null
+        return try {
+            profilePreferences.getString(key, null) ?: INVALID_MARKER
+        } catch (_: ClassCastException) {
+            INVALID_MARKER
+        }
     }
 
     private fun removeMarker(operationId: String): Boolean =
@@ -272,5 +276,6 @@ internal class CloudProfileBatchRestoreRecoveryCoordinator(
     private companion object {
         const val PROFILES_KEY = "player_profiles_v1"
         const val MAX_PROFILES = 100
+        const val INVALID_MARKER = "\u0000invalid-batch-marker"
     }
 }
