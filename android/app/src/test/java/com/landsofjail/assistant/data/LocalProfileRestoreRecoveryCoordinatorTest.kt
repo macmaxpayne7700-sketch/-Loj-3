@@ -179,7 +179,7 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         ProfileOwnershipStore(profilePrefs).persist(currentOwnership)
         profilePrefs.edit().putString(
             "player_profiles_v1",
-            json.encodeToString(listOf(profile(targetId, "Cloud target"), previousOther))
+            json.encodeToString(listOf(profile("Cloud target", targetId), previousOther))
         ).commit()
 
         assertTrue(LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, json)
