@@ -64,8 +64,8 @@ class CloudProfileRestoreCompatibilityTest {
         val restoreEnd = app.indexOf("LaunchedEffect(", restoreStart)
         val restore = app.substring(restoreStart, restoreEnd)
         assertTrue(restore.contains("cloudRows.singleOrNull"))
-        assertTrue(restore.contains("remoteRevision = cloudRow.updatedAt"))
-        assertTrue(restore.contains("syncBaselinesSaved"))
+        assertTrue(restore.contains("cloudRevision = cloudRow.updatedAt"))
+        assertTrue(restore.contains(".keepCloudCopy(operationId, expectedUserId)"))
     }
 
     @Test
@@ -196,9 +196,9 @@ class CloudProfileRestoreCompatibilityTest {
         val restoreEnd = app.indexOf("LaunchedEffect(", restoreStart)
         val restore = app.substring(restoreStart, restoreEnd)
         val commit = restore.indexOf("check(editor.commit())")
-        val baseline = restore.indexOf("syncStatusStore.write(", commit)
+        val baseline = restore.indexOf(".keepCloudCopy(operationId, expectedUserId)", commit)
         assertTrue("Local restore commit must exist", commit >= 0)
-        assertTrue("Cloud revision baselines must be persisted only after local commit", baseline > commit)
+        assertTrue("The recovery coordinator must publish cloud revision baselines only after local commit", baseline > commit)
     }
 
 }
