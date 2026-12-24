@@ -512,7 +512,8 @@ internal fun DashboardScreenExtracted(
                 dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardStatColumnCount(maxWidth.value.toInt())
