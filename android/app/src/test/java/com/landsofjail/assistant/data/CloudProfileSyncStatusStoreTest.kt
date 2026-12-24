@@ -485,4 +485,57 @@ class CloudProfileSyncStatusStoreTest {
         assertTrue("Recovery must create a newer durable outbox marker", recovered.updatedAtMs > originalQueuedAt)
     }
 
+    @Test
+    fun exactStatusWriteDoesNotReadOrMigrateLegacyAndUsesExpectedRevision() {
+        val prefs = preferences()
+        val legacyKey = "profile:$profileId"
+        val scopedKey = "profile:$profileId:account:$accountA"
+        val legacyRaw = """{"profileId":"$profileId","accountId":"$accountA","state":"QUEUED","updatedAtMs":10}"""
+        prefs.edit().putString(legacyKey, legacyRaw).commit()
+
+        val store = CloudProfileSyncStatusStore(prefs) { 9999L }
+        val expected = CloudProfileSyncStatusStore.Status(
+            profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED,
+            123456L, "", "cloud-revision-exact"
+        )
+        assertTrue(store.writeExact(expected))
+        val raw = prefs.getString(scopedKey, null)
+        assertNotNull(raw)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, store.read(profileId, accountA)?.state)
+        assertEquals(123456L, store.read(profileId, accountA)?.updatedAtMs)
+        assertEquals("cloud-revision-exact", store.read(profileId, accountA)?.remoteRevision)
+        assertFalse(prefs.contains(legacyKey))
+    }
+
+    @Test
+    fun restoreCapturedRawRestoresBothKeysAndTheirAbsenceExactly() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 1L }
+        val scopedKey = "profile:$profileId:account:$accountA"
+        val legacyKey = "profile:$profileId"
+        val oldScoped = """{"legacy":"scoped-exact"}"""
+        val oldLegacy = """{"legacy":"legacy-exact"}"""
+
+        assertTrue(store.writeExact(CloudProfileSyncStatusStore.Status(
+            profileId, accountA, CloudProfileSyncStatusStore.State.SYNCED, 1L
+        )))
+        assertTrue(store.restoreCapturedRaw(profileId, accountA, oldScoped, oldLegacy))
+        assertEquals(oldScoped, prefs.getString(scopedKey, null))
+        assertEquals(oldLegacy, prefs.getString(legacyKey, null))
+
+        assertTrue(store.restoreCapturedRaw(profileId, accountA, null, null))
+        assertFalse(prefs.contains(scopedKey))
+        assertFalse(prefs.contains(legacyKey))
+    }
+
+    @Test
+    fun restoreCapturedRawFailsClosedWhenCommitCannotBeVerified() {
+        val prefs = preferences()
+        val store = CloudProfileSyncStatusStore(prefs) { 1L }
+        val scopedKey = "profile:$profileId:account:$accountA"
+        prefs.edit().putInt(scopedKey, 42).commit()
+        assertFalse(store.restoreCapturedRaw(profileId, accountA, """{"raw":"expected"}""", null))
+        assertEquals(42, prefs.all[scopedKey])
+    }
+
 }
