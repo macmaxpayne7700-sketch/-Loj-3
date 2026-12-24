@@ -86,6 +86,20 @@ internal fun IndividualProfileRestoreRecoveryGate(
             AppLanguage.IT -> it
         }
 
+    suspend fun performBusyOperation(action: suspend () -> Boolean) {
+        operationError = false
+        try {
+            operationError = !action()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            operationError = true
+        } finally {
+            // Always release the UI guard, including when the child operation is cancelled.
+            withContext(kotlinx.coroutines.NonCancellable) { busy = false }
+        }
+    }
+
     suspend fun reload() {
         loading = true
         failure = false
@@ -195,15 +209,7 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                 busy = true
                                 operationError = false
                                 scope.launch {
-                                    val ok = try {
-                                        onSignOut()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        false
-                                    }
-                                    busy = false
-                                    operationError = !ok
+                                    performBusyOperation { onSignOut() }
                                 }
                             },
                             enabled = !busy
@@ -258,23 +264,24 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                             busy = true
                                             operationError = false
                                             scope.launch {
-                                                // Re-read the durable marker immediately before acting. If the
-                                                // UI's displayed choice is stale, refresh instead of executing it.
-                                                val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
-                                                if (latestMarkerPresent != markerPresent) {
-                                                    busy = false
-                                                    reload()
-                                                    return@launch
+                                                performBusyOperation {
+                                                    // Re-read the durable marker immediately before acting. If the
+                                                    // UI's displayed choice is stale, refresh instead of executing it.
+                                                    val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
+                                                    if (latestMarkerPresent != markerPresent) {
+                                                        reload()
+                                                        true
+                                                    } else {
+                                                        val ok = withContext(Dispatchers.IO) {
+                                                            val coordinator = LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
+                                                            if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED && !latestMarkerPresent)
+                                                                coordinator.keepLocalCopyWhenPrepared(snapshot.profileId, accountId)
+                                                            else coordinator.restoreLocalCopy(snapshot.profileId, accountId)
+                                                        }
+                                                        if (ok) reload()
+                                                        ok
+                                                    }
                                                 }
-                                                val ok = withContext(Dispatchers.IO) {
-                                                    val coordinator = LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
-                                                    if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED && !latestMarkerPresent)
-                                                        coordinator.keepLocalCopyWhenPrepared(snapshot.profileId, accountId)
-                                                    else coordinator.restoreLocalCopy(snapshot.profileId, accountId)
-                                                }
-                                                busy = false
-                                                operationError = !ok
-                                                if (ok) reload()
                                             }
                                         },
                                         enabled = !busy
@@ -291,19 +298,20 @@ internal fun IndividualProfileRestoreRecoveryGate(
                                                 busy = true
                                                 operationError = false
                                                 scope.launch {
-                                                    val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
-                                                    if (latestMarkerPresent != markerPresent) {
-                                                        busy = false
-                                                        reload()
-                                                        return@launch
+                                                    performBusyOperation {
+                                                        val latestMarkerPresent = currentMarkerPresent(snapshot.profileId)
+                                                        if (latestMarkerPresent != markerPresent) {
+                                                            reload()
+                                                            true
+                                                        } else {
+                                                            val ok = withContext(Dispatchers.IO) {
+                                                                LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
+                                                                    .keepCloudCopy(snapshot.profileId, accountId)
+                                                            }
+                                                            if (ok) reload()
+                                                            ok
+                                                        }
                                                     }
-                                                    val ok = withContext(Dispatchers.IO) {
-                                                        LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, codec)
-                                                            .keepCloudCopy(snapshot.profileId, accountId)
-                                                    }
-                                                    busy = false
-                                                    operationError = !ok
-                                                    if (ok) reload()
                                                 }
                                             },
                                             enabled = !busy
