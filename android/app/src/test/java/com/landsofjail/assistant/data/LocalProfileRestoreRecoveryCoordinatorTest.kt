@@ -322,4 +322,90 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         assertNull(store.read(targetId, accountId))
     }
 
+    @Test
+    fun preparedWithoutOperationMarkerRetainsExactLocalCopyAndResolvesJournal() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val localTarget = profile("Local unchanged", targetId)
+        val localProfiles = json.encodeToString(listOf(localTarget))
+        val coach = """{"goal":"local-unchanged"}"""
+        val ownership = """{"$targetId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", localProfiles)
+            .putString("progression_profile_$targetId", coach)
+            .putString(ProfileOwnershipStore.KEY, ownership)
+            .commit()
+
+        val operation = "restore_localkeep1"
+        val imageManifest = LocalProfileRestoreImageStore(context).prepare(
+            targetId, accountId, operation,
+            LocalProfileRestoreImageInspector.inspect(context, localTarget, 1_800_000_000_000L)
+        )!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(store.prepare(
+            targetId, accountId, operation, localProfiles, coach, ownership,
+            store.captureAdditionalPreferences(profilePrefs, syncPrefs, targetId, accountId),
+            imageManifest, """{"id":"$targetId","name":"Cloud"}""", null,
+            accountId, "cloud-revision-not-committed"
+        ))
+
+        // The active selection is a live UI choice and is intentionally excluded.
+        profilePrefs.edit().putString("active_profile_id", otherId).commit()
+        val coordinator = LocalProfileRestoreRecoveryCoordinator(
+            context, profilePrefs, syncPrefs, json
+        )
+        assertTrue(coordinator.keepLocalCopyWhenPrepared(targetId, accountId))
+        assertEquals(localProfiles, profilePrefs.getString("player_profiles_v1", null))
+        assertEquals(coach, profilePrefs.getString("progression_profile_$targetId", null))
+        assertEquals(ownership, profilePrefs.getString(ProfileOwnershipStore.KEY, null))
+        assertEquals(otherId, profilePrefs.getString("active_profile_id", null))
+        assertFalse(store.hasAnyUnresolved())
+        assertNull(store.read(targetId, accountId))
+    }
+
+    @Test
+    fun preparedWithoutMarkerRefusesLocalRetentionWhenCapturedDataChanged() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val localTarget = profile("Local before interruption", targetId)
+        val localProfiles = json.encodeToString(listOf(localTarget))
+        val coach = """{"goal":"local-before"}"""
+        val ownership = """{"$targetId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", localProfiles)
+            .putString("progression_profile_$targetId", coach)
+            .putString(ProfileOwnershipStore.KEY, ownership)
+            .commit()
+
+        val operation = "restore_localchange1"
+        val imageManifest = LocalProfileRestoreImageStore(context).prepare(
+            targetId, accountId, operation,
+            LocalProfileRestoreImageInspector.inspect(context, localTarget, 1_800_000_000_000L)
+        )!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(store.prepare(
+            targetId, accountId, operation, localProfiles, coach, ownership,
+            store.captureAdditionalPreferences(profilePrefs, syncPrefs, targetId, accountId),
+            imageManifest, """{"id":"$targetId","name":"Cloud"}""", null,
+            accountId, "cloud-revision-not-committed"
+        ))
+
+        profilePrefs.edit().putString("progression_profile_$targetId", """{"goal":"changed"}""").commit()
+        val coordinator = LocalProfileRestoreRecoveryCoordinator(
+            context, profilePrefs, syncPrefs, json
+        )
+        assertFalse(coordinator.keepLocalCopyWhenPrepared(targetId, accountId))
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.State.PREPARED,
+            store.read(targetId, accountId)?.state
+        )
+        assertTrue(store.hasAnyUnresolved())
+    }
+
 }
