@@ -1,6 +1,7 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
@@ -92,6 +93,35 @@ internal class LocalProfileRestoreRecoveryStore(
             .put("body", canonicalBody)
             .put("sha256", digest(canonicalBody))
             .toString()
+    }
+
+    /**
+     * Captures the exact legacy preference types written by cloud profile restore.
+     * The caller must invoke this while holding the session lock and then the
+     * BackupStorageCoordinator exclusive lock.
+     */
+    @Synchronized
+    fun captureAdditionalPreferences(
+        preferences: SharedPreferences,
+        profileId: String
+    ): Map<String, PreferenceValue> {
+        require(profileId.matches(PROFILE_ID)) { "Identifiant de profil invalide." }
+        fun stringValue(key: String): PreferenceValue =
+            if (!preferences.contains(key)) PreferenceValue.absent()
+            else PreferenceValue.string(
+                preferences.getString(key, null)
+                    ?: error("Préférence STRING illisible : $key")
+            )
+        fun booleanValue(key: String): PreferenceValue =
+            if (!preferences.contains(key)) PreferenceValue.absent()
+            else PreferenceValue.boolean(preferences.getBoolean(key, false))
+
+        return mapOf(
+            "active_profile_id" to stringValue("active_profile_id"),
+            "gorilla_history_profile_migrated_v1" to booleanValue("gorilla_history_profile_migrated_v1"),
+            "gorilla_damage_log_v1" to stringValue("gorilla_damage_log_v1"),
+            "progression_profile_migrated_$profileId" to booleanValue("progression_profile_migrated_$profileId")
+        )
     }
 
     private fun requiredAdditionalPreferenceKeys(profileId: String): Set<String> = setOf(
