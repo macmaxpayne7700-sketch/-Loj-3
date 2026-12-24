@@ -56,7 +56,11 @@ class LocalProfileRestoreRecoveryStoreTest {
             progressionJson = """{"profileId":"$profileId","goal":"local"}""",
             ownershipRegistryJson = """{"$profileId":"guest"}""",
             additionalPreferences = preferences(),
-            imageManifest = emptyImageManifest(operation)
+            imageManifest = emptyImageManifest(operation),
+            cloudProfileJson = """{"id":"$profileId"}""",
+            cloudProgressionJson = null,
+            cloudOwnerUserId = accountA,
+            cloudUpdatedAt = "2026-12-24T00:00:00Z"
         )
 
     @Test
@@ -74,7 +78,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun absentProfileAndCoachProgressionAreRepresentedExplicitly() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null, preferences(), emptyImageManifest("restore_absent1"))
+        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null, preferences(), emptyImageManifest("restore_absent1"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z")
         assertNotNull(snapshot)
         assertNull(store.read(profileId, accountA)?.profileJson)
         assertNull(store.read(profileId, accountA)?.progressionJson)
@@ -92,9 +96,9 @@ class LocalProfileRestoreRecoveryStoreTest {
     fun unresolvedPreparedOrCommittedSnapshotCannotBeOverwritten() {
         val store = LocalProfileRestoreRecoveryStore(context())
         assertNotNull(prepare(store))
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1")))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
         assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
-        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences(), emptyImageManifest("restore_third123")))
+        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences(), emptyImageManifest("restore_third123"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
     }
 
     @Test
@@ -160,7 +164,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun recoveryPointRetainsCoachAbsenceAndOwnershipAbsenceSeparately() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null, preferences(), emptyImageManifest("restore_empty01")))
+        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null, preferences(), emptyImageManifest("restore_empty01"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
         val snapshot = store.read(profileId, accountA)
         assertNotNull(snapshot?.profileJson)
         assertNull(snapshot?.progressionJson)
@@ -214,7 +218,11 @@ class LocalProfileRestoreRecoveryStoreTest {
             progressionJson = null,
             ownershipRegistryJson = null,
             additionalPreferences = preferences(secondProfile, accountA),
-            imageManifest = emptyImageManifest("restore_second1", secondProfile)
+            imageManifest = emptyImageManifest("restore_second1", secondProfile),
+            cloudProfileJson = """{"id":"$secondProfile"}""",
+            cloudProgressionJson = null,
+            cloudOwnerUserId = accountA,
+            cloudUpdatedAt = "2026-12-24T00:00:00Z"
         ))
         val snapshots = store.readAll()
         assertEquals(2, snapshots.size)
@@ -274,7 +282,8 @@ class LocalProfileRestoreRecoveryStoreTest {
                 preferences().minus("gorilla_damage_log_v1"),
                 LocalProfileRestoreImageStore.Manifest(
                     "restore_missing1", profileId, accountA, 1L, emptyList(), "0".repeat(64), 0L
-                ))
+                ),
+                """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z")
             fail("A complete rollback snapshot must include every tracked preference key")
         } catch (_: IllegalArgumentException) {
             assertFalse(store.hasAnyUnresolved())
@@ -471,7 +480,11 @@ class LocalProfileRestoreRecoveryStoreTest {
         val store = LocalProfileRestoreRecoveryStore(context)
         val snapshot = store.prepare(
             profileId, accountA, "restore_image123", """{"id":"$profileId"}""", null, null,
-            preferences(), manifest
+            preferences(), manifest,
+            cloudProfileJson = """{"id":"$profileId"}""",
+            cloudProgressionJson = null,
+            cloudOwnerUserId = accountA,
+            cloudUpdatedAt = "2026-12-24T00:00:00Z"
         )
         assertNotNull(snapshot)
         val imagePath = "local_profile_restore_images_v1/" + accountA + "/" + profileId +
@@ -613,7 +626,10 @@ class LocalProfileRestoreRecoveryStoreTest {
             store.prepare(
                 profileId, accountA, "restore_clouduri1", "{}", null, null,
                 preferences(), fakeManifest,
-                cloudProfileJson = """{"id":"$profileId","analyses":[{"id":"analysis_123","imageUriString":"content://remote/image"}]}"""
+                cloudProfileJson = """{"id":"$profileId","analyses":[{"id":"analysis_123","imageUriString":"content://remote/image"}]}""",
+                cloudProgressionJson = null,
+                cloudOwnerUserId = accountA,
+                cloudUpdatedAt = "2026-12-24T00:00:00Z"
             )
             fail("Cloud image URIs must not be trusted or stored in the recovery copy")
         } catch (_: IllegalArgumentException) {
