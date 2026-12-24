@@ -33,7 +33,9 @@ internal class LocalProfileRestoreImageStore(
         val profileId: String,
         val accountId: String,
         val createdAtMs: Long,
-        val images: List<Image>
+        val images: List<Image>,
+        val manifestSha256: String,
+        val totalBytes: Long
     )
 
     private val root = File(context.noBackupFilesDir, ROOT_NAME)
@@ -93,7 +95,9 @@ internal class LocalProfileRestoreImageStore(
                     reference.status.name
                 )
             }
-            val manifest = Manifest(operationId, profileId, accountId, clock().coerceAtLeast(0L), copied)
+            val createdAt = clock().coerceAtLeast(0L)
+            val unsigned = Manifest(operationId, profileId, accountId, createdAt, copied, "", totalBytes)
+            val manifest = unsigned.copy(manifestSha256 = digest(encodeBody(unsigned)))
             writeManifest(operationDirectory, manifest)
             val verified = read(profileId, accountId, operationId)
                 ?: error("Le manifeste de récupération n'a pas pu être relu.")
@@ -238,7 +242,11 @@ internal class LocalProfileRestoreImageStore(
             Image(analysisId, fileName, hash, size, status)
         }
         require(directory.canonicalFile == operationDirectory(profileId, accountId, operationId).canonicalFile)
-        return Manifest(operationId, profileId, accountId, createdAt, images)
+        val totalBytes = images.sumOf { it.sizeBytes }
+        require(totalBytes <= MAX_TOTAL_BYTES)
+        val manifestDigest = digest(encodeBody(Manifest(operationId, profileId, accountId, createdAt, images, "", totalBytes)))
+        require(envelope.getString("sha256") == manifestDigest)
+        return Manifest(operationId, profileId, accountId, createdAt, images, manifestDigest, totalBytes)
     }
 
     private fun copyAndDigest(source: File, target: File): String {
