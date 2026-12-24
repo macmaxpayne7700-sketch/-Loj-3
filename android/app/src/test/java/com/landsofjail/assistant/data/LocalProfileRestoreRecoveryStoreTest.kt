@@ -393,7 +393,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     }
 
     @Test
-    fun v3JournalBindsExactDurableImageManifestMetadata() {
+    fun v4JournalBindsImageManifestAndSanitizedCloudSnapshot() {
         val store = LocalProfileRestoreRecoveryStore(context())
         val snapshot = prepare(store)!!
         assertTrue(snapshot.preferenceStateCaptured)
@@ -401,6 +401,11 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertEquals(0, snapshot.imageCount)
         assertEquals(0L, snapshot.imageTotalBytes)
         assertEquals(64, snapshot.imageManifestSha256!!.length)
+        assertEquals("""{"id":"$profileId"}""", snapshot.cloudProfileJson)
+        assertNull(snapshot.cloudProgressionJson)
+        assertEquals(accountA, snapshot.cloudOwnerUserId)
+        assertEquals("2026-12-24T00:00:00Z", snapshot.cloudUpdatedAt)
+        assertTrue(snapshot.cloudSnapshotCaptured)
         assertEquals(snapshot, store.read(profileId, accountA))
     }
 
@@ -547,6 +552,72 @@ class LocalProfileRestoreRecoveryStoreTest {
             fail("A cloud sync status stored with a non-string type must fail closed")
         } catch (_: ClassCastException) {
             assertTrue(true)
+        }
+    }
+
+    @Test
+    fun v3JournalRemainsReadableButCannotBeCommittedWithoutCloudCopy() {
+        val context = context()
+        val manifest = emptyImageManifest("restore_previous3")
+        val values = preferences()
+        val preferenceJson = org.json.JSONObject()
+        values.forEach { (key, value) ->
+            val item = org.json.JSONObject().put("type", value.type.name)
+            when (value.type) {
+                LocalProfileRestoreRecoveryStore.PreferenceType.ABSENT -> Unit
+                LocalProfileRestoreRecoveryStore.PreferenceType.STRING -> item.put("value", value.stringValue)
+                LocalProfileRestoreRecoveryStore.PreferenceType.BOOLEAN -> item.put("value", value.booleanValue)
+            }
+            preferenceJson.put(key, item)
+        }
+        val body = org.json.JSONObject()
+            .put("version", 3)
+            .put("operationId", "restore_previous3")
+            .put("profileId", profileId)
+            .put("accountId", accountA)
+            .put("savedAtMs", 123L)
+            .put("state", "PREPARED")
+            .put("profileJson", """{"id":"$profileId"}""")
+            .put("progressionJson", org.json.JSONObject.NULL)
+            .put("ownershipRegistryJson", org.json.JSONObject.NULL)
+            .put("preferenceStateCaptured", true)
+            .put("additionalPreferences", preferenceJson)
+            .put("imageManifestSha256", manifest.manifestSha256)
+            .put("imageCount", manifest.images.size)
+            .put("imageTotalBytes", manifest.totalBytes)
+            .put("imageManifestCaptured", true)
+            .toString()
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(body.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+        val envelope = org.json.JSONObject().put("body", body).put("sha256", digest).toString()
+        val directory = File(context.noBackupFilesDir, "local_profile_restore_recovery_v1")
+        File(directory, "$accountA-$profileId.restore.json").writeText(envelope)
+
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val snapshot = store.read(profileId, accountA)
+        assertNotNull(snapshot)
+        assertTrue(snapshot!!.imageManifestCaptured)
+        assertFalse(snapshot.cloudSnapshotCaptured)
+        assertNull(snapshot.cloudProfileJson)
+        assertNull(store.markCommitted(profileId, accountA, "restore_previous3"))
+    }
+
+    @Test
+    fun prepareRejectsCloudSnapshotContainingUntrustedImageUri() {
+        val store = LocalProfileRestoreRecoveryStore(context())
+        val fakeManifest = LocalProfileRestoreImageStore.Manifest(
+            "restore_clouduri1", profileId, accountA, 1L, emptyList(), "0".repeat(64), 0L
+        )
+        try {
+            store.prepare(
+                profileId, accountA, "restore_clouduri1", "{}", null, null,
+                preferences(), fakeManifest,
+                cloudProfileJson = """{"id":"$profileId","analyses":[{"id":"analysis_123","imageUriString":"content://remote/image"}]}"""
+            )
+            fail("Cloud image URIs must not be trusted or stored in the recovery copy")
+        } catch (_: IllegalArgumentException) {
+            assertFalse(store.hasAnyUnresolved())
         }
     }
 
