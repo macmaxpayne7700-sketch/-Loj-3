@@ -20,7 +20,7 @@ internal class LocalProfileRestoreRecoveryStore(
     context: Context,
     private val clock: () -> Long = System::currentTimeMillis
 ) {
-    enum class State { PREPARED, COMMITTED }
+    enum class State { PREPARED, COMMITTED, RESOLUTION_APPLIED }
 
     enum class PreferenceType { ABSENT, STRING, BOOLEAN }
 
@@ -551,7 +551,11 @@ internal class LocalProfileRestoreRecoveryStore(
                 ?: error("Journal de récupération illisible ou corrompu : $name")
         }
         val expectedImageOperations = snapshots
-            .filter { it.imageManifestCaptured }
+            .filter { snapshot ->
+                snapshot.imageManifestCaptured &&
+                    (snapshot.state != State.RESOLUTION_APPLIED ||
+                        imageStore.read(snapshot.profileId, snapshot.accountId, snapshot.operationId) != null)
+            }
             .map { Triple(it.accountId, it.profileId, it.operationId) }
             .toSet()
         check(imageStore.matchesJournals(expectedImageOperations)) {
@@ -579,7 +583,7 @@ internal class LocalProfileRestoreRecoveryStore(
                 output.toByteArray()
             }
             val snapshot = decode(String(bytes, Charsets.UTF_8), profileId, accountId)
-            if (snapshot.imageManifestCaptured) {
+            if (snapshot.imageManifestCaptured && snapshot.state != State.RESOLUTION_APPLIED) {
                 val manifest = imageStore.read(profileId, accountId, snapshot.operationId) ?: return null
                 if (manifest.manifestSha256 != snapshot.imageManifestSha256 ||
                     manifest.images.size != snapshot.imageCount ||
@@ -595,16 +599,45 @@ internal class LocalProfileRestoreRecoveryStore(
         }
     }
 
-    /** Delete only after caller has completed an explicit restore or accepted finalization. */
+    /**
+     * Records that the caller has fully applied and verified its explicit recovery
+     * choice (local rollback or cloud finalization), including the separate cloud
+     * sync-status preferences file. This durable phase makes image cleanup resumable:
+     * after this marker, a missing image archive is expected rather than orphaned.
+     */
+    @Synchronized
+    fun markResolutionApplied(
+        profileId: String,
+        accountId: String,
+        operationId: String
+    ): Snapshot? {
+        val current = read(profileId, accountId) ?: return null
+        if (current.operationId != operationId) return null
+        if (current.state == State.RESOLUTION_APPLIED) return current
+        val applied = current.copy(state = State.RESOLUTION_APPLIED)
+        val file = atomic(profileId, accountId)
+        if (!write(file, applied)) return null
+        return read(profileId, accountId)?.takeIf { it == applied }
+    }
+
+    /**
+     * Completes cleanup only after markResolutionApplied. If the process dies after
+     * image deletion but before journal deletion, the RESOLUTION_APPLIED journal is
+     * still readable and this method safely resumes the remaining cleanup.
+     */
     @Synchronized
     fun resolve(profileId: String, accountId: String, operationId: String): Boolean {
         val current = read(profileId, accountId) ?: return false
         if (current.operationId != operationId) return false
-        val journalDeleted = runCatching { atomic(profileId, accountId).delete(); true }.getOrDefault(false)
-        if (!journalDeleted) return false
-        // The journal is removed first. If image cleanup fails, only orphaned private
-        // copies remain; the recovery point is never deleted before the journal decision.
-        return imageStore.deleteAfterJournalResolved(profileId, accountId, operationId)
+        val applied = markResolutionApplied(profileId, accountId, operationId) ?: return false
+        if (applied.state != State.RESOLUTION_APPLIED) return false
+        if (!imageStore.deleteAfterJournalResolved(profileId, accountId, operationId)) return false
+        val file = atomic(profileId, accountId)
+        val journalDeleted = runCatching {
+            file.delete()
+            !file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists()
+        }.getOrDefault(false)
+        return journalDeleted
     }
 
     private fun write(file: AtomicFile, snapshot: Snapshot): Boolean {
