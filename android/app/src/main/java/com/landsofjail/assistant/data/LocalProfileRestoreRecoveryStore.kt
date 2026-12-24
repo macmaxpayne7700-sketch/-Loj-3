@@ -276,7 +276,7 @@ internal class LocalProfileRestoreRecoveryStore(
         require(operationId.matches(OPERATION_ID))
         val savedAt = json.getLong("savedAtMs")
         require(savedAt >= 0L)
-        val additional = if (version >= PREVIOUS_FORMAT_VERSION) {
+        val additional = if (version >= PREVIOUS_PREVIOUS_FORMAT_VERSION) {
             decodePreferences(
                 json.getJSONObject("additionalPreferences"),
                 profileId,
@@ -284,7 +284,7 @@ internal class LocalProfileRestoreRecoveryStore(
                 includeCloudSyncStatus = version >= PREVIOUS_FORMAT_VERSION
             )
         } else emptyMap()
-        val preferenceStateCaptured = if (version >= PREVIOUS_FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
+        val preferenceStateCaptured = if (version >= PREVIOUS_PREVIOUS_FORMAT_VERSION) json.getBoolean("preferenceStateCaptured") else false
         require(version < FORMAT_VERSION || preferenceStateCaptured)
         val imageManifestSha256 = if (version >= PREVIOUS_FORMAT_VERSION) json.getString("imageManifestSha256") else null
         val imageCount = if (version >= PREVIOUS_FORMAT_VERSION) json.getInt("imageCount") else 0
@@ -422,7 +422,9 @@ internal class LocalProfileRestoreRecoveryStore(
             requiredAdditionalPreferenceKeys(snapshot.profileId, snapshot.accountId)) {
             "Clés de récupération inconnues ou non autorisées."
         }
-        allowed.sorted().forEach { key ->
+        // The active profile is a live UI selection, not data owned by the
+        // profile being rolled back. Preserve the user's current selection.
+        (allowed - "active_profile_id").sorted().forEach { key ->
             val value = snapshot.additionalPreferences.getValue(key)
             when (value.type) {
                 PreferenceType.ABSENT -> editor.remove(key)
@@ -444,7 +446,7 @@ internal class LocalProfileRestoreRecoveryStore(
         if (snapshot.additionalPreferences.keys !=
             requiredAdditionalPreferenceKeys(snapshot.profileId, snapshot.accountId)) return false
         return runCatching {
-            allowed.all { key ->
+            (allowed - "active_profile_id").all { key ->
                 val expected = snapshot.additionalPreferences.getValue(key)
                 when (expected.type) {
                     PreferenceType.ABSENT -> !preferences.contains(key)
