@@ -20,6 +20,13 @@ class LocalProfileRestoreRecoveryStoreTest {
         File(it.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
     }
 
+    private fun preferences(id: String = profileId) = mapOf(
+        "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(id),
+        "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
+        "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+        "progression_profile_migrated_$id" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false)
+    )
+
     private fun prepare(store: LocalProfileRestoreRecoveryStore, operation: String = "restore_123456") =
         store.prepare(
             profileId = profileId,
@@ -27,7 +34,8 @@ class LocalProfileRestoreRecoveryStoreTest {
             operationId = operation,
             profileJson = """{"name":"Local","power":123}""",
             progressionJson = """{"profileId":"$profileId","goal":"local"}""",
-            ownershipRegistryJson = """{"$profileId":"guest"}"""
+            ownershipRegistryJson = """{"$profileId":"guest"}""",
+            additionalPreferences = preferences()
         )
 
     @Test
@@ -45,7 +53,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun absentProfileAndCoachProgressionAreRepresentedExplicitly() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null)
+        val snapshot = store.prepare(profileId, accountA, "restore_absent1", null, null, null, preferences())
         assertNotNull(snapshot)
         assertNull(store.read(profileId, accountA)?.profileJson)
         assertNull(store.read(profileId, accountA)?.progressionJson)
@@ -63,9 +71,9 @@ class LocalProfileRestoreRecoveryStoreTest {
     fun unresolvedPreparedOrCommittedSnapshotCannotBeOverwritten() {
         val store = LocalProfileRestoreRecoveryStore(context())
         assertNotNull(prepare(store))
-        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null))
+        assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences()))
         assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
-        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null))
+        assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences()))
     }
 
     @Test
@@ -130,7 +138,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     @Test
     fun recoveryPointRetainsCoachAbsenceAndOwnershipAbsenceSeparately() {
         val store = LocalProfileRestoreRecoveryStore(context())
-        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null))
+        assertNotNull(store.prepare(profileId, accountA, "restore_empty01", """{"id":"$profileId"}""", null, null, preferences()))
         val snapshot = store.read(profileId, accountA)
         assertNotNull(snapshot?.profileJson)
         assertNull(snapshot?.progressionJson)
@@ -182,7 +190,8 @@ class LocalProfileRestoreRecoveryStoreTest {
             operationId = "restore_second1",
             profileJson = """{"name":"Second local"}""",
             progressionJson = null,
-            ownershipRegistryJson = null
+            ownershipRegistryJson = null,
+            additionalPreferences = preferences(secondProfile)
         ))
         val snapshots = store.readAll()
         assertEquals(2, snapshots.size)
