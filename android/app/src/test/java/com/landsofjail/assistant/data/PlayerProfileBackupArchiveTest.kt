@@ -3212,6 +3212,39 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun privateArchivePublicationRenameFailurePreservesExistingDestinationAndCleansTemporaryFile() {
+        val parent = File(context.cacheDir, "atomic-backup-rename-failure-test").apply { mkdirs() }
+        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 3, 5, 7, 9)) }
+        val destination = File(parent, "existing-backup.zip").apply {
+            writeBytes(byteArrayOf(2, 4, 6, 8))
+        }
+        val original = destination.readBytes()
+        val refusingRenameOps = object : BackupArchivePublicationFileOps {
+            override fun copyAndSync(source: File, target: File) {
+                target.writeBytes(source.readBytes())
+            }
+
+            override fun rename(source: File, destination: File): Boolean = false
+        }
+
+        try {
+            val failure = runCatching {
+                publishBackupArchiveAtomically(staged, destination, refusingRenameOps)
+            }
+
+            assertTrue("A refused atomic rename must fail publication", failure.exceptionOrNull() is IOException)
+            assertArrayEquals("The previous backup must remain byte-for-byte intact", original, destination.readBytes())
+            assertTrue("The staged source must remain available for retry", staged.isFile)
+            assertTrue("The verified sibling temporary file must be removed", parent.listFiles().orEmpty()
+                .none { it.name.endsWith(".tmp") })
+        } finally {
+            staged.delete()
+            destination.delete()
+            parent.delete()
+        }
+    }
+
+    @Test
     fun privateArchivePublicationPreparationFailurePreservesExistingDestination() {
         val parent = File(context.cacheDir, "atomic-backup-failure-test").apply { mkdirs() }
         val staged = File(parent, "missing-prepared.zip")
