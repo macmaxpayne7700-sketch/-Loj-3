@@ -1,0 +1,94 @@
+package com.landsofjail.assistant.ui
+
+import android.content.Context
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.waitUntil
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.landsofjail.assistant.data.CloudProfileSyncStatusStore
+import com.landsofjail.assistant.data.LocalProfileRestoreImageInspector
+import com.landsofjail.assistant.data.LocalProfileRestoreImageStore
+import com.landsofjail.assistant.data.LocalProfileRestoreRecoveryStore
+import com.landsofjail.assistant.model.SavedPlayerProfile
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.Locale
+
+@RunWith(AndroidJUnit4::class)
+class IndividualProfileRestoreRecoveryGateTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Test
+    fun preparedWithoutMarkerShowsExplicitLocalRetentionChoiceBeforeAuthenticatedContent() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val accountId = "11111111-1111-4111-8111-111111111111"
+        val profileId = "profile_12345678"
+        val operationId = "restore_gate001"
+        val profilePreferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val syncPreferences = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME,
+            Context.MODE_PRIVATE
+        )
+        profilePreferences.edit().clear().commit()
+        syncPreferences.edit().clear().commit()
+        File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").deleteRecursively()
+        File(context.noBackupFilesDir, "local_profile_restore_images_v1").deleteRecursively()
+
+        val previousLocale = Locale.getDefault()
+        Locale.setDefault(Locale.FRENCH)
+        try {
+            val profile = SavedPlayerProfile(id = profileId, name = "Profil test")
+            val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+            val manifest = LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+                .prepare(profileId, accountId, operationId, report)
+            assertTrue("Le manifeste vide d'images doit être préparé", manifest != null)
+
+            val capturedPreferences = mapOf(
+                "active_profile_id" to LocalProfileRestoreRecoveryStore.PreferenceValue.string(profileId),
+                "gorilla_history_profile_migrated_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(true),
+                "gorilla_damage_log_v1" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "progression_profile_migrated_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.boolean(false),
+                "restore_operation_$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent(),
+                "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId" to LocalProfileRestoreRecoveryStore.PreferenceValue.absent()
+            )
+            val snapshot = LocalProfileRestoreRecoveryStore(context).prepare(
+                profileId = profileId,
+                accountId = accountId,
+                operationId = operationId,
+                profileJson = "[]",
+                progressionJson = null,
+                ownershipRegistryJson = null,
+                additionalPreferences = capturedPreferences,
+                imageManifest = requireNotNull(manifest),
+                cloudProfileJson = """{"id":"$profileId"}""",
+                cloudProgressionJson = null,
+                cloudOwnerUserId = accountId,
+                cloudUpdatedAt = "revision-gate-test"
+            )
+            assertTrue("Le journal PREPARED doit être durable avant le rendu", snapshot != null)
+
+            composeRule.setContent {
+                IndividualProfileRestoreRecoveryGate(accountId = accountId) {
+                    Text("CONTENU_AUTHENTIFIÉ")
+                }
+            }
+
+            composeRule.waitUntil(10_000) {
+                composeRule.onNodeWithText("Conserver la copie locale").fetchSemanticsNodeOrNull() != null
+            }
+            composeRule.onNodeWithText("Récupération du profil").assertExists()
+            composeRule.onNodeWithText("Conserver la copie locale").assertExists()
+            composeRule.onNodeWithText("CONTENU_AUTHENTIFIÉ").assertDoesNotExist()
+            composeRule.onNodeWithText("Conserver la copie cloud").assertDoesNotExist()
+        } finally {
+            Locale.setDefault(previousLocale)
+        }
+    }
+}
