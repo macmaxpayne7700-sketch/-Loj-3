@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.waitUntil
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -81,7 +82,7 @@ class IndividualProfileRestoreRecoveryGateTest {
             }
 
             composeRule.waitUntil(10_000) {
-                composeRule.onNodeWithText("Conserver la copie locale").fetchSemanticsNodeOrNull() != null
+                composeRule.onAllNodesWithText("Conserver la copie locale").fetchSemanticsNodes().isNotEmpty()
             }
             composeRule.onNodeWithText("Récupération du profil").assertExists()
             composeRule.onNodeWithText("Conserver la copie locale").assertExists()
