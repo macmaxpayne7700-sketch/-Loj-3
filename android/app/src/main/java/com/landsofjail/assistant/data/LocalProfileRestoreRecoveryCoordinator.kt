@@ -109,10 +109,11 @@ internal class LocalProfileRestoreRecoveryCoordinator(
 
             val scopedKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId:account:$accountId"
             val legacyKey = "${CloudProfileSyncStatusStore.PREFERENCES_NAME}:profile:$profileId"
-            val scopedRaw = snapshot.additionalPreferences[scopedKey].asCapturedString()
-                ?: return@withExclusive false
-            val legacyRaw = snapshot.additionalPreferences[legacyKey].asCapturedString()
-                ?: return@withExclusive false
+            if (!snapshot.additionalPreferences.containsKey(scopedKey) ||
+                !snapshot.additionalPreferences.containsKey(legacyKey)
+            ) return@withExclusive false
+            val scopedRaw = snapshot.additionalPreferences.getValue(scopedKey).asCapturedString()
+            val legacyRaw = snapshot.additionalPreferences.getValue(legacyKey).asCapturedString()
             val statusStore = CloudProfileSyncStatusStore(syncStatusPreferences)
             if (!statusStore.restoreCapturedRaw(profileId, accountId, scopedRaw, legacyRaw)) {
                 return@withExclusive false
@@ -139,8 +140,8 @@ internal class LocalProfileRestoreRecoveryCoordinator(
         return marker
     }
 
-    private fun LocalProfileRestoreRecoveryStore.PreferenceValue?.asCapturedString(): String? {
-        val value = this ?: return null
+    private fun LocalProfileRestoreRecoveryStore.PreferenceValue.asCapturedString(): String? {
+        val value = this
         return when (value.type) {
             LocalProfileRestoreRecoveryStore.PreferenceType.ABSENT -> null
             LocalProfileRestoreRecoveryStore.PreferenceType.STRING -> value.stringValue
