@@ -445,4 +445,44 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         )
     }
 
+    @Test
+    fun preparedWithoutMarkerRefusesRetentionWhenMarkerHasUnexpectedPreferenceType() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val target = profile("Local unchanged", targetId)
+        val profiles = json.encodeToString(listOf(target))
+        val coach = """{"goal":"local"}"""
+        val ownership = """{"$targetId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", profiles)
+            .putString("progression_profile_$targetId", coach)
+            .putString(ProfileOwnershipStore.KEY, ownership)
+            .commit()
+        val operation = "restore_badmarker1"
+        val images = LocalProfileRestoreImageStore(context).prepare(
+            targetId, accountId, operation,
+            LocalProfileRestoreImageInspector.inspect(context, target, 1_800_000_000_000L)
+        )!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        assertNotNull(store.prepare(
+            targetId, accountId, operation, profiles, coach, ownership,
+            store.captureAdditionalPreferences(profilePrefs, syncPrefs, targetId, accountId),
+            images, """{"id":"$targetId"}""", null, accountId, "revision"
+        ))
+
+        // A non-string marker must not be interpreted as an absent marker.
+        profilePrefs.edit().putInt("restore_operation_$targetId", 7).commit()
+
+        assertFalse(LocalProfileRestoreRecoveryCoordinator(context, profilePrefs, syncPrefs, json)
+            .keepLocalCopyWhenPrepared(targetId, accountId))
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.State.PREPARED,
+            store.read(targetId, accountId)?.state
+        )
+        assertTrue(store.hasAnyUnresolved())
+    }
+
 }
