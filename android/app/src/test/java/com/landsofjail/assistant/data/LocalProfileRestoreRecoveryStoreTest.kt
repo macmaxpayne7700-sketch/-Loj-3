@@ -310,4 +310,32 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertTrue(LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved())
     }
 
+    @Test
+    fun preferenceCapturePreservesActualSharedPreferencesTypesAndAbsence() {
+        val context = context()
+        val prefs = context.getSharedPreferences("restore-source", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("active_profile_id", profileId)
+            .putBoolean("gorilla_history_profile_migrated_v1", true)
+            .putBoolean("progression_profile_migrated_$profileId", false)
+            .remove("gorilla_damage_log_v1")
+            .commit()
+        val captured = LocalProfileRestoreRecoveryStore(context)
+            .captureAdditionalPreferences(prefs, profileId)
+        assertEquals(preferences(), captured)
+    }
+
+    @Test
+    fun preferenceCaptureRejectsUnexpectedStoredTypeInsteadOfGuessing() {
+        val context = context()
+        val prefs = context.getSharedPreferences("restore-wrong-type", Context.MODE_PRIVATE)
+        prefs.edit().putString("gorilla_history_profile_migrated_v1", "true").commit()
+        try {
+            LocalProfileRestoreRecoveryStore(context).captureAdditionalPreferences(prefs, profileId)
+            fail("A preference with the wrong SharedPreferences type must fail closed")
+        } catch (_: ClassCastException) {
+            assertTrue(true)
+        }
+    }
+
 }
