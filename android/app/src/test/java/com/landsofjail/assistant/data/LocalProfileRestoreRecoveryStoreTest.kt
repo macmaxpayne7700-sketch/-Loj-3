@@ -218,7 +218,7 @@ class LocalProfileRestoreRecoveryStoreTest {
             profileJson = """{"name":"Second local"}""",
             progressionJson = null,
             ownershipRegistryJson = null,
-            additionalPreferences = preferences(secondProfile, accountA),
+            additionalPreferences = preferences(secondProfile, accountB),
             imageManifest = emptyImageManifest("restore_second1", secondProfile),
             cloudProfileJson = """{"id":"$secondProfile"}""",
             cloudProgressionJson = null,
