@@ -475,4 +475,23 @@ class LocalProfileRestoreRecoveryStoreTest {
         assertTrue(LocalProfileRestoreRecoveryStore(context).hasAnyUnresolved())
     }
 
+    @Test
+    fun readAllRejectsImageOperationWithoutMatchingRecoveryJournal() {
+        val context = context()
+        val profile = com.landsofjail.assistant.model.SavedPlayerProfile(
+            id = profileId, name = "No images", analyses = emptyList()
+        )
+        val report = LocalProfileRestoreImageInspector.inspect(context, profile, 1_800_000_000_000L)
+        assertNotNull(
+            LocalProfileRestoreImageStore(context) { 1_800_000_000_000L }
+                .prepare(profileId, accountA, "restore_orphan1", report)
+        )
+        try {
+            LocalProfileRestoreRecoveryStore(context).readAll()
+            fail("An image-only recovery operation must not be hidden from recovery enumeration")
+        } catch (_: IllegalStateException) {
+            assertTrue(true)
+        }
+    }
+
 }
