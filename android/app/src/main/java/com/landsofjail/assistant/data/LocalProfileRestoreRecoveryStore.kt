@@ -613,6 +613,34 @@ internal class LocalProfileRestoreRecoveryStore(
     }
 
     /**
+     * Records a verified PREPARED operation as locally retained. This is only
+     * valid after the coordinator has proved that no cloud commit marker exists
+     * and every captured local value is unchanged. The durable terminal state
+     * makes image/journal cleanup resumable after process death.
+     */
+    @Synchronized
+    fun markPreparedLocalCopyRetained(
+        profileId: String,
+        accountId: String,
+        operationId: String
+    ): Snapshot? {
+        val current = read(profileId, accountId) ?: return null
+        if (current.operationId != operationId || current.state != State.PREPARED ||
+            !current.preferenceStateCaptured || !current.imageManifestCaptured ||
+            !current.cloudSnapshotCaptured
+        ) return null
+        val manifest = imageStore.read(profileId, accountId, operationId) ?: return null
+        if (manifest.manifestSha256 != current.imageManifestSha256 ||
+            manifest.images.size != current.imageCount ||
+            manifest.totalBytes != current.imageTotalBytes
+        ) return null
+        val retained = current.copy(state = State.RESOLUTION_APPLIED)
+        val file = atomic(profileId, accountId)
+        if (!write(file, retained)) return null
+        return read(profileId, accountId)?.takeIf { it == retained }
+    }
+
+    /**
      * Records that the caller has fully applied and verified its explicit recovery
      * choice (local rollback or cloud finalization), including the separate cloud
      * sync-status preferences file. This durable phase makes image cleanup resumable:
