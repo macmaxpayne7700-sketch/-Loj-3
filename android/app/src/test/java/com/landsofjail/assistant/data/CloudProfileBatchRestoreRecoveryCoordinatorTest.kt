@@ -30,14 +30,15 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
 
     private fun preparedStore(
         context: Context,
-        previousScopedSyncStatusRaw: String? = null
+        previousScopedSyncStatusRaw: String? = null,
+        previousOwnershipMarker: String? = null
     ): CloudProfileBatchRestoreRecoveryStore {
         val store = CloudProfileBatchRestoreRecoveryStore(context)
         val entry = CloudProfileBatchRestoreRecoveryStore.Entry(
             profileId = targetId,
             previousProfileJson = null,
             previousProgressionJson = null,
-            previousOwnershipMarker = null,
+            previousOwnershipMarker = previousOwnershipMarker,
             previousProgressionMigrationFlag = null,
             previousScopedSyncStatusRaw = previousScopedSyncStatusRaw,
             previousLegacySyncStatusRaw = null,
@@ -63,7 +64,11 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
         val profilePrefs = context.getSharedPreferences("batch-profile-prefs", Context.MODE_PRIVATE)
         val statusPrefs = context.getSharedPreferences(CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE)
         val previousStatus = """{"profileId":"$targetId","accountId":"$accountId","state":"ERROR","updatedAtMs":123,"message":"previous"}"""
-        preparedStore(context, previousScopedSyncStatusRaw = previousStatus)
+        preparedStore(
+            context,
+            previousScopedSyncStatusRaw = previousStatus,
+            previousOwnershipMarker = ProfileOwnershipRegistry.GUEST_MARKER
+        )
         profilePrefs.edit().putString("player_profiles_v1", JSONArray()
             .put(JSONObject(cloudProfile))
             .put(JSONObject("""{"id":"$otherProfileId","name":"Keep me","analyses":[]}"""))
@@ -80,7 +85,9 @@ class CloudProfileBatchRestoreRecoveryCoordinatorTest {
         val profiles = JSONArray(profilePrefs.getString("player_profiles_v1", "[]"))
         assertEquals(1, profiles.length())
         assertEquals(otherProfileId, profiles.getJSONObject(0).getString("id"))
-        assertEquals(setOf(otherProfileId), ProfileOwnershipStore(profilePrefs).read().markers.keys)
+        val restoredOwnership = ProfileOwnershipStore(profilePrefs).read()
+        assertEquals(setOf(otherProfileId, targetId), restoredOwnership.markers.keys)
+        assertEquals(ProfileOwnershipRegistry.GUEST_MARKER, restoredOwnership.markers[targetId])
         assertEquals(previousStatus, statusPrefs.getString("profile:$targetId:account:$accountId", null))
         assertFalse(profilePrefs.contains("cloud_profile_batch_restore_operation_$operationId"))
         assertFalse(CloudProfileBatchRestoreRecoveryStore(context).hasAnyUnresolved())
