@@ -251,4 +251,75 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         assertFalse(profilePrefs.contains("restore_operation_$targetId"))
     }
 
+    @Test
+    fun keepCloudCopyVerifiesProfileCoachOwnershipAndPublishesExactSyncedRevision() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val oldLocal = profile("Local before interrupted restore", targetId)
+        profilePrefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(oldLocal)))
+            .putString(ProfileOwnershipStore.KEY, """{"$targetId":"guest"}""")
+            .putString("progression_profile_$targetId", """{"goal":"local"}""")
+            .commit()
+
+        val cloudProfile = profile("Cloud committed", targetId)
+        val operation = "restore_keepcloud1"
+        val imageManifest = LocalProfileRestoreImageStore(context).prepare(
+            targetId,
+            accountId,
+            operation,
+            LocalProfileRestoreImageInspector.inspect(context, oldLocal, 1_800_000_000_000L)
+        )!!
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val captured = store.captureAdditionalPreferences(profilePrefs, syncPrefs, targetId, accountId)
+        assertNotNull(store.prepare(
+            targetId,
+            accountId,
+            operation,
+            json.encodeToString(listOf(oldLocal)),
+            """{"goal":"local"}""",
+            """{"$targetId":"guest"}""",
+            captured,
+            imageManifest,
+            json.encodeToString(cloudProfile),
+            """{"goal":"cloud"}""",
+            accountId,
+            "cloud-revision-keep"
+        ))
+
+        profilePrefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(cloudProfile)))
+            .putString("progression_profile_$targetId", """{"goal":"cloud"}""")
+            .putString(ProfileOwnershipStore.KEY, """{"$targetId":"account:$accountId"}""")
+            .putString("restore_operation_$targetId", store.operationMarkerValue(
+                targetId, accountId, operation
+            ))
+            .commit()
+        assertNotNull(store.markCommitted(targetId, accountId, operation))
+
+        val coordinator = LocalProfileRestoreRecoveryCoordinator(
+            context, profilePrefs, syncPrefs, json
+        )
+        assertFalse(coordinator.keepCloudCopy(targetId, "22222222-2222-4222-8222-222222222222"))
+        assertTrue(coordinator.keepCloudCopy(targetId, accountId))
+
+        assertEquals(
+            listOf(cloudProfile),
+            json.decodeFromString<List<SavedPlayerProfile>>(
+                profilePrefs.getString("player_profiles_v1", "[]")!!
+            )
+        )
+        assertEquals("""{"goal":"cloud"}""", profilePrefs.getString("progression_profile_$targetId", null))
+        assertEquals("account:$accountId", ProfileOwnershipStore(profilePrefs).read().markers[targetId])
+        assertFalse(profilePrefs.contains("restore_operation_$targetId"))
+        val status = CloudProfileSyncStatusStore(syncPrefs).readScopedWithoutMigration(targetId, accountId)
+        assertNotNull(status)
+        assertEquals(CloudProfileSyncStatusStore.State.SYNCED, status?.state)
+        assertEquals("cloud-revision-keep", status?.remoteRevision)
+        assertNull(store.read(targetId, accountId))
+    }
+
 }
