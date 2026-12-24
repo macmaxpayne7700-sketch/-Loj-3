@@ -28,7 +28,22 @@ internal class LocalProfileRestoreRecoveryCoordinator(
         BackupStorageCoordinator.withExclusive {
             BackupStorageCoordinator.invalidatePendingAutosaves()
             val recoveryStore = LocalProfileRestoreRecoveryStore(appContext)
-            val snapshot = recoveryStore.read(profileId, accountId) ?: return@withExclusive false
+            var snapshot = recoveryStore.read(profileId, accountId) ?: return@withExclusive false
+            if (snapshot.state == LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED) {
+                return@withExclusive recoveryStore.resolve(profileId, accountId, snapshot.operationId)
+            }
+            if (snapshot.state == LocalProfileRestoreRecoveryStore.State.PREPARED) {
+                val marker = try {
+                    profilePreferences.getString(
+                        recoveryStore.operationMarkerPreferenceKey(profileId), null
+                    )
+                } catch (_: ClassCastException) {
+                    return@withExclusive false
+                }
+                snapshot = recoveryStore.reconcileCommitted(
+                    profileId, accountId, snapshot.operationId, marker
+                ) ?: return@withExclusive false
+            }
             if (snapshot.state != LocalProfileRestoreRecoveryStore.State.COMMITTED ||
                 !snapshot.preferenceStateCaptured || !snapshot.imageManifestCaptured ||
                 !snapshot.cloudSnapshotCaptured
@@ -37,7 +52,7 @@ internal class LocalProfileRestoreRecoveryCoordinator(
             val ownershipStore = ProfileOwnershipStore(profilePreferences)
             val currentOwnership = ownershipStore.read()
             if (currentOwnership.corrupt) return@withExclusive false
-            val previousMarker = readPreviousTargetMarker(snapshot, profileId) ?: return@withExclusive false
+            val previousMarker = readPreviousTargetMarker(snapshot, profileId)
 
             val restoredImages = LocalProfileRestoreImageStore(appContext)
                 .materializeForRestore(profileId, accountId, snapshot.operationId)
