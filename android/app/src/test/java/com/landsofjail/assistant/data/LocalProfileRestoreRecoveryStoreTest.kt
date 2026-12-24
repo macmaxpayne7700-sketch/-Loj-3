@@ -659,6 +659,44 @@ class LocalProfileRestoreRecoveryStoreTest {
 
 
     @Test
+    fun resolutionCleanupCanResumeAfterImageArchiveWasDeletedBeforeJournal() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val operation = "restore_cleanup1"
+        assertNotNull(prepare(store, operation))
+
+        val applied = store.markResolutionApplied(profileId, accountA, operation)
+        assertEquals(LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED, applied?.state)
+
+        // Simulate process death after archive cleanup but before journal deletion.
+        assertTrue(
+            LocalProfileRestoreImageStore(context)
+                .deleteAfterJournalResolved(profileId, accountA, operation)
+        )
+        val reopened = LocalProfileRestoreRecoveryStore(context)
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.State.RESOLUTION_APPLIED,
+            reopened.read(profileId, accountA)?.state
+        )
+        assertEquals(1, reopened.readAll().size)
+        assertTrue(reopened.resolve(profileId, accountA, operation))
+        assertFalse(reopened.hasAnyUnresolved())
+        assertTrue(reopened.readAll().isEmpty())
+    }
+
+    @Test
+    fun resolveRemovesImageArchiveBeforeDeletingTheRecoveryJournal() {
+        val context = context()
+        val store = LocalProfileRestoreRecoveryStore(context)
+        val operation = "restore_cleanup2"
+        assertNotNull(prepare(store, operation))
+
+        assertTrue(store.resolve(profileId, accountA, operation))
+        assertFalse(store.hasAnyUnresolved())
+        assertNull(store.read(profileId, accountA))
+    }
+
+    @Test
     fun capturedProfilePreferencesRestoreExactValuesAndAbsenceWithoutTouchingCloudKeys() {
         val context = context()
         val store = LocalProfileRestoreRecoveryStore(context)
