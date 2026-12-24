@@ -96,6 +96,7 @@ class LocalProfileRestoreRecoveryStoreTest {
     fun unresolvedPreparedOrCommittedSnapshotCannotBeOverwritten() {
         val store = LocalProfileRestoreRecoveryStore(context())
         assertNotNull(prepare(store))
+        assertFalse(store.resolve(profileId, accountA, "restore_123456"))
         assertNull(store.prepare(profileId, accountA, "restore_second1", "{}", null, null, preferences(), emptyImageManifest("restore_second1"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
         assertNotNull(store.markCommitted(profileId, accountA, "restore_123456"))
         assertNull(store.prepare(profileId, accountA, "restore_third123", "{}", null, null, preferences(), emptyImageManifest("restore_third123"), """{"id":"$profileId"}""", null, accountA, "2026-12-24T00:00:00Z"))
