@@ -586,11 +586,18 @@ fun applyManualHeroEdit(
     val skills = updated.competences.map { skill ->
         val old = previous.competences.firstOrNull { canonicalHeroIdentity(it.nom) == canonicalHeroIdentity(skill.nom) }
         val valid = isKnownTacticalLevel(skill.niveau)
+        // Keep an unchanged unreadable legacy skill byte-for-byte equivalent at the model
+        // level: adding UNKNOWN provenance here would rewrite old data during an unrelated edit.
+        if (old != null && !valid && old.niveau == skill.niveau) {
+            return@map old
+        }
         val state = when {
             !valid -> FieldProvenance.UNKNOWN
             (confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames) &&
                 levelState.isCoachUsable() -> FieldProvenance.MANUAL_CONFIRMED
-            old != null && old.niveau != skill.niveau -> FieldProvenance.MANUAL_CONFIRMED
+            // Changing a value in the editor is not proof that the new value was reviewed.
+            // Keep it out of Coach inputs until explicit confirmation.
+            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
             else -> FieldProvenance.LEGACY_UNVERIFIED
