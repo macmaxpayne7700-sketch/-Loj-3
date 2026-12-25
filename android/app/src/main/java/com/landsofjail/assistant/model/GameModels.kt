@@ -242,13 +242,25 @@ fun normalizeTacticalAdviceRequestContext(
 }
 
 @Serializable
+enum class FieldProvenance {
+    MANUAL_CONFIRMED,
+    OCR_UNVERIFIED,
+    SERVER_UNVERIFIED,
+    LEGACY_TRUSTED,
+    LEGACY_UNVERIFIED,
+    UNKNOWN
+}
+
+@Serializable
 data class HeroSkill(
     val nom: String,
     val niveau: String,
     val description: String? = null,
     val iconUrl: String? = null,
     val incertain: Boolean = false,
-    val raisonIncertitude: String? = null
+    val raisonIncertitude: String? = null,
+    // Null preserves legacy JSON; resolve it using the owning record's source context.
+    val niveauProvenance: FieldProvenance? = null
 )
 
 /**
@@ -468,7 +480,12 @@ data class HeroRecord(
     val wikiUrl: String? = null,
     val competences: List<HeroSkill> = emptyList(),
     val incertain: Boolean = false,
-    val raisonIncertitude: String? = null
+    val raisonIncertitude: String? = null,
+    val niveauProvenance: FieldProvenance? = null,
+    val rareteProvenance: FieldProvenance? = null,
+    val etoilesProvenance: FieldProvenance? = null,
+    val roleProvenance: FieldProvenance? = null,
+    val puissanceProvenance: FieldProvenance? = null
 )
 
 @Serializable
@@ -513,7 +530,8 @@ data class RobotSkill(
     val niveau: String = "Inconnu",
     val description: String? = null,
     val incertain: Boolean = false,
-    val raisonIncertitude: String? = null
+    val raisonIncertitude: String? = null,
+    val niveauProvenance: FieldProvenance? = null
 )
 
 /**
@@ -537,7 +555,10 @@ data class RobotRecord(
     val rarete: String? = null,
     val competences: List<RobotSkill> = emptyList(),
     val incertain: Boolean = false,
-    val raisonIncertitude: String? = null
+    val raisonIncertitude: String? = null,
+    val niveauProvenance: FieldProvenance? = null,
+    val puissanceProvenance: FieldProvenance? = null,
+    val rareteProvenance: FieldProvenance? = null
 )
 
 /**
