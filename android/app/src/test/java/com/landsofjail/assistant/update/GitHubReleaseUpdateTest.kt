@@ -19,6 +19,8 @@ class GitHubReleaseUpdateTest {
         assertFalse(isNewerAppVersion("1.2.0", "1.2"))
         assertFalse(isNewerAppVersion("1.1.9", "1.2.0"))
         assertFalse(isNewerAppVersion("not-a-version", "1.2.0"))
+        assertTrue(isNewerAppVersion("1.2.200", "1.2.dev.134"))
+        assertFalse(isNewerAppVersion("1.2.100", "1.2.dev.134"))
     }
 
     @Test
@@ -43,6 +45,7 @@ class GitHubReleaseUpdateTest {
 
         assertEquals("1.3.0", release?.version)
         assertEquals(12_582_912L, release?.apkSizeBytes)
+        assertEquals("https://github.com/macmaxpayne7700-sketch/-Loj-3/releases/download/v1.3.0/LandsOfJailAssistant.apk", release?.apkDownloadUrl)
         assertEquals("Corrections et améliorations.", release?.releaseNotes)
         assertTrue(release?.releasePageUrl?.startsWith("https://github.com/") == true)
     }
