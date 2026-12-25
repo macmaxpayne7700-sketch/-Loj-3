@@ -105,9 +105,9 @@ internal fun supplementScreenshotAnalysis(
             heroesByKey[key] = candidate
         } else {
             val skills = linkedMapOf<String, HeroSkill>()
-            (previous.competences + candidate.competences).forEach { skill ->
+            (previous.competences + candidate.competences).forEach skillLoop@{ skill ->
                 val skillKey = canonicalHeroIdentity(skill.nom)
-                if (skillKey.isBlank()) return@forEach
+                if (skillKey.isBlank()) return@skillLoop
                 val old = skills[skillKey]
                 if (old == null) {
                     skills[skillKey] = skill
