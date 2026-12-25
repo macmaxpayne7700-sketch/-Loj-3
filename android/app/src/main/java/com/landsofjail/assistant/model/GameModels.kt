@@ -557,7 +557,8 @@ fun applyManualHeroEdit(
         when {
             !present -> FieldProvenance.UNKNOWN
             confirmed(key, true) -> FieldProvenance.MANUAL_CONFIRMED
-            else -> old ?: fresh ?: FieldProvenance.UNKNOWN
+            old != null -> resolveFieldProvenance(true, old, previous.incertain)
+            else -> fresh ?: FieldProvenance.UNKNOWN
         }
     val starsState = fieldState("stars", !updated.etoiles.isNullOrBlank(), previous.etoilesProvenance, updated.etoilesProvenance)
     val powerState = fieldState("power", !updated.puissanceHero.isNullOrBlank(), previous.puissanceProvenance, updated.puissanceProvenance)
@@ -569,7 +570,9 @@ fun applyManualHeroEdit(
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
-            else -> resolveFieldProvenance(true, skill.niveauProvenance, skill.incertain)
+            old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
+            skill.niveauProvenance != null -> skill.niveauProvenance
+            else -> FieldProvenance.LEGACY_UNVERIFIED
         }
         skill.copy(
             niveauProvenance = state,
@@ -745,7 +748,8 @@ fun applyManualRobotEdit(
         when {
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || key in confirmedFields -> FieldProvenance.MANUAL_CONFIRMED
-            else -> old ?: fresh ?: FieldProvenance.UNKNOWN
+            previous != null -> resolveFieldProvenance(valid, old, previous.incertain)
+            else -> fresh ?: FieldProvenance.UNKNOWN
         }
     val levelState = state("level", known(normalizedLevel), previous?.niveauProvenance, null)
     val powerState = state("power", known(normalizedPower), previous?.puissanceProvenance, null)
@@ -758,7 +762,8 @@ fun applyManualRobotEdit(
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalRobotIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
-            else -> resolveFieldProvenance(true, skill.niveauProvenance, skill.incertain)
+            skill.niveauProvenance != null -> skill.niveauProvenance
+            else -> FieldProvenance.LEGACY_UNVERIFIED
         }
         skill.copy(
             description = skill.description ?: old?.description,
