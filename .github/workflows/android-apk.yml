@@ -1,19 +1,14 @@
 name: APK Android — développeur et release
 
 on:
+  # Les APK ne sont produits qu'à la demande, jamais à chaque commit.
   workflow_dispatch:
-  push:
-    branches:
-      - android/rebuild-from-main
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: android-apk-manual
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +51,25 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Compiler l'APK développeur (debug)
+      - name: Préparer la clé de signature stable
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+            echo "::error::Secrets de signature manquants."
+            exit 1
+          }
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Compiler l'APK développeur signé avec la clé stable
         working-directory: android
         run: |
           VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
@@ -71,38 +84,18 @@ jobs:
           "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
 
-      - name: Publier l'APK développeur
-        uses: actions/upload-artifact@v4
-        with:
-          name: lands-of-jail-APK-DEV-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/app-debug.apk.sha256
-            android/app/build/outputs/apk/debug/debug-signature.txt
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Préparer la clé de signature Release
+      - name: Publier le téléchargement DEV direct (APK, pas ZIP)
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
-            echo "::error::Secrets de signature Release manquants. L'APK DEV est déjà archivé ; ajouter ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD."
-            exit 1
-          }
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"
-          keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
+          TAG="v1.2.dev.$GITHUB_RUN_NUMBER"
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          cp "$APK" "LandsOfJailAssistant-DEV.apk"
+          cp "$APK.sha256" "LandsOfJailAssistant-DEV.apk.sha256"
+          gh release create "$TAG" "LandsOfJailAssistant-DEV.apk" "LandsOfJailAssistant-DEV.apk.sha256"             --target "$GITHUB_SHA" --title "Lands of Jail Assistant DEV $TAG"             --notes "Build développeur de test. Signé avec la clé stable pour permettre les mises à jour par-dessus la version DEV précédente."             --prerelease
 
       - name: Compiler l'APK Release signé
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
           gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.$GITHUB_RUN_NUMBER"
@@ -116,33 +109,12 @@ jobs:
           "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/release/app-release.apk.sha256
 
-      - name: Publier l'APK Release
-        uses: actions/upload-artifact@v4
-        with:
-          name: lands-of-jail-APK-RELEASE-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            android/app/build/outputs/apk/release/app-release.apk.sha256
-            android/app/build/outputs/apk/release/release-signature.txt
-          if-no-files-found: error
-          retention-days: 90
-
-      # A manually requested signed Release is also published as a GitHub Release.
-      # Push-triggered CI keeps producing artifacts but never publishes a public release.
-      - name: Publier la version officielle pour les mises à jour intégrées
-        if: github.event_name == 'workflow_dispatch'
+      - name: Publier le téléchargement Release direct (APK, pas ZIP)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v1.2.$GITHUB_RUN_NUMBER"
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          CHECKSUM="android/app/build/outputs/apk/release/app-release.apk.sha256"
-          SIGNATURE="android/app/build/outputs/apk/release/release-signature.txt"
-          gh release view "$TAG" >/dev/null 2>&1 && {
-            gh release upload "$TAG" "$APK" "$CHECKSUM" "$SIGNATURE" --clobber
-          } || {
-            gh release create "$TAG" "$APK" "$CHECKSUM" "$SIGNATURE" \
-              --target "$GITHUB_SHA" \
-              --title "Lands of Jail Assistant $TAG" \
-              --notes "Version officielle signée. Télécharge l'APK, ouvre-le sur Android et confirme l'installation. La mise à jour est facultative."
-          }
+          cp "$APK" "LandsOfJailAssistant.apk"
+          cp "$APK.sha256" "LandsOfJailAssistant.apk.sha256"
+          gh release create "$TAG" "LandsOfJailAssistant.apk" "LandsOfJailAssistant.apk.sha256"             --target "$GITHUB_SHA" --title "Lands of Jail Assistant $TAG"             --notes "Version officielle signée. Téléchargement direct de l'APK. Mise à jour facultative."             --latest
