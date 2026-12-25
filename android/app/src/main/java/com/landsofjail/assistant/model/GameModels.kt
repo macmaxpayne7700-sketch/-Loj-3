@@ -251,6 +251,28 @@ enum class FieldProvenance {
     UNKNOWN
 }
 
+/**
+ * Resolve nullable provenance without promoting an unverified source.
+ * Callers must pass whether this specific field contains a usable value and
+ * the legacy uncertainty flag belonging to that field or its owning record.
+ */
+fun resolveFieldProvenance(
+    hasValue: Boolean,
+    explicit: FieldProvenance?,
+    legacyUncertain: Boolean
+): FieldProvenance {
+    if (!hasValue) return FieldProvenance.UNKNOWN
+    return explicit ?: if (legacyUncertain) {
+        FieldProvenance.LEGACY_UNVERIFIED
+    } else {
+        FieldProvenance.LEGACY_TRUSTED
+    }
+}
+
+/** Only reviewed values and compatible historical trusted values may guide Coach. */
+fun FieldProvenance.isCoachUsable(): Boolean =
+    this == FieldProvenance.MANUAL_CONFIRMED || this == FieldProvenance.LEGACY_TRUSTED
+
 @Serializable
 data class HeroSkill(
     val nom: String,
