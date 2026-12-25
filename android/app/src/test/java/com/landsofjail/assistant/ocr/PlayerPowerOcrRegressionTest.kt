@@ -30,6 +30,19 @@ class PlayerPowerOcrRegressionTest {
     }
 
     @Test
+    fun billionSuffixIsParsedButRemainsUnverifiedForPowerAndResources() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Puissance totale: 1.2B\nNourriture: 1.2B"
+        )
+
+        assertEquals(1_200_000_000L, result.power?.puissanceTotaleNumerique)
+        assertEquals(true, result.power?.incertain)
+        val food = result.resources.single()
+        assertEquals(1_200_000_000.0, food.quantiteNumerique!!, 0.0)
+        assertEquals(true, food.incertain)
+    }
+
+    @Test
     fun robotPowerStillCannotBecomePlayerPower() {
         val result = LandsOfJailOcrParser.parseLocalOcrText("Yokozuna Level 10 Power 900M")
 
