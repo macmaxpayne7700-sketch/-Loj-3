@@ -558,14 +558,13 @@ fun applyManualHeroEdit(
         when {
             !present -> FieldProvenance.UNKNOWN
             confirmed(key, true) -> FieldProvenance.MANUAL_CONFIRMED
-            old != null && when (key) {
+            when (key) {
                 "stars" -> updated.etoiles != previous.etoiles
                 "power" -> updated.puissanceHero != previous.puissanceHero
                 "role" -> updated.roleHero != previous.roleHero
                 else -> false
             } -> FieldProvenance.LEGACY_UNVERIFIED
-            old != null -> resolveFieldProvenance(true, old, previous.incertain)
-            else -> fresh ?: FieldProvenance.UNKNOWN
+            else -> resolveFieldProvenance(true, old ?: fresh, previous.incertain)
         }
     val starsState = fieldState("stars", !updated.etoiles.isNullOrBlank(), previous.etoilesProvenance, updated.etoilesProvenance)
     val powerState = fieldState("power", !updated.puissanceHero.isNullOrBlank(), previous.puissanceProvenance, updated.puissanceProvenance)
