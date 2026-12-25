@@ -856,7 +856,12 @@ internal fun CloudPlayerProfileBackupCard(
                             require(cloud.profileName.trim().length in 1..32) {
                                 "Nom de profil cloud invalide."
                             }
-                            decodeCloudGameAccountProfilePayload(raw, codec)
+                            decodeCloudGameAccountProfilePayload(
+                                raw = raw,
+                                json = codec,
+                                expectedProfileId = cloud.profileId,
+                                expectedProfileName = cloud.profileName
+                            )
                         }
                         decoded.onSuccess { payload ->
                             val profile = payload.playerProfile
