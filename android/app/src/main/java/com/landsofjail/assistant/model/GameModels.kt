@@ -425,7 +425,10 @@ private fun mergeHeroSkill(old: HeroSkill?, fresh: HeroSkill): HeroSkill {
         fresh.niveau, fresh.niveauProvenance, fresh.incertain,
         ::isKnownTacticalLevel
     )
-    val selected = if (preferIncomingValue(
+    val oldState = resolveFieldProvenance(
+        isKnownTacticalLevel(old.niveau), old.niveauProvenance, old.incertain
+    )
+    val selected = if (!oldState.isCoachUsable() && preferIncomingValue(
         old.niveau, old.niveauProvenance, old.incertain,
         fresh.niveau, fresh.niveauProvenance, fresh.incertain,
         ::isKnownTacticalLevel
@@ -854,7 +857,10 @@ fun mergeRobotRecords(
             fresh.niveau, fresh.niveauProvenance, fresh.incertain,
             ::isKnownTacticalLevel
         )
-        val selected = if (preferIncomingValue(
+        val oldState = resolveFieldProvenance(
+            isKnownTacticalLevel(old.niveau), old.niveauProvenance, old.incertain
+        )
+        val selected = if (!oldState.isCoachUsable() && preferIncomingValue(
             old.niveau, old.niveauProvenance, old.incertain,
             fresh.niveau, fresh.niveauProvenance, fresh.incertain,
             ::isKnownTacticalLevel
