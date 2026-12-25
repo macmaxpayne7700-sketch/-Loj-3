@@ -261,4 +261,49 @@ class ScreenshotAnalysisSupplementTest {
         assertEquals("1B", merged.robots.single().puissance)
     }
 
+
+    @Test
+    fun uncertainDuplicateOcrDoesNotDowngradeTrustedHero() {
+        val remote = ScreenshotAnalysis(
+            heros = listOf(HeroRecord(
+                "Ada", niveau = 90, niveauTexte = "Niv. 90",
+                rarete = "SSR", incertain = false,
+                competences = listOf(com.landsofjail.assistant.model.HeroSkill("War", "10"))
+            ))
+        )
+        val local = ScreenshotAnalysis(
+            heros = listOf(HeroRecord(
+                "Ada", niveau = 80, niveauTexte = "Niv. 80",
+                rarete = "Unknown", incertain = true,
+                competences = listOf(com.landsofjail.assistant.model.HeroSkill(
+                    "War", "8", incertain = true, raisonIncertitude = "OCR ambigu"
+                ))
+            ))
+        )
+
+        val hero = supplementScreenshotAnalysis(remote, local).heros.single()
+
+        assertEquals(90, hero.niveau)
+        assertEquals("SSR", hero.rarete)
+        assertEquals("10", hero.competences.single().niveau)
+        assertFalse(hero.incertain)
+        assertFalse(hero.competences.single().incertain)
+    }
+
+    @Test
+    fun placeholderTextDoesNotBlockUsefulLocalOcrValue() {
+        val remote = ScreenshotAnalysis(
+            heros = listOf(HeroRecord("Ada", niveau = null, niveauTexte = "Niveau non lu", rarete = "Unknown"))
+        )
+        val local = ScreenshotAnalysis(
+            heros = listOf(HeroRecord("Ada", niveau = 80, niveauTexte = "Niv. 80", rarete = "SSR", incertain = true))
+        )
+
+        val hero = supplementScreenshotAnalysis(remote, local).heros.single()
+
+        assertEquals(80, hero.niveau)
+        assertEquals("SSR", hero.rarete)
+        assertTrue(hero.incertain)
+    }
+
 }
