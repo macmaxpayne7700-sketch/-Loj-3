@@ -243,7 +243,7 @@ internal class LocalProfileRestoreImageStore(
         return deleteOperationDirectory(profileId, accountId, operationId)
     }
 
-    /** Called only after the matching recovery journal has been explicitly deleted. */
+    /** Called only after the matching journal is durably marked RESOLUTION_APPLIED. */
     @Synchronized
     fun deleteAfterJournalResolved(profileId: String, accountId: String, operationId: String): Boolean {
         validateIdentity(profileId, accountId, operationId)
