@@ -589,7 +589,10 @@ fun applyManualHeroEdit(
         // Keep an unchanged unreadable legacy skill byte-for-byte equivalent at the model
         // level: adding UNKNOWN provenance here would rewrite old data during an unrelated edit.
         if (old != null && !valid && old.niveau == skill.niveau) {
-            return@map old
+            return@map old.copy(
+                incertain = true,
+                raisonIncertitude = old.raisonIncertitude ?: "Niveau de compétence non confirmé"
+            )
         }
         val state = when {
             !valid -> FieldProvenance.UNKNOWN
@@ -808,7 +811,12 @@ fun applyManualRobotEdit(
             niveauProvenance = skillState,
             incertain = !skillState.isCoachUsable(),
             raisonIncertitude = if (skillState.isCoachUsable()) null else
-                skill.raisonIncertitude ?: old?.raisonIncertitude ?: "Niveau de compétence non confirmé"
+                skill.raisonIncertitude ?: old?.raisonIncertitude ?: when {
+                    !valid -> "Niveau de compétence non confirmé"
+                    old == null -> "Compétence ajoutée sans vérification complète"
+                    old.niveau != skill.niveau -> "Compétence modifiée sans vérification complète"
+                    else -> "Niveau de compétence non confirmé"
+                }
         )
     }
     val uncertain = !levelState.isCoachUsable() ||
@@ -817,7 +825,7 @@ fun applyManualRobotEdit(
         nom = name.trim(), niveau = normalizedLevel, puissance = normalizedPower, rarete = normalizedRarity,
         competences = reviewedSkills, incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
+            previous?.raisonIncertitude ?: if (!levelState.isCoachUsable()) "Niveau du robot en attente de vérification"
             else reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
                 ?: "Données du robot non entièrement vérifiées"
         } else null,
@@ -917,16 +925,21 @@ fun mergeRobotRecords(
         )
     }
     fun normalizeIncomingCapture(record: RobotRecord): RobotRecord {
-        fun captureState(value: String?, explicit: FieldProvenance?): FieldProvenance =
-            explicit ?: if (value.isNullOrBlank()) FieldProvenance.UNKNOWN else FieldProvenance.OCR_UNVERIFIED
+        fun captureState(value: String?, explicit: FieldProvenance?, uncertain: Boolean): FieldProvenance =
+            explicit ?: when {
+                value.isNullOrBlank() -> FieldProvenance.UNKNOWN
+                uncertain -> FieldProvenance.OCR_UNVERIFIED
+                else -> FieldProvenance.LEGACY_TRUSTED
+            }
         return record.copy(
-            niveauProvenance = captureState(record.niveau, record.niveauProvenance),
-            puissanceProvenance = captureState(record.puissance, record.puissanceProvenance),
-            rareteProvenance = captureState(record.rarete, record.rareteProvenance),
+            niveauProvenance = captureState(record.niveau, record.niveauProvenance, record.incertain),
+            puissanceProvenance = captureState(record.puissance, record.puissanceProvenance, record.incertain),
+            rareteProvenance = captureState(record.rarete, record.rareteProvenance, record.incertain),
             competences = record.competences.map { skill ->
+                val skillState = captureState(skill.niveau, skill.niveauProvenance, skill.incertain)
                 skill.copy(
-                    niveauProvenance = captureState(skill.niveau, skill.niveauProvenance),
-                    incertain = skill.incertain || captureState(skill.niveau, skill.niveauProvenance) == FieldProvenance.OCR_UNVERIFIED
+                    niveauProvenance = skillState,
+                    incertain = skill.incertain || !skillState.isCoachUsable()
                 )
             }
         )
