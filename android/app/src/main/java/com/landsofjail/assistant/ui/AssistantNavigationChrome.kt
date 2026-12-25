@@ -1,28 +1,25 @@
 package com.landsofjail.assistant.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +70,7 @@ internal fun AssistantTopBar(
                     }
                 )
             }
-            androidx.compose.foundation.layout.Box {
+            Box {
                 TextButton(onClick = { showLanguageMenu = true }) {
                     Text(currentLang.label)
                 }
@@ -111,8 +108,8 @@ internal fun AssistantTopBar(
 }
 
 /**
- * The persistent nine-destination navigation shared by the real Scaffold and
- * the isolated Compose chrome test. Selection remains owned by the caller.
+ * Compact single dropdown for all destinations. The selected destination is
+ * always visible; every existing tab remains available from the menu.
  */
 @Composable
 internal fun AssistantDestinationBar(
@@ -120,33 +117,60 @@ internal fun AssistantDestinationBar(
     currentLang: AppLanguage,
     onSelectDestination: (AssistantTab) -> Unit
 ) {
-    val tabListState = rememberLazyListState()
-    LaunchedEffect(currentTab) {
-        val selectedIndex = AssistantTab.entries.indexOf(currentTab)
-        if (selectedIndex >= 0) tabListState.animateScrollToItem(selectedIndex)
-    }
+    var showDestinations by remember { mutableStateOf(false) }
     Surface(
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 6.dp
     ) {
-        LazyRow(
-            state = tabListState,
-            modifier = Modifier.fillMaxWidth().testTag("assistant-destination-list"),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+                .testTag("assistant-destination-list")
         ) {
-            items(AssistantTab.entries.toList()) { destination ->
-                FilterChip(
-                    selected = currentTab == destination,
-                    onClick = { onSelectDestination(destination) },
-                    label = { Text(destination.titleFor(currentLang), maxLines = 1) }
+            TextButton(
+                onClick = { showDestinations = true },
+                modifier = Modifier.fillMaxWidth().testTag("assistant-destination-menu-trigger")
+            ) {
+                Text(
+                    currentTab.titleFor(currentLang),
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Icon(
+                    imageVector = Icons.Outlined.KeyboardArrowDown,
+                    contentDescription = when (currentLang) {
+                        AppLanguage.FR -> "Afficher les rubriques"
+                        AppLanguage.EN -> "Show sections"
+                        AppLanguage.DE -> "Bereiche anzeigen"
+                        AppLanguage.TR -> "Bölümleri göster"
+                        AppLanguage.RU -> "Показать разделы"
+                        AppLanguage.ZH -> "显示栏目"
+                        AppLanguage.IT -> "Mostra sezioni"
+                    }
+                )
+            }
+            DropdownMenu(
+                expanded = showDestinations,
+                onDismissRequest = { showDestinations = false }
+            ) {
+                AssistantTab.entries.forEach { destination ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                destination.titleFor(currentLang),
+                                fontWeight = if (currentTab == destination) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        onClick = {
+                            showDestinations = false
+                            onSelectDestination(destination)
+                        }
+                    )
+                }
             }
         }
     }
 }
-
 
 /**
  * Existing active-game-profile row extracted without changing its placement
@@ -173,7 +197,7 @@ internal fun AssistantProfileSelectorRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
-        androidx.compose.foundation.layout.Box {
+        Box {
             TextButton(
                 onClick = { showProfilesMenu = true },
                 modifier = Modifier.testTag("assistant-profile-change")
