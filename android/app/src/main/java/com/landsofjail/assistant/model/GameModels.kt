@@ -304,7 +304,8 @@ fun isKnownTacticalLevel(value: String?): Boolean {
 fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
     heroes.filter { hero ->
         resolveFieldProvenance(
-            hasValue = hero.niveau != null && hero.niveau in 1..999,
+            hasValue = (hero.niveau != null && hero.niveau in 1..999) ||
+                isKnownTacticalLevel(hero.niveauTexte),
             explicit = hero.niveauProvenance,
             legacyUncertain = hero.incertain
         ).isCoachUsable() &&
@@ -324,12 +325,14 @@ fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
 
 fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord> =
     robots.filter { robot ->
-        isKnownTacticalLevel(robot.niveau) &&
-            resolveFieldProvenance(
-                hasValue = isKnownTacticalLevel(robot.niveau),
-                explicit = robot.niveauProvenance,
-                legacyUncertain = robot.incertain
-            ).isCoachUsable() &&
+        (robot.niveau.isNullOrBlank() || (
+            isKnownTacticalLevel(robot.niveau) &&
+                resolveFieldProvenance(
+                    hasValue = true,
+                    explicit = robot.niveauProvenance,
+                    legacyUncertain = robot.incertain
+                ).isCoachUsable()
+        )) &&
             robot.competences.isNotEmpty() &&
             robot.competences.all { skill ->
                 isKnownTacticalLevel(skill.niveau) &&
@@ -462,6 +465,11 @@ fun mergeHeroRecords(
             fresh.niveau, fresh.niveauProvenance, fresh.incertain
         ) { it in 1..999 }
         val selectedLevelText = when {
+            level == null && preferIncomingValue(
+                old.niveauTexte, old.niveauProvenance, old.incertain,
+                fresh.niveauTexte, fresh.niveauProvenance, fresh.incertain,
+                ::knownHeroText
+            ) -> fresh.niveauTexte
             level == null -> old.niveauTexte.ifBlank { fresh.niveauTexte }
             preferIncomingValue(
                 old.niveau, old.niveauProvenance, old.incertain,
