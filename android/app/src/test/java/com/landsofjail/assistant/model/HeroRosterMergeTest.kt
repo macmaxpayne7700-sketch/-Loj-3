@@ -30,7 +30,12 @@ class HeroRosterMergeTest {
         val merged = mergeHeroRecords(listOf(reviewed), listOf(uncertain))
 
         assertEquals(1, merged.size)
-        assertEquals(reviewed, merged.single())
+        assertEquals(reviewed.niveau, merged.single().niveau)
+        assertEquals(reviewed.niveauTexte, merged.single().niveauTexte)
+        assertEquals(reviewed.rarete, merged.single().rarete)
+        assertEquals(reviewed.etoiles, merged.single().etoiles)
+        assertEquals(reviewed.puissanceHero, merged.single().puissanceHero)
+        assertEquals(FieldProvenance.LEGACY_TRUSTED, merged.single().niveauProvenance)
     }
 
     @Test
