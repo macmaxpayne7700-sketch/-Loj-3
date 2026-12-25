@@ -103,6 +103,7 @@ class HeroRosterMergeTest {
         val incoming = HeroRecord(
             nom = "Ada",
             niveau = null,
+            niveauTexte = "",
             competences = listOf(
                 HeroSkill("War", "3", incertain = true, raisonIncertitude = "OCR ambigu"),
                 HeroSkill("Support", "2", incertain = true)
