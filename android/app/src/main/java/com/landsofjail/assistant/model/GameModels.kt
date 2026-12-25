@@ -387,6 +387,8 @@ private fun <T : Any> chooseProvenancedValue(
         newValid == null -> oldValid to oldState
         oldState == FieldProvenance.MANUAL_CONFIRMED &&
             newState != FieldProvenance.MANUAL_CONFIRMED -> oldValid to oldState
+        oldState == FieldProvenance.LEGACY_TRUSTED &&
+            newState == FieldProvenance.LEGACY_TRUSTED -> oldValid to oldState
         newState.isCoachUsable() -> newValid to newState
         oldState.isCoachUsable() -> oldValid to oldState
         else -> oldValid to oldState
@@ -825,8 +827,9 @@ fun applyManualRobotEdit(
         nom = name.trim(), niveau = normalizedLevel, puissance = normalizedPower, rarete = normalizedRarity,
         competences = reviewedSkills, incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            previous?.raisonIncertitude ?: if (!levelState.isCoachUsable()) "Niveau du robot en attente de vérification"
-            else reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
+            if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
+            else previous?.raisonIncertitude
+                ?: reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
                 ?: "Données du robot non entièrement vérifiées"
         } else null,
         niveauProvenance = levelState, puissanceProvenance = powerState, rareteProvenance = rarityState
