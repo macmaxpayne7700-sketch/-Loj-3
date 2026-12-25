@@ -466,8 +466,9 @@ fun mergeHeroRecords(
     fun merge(old: HeroRecord, fresh: HeroRecord): HeroRecord {
         val (level, levelState) = chooseProvenancedValue(
             old.niveau, old.niveauProvenance, old.incertain,
-            fresh.niveau, fresh.niveauProvenance, fresh.incertain
-        ) { it in 1..999 }
+            fresh.niveau, fresh.niveauProvenance, fresh.incertain,
+            isUsable = { it in 1..999 }
+        )
         val selectedLevelText = when {
             level == null && preferIncomingValue(
                 old.niveauTexte, old.niveauProvenance, old.incertain,
