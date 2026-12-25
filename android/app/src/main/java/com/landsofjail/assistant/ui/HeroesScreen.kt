@@ -51,7 +51,8 @@ internal fun HeroesScreenExtracted(
     var editStars by remember { mutableStateOf("") }
     var editPower by remember { mutableStateOf("") }
     var editRole by remember { mutableStateOf("") }
-    var confirmAllHeroData by remember { mutableStateOf(false) }
+    var confirmedHeroFields by remember { mutableStateOf(setOf<String>()) }
+    var confirmedHeroSkills by remember { mutableStateOf(setOf<String>()) }
     var showHeroHelp by remember { mutableStateOf(false) }
 
     val labels = when (language) {
@@ -384,7 +385,8 @@ internal fun HeroesScreenExtracted(
                             editStars = owned.etoiles.orEmpty()
                             editPower = owned.puissanceHero.orEmpty()
                             editRole = owned.roleHero.orEmpty()
-                            confirmAllHeroData = false
+                            confirmedHeroFields = emptySet()
+                            confirmedHeroSkills = emptySet()
                             selectedHero = null
                         }) { Text(labels[20]) }
                     }
@@ -408,12 +410,42 @@ internal fun HeroesScreenExtracted(
                     OutlinedTextField(editStars, { editStars = it }, label = { Text(labels[23]) }, singleLine = true)
                     OutlinedTextField(editPower, { editPower = it }, label = { Text(labels[24]) }, singleLine = true)
                     OutlinedTextField(editRole, { editRole = it }, label = { Text(labels[25]) }, singleLine = true)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = confirmAllHeroData,
-                            onCheckedChange = { confirmAllHeroData = it }
-                        )
-                        Text(labels[28], style = MaterialTheme.typography.bodySmall)
+                    @Composable
+                    fun fieldConfirmation(key: String, caption: String, valuePresent: Boolean) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = key in confirmedHeroFields,
+                                enabled = valuePresent,
+                                onCheckedChange = { checked ->
+                                    confirmedHeroFields = if (checked) confirmedHeroFields + key else confirmedHeroFields - key
+                                }
+                            )
+                            Text(caption, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    fieldConfirmation("level", labels[6], editLevel.toIntOrNull()?.let { it in 1..999 } == true)
+                    fieldConfirmation("stars", labels[23], editStars.isNotBlank())
+                    fieldConfirmation("power", labels[24], editPower.isNotBlank())
+                    fieldConfirmation("role", labels[25], editRole.isNotBlank())
+                    if (original.competences.isNotEmpty()) {
+                        Text(labels[18], fontWeight = FontWeight.Bold)
+                        original.competences.forEach { skill ->
+                            val key = canonicalHeroIdentity(skill.nom)
+                            val valid = isKnownTacticalLevel(skill.niveau)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = key in confirmedHeroSkills,
+                                    enabled = valid,
+                                    onCheckedChange = { checked ->
+                                        confirmedHeroSkills = if (checked) confirmedHeroSkills + key else confirmedHeroSkills - key
+                                    }
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text("${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                                    skill.description?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -429,7 +461,13 @@ internal fun HeroesScreenExtracted(
                         puissanceHero = editPower.trim().ifBlank { original.puissanceHero },
                         roleHero = editRole.trim().ifBlank { original.roleHero }
                     )
-                    val updated = applyManualHeroEdit(original, edited, confirmAllHeroData)
+                    val updated = applyManualHeroEdit(
+                        previous = original,
+                        updated = edited,
+                        confirmAllData = false,
+                        confirmedFields = confirmedHeroFields,
+                        confirmedSkillNames = confirmedHeroSkills
+                    )
                     editingHeroIndex?.let { index -> onHeroUpdate(index, original, updated) }
                     editingHero = null
                     editingHeroIndex = null
