@@ -59,6 +59,63 @@ class HeroRosterMergeTest {
     }
 
     @Test
+    fun uncertainCaptureCannotOverwriteExistingFieldsButCanFillMissingOnes() {
+        val saved = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            puissanceHero = "1.2M",
+            incertain = true,
+            raisonIncertitude = "Rareté à vérifier"
+        )
+        val incoming = HeroRecord(
+            nom = "Ada",
+            niveau = 30,
+            niveauTexte = "30",
+            puissanceHero = "500K",
+            rarete = "Legendary",
+            incertain = true,
+            raisonIncertitude = "OCR partiel"
+        )
+
+        val merged = mergeHeroRecords(listOf(saved), listOf(incoming)).single()
+
+        assertEquals(80, merged.niveau)
+        assertEquals("80", merged.niveauTexte)
+        assertEquals("1.2M", merged.puissanceHero)
+        assertEquals("Legendary", merged.rarete)
+        assertTrue(merged.incertain)
+    }
+
+    @Test
+    fun uncertainCaptureCanAddNewSkillWithoutReplacingReviewedSkill() {
+        val saved = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            competences = listOf(HeroSkill("War", "10"))
+        )
+        val incoming = HeroRecord(
+            nom = "Ada",
+            niveau = null,
+            competences = listOf(
+                HeroSkill("War", "3", incertain = true, raisonIncertitude = "OCR ambigu"),
+                HeroSkill("Support", "2", incertain = true)
+            ),
+            incertain = true,
+            raisonIncertitude = "OCR partiel"
+        )
+
+        val merged = mergeHeroRecords(listOf(saved), listOf(incoming)).single()
+
+        assertEquals(80, merged.niveau)
+        assertEquals("10", merged.competences.first { it.nom == "War" }.niveau)
+        assertEquals("2", merged.competences.first { it.nom == "Support" }.niveau)
+        assertTrue(merged.competences.first { it.nom == "Support" }.incertain)
+        assertTrue(merged.incertain)
+    }
+
+    @Test
     fun heroAliasesWithAccentsAndPunctuationDoNotCreateDuplicates() {
         val merged = mergeHeroRecords(
             listOf(HeroRecord("Élodie!", niveauTexte = "50")),
