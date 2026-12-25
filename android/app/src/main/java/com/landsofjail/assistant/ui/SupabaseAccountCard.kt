@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +68,7 @@ internal fun SupabaseAccountCard(
     val profileJson = remember { Json { ignoreUnknownKeys = true } }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var session by remember(authGateOnly) {
         mutableStateOf(
             auth.currentSession()?.takeIf { current ->
@@ -217,7 +221,32 @@ internal fun SupabaseAccountCard(
                     label = { Text(accountCardText(currentLang, authGateOnly, "Mot de passe (8 caractères minimum)", "Password (at least 8 characters)", "Passwort (mindestens 8 Zeichen)", "Şifre (en az 8 karakter)", "Пароль (не менее 8 символов)", "密码（至少 8 个字符）", "Password (almeno 8 caratteri)")) },
                     singleLine = true,
                     enabled = !busy,
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    visualTransformation = if (passwordVisible) {
+                        androidx.compose.ui.text.input.VisualTransformation.None
+                    } else {
+                        androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    },
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { passwordVisible = !passwordVisible },
+                            enabled = !busy
+                        ) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                                contentDescription = accountCardText(
+                                    currentLang,
+                                    authGateOnly,
+                                    if (passwordVisible) "Masquer le mot de passe" else "Afficher le mot de passe",
+                                    if (passwordVisible) "Hide password" else "Show password",
+                                    if (passwordVisible) "Passwort ausblenden" else "Passwort anzeigen",
+                                    if (passwordVisible) "Şifreyi gizle" else "Şifreyi göster",
+                                    if (passwordVisible) "Скрыть пароль" else "Показать пароль",
+                                    if (passwordVisible) "隐藏密码" else "显示密码",
+                                    if (passwordVisible) "Nascondi password" else "Mostra password"
+                                )
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (createAccount && !authGateOnly) {
