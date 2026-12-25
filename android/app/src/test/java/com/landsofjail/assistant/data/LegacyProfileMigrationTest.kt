@@ -15,6 +15,12 @@ import kotlinx.coroutines.runBlocking
 import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.model.AllianceWorkspace
 import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.FieldProvenance
+import com.landsofjail.assistant.model.HeroSkill
+import com.landsofjail.assistant.model.RobotRecord
+import com.landsofjail.assistant.model.RobotSkill
+import com.landsofjail.assistant.model.ScreenshotAnalysis
+import com.landsofjail.assistant.model.resolveFieldProvenance
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
@@ -81,6 +87,91 @@ class LegacyProfileMigrationTest {
         assertEquals(null, parseLegacyInventoryStockValue(Float.MAX_VALUE))
     }
 
+
+    @Test
+    fun legacyMigrationPreservesUncertaintyAndExplicitProvenanceForHeroesAndRobots() {
+        val context = RuntimeEnvironment.getApplication()
+        val profilePrefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val legacyPrefs = context.getSharedPreferences("lands_of_jail_account_v1", Context.MODE_PRIVATE)
+        profilePrefs.edit().clear().commit()
+        legacyPrefs.edit().clear().commit()
+
+        val legacyHero = HeroRecord(
+            nom = "ADA",
+            niveau = 50,
+            niveauTexte = "50",
+            incertain = true,
+            competences = listOf(HeroSkill(nom = "War", niveau = "10"))
+        )
+        val explicitlyAnnotatedHero = HeroRecord(
+            nom = "EDWIN",
+            niveau = 40,
+            niveauTexte = "40",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            competences = listOf(
+                HeroSkill(
+                    nom = "Aim",
+                    niveau = "8",
+                    niveauProvenance = FieldProvenance.OCR_UNVERIFIED
+                )
+            )
+        )
+        val legacyRobot = RobotRecord(
+            nom = "Hercules",
+            niveau = "20",
+            incertain = true,
+            competences = listOf(RobotSkill(nom = "Pilot", niveau = "3"))
+        )
+        val analysis = ScreenshotAnalysis(
+            id = "legacy-analysis",
+            robots = listOf(legacyRobot)
+        )
+        legacyPrefs.edit()
+            .putString("heroes", Json.encodeToString(listOf(legacyHero, explicitlyAnnotatedHero)))
+            .putString("analyses", Json.encodeToString(listOf(analysis)))
+            .commit()
+
+        val migrated = LegacyProfileMigration.migrateIfNeeded(
+            context,
+            emptyList(),
+            Json { ignoreUnknownKeys = true }
+        ).single()
+
+        assertEquals(listOf(legacyHero, explicitlyAnnotatedHero), migrated.heroes)
+        assertEquals(listOf(legacyRobot), migrated.robots)
+        assertEquals(
+            FieldProvenance.LEGACY_UNVERIFIED,
+            resolveFieldProvenance(
+                hasValue = true,
+                explicit = migrated.heroes.first().niveauProvenance,
+                legacyUncertain = migrated.heroes.first().incertain
+            )
+        )
+        assertEquals(
+            FieldProvenance.MANUAL_CONFIRMED,
+            migrated.heroes.last().niveauProvenance
+        )
+        assertEquals(
+            FieldProvenance.OCR_UNVERIFIED,
+            migrated.heroes.last().competences.single().niveauProvenance
+        )
+        assertEquals(
+            FieldProvenance.LEGACY_UNVERIFIED,
+            resolveFieldProvenance(
+                hasValue = true,
+                explicit = migrated.robots.single().niveauProvenance,
+                legacyUncertain = migrated.robots.single().incertain
+            )
+        )
+        assertEquals(
+            FieldProvenance.LEGACY_UNVERIFIED,
+            resolveFieldProvenance(
+                hasValue = true,
+                explicit = migrated.robots.single().competences.single().niveauProvenance,
+                legacyUncertain = migrated.robots.single().incertain
+            )
+        )
+    }
 
     @Test
     fun allianceWorkspaceDoesNotPreventOtherLegacyFieldsFromMigrating() {
