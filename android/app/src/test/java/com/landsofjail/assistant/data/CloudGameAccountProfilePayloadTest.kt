@@ -7,11 +7,15 @@ import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import com.landsofjail.assistant.model.isCoachUsable
+import com.landsofjail.assistant.model.resolveFieldProvenance
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CloudGameAccountProfilePayloadTest {
@@ -193,6 +197,40 @@ class CloudGameAccountProfilePayloadTest {
         val referenceSkill = HeroSkill(nom = "Reference", niveau = "10")
 
         assertNull(referenceSkill.niveauProvenance)
+    }
+
+    @Test
+    fun legacyProvenanceResolverNeverConfirmsMissingOrUncertainValues() {
+        assertEquals(
+            FieldProvenance.UNKNOWN,
+            resolveFieldProvenance(hasValue = false, explicit = null, legacyUncertain = false)
+        )
+        assertEquals(
+            FieldProvenance.LEGACY_UNVERIFIED,
+            resolveFieldProvenance(hasValue = true, explicit = null, legacyUncertain = true)
+        )
+        assertEquals(
+            FieldProvenance.LEGACY_TRUSTED,
+            resolveFieldProvenance(hasValue = true, explicit = null, legacyUncertain = false)
+        )
+    }
+
+    @Test
+    fun explicitProvenanceWinsAndCoachUsabilityIsRestricted() {
+        assertEquals(
+            FieldProvenance.SERVER_UNVERIFIED,
+            resolveFieldProvenance(
+                hasValue = true,
+                explicit = FieldProvenance.SERVER_UNVERIFIED,
+                legacyUncertain = false
+            )
+        )
+        assertTrue(FieldProvenance.MANUAL_CONFIRMED.isCoachUsable())
+        assertTrue(FieldProvenance.LEGACY_TRUSTED.isCoachUsable())
+        assertFalse(FieldProvenance.OCR_UNVERIFIED.isCoachUsable())
+        assertFalse(FieldProvenance.SERVER_UNVERIFIED.isCoachUsable())
+        assertFalse(FieldProvenance.LEGACY_UNVERIFIED.isCoachUsable())
+        assertFalse(FieldProvenance.UNKNOWN.isCoachUsable())
     }
 
 }
