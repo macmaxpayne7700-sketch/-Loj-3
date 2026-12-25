@@ -1820,6 +1820,10 @@ class PlayerProfileBackupArchiveTest {
 
         val oversizedArchive = File(context.cacheDir, "oversized-profile-metadata.zip")
         ZipOutputStream(oversizedArchive.outputStream()).use { output ->
+            // Include the second required ZIP entry so this test reaches the profiles-size guard.
+            output.putNextEntry(ZipEntry("manifest.json"))
+            output.write("{}".toByteArray())
+            output.closeEntry()
             output.putNextEntry(ZipEntry("profiles.json"))
             output.write(ByteArray(16 * 1024 * 1024 + 1))
             output.closeEntry()
