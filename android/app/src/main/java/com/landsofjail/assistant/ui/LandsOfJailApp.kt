@@ -3074,15 +3074,6 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                     onHome = { currentTab = AssistantTab.TABLEAU }
                 )
             },
-            // Persistent selectable destinations: reuse the existing screens and
-            // keep every section reachable without the hamburger menu.
-            bottomBar = {
-                AssistantDestinationBar(
-                    currentTab = currentTab,
-                    currentLang = currentLang,
-                    onSelectDestination = { currentTab = it }
-                )
-            }
         ) { innerPadding ->
             Column(
                 modifier = Modifier
@@ -3102,6 +3093,14 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                         newProfileName = ""
                         showCreateProfileDialog = true
                     }
+                )
+                // Keep all main destinations immediately visible below the profile selector.
+                // A top-of-content placement avoids the device taskbar/navigation area
+                // obscuring the only route to Resources, Alliance and the other screens.
+                AssistantDestinationBar(
+                    currentTab = currentTab,
+                    currentLang = currentLang,
+                    onSelectDestination = { currentTab = it }
                 )
                 if (showCreateProfileDialog) {
                     AlertDialog(
