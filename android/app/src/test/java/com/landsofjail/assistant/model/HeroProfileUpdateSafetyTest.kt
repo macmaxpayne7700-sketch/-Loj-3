@@ -227,4 +227,47 @@ class HeroProfileUpdateSafetyTest {
         assertNull(updateHeroAtIndex(listOf(hero), -1, hero, hero.copy(niveau = 11)))
         assertEquals(hero, listOf(hero).single())
     }
+
+    @Test
+    fun manualHeroEditorConfirmsOnlyCheckedFieldsAndSkills() {
+        val previous = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            etoiles = "4",
+            roleHero = "DPS",
+            incertain = true,
+            competences = listOf(HeroSkill("War skill", "10", incertain = true))
+        )
+        val updated = previous.copy(roleHero = "Support")
+        val result = applyManualHeroEdit(
+            previous = previous,
+            updated = updated,
+            confirmAllData = false,
+            confirmedFields = setOf("level"),
+            confirmedSkillNames = setOf(canonicalHeroIdentity("War skill"))
+        )
+
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, result.niveauProvenance)
+        assertEquals(FieldProvenance.LEGACY_UNVERIFIED, result.etoilesProvenance)
+        assertEquals(FieldProvenance.LEGACY_UNVERIFIED, result.roleProvenance)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, result.competences.single().niveauProvenance)
+    }
+
+    @Test
+    fun manualHeroEditorCannotConfirmMissingValues() {
+        val previous = HeroRecord(nom = "Ada", niveauTexte = "Inconnu", incertain = true)
+        val result = applyManualHeroEdit(
+            previous = previous,
+            updated = previous,
+            confirmAllData = false,
+            confirmedFields = setOf("level", "stars", "power", "role")
+        )
+
+        assertEquals(FieldProvenance.UNKNOWN, result.niveauProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.etoilesProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.puissanceProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.roleProvenance)
+    }
+
 }
