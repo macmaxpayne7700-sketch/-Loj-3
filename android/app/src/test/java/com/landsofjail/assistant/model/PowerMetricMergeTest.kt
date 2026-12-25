@@ -25,6 +25,18 @@ class PowerMetricMergeTest {
     }
 
     @Test
+    fun trustedButUnparseableIncomingPowerCannotEraseLastTrustedTotal() {
+        val previous = PowerMetric("13.2M", 13_200_000L, "18", incertain = false)
+        val incoming = PowerMetric("unreadable", null, "19", incertain = false)
+
+        val merged = mergePowerMetric(previous, incoming)
+
+        assertEquals("13.2M", merged.puissanceTotaleTexte)
+        assertEquals(13_200_000L, merged.puissanceTotaleNumerique)
+        assertEquals("19", merged.niveauPrisonOuQG)
+    }
+
+    @Test
     fun trustedCaptureUpdatesPowerAndRetainsFieldsNotVisibleOnScreen() {
         val previous = PowerMetric("12.4M", 12_400_000L, "18", incertain = false)
         val fresh = PowerMetric("13.2M", 13_200_000L, null, incertain = false)
