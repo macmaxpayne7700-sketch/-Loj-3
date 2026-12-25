@@ -307,3 +307,89 @@ class ScreenshotAnalysisSupplementTest {
     }
 
 }
+
+    @Test
+    fun staleLocalOcrCannotReplaceExplicitlyManualConfirmedHeroAndRobotFields() {
+        val remote = ScreenshotAnalysis(
+            heros = listOf(HeroRecord(
+                nom = "Ada",
+                niveau = 90,
+                niveauTexte = "Niv. 90",
+                incertain = false,
+                niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+                competences = listOf(com.landsofjail.assistant.model.HeroSkill(
+                    nom = "War",
+                    niveau = "10",
+                    incertain = false,
+                    niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED
+                ))
+            )),
+            robots = listOf(RobotRecord(
+                nom = "Yokozuna",
+                niveau = "12",
+                puissance = "1B",
+                rarete = "5",
+                incertain = false,
+                niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+                puissanceProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+                rareteProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+                competences = listOf(com.landsofjail.assistant.model.RobotSkill(
+                    nom = "Defense",
+                    niveau = "10",
+                    incertain = false,
+                    niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED
+                ))
+            ))
+        )
+        val staleLocalOcr = ScreenshotAnalysis(
+            heros = listOf(HeroRecord(
+                nom = "Ada",
+                niveau = 70,
+                niveauTexte = "Niv. 70",
+                incertain = true,
+                niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED,
+                competences = listOf(com.landsofjail.assistant.model.HeroSkill(
+                    nom = "War",
+                    niveau = "7",
+                    incertain = true,
+                    niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED
+                ))
+            )),
+            robots = listOf(RobotRecord(
+                nom = "Yokozuna",
+                niveau = "9",
+                puissance = "700M",
+                rarete = "3",
+                incertain = true,
+                niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED,
+                puissanceProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED,
+                rareteProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED,
+                competences = listOf(com.landsofjail.assistant.model.RobotSkill(
+                    nom = "Defense",
+                    niveau = "7",
+                    incertain = true,
+                    niveauProvenance = com.landsofjail.assistant.model.FieldProvenance.OCR_UNVERIFIED
+                ))
+            ))
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, staleLocalOcr)
+
+        val hero = merged.heros.single()
+        assertEquals(90, hero.niveau)
+        assertEquals("10", hero.competences.single().niveau)
+        assertEquals(
+            com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+            hero.niveauProvenance
+        )
+        val robot = merged.robots.single()
+        assertEquals("12", robot.niveau)
+        assertEquals("1B", robot.puissance)
+        assertEquals("5", robot.rarete)
+        assertEquals("10", robot.competences.single().niveau)
+        assertEquals(
+            com.landsofjail.assistant.model.FieldProvenance.MANUAL_CONFIRMED,
+            robot.puissanceProvenance
+        )
+    }
+
