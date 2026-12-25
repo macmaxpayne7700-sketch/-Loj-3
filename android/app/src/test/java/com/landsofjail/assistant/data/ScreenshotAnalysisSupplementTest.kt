@@ -209,4 +209,56 @@ class ScreenshotAnalysisSupplementTest {
         assertTrue(merged.ressources.any { it.nom == "Bois" && it.quantiteTexte == "5M" })
     }
 
+    @Test
+    fun fillsMissingRemoteHeroAndRobotFieldsFromLocalOcrWithoutReplacingTrustedValues() {
+        val remote = ScreenshotAnalysis(
+            heros = listOf(HeroRecord("Ada", niveau = null, niveauTexte = "Niveau non lu")),
+            robots = listOf(RobotRecord("Yokozuna", niveau = null))
+        )
+        val local = ScreenshotAnalysis(
+            heros = listOf(HeroRecord(
+                "Ada", niveau = 80, niveauTexte = "Niv. 80",
+                rarete = "SSR", incertain = true,
+                competences = listOf(com.landsofjail.assistant.model.HeroSkill(
+                    "War skill", "10", incertain = true
+                ))
+            )),
+            robots = listOf(RobotRecord(
+                "Yokozuna", niveau = "10", puissance = "900M",
+                rarete = "5", incertain = true
+            ))
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        val hero = merged.heros.single()
+        assertEquals(80, hero.niveau)
+        assertEquals("SSR", hero.rarete)
+        assertTrue(hero.incertain)
+        assertTrue(hero.competences.single().incertain)
+        val robot = merged.robots.single()
+        assertEquals("10", robot.niveau)
+        assertEquals("900M", robot.puissance)
+        assertEquals("5", robot.rarete)
+        assertTrue(robot.incertain)
+    }
+
+    @Test
+    fun localOcrCannotReplaceTrustedRemoteHeroOrRobotValues() {
+        val remote = ScreenshotAnalysis(
+            heros = listOf(HeroRecord("Ada", niveau = 90, niveauTexte = "Niv. 90", incertain = false)),
+            robots = listOf(RobotRecord("Yokozuna", niveau = "12", puissance = "1B", incertain = false))
+        )
+        val local = ScreenshotAnalysis(
+            heros = listOf(HeroRecord("Ada", niveau = 80, niveauTexte = "Niv. 80", incertain = true)),
+            robots = listOf(RobotRecord("Yokozuna", niveau = "10", puissance = "900M", incertain = true))
+        )
+
+        val merged = supplementScreenshotAnalysis(remote, local)
+
+        assertEquals(90, merged.heros.single().niveau)
+        assertEquals("12", merged.robots.single().niveau)
+        assertEquals("1B", merged.robots.single().puissance)
+    }
+
 }
