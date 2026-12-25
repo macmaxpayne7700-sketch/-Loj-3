@@ -7,7 +7,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.landsofjail.assistant.model.AppLanguage
@@ -60,11 +59,13 @@ class AssistantNavigationChromeTest {
             "Tableau", "Héros", "Robots", "Ressources", "Événements",
             "Codes", "Idées", "Paramètres", "Alliance"
         )
-        frenchDestinations.forEachIndexed { index, label ->
-            composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(index)
+        composeRule.onNodeWithTag("assistant-destination-menu-trigger").performClick()
+        frenchDestinations.forEach { label ->
             composeRule.onNodeWithText(label).fetchSemanticsNode()
         }
-        composeRule.onNodeWithTag("assistant-destination-list").performScrollToIndex(0)
+        composeRule.onNodeWithText("Héros").performClick()
+        composeRule.waitForIdle()
+        assertEquals(AssistantTab.HEROS, selectedTab)
 
         composeRule.onNodeWithText("FR").performClick()
         composeRule.onNodeWithText("IT").performClick()
@@ -72,6 +73,7 @@ class AssistantNavigationChromeTest {
         assertEquals(AppLanguage.IT, language)
         composeRule.onNodeWithText("Inizio").fetchSemanticsNode()
 
+        composeRule.onNodeWithTag("assistant-destination-menu-trigger").performClick()
         composeRule.onNodeWithText("Eroi").performClick()
         composeRule.waitForIdle()
         assertEquals(AssistantTab.HEROS, selectedTab)
