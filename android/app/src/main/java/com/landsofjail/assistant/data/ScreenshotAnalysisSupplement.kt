@@ -128,11 +128,31 @@ internal fun supplementScreenshotAnalysis(
                     )
                 }
             }
+            fun isPlaceholder(value: String?): Boolean {
+                val normalized = value?.trim()?.lowercase()
+                    ?.let { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFD) }
+                    ?.replace(Regex("\\p{Mn}+"), "")
+                    ?.replace(Regex("[^\\p{L}\\p{N}]+"), " ")
+                    ?.trim()
+                    .orEmpty()
+                return normalized.isBlank() || normalized in setOf(
+                    "unknown", "inconnu", "n a", "na", "not read", "niveau non lu",
+                    "non lu", "non renseigne", "non renseignee", "unbekannt",
+                    "desconocido", "sconosciuto", "bilinmiyor", "неизвестно"
+                )
+            }
             fun text(old: String?, fresh: String?): String? =
-                old?.trim()?.takeIf { it.isNotEmpty() } ?: fresh?.trim()?.takeIf { it.isNotEmpty() }
+                old?.trim()?.takeUnless(::isPlaceholder)
+                    ?: fresh?.trim()?.takeUnless(::isPlaceholder)
             val mergedSkills = skills.values.toList()
-            val mergedUncertain = previous.incertain || candidate.incertain ||
+            // A partial/uncertain OCR row must not downgrade an already trusted
+            // server hero when it contributed no new uncertain skill. New skills
+            // remain reviewable and therefore keep the merged hero out of trusted advice.
+            val mergedUncertain = if (!previous.incertain) {
                 mergedSkills.any { it.incertain }
+            } else {
+                true
+            }
             heroesByKey[key] = previous.copy(
                 niveau = previous.niveau ?: candidate.niveau,
                 niveauTexte = if (
