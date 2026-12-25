@@ -1507,9 +1507,12 @@ private fun validateLegacyPreferences(raw: String) {
                     file.name.startsWith("loj-import-check-"))
             val isStagedExportImage = file.isFile &&
                 file.name.startsWith("loj-export-image-") && file.name.endsWith(".tmp")
+            val isStagedExportProfiles = file.isFile &&
+                file.name.startsWith("loj-export-profiles-") && file.name.endsWith(".tmp")
             val isStagedImportImage = file.isFile &&
                 file.name.startsWith("loj-import-image-") && file.name.endsWith(".tmp")
-            if ((isStagedArchive || isStagedExportImage || isStagedImportImage) && file.delete()) {
+            if ((isStagedArchive || isStagedExportImage || isStagedExportProfiles ||
+                    isStagedImportImage) && file.delete()) {
                 deleted += 1
             }
         }
