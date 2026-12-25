@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +62,12 @@ class AssistantNavigationChromeTest {
         )
         composeRule.onNodeWithTag("assistant-destination-menu-trigger").performClick()
         frenchDestinations.forEach { label ->
-            composeRule.onNodeWithText(label).fetchSemanticsNode()
+            // The currently selected destination is also visible on the trigger,
+            // so its label legitimately appears twice while the menu is open.
+            assertTrue(
+                "La rubrique $label doit être visible dans le menu",
+                composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+            )
         }
         composeRule.onNodeWithText("Héros").performClick()
         composeRule.waitForIdle()
