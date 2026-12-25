@@ -8,6 +8,7 @@ import com.landsofjail.assistant.model.ProgressionProfileCodec
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.encodeToStream
@@ -554,14 +555,15 @@ private data class StagedArchiveImage(
 
 private data class StagedArchiveEntries(
     val metadata: Map<String, ByteArray>,
+    val profilesFile: File,
     val images: Map<String, StagedArchiveImage>
 ) {
-    val keys: Set<String> get() = metadata.keys + images.keys
+    val keys: Set<String> get() = metadata.keys + "profiles.json" + images.keys
 
     operator fun get(name: String): ByteArray? = metadata[name]
 
     fun cleanup() {
-        images.values.map { it.file }.distinct().forEach { file ->
+        (images.values.map { it.file } + profilesFile).distinct().forEach { file ->
             if (file.exists()) file.delete()
         }
     }
@@ -989,9 +991,12 @@ private data class StagedArchiveEntries(
             "L'archive contient des fichiers inattendus ou non vérifiés."
         }
         checksums.keys().forEach { name ->
-            val actualHash = entries.metadata[name]?.let(::sha256)
-                ?: entries.images[name]?.sha256
-                ?: error("Fichier absent : $name")
+            val actualHash = when (name) {
+                "profiles.json" -> sha256(entries.profilesFile)
+                else -> entries.metadata[name]?.let(::sha256)
+                    ?: entries.images[name]?.sha256
+                    ?: error("Fichier absent : $name")
+            }
             require(actualHash.equals(checksums.getString(name), ignoreCase = true)) {
                 "Fichier endommagé : $name"
             }
@@ -1001,8 +1006,10 @@ private data class StagedArchiveEntries(
         validateBackupManifestHeader(manifest, imageEntries.size)
         require(imageEntries.size <= MAX_IMAGES) { "Trop d'images dans la sauvegarde." }
 
-        val payloadBytes = entries["profiles.json"] ?: error("Profils absents.")
-        val payload = json.decodeFromString<BackupPayload>(String(payloadBytes, Charsets.UTF_8))
+        // Decode from the bounded staged file to avoid a full-size ByteArray and UTF-8 String.
+        val payload = FileInputStream(entries.profilesFile).use { input ->
+            json.decodeFromStream<BackupPayload>(input)
+        }
         payload.legacyAccountPreferencesJson?.let(::validateLegacyPreferences)
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         payload.routineItemsJson?.let(::validateRoutineItems)
@@ -1511,8 +1518,10 @@ private fun validateLegacyPreferences(raw: String) {
                 file.name.startsWith("loj-export-profiles-") && file.name.endsWith(".tmp")
             val isStagedImportImage = file.isFile &&
                 file.name.startsWith("loj-import-image-") && file.name.endsWith(".tmp")
+            val isStagedImportProfiles = file.isFile &&
+                file.name.startsWith("loj-import-profiles-") && file.name.endsWith(".tmp")
             if ((isStagedArchive || isStagedExportImage || isStagedExportProfiles ||
-                    isStagedImportImage) && file.delete()) {
+                    isStagedImportImage || isStagedImportProfiles) && file.delete()) {
                 deleted += 1
             }
         }
@@ -1568,11 +1577,10 @@ private fun validateLegacyPreferences(raw: String) {
     ): StagedArchiveEntries {
         val metadata = linkedMapOf<String, ByteArray>()
         val stagedImages = linkedMapOf<String, StagedArchiveImage>()
-        val temporaryImages = mutableListOf<File>()
+        val temporaryFiles = mutableListOf<File>()
+        var stagedProfilesFile: File? = null
         var total = 0L
         var completed = false
-        // Stage the complete source through a bounded stream before ZIP parsing.
-        // ZipInputStream can stop at the central directory without consuming trailing padding.
         val stagedInput = File.createTempFile("loj-import-check-", ".zip", context.cacheDir)
         try {
             openSource().use { raw ->
@@ -1580,10 +1588,6 @@ private fun validateLegacyPreferences(raw: String) {
                     MaxBytesInputStream(raw, MAX_ARCHIVE_STREAM_BYTES).copyTo(output)
                 }
             }
-            // ZipInputStream alone accepts local file headers without proving that the
-            // archive's central directory and end-of-central-directory record are present.
-            // Validate the completed ZIP container first so a truncated tail cannot be
-            // mistaken for a complete backup merely because all local entries were readable.
             val centralDirectoryNames = ZipFile(stagedInput).use { archive ->
                 val names = archive.entries().asSequence().map { it.name }.toList()
                 require(names.size in 2..MAX_ENTRIES && names.distinct().size == names.size) {
@@ -1605,12 +1609,13 @@ private fun validateLegacyPreferences(raw: String) {
                         require(name == "manifest.json" || name == "profiles.json" || isImage) {
                             "Fichier inattendu dans la sauvegarde."
                         }
-                        require(!metadata.containsKey(name) && !stagedImages.containsKey(name)) {
+                        require(!metadata.containsKey(name) && !stagedImages.containsKey(name) &&
+                            !(name == "profiles.json" && stagedProfilesFile != null)) {
                             "Entrée ZIP en double."
                         }
-                        require(metadata.size + stagedImages.size < MAX_ENTRIES) {
-                            "Trop de fichiers dans la sauvegarde."
-                        }
+                        val stagedCount = metadata.size + stagedImages.size +
+                            if (stagedProfilesFile == null) 0 else 1
+                        require(stagedCount < MAX_ENTRIES) { "Trop de fichiers dans la sauvegarde." }
 
                         val entryLimit = when (name) {
                             "manifest.json" -> MAX_MANIFEST_BYTES
@@ -1619,11 +1624,24 @@ private fun validateLegacyPreferences(raw: String) {
                         }
                         val imageFile = if (isImage) {
                             File.createTempFile("loj-import-image-", ".tmp", context.cacheDir)
-                                .also { temporaryImages.add(it) }
+                                .also { temporaryFiles.add(it) }
+                        } else null
+                        val profilesFile = if (name == "profiles.json") {
+                            File.createTempFile("loj-import-profiles-", ".tmp", context.cacheDir)
+                                .also {
+                                    temporaryFiles.add(it)
+                                    stagedProfilesFile = it
+                                }
                         } else null
                         val digest = if (isImage) MessageDigest.getInstance("SHA-256") else null
-                        val output: java.io.OutputStream = imageFile?.let { FileOutputStream(it) }
-                            ?: ByteArrayOutputStream()
+                        val fileOutput = (imageFile ?: profilesFile)?.let(::FileOutputStream)
+                        val output: java.io.OutputStream = when {
+                            profilesFile != null -> BackupArchiveBoundedOutputStream(
+                                requireNotNull(fileOutput), entryLimit
+                            )
+                            fileOutput != null -> fileOutput
+                            else -> ByteArrayOutputStream()
+                        }
                         var entrySize = 0L
                         try {
                             val buffer = ByteArray(8192)
@@ -1641,35 +1659,36 @@ private fun validateLegacyPreferences(raw: String) {
                                 digest?.update(buffer, 0, count)
                                 output.write(buffer, 0, count)
                             }
-                            if (output is FileOutputStream) output.fd.sync()
+                            output.flush()
+                            fileOutput?.fd?.sync()
                         } finally {
                             output.close()
                         }
 
-                        if (imageFile != null) {
-                            val hash = requireNotNull(digest).digest()
-                                .joinToString("") { byte -> "%02x".format(byte) }
-                            stagedImages[name] = StagedArchiveImage(imageFile, entrySize, hash)
-                        } else {
-                            metadata[name] = (output as ByteArrayOutputStream).toByteArray()
+                        when {
+                            imageFile != null -> {
+                                val hash = requireNotNull(digest).digest()
+                                    .joinToString("") { byte -> "%02x".format(byte) }
+                                stagedImages[name] = StagedArchiveImage(imageFile, entrySize, hash)
+                            }
+                            profilesFile != null -> require(profilesFile.length() == entrySize) {
+                                "Taille du fichier profils temporaire incohérente."
+                            }
+                            else -> metadata[name] = (output as ByteArrayOutputStream).toByteArray()
                         }
                         zip.closeEntry()
                     }
                 }
             }
-            // Validate that local file headers and the central directory describe
-            // exactly the same entries. Checking only the central entry count leaves
-            // room for a ZIP whose local stream contains different hidden entries.
-            require(metadata.keys + stagedImages.keys == centralDirectoryNames) {
+            require(stagedProfilesFile?.isFile == true) { "Profils absents de la sauvegarde." }
+            require(metadata.keys + stagedImages.keys + "profiles.json" == centralDirectoryNames) {
                 "Les entrées locales et le répertoire central ZIP ne correspondent pas."
             }
             completed = true
-            return StagedArchiveEntries(metadata, stagedImages)
+            return StagedArchiveEntries(metadata, requireNotNull(stagedProfilesFile), stagedImages)
         } finally {
             stagedInput.delete()
-            if (!completed) {
-                temporaryImages.forEach { file -> if (file.exists()) file.delete() }
-            }
+            if (!completed) temporaryFiles.forEach { file -> if (file.exists()) file.delete() }
         }
     }
 
