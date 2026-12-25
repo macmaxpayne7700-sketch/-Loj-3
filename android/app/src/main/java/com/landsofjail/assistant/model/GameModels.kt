@@ -580,7 +580,8 @@ fun applyManualHeroEdit(
         val valid = isKnownTacticalLevel(skill.niveau)
         val state = when {
             !valid -> FieldProvenance.UNKNOWN
-            confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
+            (confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames) &&
+                levelState.isCoachUsable() -> FieldProvenance.MANUAL_CONFIRMED
             old != null && old.niveau != skill.niveau -> FieldProvenance.MANUAL_CONFIRMED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
@@ -590,7 +591,11 @@ fun applyManualHeroEdit(
             niveauProvenance = state,
             incertain = !state.isCoachUsable(),
             raisonIncertitude = if (state.isCoachUsable()) null else
-                skill.raisonIncertitude ?: old?.raisonIncertitude ?: "Compétence non confirmée"
+                skill.raisonIncertitude ?: old?.raisonIncertitude ?: when {
+                    !valid -> "Niveau de compétence non confirmé"
+                    old == null || old.niveau != skill.niveau -> "Compétence nouvelle ou modifiée sans revue complète"
+                    else -> "Compétence non confirmée"
+                }
         )
     }
     val uncertain = !levelState.isCoachUsable() || skills.any { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }
@@ -602,9 +607,8 @@ fun applyManualHeroEdit(
         competences = skills,
         incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            if (!levelState.isCoachUsable()) "Niveau du héros non confirmé"
-            else skills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
-                ?: "Compétence du héros à vérifier"
+            previous.raisonIncertitude ?: if (!levelState.isCoachUsable()) "Niveau du héros non confirmé"
+            else "Compétence du héros à vérifier"
         } else null
     )
 }
