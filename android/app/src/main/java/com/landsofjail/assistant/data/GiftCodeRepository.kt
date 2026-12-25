@@ -202,7 +202,17 @@ object GiftCodeRepository {
                 GiftCodeEntry("KOF888", "UNVERIFIED", "MrGuider",
                     note = "Code listé par un site tiers, sans validation officielle."),
                 GiftCodeEntry("KOF1234", "UNVERIFIED", "MrGuider",
-                    note = "Code listé par un site tiers, sans validation officielle.")
+                    note = "Code listé par un site tiers, sans validation officielle."),
+                GiftCodeEntry(
+                    "LOJplayonPC", "UNVERIFIED", "MrGuider · liste actualisée le 19/12/2026",
+                    lastChecked = "19/12/2026",
+                    note = "Signalé dans la liste des codes fonctionnels de MrGuider. Pas de confirmation officielle ni de test en jeu enregistré."
+                ),
+                GiftCodeEntry(
+                    "LOJValentine214", "NEEDS_REVIEW", "MrGuider · liste actualisée le 19/12/2026",
+                    lastChecked = "19/12/2026",
+                    note = "Statut contradictoire : affiché parmi les codes fonctionnels et parmi les codes expirés sur la même page. À tester dans le jeu ; aucune expiration ne peut être retenue sans clarification."
+                )
             ).forEach { add(it) }
         }
         // Apply only explicit published expiry dates even to the offline
