@@ -382,6 +382,24 @@ private fun <T : Any> chooseProvenancedValue(
     }
 }
 
+private fun <T : Any> preferIncomingValue(
+    oldValue: T?,
+    oldProvenance: FieldProvenance?,
+    oldUncertain: Boolean,
+    newValue: T?,
+    newProvenance: FieldProvenance?,
+    newUncertain: Boolean,
+    isUsable: (T) -> Boolean = { true }
+): Boolean {
+    val oldValid = oldValue?.takeIf(isUsable)
+    val newValid = newValue?.takeIf(isUsable)
+    if (newValid == null) return false
+    if (oldValid == null) return true
+    val oldState = resolveFieldProvenance(true, oldProvenance, oldUncertain)
+    val newState = resolveFieldProvenance(true, newProvenance, newUncertain)
+    return !oldState.isCoachUsable() && newState.isCoachUsable()
+}
+
 private fun knownHeroText(value: String?): Boolean =
     !value.isNullOrBlank() && isKnownTacticalLevel(value)
 
@@ -400,8 +418,10 @@ private fun mergeHeroSkill(old: HeroSkill?, fresh: HeroSkill): HeroSkill {
         fresh.niveau, fresh.niveauProvenance, fresh.incertain,
         ::isKnownTacticalLevel
     )
-    val selected = if (level == fresh.niveau && state == resolveFieldProvenance(
-        isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
+    val selected = if (preferIncomingValue(
+        old.niveau, old.niveauProvenance, old.incertain,
+        fresh.niveau, fresh.niveauProvenance, fresh.incertain,
+        ::isKnownTacticalLevel
     )) fresh else old
     return selected.copy(
         niveau = level ?: old.niveau,
@@ -427,8 +447,9 @@ fun mergeHeroRecords(
         ) { it in 1..999 }
         val selectedLevelText = when {
             level == null -> old.niveauTexte.ifBlank { fresh.niveauTexte }
-            level == fresh.niveau && levelState == resolveFieldProvenance(
-                fresh.niveau != null, fresh.niveauProvenance, fresh.incertain
+            preferIncomingValue(
+                old.niveau, old.niveauProvenance, old.incertain,
+                fresh.niveau, fresh.niveauProvenance, fresh.incertain
             ) -> fresh.niveauTexte
             else -> old.niveauTexte
         }
@@ -826,10 +847,11 @@ fun mergeRobotRecords(
             fresh.niveau, fresh.niveauProvenance, fresh.incertain,
             ::isKnownTacticalLevel
         )
-        val freshState = resolveFieldProvenance(
-            isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
-        )
-        val selected = if (level == fresh.niveau && state == freshState) fresh else old
+        val selected = if (preferIncomingValue(
+            old.niveau, old.niveauProvenance, old.incertain,
+            fresh.niveau, fresh.niveauProvenance, fresh.incertain,
+            ::isKnownTacticalLevel
+        )) fresh else old
         return selected.copy(
             niveau = level ?: old.niveau,
             description = selected.description ?: old.description ?: fresh.description,
