@@ -1,26 +1,20 @@
-name: APK Android — développeur et release
+name: APK Android — contrôle visuel
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - android/rebuild-from-main
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-visual-check.yml'
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-apk-\${{ github.ref }}
+  group: android-visual-check
   cancel-in-progress: false
 
 jobs:
-  build-apks:
+  visual-apk:
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 35
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -33,7 +27,7 @@ jobs:
 
       - name: Configurer Android SDK
         run: |
-          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1)
           test -n "$SDKMANAGER" && test -x "$SDKMANAGER"
@@ -46,73 +40,43 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Compiler l'APK développeur (debug)
-        working-directory: android
-        run: |
-          VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
-          gradle assembleDebug --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.dev.$GITHUB_RUN_NUMBER"
-
-      - name: Vérifier l'APK développeur
-        working-directory: android
-        run: |
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          "\${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app/build/outputs/apk/debug/debug-signature.txt
-          "\${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
-          sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
-
-      - name: Publier l'APK développeur
-        uses: actions/upload-artifact@v4
-        with:
-          name: lands-of-jail-APK-DEV-\${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android/app/build/outputs/apk/debug/app-debug.apk.sha256
-            android/app/build/outputs/apk/debug/debug-signature.txt
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Préparer la clé de signature Release
+      - name: Préparer la signature stable pour mise à jour sans désinstallation
         env:
-          KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
-            echo "::error::Secrets de signature Release manquants. L'APK DEV est déjà archivé ; ajouter ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD."
-            exit 1
-          }
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
           printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"
           keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
 
-      - name: Compiler l'APK Release signé
+      - name: Compiler APK de contrôle signé (sans lancer les tests)
         working-directory: android
         env:
-          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
-          gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.$GITHUB_RUN_NUMBER"
+          gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.visual.$GITHUB_RUN_NUMBER"
 
-      - name: Vérifier signature et alignement Release
+      - name: Vérifier la signature et l'alignement
         working-directory: android
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          "\${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app/build/outputs/apk/release/release-signature.txt
-          "\${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app/build/outputs/apk/release/visual-signature.txt
+          "${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           sha256sum "$APK" | tee app/build/outputs/apk/release/app-release.apk.sha256
 
-      - name: Publier l'APK Release
+      - name: Publier l'APK de contrôle
         uses: actions/upload-artifact@v4
         with:
-          name: lands-of-jail-APK-RELEASE-\${{ github.run_number }}
+          name: lands-of-jail-visual-check-${{ github.run_number }}
           path: |
             android/app/build/outputs/apk/release/app-release.apk
             android/app/build/outputs/apk/release/app-release.apk.sha256
-            android/app/build/outputs/apk/release/release-signature.txt
-          if-no-files-found: error
-          retention-days: 90
+            android/app/build/outputs/apk/release/visual-signature.txt
+          retention-days: 14
