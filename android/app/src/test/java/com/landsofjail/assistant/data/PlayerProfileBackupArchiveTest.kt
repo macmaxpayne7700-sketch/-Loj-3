@@ -1552,6 +1552,9 @@ class PlayerProfileBackupArchiveTest {
         val interruptedExportImage = File(context.cacheDir, "loj-export-image-interrupted.tmp").apply {
             writeBytes(byteArrayOf(22, 23))
         }
+        val interruptedExportProfiles = File(context.cacheDir, "loj-export-profiles-interrupted.tmp").apply {
+            writeBytes(byteArrayOf(26, 27))
+        }
         val interruptedImportImage = File(context.cacheDir, "loj-import-image-interrupted.tmp").apply {
             writeBytes(byteArrayOf(24, 25))
         }
@@ -1577,13 +1580,14 @@ class PlayerProfileBackupArchiveTest {
 
         val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
 
-        assertEquals(6, deleted)
+        assertEquals(7, deleted)
         assertTrue(retained.exists())
         assertFalse(orphan.exists())
         assertFalse(interruptedTemporary.exists())
         assertFalse(interruptedExport.exists())
         assertFalse(interruptedImport.exists())
         assertFalse(interruptedExportImage.exists())
+        assertFalse(interruptedExportProfiles.exists())
         assertFalse(interruptedImportImage.exists())
         assertTrue("Cleanup must leave unrelated cache ZIPs untouched", unrelatedZip.exists())
         assertTrue("Cleanup must leave unrelated files in the image folder untouched", unrelatedTemp.exists())
