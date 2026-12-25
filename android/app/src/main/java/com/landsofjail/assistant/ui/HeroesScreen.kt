@@ -55,6 +55,16 @@ internal fun HeroesScreenExtracted(
     var confirmedHeroSkills by remember { mutableStateOf(setOf<String>()) }
     var showHeroHelp by remember { mutableStateOf(false) }
 
+    val confirmWord = when (language) {
+        AppLanguage.FR -> "Confirmer"
+        AppLanguage.EN -> "Confirm"
+        AppLanguage.DE -> "Bestätigen"
+        AppLanguage.TR -> "Onayla"
+        AppLanguage.RU -> "Подтвердить"
+        AppLanguage.ZH -> "确认"
+        AppLanguage.IT -> "Conferma"
+    }
+
     val labels = when (language) {
         AppLanguage.FR -> listOf("Catalogue des héros", "Catalogue en ligne indisponible : les héros déjà enregistrés restent accessibles.", "Aucun héros disponible. Analyse une capture de ta fiche héros pour commencer.", "À obtenir", "HÉROS DANS TON PROFIL", "HÉROS NON ENCORE DÉBLOQUÉ", "Niveau", "Non renseigné", "Étoiles", "Puissance", "Non renseignée", "Rôle", "À vérifier", "certaines données sont incertaines", "Compétences de ton héros", "Niveau, étoiles et puissance seront renseignés dès que tu auras analysé sa fiche en jeu.", "Puissance max à 5★", "Idéal pour", "Compétences du héros", "Ouvrir la fiche wiki", "Modifier manuellement", "Fermer", "Nom", "Étoiles", "Puissance", "Rôle", "Enregistrer", "Annuler", "J’ai vérifié toutes les données du héros et de ses compétences")
         AppLanguage.IT -> listOf("Catalogo eroi", "Catalogo online non disponibile: gli eroi già salvati restano accessibili.", "Nessun eroe disponibile. Analizza uno screenshot della pagina degli eroi per iniziare.", "Da ottenere", "EROE NEL TUO PROFILO", "EROE NON ANCORA SBLOCCATO", "Livello", "Non indicato", "Stelle", "Potenza", "Non indicata", "Ruolo", "Da verificare", "alcuni dati sono incerti", "Abilità del tuo eroe", "Livello, stelle e potenza saranno compilati dopo aver analizzato la scheda dell’eroe nel gioco.", "Potenza massima a 5★", "Ideale per", "Abilità dell’eroe", "Apri la pagina wiki", "Modifica manualmente", "Chiudi", "Nome", "Stelle", "Potenza", "Ruolo", "Salva", "Annulla", "Ho verificato tutti i dati dell’eroe e le sue abilità")
@@ -411,10 +421,10 @@ internal fun HeroesScreenExtracted(
                     OutlinedTextField(editPower, { editPower = it }, label = { Text(labels[24]) }, singleLine = true)
                     OutlinedTextField(editRole, { editRole = it }, label = { Text(labels[25]) }, singleLine = true)
                     listOf(
-                        Triple("level", labels[6], editLevel.toIntOrNull()?.let { it in 1..999 } == true),
-                        Triple("stars", labels[23], editStars.isNotBlank()),
-                        Triple("power", labels[24], editPower.isNotBlank()),
-                        Triple("role", labels[25], editRole.isNotBlank())
+                        Triple("level", "$confirmWord ${labels[6]}", editLevel.toIntOrNull()?.let { it in 1..999 } == true),
+                        Triple("stars", "$confirmWord ${labels[23]}", editStars.isNotBlank()),
+                        Triple("power", "$confirmWord ${labels[24]}", editPower.isNotBlank()),
+                        Triple("role", "$confirmWord ${labels[25]}", editRole.isNotBlank())
                     ).forEach { (key, caption, present) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
@@ -441,7 +451,7 @@ internal fun HeroesScreenExtracted(
                                     }
                                 )
                                 Column(Modifier.weight(1f)) {
-                                    Text("${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                                    Text("$confirmWord: ${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
                                     skill.description?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                                 }
                             }
