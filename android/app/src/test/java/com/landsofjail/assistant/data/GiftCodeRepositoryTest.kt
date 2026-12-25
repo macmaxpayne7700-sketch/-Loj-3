@@ -123,6 +123,22 @@ class GiftCodeRepositoryTest {
     }
 
     @Test
+    fun mrGuiderDecemberCodesAreIncludedWithoutClaimingUnverifiedCodesAreActive() {
+        val entries = GiftCodeRepository.initialSnapshot().entries.associateBy { it.code }
+
+        val pc = entries.getValue("LOJplayonPC")
+        assertEquals("UNVERIFIED", pc.status)
+        assertTrue(pc.source.contains("MrGuider"))
+        assertEquals("19/12/2026", pc.lastChecked)
+
+        val valentine = entries.getValue("LOJValentine214")
+        assertEquals("NEEDS_REVIEW", valentine.status)
+        assertTrue(valentine.source.contains("MrGuider"))
+        assertTrue(valentine.note.contains("contradictoire"))
+        assertTrue(valentine.expiresAt.isBlank())
+    }
+
+    @Test
     fun catalogPreservesCaseSensitiveCodesAndContradictoryReports() {
         val snapshot = GiftCodeRepository.initialSnapshot()
         val lowerCaseCode = snapshot.entries.firstOrNull { it.code == "loj777" }
