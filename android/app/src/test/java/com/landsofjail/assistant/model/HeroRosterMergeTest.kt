@@ -151,4 +151,87 @@ class HeroRosterMergeTest {
         assertEquals(canonicalHeroIdentity("Ryuichi"), canonicalHeroIdentity("Ryuichi Ito"))
     }
 
+
+    @Test
+    fun heroFieldsMergeIndependentlyByProvenance() {
+        val saved = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            etoiles = "4",
+            etoilesProvenance = FieldProvenance.OCR_UNVERIFIED,
+            incertain = true
+        )
+        val incoming = HeroRecord(
+            nom = "Ada",
+            niveau = 30,
+            niveauTexte = "30",
+            niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            rarete = "Legendary",
+            rareteProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            etoiles = "5",
+            etoilesProvenance = FieldProvenance.OCR_UNVERIFIED,
+            incertain = true
+        )
+
+        val merged = mergeHeroRecords(listOf(saved), listOf(incoming)).single()
+
+        assertEquals(80, merged.niveau)
+        assertEquals("80", merged.niveauTexte)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, merged.niveauProvenance)
+        assertEquals("Legendary", merged.rarete)
+        assertEquals(FieldProvenance.SERVER_UNVERIFIED, merged.rareteProvenance)
+        assertEquals("4", merged.etoiles)
+        assertEquals(FieldProvenance.OCR_UNVERIFIED, merged.etoilesProvenance)
+    }
+
+    @Test
+    fun confirmedHeroSkillCannotBeReplacedByUnverifiedSkill() {
+        val saved = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            competences = listOf(
+                HeroSkill("War", "10", niveauProvenance = FieldProvenance.MANUAL_CONFIRMED)
+            )
+        )
+        val incoming = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            competences = listOf(
+                HeroSkill("War", "3", incertain = true, niveauProvenance = FieldProvenance.OCR_UNVERIFIED)
+            ),
+            incertain = true
+        )
+
+        val merged = mergeHeroRecords(listOf(saved), listOf(incoming)).single()
+        val skill = merged.competences.single()
+
+        assertEquals("10", skill.niveau)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, skill.niveauProvenance)
+        assertFalse(skill.incertain)
+    }
+
+    @Test
+    fun coachUsesConfirmedHeroLevelAndSkillsWithoutRequiringOptionalStats() {
+        val hero = HeroRecord(
+            nom = "Ada",
+            niveau = 80,
+            niveauTexte = "80",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            rarete = "Legendary",
+            rareteProvenance = FieldProvenance.OCR_UNVERIFIED,
+            competences = listOf(
+                HeroSkill("War", "10", niveauProvenance = FieldProvenance.MANUAL_CONFIRMED)
+            ),
+            incertain = true
+        )
+
+        assertEquals(listOf(hero), trustedHeroesForTacticalAdvice(listOf(hero)))
+    }
+
 }
