@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +45,8 @@ import com.landsofjail.assistant.model.AppLanguage
 internal fun AssistantTopBar(
     currentLang: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
-    onAnalyzeScreen: () -> Unit
+    onAnalyzeScreen: () -> Unit,
+    onHome: () -> Unit
 ) {
     var showLanguageMenu by remember { mutableStateOf(false) }
     TopAppBar(
@@ -54,6 +59,20 @@ internal fun AssistantTopBar(
             )
         },
         actions = {
+            IconButton(onClick = onHome) {
+                Icon(
+                    imageVector = Icons.Outlined.Home,
+                    contentDescription = when (currentLang) {
+                        AppLanguage.FR -> "Accueil"
+                        AppLanguage.EN -> "Home"
+                        AppLanguage.DE -> "Startseite"
+                        AppLanguage.TR -> "Ana sayfa"
+                        AppLanguage.RU -> "Главная"
+                        AppLanguage.ZH -> "主页"
+                        AppLanguage.IT -> "Home"
+                    }
+                )
+            }
             androidx.compose.foundation.layout.Box {
                 TextButton(onClick = { showLanguageMenu = true }) {
                     Text(currentLang.label)
