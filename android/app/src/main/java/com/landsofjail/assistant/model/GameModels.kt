@@ -544,38 +544,46 @@ fun applyManualRobotEdit(
     confirmAllData: Boolean
 ): RobotRecord {
     require(name.isNotBlank()) { "Le nom du robot est obligatoire." }
+    fun isUnknownRobotValue(value: String?): Boolean =
+        value.isNullOrBlank() || value.trim().lowercase() in setOf("inconnu", "unknown", "-", "?")
+
+    val normalizedLevel = level?.trim()?.ifBlank { null }
+    val missingLevel = isUnknownRobotValue(normalizedLevel)
     val previousSkills = previous?.competences.orEmpty()
         .associateBy { canonicalRobotIdentity(it.nom) }
     val reviewedSkills = skills.map { skill ->
         val oldSkill = previousSkills[canonicalRobotIdentity(skill.nom)]
-        // A newly introduced skill has no trusted provenance. Until the user
-        // explicitly confirms the complete robot sheet, keep that skill uncertain.
-        // Existing user-confirmed skills remain confirmed when editing another field.
-        val keepUncertain = !confirmAllData && (oldSkill?.incertain ?: true)
+        val missingSkillLevel = isUnknownRobotValue(skill.niveau)
+        // Explicit review cannot validate a blank or unknown value. New or
+        // previously uncertain skills also stay uncertain until full confirmation.
+        val keepUncertain = missingSkillLevel ||
+            (!confirmAllData && (oldSkill?.incertain ?: true))
         skill.copy(
             description = skill.description ?: oldSkill?.description,
             incertain = keepUncertain,
             raisonIncertitude = if (keepUncertain) {
                 skill.raisonIncertitude
                     ?: oldSkill?.raisonIncertitude
-                    ?: "Compétence ajoutée sans vérification complète"
+                    ?: if (missingSkillLevel) "Niveau de compétence non confirmé"
+                    else "Compétence ajoutée sans vérification complète"
             } else null
         )
     }
-    // An unchecked review box must never turn a new or edited record into
-    // trusted data. Explicit confirmation is the only path that clears it.
-    val keepRobotUncertain = !confirmAllData &&
-        (previous == null || previous.incertain)
+    // The confirmation checkbox may clear provenance uncertainty only when
+    // the required robot level is actually present and every skill level is known.
+    val keepRobotUncertain = missingLevel ||
+        (!confirmAllData && (previous == null || previous.incertain))
     val uncertain = keepRobotUncertain || reviewedSkills.any { it.incertain }
     return RobotRecord(
         nom = name.trim(),
-        niveau = level?.trim()?.ifBlank { null },
+        niveau = normalizedLevel,
         puissance = power?.trim()?.ifBlank { null },
         rarete = rarity?.trim()?.ifBlank { null },
         competences = reviewedSkills,
         incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            previous?.raisonIncertitude
+            if (missingLevel) "Niveau du robot non confirmé"
+            else previous?.raisonIncertitude
                 ?: reviewedSkills.firstOrNull { it.incertain }?.raisonIncertitude
                 ?: "Données du robot non entièrement vérifiées"
         } else null
