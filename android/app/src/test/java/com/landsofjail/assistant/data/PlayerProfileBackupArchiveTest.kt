@@ -31,6 +31,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -452,6 +453,52 @@ class PlayerProfileBackupArchiveTest {
 
         assertEquals(coach, prefs.getString("progression_profile_profile-main", null))
         assertTrue(prefs.getBoolean("progression_profile_migrated_profile-main", false))
+    }
+
+    @Test
+    fun zipRoundTripRestoresTypedCoachProfileAndClearsDestinationCoachData() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val player = SavedPlayerProfile(id = "source0001", name = "Profil source")
+        val coach = ProgressionPlayerProfile(
+            profileId = player.id,
+            updatedAtEpochMillis = 123456L,
+            forticladCurrentLevel = 4,
+            forticladTargetLevel = 8
+        )
+        prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(player)))
+            .putString("active_profile_id", player.id)
+            .putString("progression_profile_${player.id}", ProgressionProfileCodec.encode(coach))
+            .putBoolean("progression_profile_migrated_${player.id}", true)
+            .commit()
+
+        val archive = File(context.cacheDir, "typed-coach-round-trip.zip")
+        PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+        // Simulate a different destination device with unrelated Coach data.
+        val staleDestination = ProgressionPlayerProfile(
+            profileId = "otherprof",
+            updatedAtEpochMillis = 999999L,
+            forticladCurrentLevel = 99
+        )
+        prefs.edit()
+            .remove("progression_profile_${player.id}")
+            .remove("progression_profile_migrated_${player.id}")
+            .putString("progression_profile_otherprof", ProgressionProfileCodec.encode(staleDestination))
+            .putBoolean("progression_profile_migrated_otherprof", true)
+            .commit()
+
+        PlayerProfileBackupArchive.importFromUri(context, Uri.fromFile(archive))
+
+        val restored = ProgressionProfileCodec.decodeOrNull(
+            prefs.getString("progression_profile_${player.id}", null),
+            player.id
+        )
+        assertEquals(coach, restored)
+        assertTrue(prefs.getBoolean("progression_profile_migrated_${player.id}", false))
+        assertNull(prefs.getString("progression_profile_otherprof", null))
+        assertFalse(prefs.getBoolean("progression_profile_migrated_otherprof", false))
+        archive.delete()
     }
 
     @Test
