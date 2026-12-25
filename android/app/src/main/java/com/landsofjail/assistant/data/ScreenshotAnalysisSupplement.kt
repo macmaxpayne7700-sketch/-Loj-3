@@ -82,6 +82,33 @@ internal fun mergeScreenshotResourceRecords(
 }
 
 /**
+ * Merge building observations by identity without allowing unverified OCR to
+ * override a confirmed level. Conflicting confirmed levels are retained as a
+ * single review-required observation rather than silently choosing one.
+ */
+internal fun mergeBuildingLevelObservations(
+    existing: List<com.landsofjail.assistant.model.BuildingLevelObservation>,
+    incoming: List<com.landsofjail.assistant.model.BuildingLevelObservation>
+): List<com.landsofjail.assistant.model.BuildingLevelObservation> =
+    (existing + incoming)
+        .filter { it.buildingId.isNotBlank() }
+        .groupBy { it.buildingId.trim().lowercase() }
+        .map { (_, candidates) ->
+            val confirmed = candidates.filter { it.confirmed }
+            val chosen = confirmed.firstOrNull() ?: candidates.first()
+            val conflict = confirmed.size > 1 && confirmed.any { it.level != chosen.level }
+            if (conflict) {
+                chosen.copy(
+                    confirmed = false,
+                    reason = chosen.reason
+                        ?: "Conflicting confirmed building levels; review required."
+                )
+            } else {
+                chosen
+            }
+        }
+
+/**
  * Fills gaps in a backend screenshot analysis with local OCR observations.
  * Existing backend values always win; locally observed records remain marked
  * uncertain and are only added when their identity is not already present.
@@ -115,12 +142,18 @@ internal fun supplementScreenshotAnalysis(
         typeCapture = remote.typeCapture.takeIf { it.isNotBlank() && it != "autre" }
             ?: local.typeCapture,
         resumeCapture = summary,
-        puissance = remote.puissance ?: local.puissance,
+        puissance = remote.puissance?.let { existing ->
+            local.puissance?.let { incoming ->
+                com.landsofjail.assistant.model.mergePowerMetric(existing, incoming)
+            } ?: existing
+        } ?: local.puissance,
         ressources = resources,
         heros = heroes,
         robots = robots,
         champsIncertains = uncertainty,
-        niveauxBatiments = (remote.niveauxBatiments + local.niveauxBatiments)
-            .distinctBy { "${it.buildingId.lowercase()}|${it.level}|${it.confirmed}" }
+        niveauxBatiments = mergeBuildingLevelObservations(
+            remote.niveauxBatiments,
+            local.niveauxBatiments
+        )
     )
 }
