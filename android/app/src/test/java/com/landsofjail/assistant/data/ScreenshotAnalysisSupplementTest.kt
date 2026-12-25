@@ -306,7 +306,6 @@ class ScreenshotAnalysisSupplementTest {
         assertTrue(hero.incertain)
     }
 
-}
 
     @Test
     fun staleLocalOcrCannotReplaceExplicitlyManualConfirmedHeroAndRobotFields() {
@@ -392,4 +391,4 @@ class ScreenshotAnalysisSupplementTest {
             robot.puissanceProvenance
         )
     }
-
+}
