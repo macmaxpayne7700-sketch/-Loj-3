@@ -305,24 +305,39 @@ fun mergeHeroRecords(
 ): List<HeroRecord> {
     val merged = linkedMapOf<String, HeroRecord>()
     fun merge(old: HeroRecord, fresh: HeroRecord): HeroRecord {
-        if (!old.incertain && fresh.incertain) return old
         val skills = linkedMapOf<String, HeroSkill>()
         (old.competences + fresh.competences).forEach { skill ->
             val key = canonicalHeroIdentity(skill.nom)
             if (key.isBlank()) return@forEach
             val previous = skills[key]
-            if (previous == null || !skill.incertain) {
+            if (previous == null || (!skill.incertain && !fresh.incertain)) {
                 skills[key] = skill
             } else if (previous.description.isNullOrBlank() && !skill.description.isNullOrBlank()) {
                 skills[key] = previous.copy(description = skill.description)
             }
         }
-        fun text(oldValue: String?, newValue: String?): String? =
-            newValue?.trim()?.takeIf { it.isNotBlank() } ?: oldValue?.trim()?.takeIf { it.isNotBlank() }
+        fun text(oldValue: String?, newValue: String?): String? {
+            val oldText = oldValue?.trim()?.takeIf { it.isNotBlank() }
+            val newText = newValue?.trim()?.takeIf { it.isNotBlank() }
+            return if (fresh.incertain) oldText ?: newText else newText ?: oldText
+        }
         val mergedSkills = skills.values.toList()
+        val fillsPreviouslyMissingField = listOf(
+            old.niveauTexte to fresh.niveauTexte,
+            old.rarete to fresh.rarete,
+            old.etoiles to fresh.etoiles,
+            old.roleHero to fresh.roleHero,
+            old.puissanceHero to fresh.puissanceHero
+        ).any { (oldValue, newValue) ->
+            oldValue.isNullOrBlank() && !newValue.isNullOrBlank()
+        } || (old.niveau == null && fresh.niveau != null) ||
+            (old.competences.map { canonicalHeroIdentity(it.nom) }.toSet()
+                .containsAll(fresh.competences.map { canonicalHeroIdentity(it.nom) }.toSet()).not())
+        val uncertainContribution = fresh.incertain && fillsPreviouslyMissingField
+        val mergedUncertain = old.incertain || uncertainContribution || mergedSkills.any { it.incertain }
         return fresh.copy(
             nom = text(old.nom, fresh.nom) ?: fresh.nom,
-            niveau = fresh.niveau ?: old.niveau,
+            niveau = if (fresh.incertain) old.niveau ?: fresh.niveau else fresh.niveau ?: old.niveau,
             niveauTexte = text(old.niveauTexte, fresh.niveauTexte) ?: fresh.niveauTexte,
             rarete = text(old.rarete, fresh.rarete),
             etoiles = text(old.etoiles, fresh.etoiles),
@@ -339,9 +354,10 @@ fun mergeHeroRecords(
             idealPour = text(old.idealPour, fresh.idealPour),
             wikiUrl = text(old.wikiUrl, fresh.wikiUrl),
             competences = mergedSkills,
-            incertain = fresh.incertain || mergedSkills.any { it.incertain },
-            raisonIncertitude = if (fresh.incertain || mergedSkills.any { it.incertain }) {
-                fresh.raisonIncertitude ?: old.raisonIncertitude
+            incertain = mergedUncertain,
+            raisonIncertitude = if (mergedUncertain) {
+                old.raisonIncertitude ?: fresh.raisonIncertitude
+                    ?: mergedSkills.firstOrNull { it.incertain }?.raisonIncertitude
             } else null
         )
     }
