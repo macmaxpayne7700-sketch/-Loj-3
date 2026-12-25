@@ -87,11 +87,11 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
                             Text(t("Publication : " + date, "Published: " + date, "Veröffentlicht: " + date, "Yayın tarihi: " + date, "Опубликовано: " + date, "发布日期：" + date, "Pubblicata: " + date), style = MaterialTheme.typography.bodySmall)
                         }
                         if (available.releaseNotes.isNotBlank()) Text(available.releaseNotes, style = MaterialTheme.typography.bodySmall, maxLines = 8)
-                        Text(t("Le téléchargement n’est pas automatique. La page officielle GitHub s’ouvrira ; Android demandera confirmation avant l’installation.", "Nothing downloads automatically. The official GitHub page will open; Android will ask before installation.", "Es wird nichts automatisch heruntergeladen. Die offizielle GitHub-Seite wird geöffnet; Android fragt vor der Installation nach.", "Otomatik indirme yapılmaz. Resmî GitHub sayfası açılır; Android kurulumdan önce onay ister.", "Автоматическая загрузка не выполняется. Откроется официальная страница GitHub; Android запросит подтверждение установки.", "不会自动下载。将打开 GitHub 官方页面；安装前 Android 会请求确认。", "Il download non è automatico. Si aprirà la pagina ufficiale GitHub; Android chiederà conferma prima dell’installazione."), style = MaterialTheme.typography.bodySmall)
+                        Text(t("Le téléchargement de l’APK s’ouvrira directement. Après le téléchargement, touche le fichier APK et confirme l’installation Android.", "The APK download will open directly. After downloading, tap the APK file and confirm Android installation.", "Der APK-Download wird direkt geöffnet. Tippe nach dem Download auf die APK-Datei und bestätige die Android-Installation.", "APK indirmesi doğrudan açılır. İndirdikten sonra APK dosyasına dokun ve Android kurulumunu onayla.", "Откроется прямая загрузка APK. После загрузки нажмите файл APK и подтвердите установку Android.", "将直接打开 APK 下载。下载后点击 APK 文件并确认 Android 安装。", "Si aprirà direttamente il download dell’APK. Dopo il download, tocca il file APK e conferma l’installazione Android."), style = MaterialTheme.typography.bodySmall)
                         Button(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.releasePageUrl)))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkDownloadUrl)))
                         }, modifier = Modifier.fillMaxWidth()) {
-                            Text(t("Voir la mise à jour", "View update", "Update ansehen", "Güncellemeyi görüntüle", "Посмотреть обновление", "查看更新", "Visualizza aggiornamento"))
+                            Text(t("Télécharger l’APK", "Download APK", "APK herunterladen", "APK indir", "Скачать APK", "下载 APK", "Scarica APK"))
                         }
                     }
                 }
