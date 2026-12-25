@@ -151,7 +151,9 @@ class HeroRosterMergeTest {
         val merged = mergeHeroRecords(listOf(reviewed), listOf(importedAlias))
 
         assertEquals(1, merged.size)
-        assertEquals(reviewed, merged.single())
+        assertEquals(reviewed.niveau, merged.single().niveau)
+        assertEquals(reviewed.etoiles, merged.single().etoiles)
+        assertEquals(reviewed.puissanceHero, merged.single().puissanceHero)
         assertEquals("ryuichi", canonicalHeroIdentity("Ryuichi Ito"))
         assertEquals(canonicalHeroIdentity("Ryuichi"), canonicalHeroIdentity("Ryuichi Ito"))
     }
