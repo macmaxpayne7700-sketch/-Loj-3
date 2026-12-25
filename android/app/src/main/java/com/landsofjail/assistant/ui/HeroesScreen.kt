@@ -410,12 +410,16 @@ internal fun HeroesScreenExtracted(
                     OutlinedTextField(editStars, { editStars = it }, label = { Text(labels[23]) }, singleLine = true)
                     OutlinedTextField(editPower, { editPower = it }, label = { Text(labels[24]) }, singleLine = true)
                     OutlinedTextField(editRole, { editRole = it }, label = { Text(labels[25]) }, singleLine = true)
-                    @Composable
-                    fun fieldConfirmation(key: String, caption: String, valuePresent: Boolean) {
+                    listOf(
+                        Triple("level", labels[6], editLevel.toIntOrNull()?.let { it in 1..999 } == true),
+                        Triple("stars", labels[23], editStars.isNotBlank()),
+                        Triple("power", labels[24], editPower.isNotBlank()),
+                        Triple("role", labels[25], editRole.isNotBlank())
+                    ).forEach { (key, caption, present) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = key in confirmedHeroFields,
-                                enabled = valuePresent,
+                                enabled = present,
                                 onCheckedChange = { checked ->
                                     confirmedHeroFields = if (checked) confirmedHeroFields + key else confirmedHeroFields - key
                                 }
@@ -423,10 +427,6 @@ internal fun HeroesScreenExtracted(
                             Text(caption, style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    fieldConfirmation("level", labels[6], editLevel.toIntOrNull()?.let { it in 1..999 } == true)
-                    fieldConfirmation("stars", labels[23], editStars.isNotBlank())
-                    fieldConfirmation("power", labels[24], editPower.isNotBlank())
-                    fieldConfirmation("role", labels[25], editRole.isNotBlank())
                     if (original.competences.isNotEmpty()) {
                         Text(labels[18], fontWeight = FontWeight.Bold)
                         original.competences.forEach { skill ->
