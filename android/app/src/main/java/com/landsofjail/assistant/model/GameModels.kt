@@ -375,7 +375,8 @@ private fun <T : Any> chooseProvenancedValue(
     newValue: T?,
     newProvenance: FieldProvenance?,
     newUncertain: Boolean,
-    isUsable: (T) -> Boolean = { true }
+    isUsable: (T) -> Boolean = { true },
+    preserveOldWhenBothLegacyTrusted: Boolean = false
 ): Pair<T?, FieldProvenance> {
     val oldValid = oldValue?.takeIf(isUsable)
     val newValid = newValue?.takeIf(isUsable)
@@ -387,7 +388,8 @@ private fun <T : Any> chooseProvenancedValue(
         newValid == null -> oldValid to oldState
         oldState == FieldProvenance.MANUAL_CONFIRMED &&
             newState != FieldProvenance.MANUAL_CONFIRMED -> oldValid to oldState
-        oldState == FieldProvenance.LEGACY_TRUSTED &&
+        preserveOldWhenBothLegacyTrusted &&
+            oldState == FieldProvenance.LEGACY_TRUSTED &&
             newState == FieldProvenance.LEGACY_TRUSTED -> oldValid to oldState
         newState.isCoachUsable() -> newValid to newState
         oldState.isCoachUsable() -> oldValid to oldState
@@ -827,10 +829,11 @@ fun applyManualRobotEdit(
         nom = name.trim(), niveau = normalizedLevel, puissance = normalizedPower, rarete = normalizedRarity,
         competences = reviewedSkills, incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
-            else previous?.raisonIncertitude
-                ?: reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
-                ?: "Données du robot non entièrement vérifiées"
+            previous?.raisonIncertitude
+                ?: if (!levelState.isCoachUsable() && !confirmAllData) "Niveau du robot en attente de vérification"
+                else if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
+                else reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
+                    ?: "Données du robot non entièrement vérifiées"
         } else null,
         niveauProvenance = levelState, puissanceProvenance = powerState, rareteProvenance = rarityState
     )
@@ -908,7 +911,8 @@ fun mergeRobotRecords(
         val (level, state) = chooseProvenancedValue(
             old.niveau, old.niveauProvenance, old.incertain,
             fresh.niveau, fresh.niveauProvenance, fresh.incertain,
-            ::isKnownTacticalLevel
+            ::isKnownTacticalLevel,
+            preserveOldWhenBothLegacyTrusted = true
         )
         val oldState = resolveFieldProvenance(
             isKnownTacticalLevel(old.niveau), old.niveauProvenance, old.incertain
@@ -971,16 +975,19 @@ fun mergeRobotRecords(
         }
         val (level, levelState) = chooseProvenancedValue(
             old.niveau, old.niveauProvenance, old.incertain,
-            record.niveau, record.niveauProvenance, record.incertain, ::isKnownTacticalLevel
+            record.niveau, record.niveauProvenance, record.incertain,
+            ::isKnownTacticalLevel, preserveOldWhenBothLegacyTrusted = true
         )
         val (power, powerState) = chooseProvenancedValue(
             old.puissance, old.puissanceProvenance, old.incertain,
-            record.puissance, record.puissanceProvenance, record.incertain
-        ) { !it.isBlank() }
+            record.puissance, record.puissanceProvenance, record.incertain,
+            isUsable = { !it.isBlank() }, preserveOldWhenBothLegacyTrusted = true
+        )
         val (rarity, rarityState) = chooseProvenancedValue(
             old.rarete, old.rareteProvenance, old.incertain,
-            record.rarete, record.rareteProvenance, record.incertain
-        ) { !it.isBlank() }
+            record.rarete, record.rareteProvenance, record.incertain,
+            isUsable = { !it.isBlank() }, preserveOldWhenBothLegacyTrusted = true
+        )
         val skills = linkedMapOf<String, RobotSkill>()
         (old.competences + record.competences).forEach { skill ->
             val skillKey = canonicalRobotIdentity(skill.nom)
