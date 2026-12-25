@@ -300,20 +300,41 @@ fun isKnownTacticalLevel(value: String?): Boolean {
         normalized !in setOf("inconnu", "unknown", "n/a", "na", "-", "—", "?")
 }
 
+/** Select only the fields required by tactical advice; unrelated missing stats do not block a roster entry. */
 fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
     heroes.filter { hero ->
-        !hero.incertain && hero.competences.isNotEmpty() &&
+        resolveFieldProvenance(
+            hasValue = hero.niveau != null && hero.niveau in 1..999,
+            explicit = hero.niveauProvenance,
+            legacyUncertain = hero.incertain
+        ).isCoachUsable() &&
+            hero.competences.isNotEmpty() &&
             hero.competences.all { skill ->
-                !skill.incertain && isKnownTacticalLevel(skill.niveau)
+                isKnownTacticalLevel(skill.niveau) &&
+                    resolveFieldProvenance(
+                        hasValue = isKnownTacticalLevel(skill.niveau),
+                        explicit = skill.niveauProvenance,
+                        legacyUncertain = skill.incertain
+                    ).isCoachUsable()
             }
     }
 
 fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord> =
     robots.filter { robot ->
-        !robot.incertain && isKnownTacticalLevel(robot.niveau) &&
+        isKnownTacticalLevel(robot.niveau) &&
+            resolveFieldProvenance(
+                hasValue = isKnownTacticalLevel(robot.niveau),
+                explicit = robot.niveauProvenance,
+                legacyUncertain = robot.incertain
+            ).isCoachUsable() &&
             robot.competences.isNotEmpty() &&
             robot.competences.all { skill ->
-                !skill.incertain && isKnownTacticalLevel(skill.niveau)
+                isKnownTacticalLevel(skill.niveau) &&
+                    resolveFieldProvenance(
+                        hasValue = isKnownTacticalLevel(skill.niveau),
+                        explicit = skill.niveauProvenance,
+                        legacyUncertain = skill.incertain
+                    ).isCoachUsable()
             }
     }
 
@@ -333,81 +354,145 @@ fun canonicalHeroIdentity(name: String): String {
  * row to erase a previously reviewed hero. Confirmed rows enrich old records,
  * while omitted fields and skills are retained.
  */
+/**
+ * Select a field and its provenance atomically. Confirmed/legacy-trusted data
+ * wins over OCR/server suggestions; when both are unverified, keep the older
+ * value. An unverified value may fill a genuinely empty field.
+ */
+private fun <T : Any> chooseProvenancedValue(
+    oldValue: T?,
+    oldProvenance: FieldProvenance?,
+    oldUncertain: Boolean,
+    newValue: T?,
+    newProvenance: FieldProvenance?,
+    newUncertain: Boolean,
+    isUsable: (T) -> Boolean = { true }
+): Pair<T?, FieldProvenance> {
+    val oldValid = oldValue?.takeIf(isUsable)
+    val newValid = newValue?.takeIf(isUsable)
+    val oldState = resolveFieldProvenance(oldValid != null, oldProvenance, oldUncertain)
+    val newState = resolveFieldProvenance(newValid != null, newProvenance, newUncertain)
+    return when {
+        oldValid == null && newValid == null -> null to FieldProvenance.UNKNOWN
+        oldValid == null -> newValid to newState
+        newValid == null -> oldValid to oldState
+        oldState.isCoachUsable() -> oldValid to oldState
+        newState.isCoachUsable() -> newValid to newState
+        else -> oldValid to oldState
+    }
+}
+
+private fun knownHeroText(value: String?): Boolean =
+    !value.isNullOrBlank() && isKnownTacticalLevel(value)
+
+private fun mergeHeroSkill(old: HeroSkill?, fresh: HeroSkill): HeroSkill {
+    if (old == null) {
+        val state = resolveFieldProvenance(
+            isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
+        )
+        return fresh.copy(
+            niveauProvenance = state,
+            incertain = !state.isCoachUsable()
+        )
+    }
+    val (level, state) = chooseProvenancedValue(
+        old.niveau, old.niveauProvenance, old.incertain,
+        fresh.niveau, fresh.niveauProvenance, fresh.incertain,
+        ::isKnownTacticalLevel
+    )
+    val selected = if (level == fresh.niveau && state == resolveFieldProvenance(
+        isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
+    )) fresh else old
+    return selected.copy(
+        niveau = level ?: old.niveau,
+        description = selected.description ?: old.description ?: fresh.description,
+        iconUrl = selected.iconUrl ?: old.iconUrl ?: fresh.iconUrl,
+        niveauProvenance = state,
+        incertain = !state.isCoachUsable(),
+        raisonIncertitude = if (state.isCoachUsable()) null else
+            selected.raisonIncertitude ?: old.raisonIncertitude ?: fresh.raisonIncertitude
+    )
+}
+
+/** Merge hero statistics independently; never let one uncertain stat taint another. */
 fun mergeHeroRecords(
     existing: List<HeroRecord>,
     incoming: List<HeroRecord>
 ): List<HeroRecord> {
     val merged = linkedMapOf<String, HeroRecord>()
     fun merge(old: HeroRecord, fresh: HeroRecord): HeroRecord {
+        val (level, levelState) = chooseProvenancedValue(
+            old.niveau, old.niveauProvenance, old.incertain,
+            fresh.niveau, fresh.niveauProvenance, fresh.incertain
+        ) { it in 1..999 }
+        val selectedLevelText = when {
+            level == null -> old.niveauTexte.ifBlank { fresh.niveauTexte }
+            level == fresh.niveau && levelState == resolveFieldProvenance(
+                fresh.niveau != null, fresh.niveauProvenance, fresh.incertain
+            ) -> fresh.niveauTexte
+            else -> old.niveauTexte
+        }
+        fun stat(oldValue: String?, oldState: FieldProvenance?, newValue: String?, newState: FieldProvenance?): Pair<String?, FieldProvenance> =
+            chooseProvenancedValue(oldValue, oldState, old.incertain, newValue, newState, fresh.incertain, ::knownHeroText)
+
+        val (rarity, rarityState) = stat(old.rarete, old.rareteProvenance, fresh.rarete, fresh.rareteProvenance)
+        val (stars, starsState) = stat(old.etoiles, old.etoilesProvenance, fresh.etoiles, fresh.etoilesProvenance)
+        val (role, roleState) = stat(old.roleHero, old.roleProvenance, fresh.roleHero, fresh.roleProvenance)
+        val (power, powerState) = stat(old.puissanceHero, old.puissanceProvenance, fresh.puissanceHero, fresh.puissanceProvenance)
+
         val skills = linkedMapOf<String, HeroSkill>()
         (old.competences + fresh.competences).forEach { skill ->
             val key = canonicalHeroIdentity(skill.nom)
             if (key.isBlank()) return@forEach
-            val previous = skills[key]
-            if (previous == null || (!skill.incertain && !fresh.incertain)) {
-                skills[key] = skill
-            } else if (previous.description.isNullOrBlank() && !skill.description.isNullOrBlank()) {
-                skills[key] = previous.copy(description = skill.description)
-            }
-        }
-        fun text(oldValue: String?, newValue: String?): String? {
-            val oldText = oldValue?.trim()?.takeIf { it.isNotBlank() }
-            val newText = newValue?.trim()?.takeIf { it.isNotBlank() }
-            return if (fresh.incertain) oldText ?: newText else newText ?: oldText
+            skills[key] = skills[key]?.let { mergeHeroSkill(it, skill) } ?: mergeHeroSkill(null, skill)
         }
         val mergedSkills = skills.values.toList()
-        val fillsPreviouslyMissingField = listOf(
-            old.niveauTexte to fresh.niveauTexte,
-            old.rarete to fresh.rarete,
-            old.etoiles to fresh.etoiles,
-            old.roleHero to fresh.roleHero,
-            old.puissanceHero to fresh.puissanceHero
-        ).any { (oldValue, newValue) ->
-            oldValue.isNullOrBlank() && !newValue.isNullOrBlank()
-        } || (old.niveau == null && fresh.niveau != null) ||
-            (old.competences.map { canonicalHeroIdentity(it.nom) }.toSet()
-                .containsAll(fresh.competences.map { canonicalHeroIdentity(it.nom) }.toSet()).not())
-        val uncertainContribution = fresh.incertain && fillsPreviouslyMissingField
-        val mergedUncertain = old.incertain || uncertainContribution || mergedSkills.any { it.incertain }
+        val requiredUncertain = !levelState.isCoachUsable() ||
+            mergedSkills.any { !resolveFieldProvenance(
+                isKnownTacticalLevel(it.niveau), it.niveauProvenance, it.incertain
+            ).isCoachUsable() }
         return fresh.copy(
-            nom = text(old.nom, fresh.nom) ?: fresh.nom,
-            niveau = if (fresh.incertain) old.niveau ?: fresh.niveau else fresh.niveau ?: old.niveau,
-            niveauTexte = text(old.niveauTexte, fresh.niveauTexte) ?: fresh.niveauTexte,
-            rarete = text(old.rarete, fresh.rarete),
-            etoiles = text(old.etoiles, fresh.etoiles),
-            roleHero = text(old.roleHero, fresh.roleHero),
-            puissanceHero = text(old.puissanceHero, fresh.puissanceHero),
-            imageUrl = text(old.imageUrl, fresh.imageUrl),
-            avatarUrl = text(old.avatarUrl, fresh.avatarUrl),
-            titre = text(old.titre, fresh.titre),
-            typeTroupe = text(old.typeTroupe, fresh.typeTroupe),
-            categorie = text(old.categorie, fresh.categorie),
-            saison = text(old.saison, fresh.saison),
-            puissanceMax5Etoiles = text(old.puissanceMax5Etoiles, fresh.puissanceMax5Etoiles),
-            resumeBio = text(old.resumeBio, fresh.resumeBio),
-            idealPour = text(old.idealPour, fresh.idealPour),
-            wikiUrl = text(old.wikiUrl, fresh.wikiUrl),
+            nom = old.nom.ifBlank { fresh.nom },
+            niveau = level,
+            niveauTexte = selectedLevelText,
+            rarete = rarity,
+            etoiles = stars,
+            roleHero = role,
+            puissanceHero = power,
+            niveauProvenance = levelState,
+            rareteProvenance = rarityState,
+            etoilesProvenance = starsState,
+            roleProvenance = roleState,
+            puissanceProvenance = powerState,
+            imageUrl = old.imageUrl ?: fresh.imageUrl,
+            avatarUrl = old.avatarUrl ?: fresh.avatarUrl,
+            titre = old.titre ?: fresh.titre,
+            typeTroupe = old.typeTroupe ?: fresh.typeTroupe,
+            categorie = old.categorie ?: fresh.categorie,
+            saison = old.saison ?: fresh.saison,
+            puissanceMax5Etoiles = old.puissanceMax5Etoiles ?: fresh.puissanceMax5Etoiles,
+            resumeBio = old.resumeBio ?: fresh.resumeBio,
+            idealPour = old.idealPour ?: fresh.idealPour,
+            wikiUrl = old.wikiUrl ?: fresh.wikiUrl,
             competences = mergedSkills,
-            incertain = mergedUncertain,
-            raisonIncertitude = if (mergedUncertain) {
-                old.raisonIncertitude ?: fresh.raisonIncertitude
-                    ?: mergedSkills.firstOrNull { it.incertain }?.raisonIncertitude
-            } else null
+            incertain = requiredUncertain,
+            raisonIncertitude = if (requiredUncertain) old.raisonIncertitude
+                ?: fresh.raisonIncertitude ?: mergedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+            else null
         )
     }
     (existing + incoming).forEach { hero ->
         val key = canonicalHeroIdentity(hero.nom)
         if (key.isBlank()) return@forEach
-        val previous = merged[key]
-        merged[key] = if (previous == null) hero else merge(previous, hero)
+        val old = merged[key]
+        merged[key] = if (old == null) {
+            val state = resolveFieldProvenance(hero.niveau != null, hero.niveauProvenance, hero.incertain)
+            hero.copy(niveauProvenance = state)
+        } else merge(old, hero)
     }
     return merged.values.sortedBy { canonicalHeroIdentity(it.nom) }
 }
 
-/**
- * Replace only the hero row selected for editing. The expected value guards against
- * a stale index if the roster changed while the edit dialog was open.
- */
 fun updateHeroAtIndex(
     existing: List<HeroRecord>,
     index: Int,
@@ -729,88 +814,89 @@ fun mergeRobotRecords(
     existing: List<RobotRecord>,
     incoming: List<RobotRecord>
 ): List<RobotRecord> {
-    fun chooseValue(
-        oldValue: String?,
-        oldUncertain: Boolean,
-        newValue: String?,
-        newUncertain: Boolean
-    ): Pair<String?, Boolean> {
-        val old = oldValue?.trim()?.takeIf { it.isNotEmpty() }
-        val fresh = newValue?.trim()?.takeIf { it.isNotEmpty() }
-        return when {
-            // A partial/uncertain OCR row must never replace any stored value.
-            // The record-level flag cannot tell us which old field was reviewed,
-            // so preserve every non-empty old value conservatively.
-            old != null && newUncertain -> old to oldUncertain
-            old != null && !oldUncertain -> old to false
-            fresh != null && !newUncertain -> fresh to false
-            old != null -> old to oldUncertain
-            fresh != null -> fresh to newUncertain
-            else -> null to false
-        }
-    }
-
-    fun mergeSkills(oldSkills: List<RobotSkill>, newSkills: List<RobotSkill>): List<RobotSkill> {
-        val byName = linkedMapOf<String, RobotSkill>()
-        fun add(skill: RobotSkill) {
-            val key = canonicalRobotIdentity(skill.nom)
-            if (key.isBlank()) return
-            val previous = byName[key]
-            if (previous == null) {
-                byName[key] = skill
-                return
-            }
-            val oldKnown = previous.niveau.isNotBlank() &&
-                !previous.niveau.equals("inconnu", true) && !previous.incertain
-            val newKnown = skill.niveau.isNotBlank() &&
-                !skill.niveau.equals("inconnu", true) && !skill.incertain
-            val selected = when {
-                oldKnown -> previous
-                newKnown -> skill
-                previous.niveau.isNotBlank() && !previous.niveau.equals("inconnu", true) -> previous
-                else -> skill
-            }
-            byName[key] = selected.copy(
-                description = selected.description ?: previous.description ?: skill.description,
-                incertain = selected.incertain,
-                raisonIncertitude = if (selected.incertain) {
-                    selected.raisonIncertitude ?: previous.raisonIncertitude ?: skill.raisonIncertitude
-                } else null
+    fun mergeSkill(old: RobotSkill?, fresh: RobotSkill): RobotSkill {
+        if (old == null) {
+            val state = resolveFieldProvenance(
+                isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
             )
+            return fresh.copy(niveauProvenance = state, incertain = !state.isCoachUsable())
         }
-        oldSkills.forEach(::add)
-        newSkills.forEach(::add)
-        return byName.values.toList()
+        val (level, state) = chooseProvenancedValue(
+            old.niveau, old.niveauProvenance, old.incertain,
+            fresh.niveau, fresh.niveauProvenance, fresh.incertain,
+            ::isKnownTacticalLevel
+        )
+        val freshState = resolveFieldProvenance(
+            isKnownTacticalLevel(fresh.niveau), fresh.niveauProvenance, fresh.incertain
+        )
+        val selected = if (level == fresh.niveau && state == freshState) fresh else old
+        return selected.copy(
+            niveau = level ?: old.niveau,
+            description = selected.description ?: old.description ?: fresh.description,
+            niveauProvenance = state,
+            incertain = !state.isCoachUsable(),
+            raisonIncertitude = if (state.isCoachUsable()) null else
+                selected.raisonIncertitude ?: old.raisonIncertitude ?: fresh.raisonIncertitude
+        )
     }
-
     val merged = linkedMapOf<String, RobotRecord>()
-    fun add(record: RobotRecord) {
+    (existing + incoming).forEach { record ->
         val key = canonicalRobotIdentity(record.nom)
-        if (key.isBlank()) return
-        val previous = merged[key]
-        if (previous == null) {
-            merged[key] = record.copy(nom = record.nom.trim())
-            return
+        if (key.isBlank()) return@forEach
+        val old = merged[key]
+        if (old == null) {
+            merged[key] = record.copy(
+                nom = record.nom.trim(),
+                niveauProvenance = resolveFieldProvenance(
+                    isKnownTacticalLevel(record.niveau), record.niveauProvenance, record.incertain
+                ),
+                puissanceProvenance = resolveFieldProvenance(
+                    !record.puissance.isNullOrBlank(), record.puissanceProvenance, record.incertain
+                ),
+                rareteProvenance = resolveFieldProvenance(
+                    !record.rarete.isNullOrBlank(), record.rareteProvenance, record.incertain
+                ),
+                competences = record.competences.map { mergeSkill(null, it) }
+            )
+            return@forEach
         }
-        val (level, levelUncertain) = chooseValue(previous.niveau, previous.incertain, record.niveau, record.incertain)
-        val (power, powerUncertain) = chooseValue(previous.puissance, previous.incertain, record.puissance, record.incertain)
-        val (rarity, rarityUncertain) = chooseValue(previous.rarete, previous.incertain, record.rarete, record.incertain)
-        val skills = mergeSkills(previous.competences, record.competences)
-        val uncertain = levelUncertain || powerUncertain || rarityUncertain || skills.any { it.incertain }
-        merged[key] = previous.copy(
+        val (level, levelState) = chooseProvenancedValue(
+            old.niveau, old.niveauProvenance, old.incertain,
+            record.niveau, record.niveauProvenance, record.incertain, ::isKnownTacticalLevel
+        )
+        val (power, powerState) = chooseProvenancedValue(
+            old.puissance, old.puissanceProvenance, old.incertain,
+            record.puissance, record.puissanceProvenance, record.incertain
+        ) { !it.isBlank() }
+        val (rarity, rarityState) = chooseProvenancedValue(
+            old.rarete, old.rareteProvenance, old.incertain,
+            record.rarete, record.rareteProvenance, record.incertain
+        ) { !it.isBlank() }
+        val skills = linkedMapOf<String, RobotSkill>()
+        (old.competences + record.competences).forEach { skill ->
+            val skillKey = canonicalRobotIdentity(skill.nom)
+            if (skillKey.isBlank()) return@forEach
+            skills[skillKey] = skills[skillKey]?.let { mergeSkill(it, skill) } ?: mergeSkill(null, skill)
+        }
+        val mergedSkills = skills.values.toList()
+        val uncertain = !levelState.isCoachUsable() || mergedSkills.any {
+            !resolveFieldProvenance(
+                isKnownTacticalLevel(it.niveau), it.niveauProvenance, it.incertain
+            ).isCoachUsable()
+        }
+        merged[key] = old.copy(
             niveau = level,
             puissance = power,
             rarete = rarity,
-            competences = skills,
+            niveauProvenance = levelState,
+            puissanceProvenance = powerState,
+            rareteProvenance = rarityState,
+            competences = mergedSkills,
             incertain = uncertain,
-            raisonIncertitude = if (uncertain) {
-                previous.raisonIncertitude ?: record.raisonIncertitude
-            } else null
+            raisonIncertitude = if (uncertain) old.raisonIncertitude ?: record.raisonIncertitude
+                ?: mergedSkills.firstOrNull { it.incertain }?.raisonIncertitude else null
         )
     }
-
-    existing.forEach(::add)
-    incoming.forEach(::add)
     return merged.values.sortedBy { it.nom.lowercase() }
 }
 
