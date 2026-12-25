@@ -6,6 +6,7 @@ import android.util.Base64
 import com.landsofjail.assistant.model.AdviceMode
 import com.landsofjail.assistant.model.AdviceRecommendation
 import com.landsofjail.assistant.model.AppLanguage
+import com.landsofjail.assistant.model.FieldProvenance
 import com.landsofjail.assistant.model.GroundedWebSource
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.HeroCatalogEntry
@@ -178,10 +179,51 @@ class GeminiAssistantRepository(
             }
 
             val wrapper = json.decodeFromString<AnalyzeWrapper>(body)
+            fun hasKnownValue(value: String?): Boolean {
+                val normalized = value?.trim()?.lowercase().orEmpty()
+                return normalized.isNotBlank() && normalized !in setOf(
+                    "unknown", "inconnu", "inconnu(e)", "n/a", "na", "unbekannt",
+                    "desconocido", "sconosciuto", "bilinmiyor", "неизвестно"
+                )
+            }
             wrapper.analysis.copy(
                 id = UUID.randomUUID().toString(),
                 analyzedAtIso = wrapper.analyzedAt,
-                imageUriString = imageLabel
+                imageUriString = imageLabel,
+                heros = wrapper.analysis.heros.map { hero ->
+                    hero.copy(
+                        niveauProvenance = if (hero.niveau != null) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        rareteProvenance = if (hasKnownValue(hero.rarete)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        etoilesProvenance = if (hasKnownValue(hero.etoiles)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        roleProvenance = if (hasKnownValue(hero.roleHero)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        puissanceProvenance = if (hasKnownValue(hero.puissanceHero)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        competences = hero.competences.map { skill ->
+                            skill.copy(
+                                niveauProvenance = if (hasKnownValue(skill.niveau)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                                incertain = true,
+                                raisonIncertitude = skill.raisonIncertitude ?: "Compétence proposée par le serveur ; confirmation requise"
+                            )
+                        },
+                        incertain = true,
+                        raisonIncertitude = hero.raisonIncertitude ?: "Données proposées par le serveur ; confirmation requise"
+                    )
+                },
+                robots = wrapper.analysis.robots.map { robot ->
+                    robot.copy(
+                        niveauProvenance = if (hasKnownValue(robot.niveau)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        puissanceProvenance = if (hasKnownValue(robot.puissance)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        rareteProvenance = if (hasKnownValue(robot.rarete)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        competences = robot.competences.map { skill ->
+                            skill.copy(
+                                niveauProvenance = if (hasKnownValue(skill.niveau)) FieldProvenance.SERVER_UNVERIFIED else FieldProvenance.UNKNOWN,
+                                incertain = true,
+                                raisonIncertitude = skill.raisonIncertitude ?: "Compétence proposée par le serveur ; confirmation requise"
+                            )
+                        },
+                        incertain = true,
+                        raisonIncertitude = robot.raisonIncertitude ?: "Données proposées par le serveur ; confirmation requise"
+                    )
+                }
             )
         }
     }
