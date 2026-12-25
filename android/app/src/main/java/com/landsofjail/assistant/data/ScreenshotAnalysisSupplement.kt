@@ -92,113 +92,10 @@ internal fun supplementScreenshotAnalysis(
 ): ScreenshotAnalysis {
     val resources = mergeScreenshotResourceRecords(remote.ressources, local.ressources)
 
-    // Merge the two sources instead of keeping the first row for a hero.
-    // The server can return an identity-only/partial row; the local OCR may
-    // still contribute fields that are absent remotely. Existing non-blank
-    // server values remain authoritative, while new OCR values stay uncertain.
-    val heroesByKey = linkedMapOf<String, HeroRecord>()
-    (remote.heros + local.heros).forEach { candidate ->
-        val key = canonicalHeroIdentity(candidate.nom)
-        if (key.isBlank()) return@forEach
-        val previous = heroesByKey[key]
-        if (previous == null) {
-            heroesByKey[key] = candidate
-        } else {
-            val skills = linkedMapOf<String, HeroSkill>()
-            (previous.competences + candidate.competences).forEach skillLoop@{ skill ->
-                val skillKey = canonicalHeroIdentity(skill.nom)
-                if (skillKey.isBlank()) return@skillLoop
-                val old = skills[skillKey]
-                if (old == null) {
-                    skills[skillKey] = skill
-                } else {
-                    val oldTrusted = !old.incertain && old.niveau.isNotBlank() &&
-                        !old.niveau.equals("inconnu", true) && !old.niveau.equals("unknown", true)
-                    val newTrusted = !skill.incertain && skill.niveau.isNotBlank() &&
-                        !skill.niveau.equals("inconnu", true) && !skill.niveau.equals("unknown", true)
-                    val chosen = when {
-                        oldTrusted -> old
-                        newTrusted -> skill
-                        old.niveau.isNotBlank() && !old.niveau.equals("inconnu", true) -> old
-                        else -> skill
-                    }
-                    skills[skillKey] = chosen.copy(
-                        description = chosen.description ?: old.description ?: skill.description,
-                        iconUrl = chosen.iconUrl ?: old.iconUrl ?: skill.iconUrl
-                    )
-                }
-            }
-            fun isPlaceholder(value: String?): Boolean {
-                val normalized = value?.trim()?.lowercase()
-                    ?.let { java.text.Normalizer.normalize(it, java.text.Normalizer.Form.NFD) }
-                    ?.replace(Regex("\\p{Mn}+"), "")
-                    ?.replace(Regex("[^\\p{L}\\p{N}]+"), " ")
-                    ?.trim()
-                    .orEmpty()
-                return normalized.isBlank() || normalized in setOf(
-                    "unknown", "inconnu", "n a", "na", "not read", "niveau non lu",
-                    "non lu", "non renseigne", "non renseignee", "unbekannt",
-                    "desconocido", "sconosciuto", "bilinmiyor", "неизвестно"
-                )
-            }
-            fun text(old: String?, fresh: String?): String? =
-                old?.trim()?.takeUnless(::isPlaceholder)
-                    ?: fresh?.trim()?.takeUnless(::isPlaceholder)
-            val mergedSkills = skills.values.toList()
-            // A partial/uncertain OCR row must not downgrade an already trusted
-            // server hero when it contributed no new uncertain skill. New skills
-            // remain reviewable and therefore keep the merged hero out of trusted advice.
-            fun addsText(old: String?, fresh: String?): Boolean =
-                isPlaceholder(old) && !isPlaceholder(fresh)
-            val candidateAddsUncertainData = candidate.incertain && (
-                (previous.niveau == null && candidate.niveau != null) ||
-                    addsText(previous.niveauTexte, candidate.niveauTexte) ||
-                    addsText(previous.rarete, candidate.rarete) ||
-                    addsText(previous.etoiles, candidate.etoiles) ||
-                    addsText(previous.roleHero, candidate.roleHero) ||
-                    addsText(previous.puissanceHero, candidate.puissanceHero) ||
-                    addsText(previous.imageUrl, candidate.imageUrl) ||
-                    addsText(previous.avatarUrl, candidate.avatarUrl) ||
-                    addsText(previous.titre, candidate.titre) ||
-                    addsText(previous.typeTroupe, candidate.typeTroupe) ||
-                    addsText(previous.categorie, candidate.categorie) ||
-                    addsText(previous.saison, candidate.saison) ||
-                    addsText(previous.puissanceMax5Etoiles, candidate.puissanceMax5Etoiles) ||
-                    addsText(previous.resumeBio, candidate.resumeBio) ||
-                    addsText(previous.idealPour, candidate.idealPour) ||
-                    addsText(previous.wikiUrl, candidate.wikiUrl)
-                )
-            val mergedUncertain = previous.incertain || candidateAddsUncertainData ||
-                mergedSkills.any { it.incertain }
-            heroesByKey[key] = previous.copy(
-                niveau = previous.niveau ?: candidate.niveau,
-                niveauTexte = if (
-                    previous.niveau == null && candidate.niveau != null
-                ) candidate.niveauTexte else text(previous.niveauTexte, candidate.niveauTexte)
-                    ?: previous.niveauTexte,
-                rarete = text(previous.rarete, candidate.rarete),
-                etoiles = text(previous.etoiles, candidate.etoiles),
-                roleHero = text(previous.roleHero, candidate.roleHero),
-                puissanceHero = text(previous.puissanceHero, candidate.puissanceHero),
-                imageUrl = text(previous.imageUrl, candidate.imageUrl),
-                avatarUrl = text(previous.avatarUrl, candidate.avatarUrl),
-                titre = text(previous.titre, candidate.titre),
-                typeTroupe = text(previous.typeTroupe, candidate.typeTroupe),
-                categorie = text(previous.categorie, candidate.categorie),
-                saison = text(previous.saison, candidate.saison),
-                puissanceMax5Etoiles = text(previous.puissanceMax5Etoiles, candidate.puissanceMax5Etoiles),
-                resumeBio = text(previous.resumeBio, candidate.resumeBio),
-                idealPour = text(previous.idealPour, candidate.idealPour),
-                wikiUrl = text(previous.wikiUrl, candidate.wikiUrl),
-                competences = mergedSkills,
-                incertain = mergedUncertain,
-                raisonIncertitude = if (mergedUncertain)
-                    previous.raisonIncertitude ?: candidate.raisonIncertitude
-                        ?: mergedSkills.firstOrNull { it.incertain }?.raisonIncertitude
-                    else null
-            )
-        }
-    }
+    // Share the profile merge rules: field values and their provenance must
+    // travel together. Local OCR may fill a missing server field, but neither
+    // unverified source may replace an older confirmed value.
+    val heroes = com.landsofjail.assistant.model.mergeHeroRecords(remote.heros, local.heros)
 
     val robots = com.landsofjail.assistant.model.mergeRobotRecords(remote.robots, local.robots)
 
@@ -220,7 +117,7 @@ internal fun supplementScreenshotAnalysis(
         resumeCapture = summary,
         puissance = remote.puissance ?: local.puissance,
         ressources = resources,
-        heros = heroesByKey.values.toList(),
+        heros = heroes,
         robots = robots,
         champsIncertains = uncertainty,
         niveauxBatiments = (remote.niveauxBatiments + local.niveauxBatiments)
