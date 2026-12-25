@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithTag
@@ -52,6 +53,8 @@ class AssistantNavigationChromeTest {
         }
 
         composeRule.onNodeWithText("Lands of Jail").fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("Accueil").performClick()
+        assertTrue("Le bouton Accueil doit transmettre la navigation", homeRequested)
         composeRule.onNodeWithText("Analyser l’écran").fetchSemanticsNode()
         val frenchDestinations = listOf(
             "Tableau", "Héros", "Robots", "Ressources", "Événements",
