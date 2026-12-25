@@ -59,6 +59,56 @@ class RobotRecordMergeTest {
     }
 
     @Test
+    fun uncertainCaptureCannotReplaceExistingRobotFieldsButCanFillMissingFields() {
+        val saved = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            puissance = "80000",
+            incertain = true,
+            raisonIncertitude = "Rareté OCR à vérifier"
+        )
+        val fresh = RobotRecord(
+            nom = "Ranger",
+            niveau = "20",
+            puissance = "30000",
+            rarete = "Legendary",
+            incertain = true,
+            raisonIncertitude = "Capture partielle"
+        )
+
+        val merged = mergeRobotRecords(listOf(saved), listOf(fresh)).single()
+
+        assertEquals("60", merged.niveau)
+        assertEquals("80000", merged.puissance)
+        assertEquals("Legendary", merged.rarete)
+        assertTrue(merged.incertain)
+    }
+
+    @Test
+    fun trustedCaptureCanReplacePreviouslyUncertainRobotValues() {
+        val saved = RobotRecord(
+            nom = "Ranger",
+            niveau = "6O",
+            puissance = "8O000",
+            incertain = true,
+            raisonIncertitude = "OCR ambigu"
+        )
+        val fresh = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            puissance = "80000",
+            rarete = "Epic"
+        )
+
+        val merged = mergeRobotRecords(listOf(saved), listOf(fresh)).single()
+
+        assertEquals("60", merged.niveau)
+        assertEquals("80000", merged.puissance)
+        assertEquals("Epic", merged.rarete)
+        assertFalse(merged.incertain)
+    }
+
+    @Test
     fun knownRobotAliasesDoNotCreateDuplicateRecords() {
         val saved = RobotRecord(nom = "Hercules α", niveau = "75", puissance = "150000")
         val fresh = RobotRecord(nom = "Hercules Alpha", rarete = "Legendary")
