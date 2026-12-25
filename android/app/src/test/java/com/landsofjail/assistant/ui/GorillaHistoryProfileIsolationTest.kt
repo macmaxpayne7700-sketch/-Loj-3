@@ -31,7 +31,8 @@ class GorillaHistoryProfileIsolationTest {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         assertTrue(app.contains("initialProfile?.gorillaRuns.orEmpty()"))
         assertTrue(app.contains("gorillaRuns = active.gorillaRuns"))
-        val reads = Regex("getString\\(\\"gorilla_damage_log_v1\\"").findAll(app).count()
+        val legacyRead = "getString(\"gorilla_damage_log_v1\""
+        val reads = app.split(legacyRead).size - 1
         assertTrue("Only the one-time startup migration may read the legacy key", reads == 1)
     }
 
