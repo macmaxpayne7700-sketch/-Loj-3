@@ -576,7 +576,6 @@ fun applyManualHeroEdit(
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
             old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
-            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
             else -> FieldProvenance.LEGACY_UNVERIFIED
@@ -774,6 +773,7 @@ fun applyManualRobotEdit(
         val skillState = when {
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalRobotIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
+            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
             else -> FieldProvenance.LEGACY_UNVERIFIED
