@@ -5,6 +5,9 @@ import com.landsofjail.assistant.model.SavedPlayerProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 
 /**
@@ -25,18 +28,46 @@ internal data class CloudGameAccountProfilePayload(
     }
 }
 
+/**
+ * Decode current envelopes and legacy direct-profile rows.
+ *
+ * Some early cloud rows omitted the profile identity inside state_json even
+ * though Supabase stores the authoritative profile_id/profile_name beside it.
+ * Only missing identity keys may be backfilled from those row columns; explicit
+ * values are never overwritten, and the caller still validates exact equality.
+ */
 internal fun decodeCloudGameAccountProfilePayload(
     raw: String,
-    json: Json
+    json: Json,
+    expectedProfileId: String? = null,
+    expectedProfileName: String? = null
 ): CloudGameAccountProfilePayload {
     val root = json.parseToJsonElement(raw).jsonObject
-    // Once an envelope marker is present, never reinterpret a malformed or newer
-    // envelope as a legacy profile. Doing so could silently discard cloud progression.
-    return if ("version" in root || "playerProfile" in root || "progressionProfile" in root) {
-        json.decodeFromString<CloudGameAccountProfilePayload>(raw)
+    val hasEnvelopeMarker = "version" in root || "playerProfile" in root || "progressionProfile" in root
+    val identityId = expectedProfileId?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{8,80}")) }
+    val identityName = expectedProfileName?.trim()?.takeIf { it.length in 1..32 }
+
+    return if (hasEnvelopeMarker) {
+        // Once an envelope marker is present, never reinterpret a malformed or newer
+        // envelope as a legacy profile. Doing so could silently discard cloud progression.
+        val profileObject = root["playerProfile"]?.let { it as? JsonObject }
+        val normalizedRoot = if (profileObject != null) {
+            val normalizedProfile = profileObject.toMutableMap().apply {
+                if ("id" !in this && identityId != null) put("id", JsonPrimitive(identityId))
+                if ("name" !in this && identityName != null) put("name", JsonPrimitive(identityName))
+            }
+            JsonObject(root.toMutableMap().apply { put("playerProfile", JsonObject(normalizedProfile)) })
+        } else root
+        json.decodeFromJsonElement<CloudGameAccountProfilePayload>(normalizedRoot)
     } else {
         // Backward compatibility: older cloud rows stored the player profile directly.
-        CloudGameAccountProfilePayload(playerProfile = json.decodeFromString<SavedPlayerProfile>(raw))
+        val normalizedProfile = root.toMutableMap().apply {
+            if ("id" !in this && identityId != null) put("id", JsonPrimitive(identityId))
+            if ("name" !in this && identityName != null) put("name", JsonPrimitive(identityName))
+        }
+        CloudGameAccountProfilePayload(
+            playerProfile = json.decodeFromJsonElement<SavedPlayerProfile>(JsonObject(normalizedProfile))
+        )
     }
 }
 
@@ -80,13 +111,18 @@ internal fun planCloudProfileRestore(
             require(row.stateJson.toByteArray(Charsets.UTF_8).size <= 750_000) {
                 "Profil cloud trop volumineux."
             }
-            val payload = decodeCloudGameAccountProfilePayload(row.stateJson, json)
+            require(row.profileName.trim().length in 1..32) {
+                "Nom du profil cloud invalide."
+            }
+            val payload = decodeCloudGameAccountProfilePayload(
+                raw = row.stateJson,
+                json = json,
+                expectedProfileId = row.profileId,
+                expectedProfileName = row.profileName
+            )
             require(payload.playerProfile.id == row.profileId) { "Identifiant du profil incohérent." }
             require(payload.playerProfile.name.trim() == row.profileName.trim()) {
                 "Nom du profil cloud incohérent."
-            }
-            require(row.profileName.trim().length in 1..32) {
-                "Nom du profil cloud invalide."
             }
             require(CloudProfilePayloadValidator.validate(payload.playerProfile) == null) {
                 "Contenu du profil cloud invalide."
