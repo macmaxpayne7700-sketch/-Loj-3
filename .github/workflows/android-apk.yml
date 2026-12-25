@@ -2,6 +2,12 @@ name: APK Android — développeur et release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - android/rebuild-from-main
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
