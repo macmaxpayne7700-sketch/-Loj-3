@@ -429,4 +429,83 @@ class RobotRecordMergeTest {
         assertEquals("10", edited.competences.single().niveau)
     }
 
+
+    @Test
+    fun robotFieldsMergeIndependentlyAndKeepTheirOwnProvenance() {
+        val saved = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            rarete = "Epic",
+            rareteProvenance = FieldProvenance.OCR_UNVERIFIED,
+            incertain = true
+        )
+        val incoming = RobotRecord(
+            nom = "Ranger",
+            niveau = "20",
+            niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            puissance = "80000",
+            puissanceProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            rarete = "Legendary",
+            rareteProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            incertain = true
+        )
+
+        val merged = mergeRobotRecords(listOf(saved), listOf(incoming)).single()
+
+        assertEquals("60", merged.niveau)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, merged.niveauProvenance)
+        assertEquals("80000", merged.puissance)
+        assertEquals(FieldProvenance.SERVER_UNVERIFIED, merged.puissanceProvenance)
+        assertEquals("Epic", merged.rarete)
+        assertEquals(FieldProvenance.OCR_UNVERIFIED, merged.rareteProvenance)
+    }
+
+    @Test
+    fun confirmedRobotSkillCannotBeReplacedByUnverifiedSkill() {
+        val saved = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            competences = listOf(
+                RobotSkill("War", "10", niveauProvenance = FieldProvenance.MANUAL_CONFIRMED)
+            )
+        )
+        val incoming = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            competences = listOf(
+                RobotSkill("War", "3", incertain = true, niveauProvenance = FieldProvenance.OCR_UNVERIFIED)
+            ),
+            incertain = true
+        )
+
+        val merged = mergeRobotRecords(listOf(saved), listOf(incoming)).single()
+        val skill = merged.competences.single()
+
+        assertEquals("10", skill.niveau)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, skill.niveauProvenance)
+        assertFalse(skill.incertain)
+    }
+
+    @Test
+    fun coachDoesNotRequireOptionalRobotPowerOrRarityToBeConfirmed() {
+        val robot = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            puissance = "80000",
+            puissanceProvenance = FieldProvenance.OCR_UNVERIFIED,
+            rarete = "Epic",
+            rareteProvenance = FieldProvenance.SERVER_UNVERIFIED,
+            competences = listOf(
+                RobotSkill("War", "10", niveauProvenance = FieldProvenance.MANUAL_CONFIRMED)
+            ),
+            incertain = true
+        )
+
+        assertEquals(listOf(robot), trustedRobotsForTacticalAdvice(listOf(robot)))
+    }
+
 }
