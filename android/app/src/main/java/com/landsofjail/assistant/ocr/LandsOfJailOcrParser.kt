@@ -190,7 +190,8 @@ object LandsOfJailOcrParser {
                         niveau = lvl,
                         niveauTexte = if (lvl != null) "Niv. $lvl" else "Niveau non lu",
                         incertain = lvl == null,
-                        raisonIncertitude = if (lvl == null) "Héros repéré par OCR mais niveau non lu" else null
+                        raisonIncertitude = if (lvl == null) "Héros repéré par OCR mais niveau non lu" else null,
+                        niveauProvenance = if (lvl != null) FieldProvenance.OCR_UNVERIFIED else FieldProvenance.UNKNOWN
                     ))
                 }
             }
@@ -216,6 +217,9 @@ object LandsOfJailOcrParser {
                         niveau = robotLevel,
                         puissance = robotPower,
                         rarete = robotRarity,
+                        niveauProvenance = if (robotLevel != null) FieldProvenance.OCR_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        puissanceProvenance = if (!robotPower.isNullOrBlank()) FieldProvenance.OCR_UNVERIFIED else FieldProvenance.UNKNOWN,
+                        rareteProvenance = if (!robotRarity.isNullOrBlank()) FieldProvenance.OCR_UNVERIFIED else FieldProvenance.UNKNOWN,
                         incertain = true,
                         raisonIncertitude = if (canAttributeLineStats)
                             "Données OCR partielles ; niveau, puissance, rareté et compétences doivent être vérifiés"
