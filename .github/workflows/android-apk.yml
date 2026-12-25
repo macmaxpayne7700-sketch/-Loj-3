@@ -10,7 +10,7 @@ on:
       - '.github/workflows/android-apk.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -126,3 +126,23 @@ jobs:
             android/app/build/outputs/apk/release/release-signature.txt
           if-no-files-found: error
           retention-days: 90
+
+      # A manually requested signed Release is also published as a GitHub Release.
+      # Push-triggered CI keeps producing artifacts but never publishes a public release.
+      - name: Publier la version officielle pour les mises à jour intégrées
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.2.$GITHUB_RUN_NUMBER"
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          CHECKSUM="android/app/build/outputs/apk/release/app-release.apk.sha256"
+          SIGNATURE="android/app/build/outputs/apk/release/release-signature.txt"
+          gh release view "$TAG" >/dev/null 2>&1 && {
+            gh release upload "$TAG" "$APK" "$CHECKSUM" "$SIGNATURE" --clobber
+          } || {
+            gh release create "$TAG" "$APK" "$CHECKSUM" "$SIGNATURE" \
+              --target "$GITHUB_SHA" \
+              --title "Lands of Jail Assistant $TAG" \
+              --notes "Version officielle signée. Télécharge l'APK, ouvre-le sur Android et confirme l'installation. La mise à jour est facultative."
+          }
