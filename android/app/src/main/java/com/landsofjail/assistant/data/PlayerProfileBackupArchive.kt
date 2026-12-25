@@ -968,6 +968,7 @@ private data class StagedArchiveEntries(
         return FileInputStream(file)
     }
 
+    @OptIn(ExperimentalSerializationApi::class)
     internal fun importFromInputLocked(
         context: Context,
         openSource: () -> InputStream,
