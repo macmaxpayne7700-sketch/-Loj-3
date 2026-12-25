@@ -31,7 +31,7 @@ class GorillaHistoryProfileIsolationTest {
         val app = source("android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt")
         assertTrue(app.contains("initialProfile?.gorillaRuns.orEmpty()"))
         assertTrue(app.contains("gorillaRuns = active.gorillaRuns"))
-        val reads = Regex("getString\\(\"gorilla_damage_log_v1\"").findAll(app).count()
+        val reads = Regex("getString\\(\\"gorilla_damage_log_v1\\"").findAll(app).count()
         assertTrue("Only the one-time startup migration may read the legacy key", reads == 1)
     }
 
@@ -48,7 +48,9 @@ class GorillaHistoryProfileIsolationTest {
         val archive = source("android/app/src/main/java/com/landsofjail/assistant/data/PlayerProfileBackupArchive.kt")
         assertTrue(archive.contains("val gorillaForBackup = activeProfile.gorillaRuns"))
         assertFalse(archive.contains("readOptionalPreferenceString(preferenceSnapshot, GORILLA_KEY)"))
-        assertTrue(archive.contains("profile.id == payload.activeProfileId && profile.gorillaRuns.isEmpty()"))
+        // The import maps the profile once to restore image URIs, then applies the
+        // legacy v1 Gorilla fallback to that same restored profile instance.
+        assertTrue(archive.contains("restored.id == payload.activeProfileId && restored.gorillaRuns.isEmpty()"))
         assertTrue(archive.contains(".putBoolean(\"gorilla_history_profile_migrated_v1\", true)"))
         assertTrue(archive.contains(".remove(GORILLA_KEY)"))
         assertTrue(archive.contains("restorePreferenceValue(rollback, GORILLA_KEY, previousSnapshot[GORILLA_KEY])"))
