@@ -5,6 +5,7 @@ import android.net.Uri
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
+import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromString
@@ -506,7 +507,10 @@ object PlayerProfileBackupArchive {
         val legacyRoutinePreferencesJson: String? = null,
         val routineItemsJson: String? = null,
         val localProgressPreferencesJson: String? = null,
-        val cloudAllianceId: String? = null
+        val cloudAllianceId: String? = null,
+        // Null identifies an older ZIP format; an empty list is a valid snapshot
+        // for an archive whose profiles have no Coach data yet.
+        val progressionProfiles: List<ProgressionPlayerProfile>? = null
     )
 
     data class Report internal constructor(
@@ -692,10 +696,16 @@ private data class StagedArchiveEntries(
         // Migrate each profile's legacy DataStore, SharedPreferences and Forticlad
         // inventory while the archive coordinator lock is held. This is intentionally
         // completed before the single preference snapshot used by the ZIP payload.
-        profiles.forEach { profile ->
+        val progressionProfilesForBackup = profiles.map { profile ->
             runBlocking(Dispatchers.IO) {
                 ProgressionProfileMigration.loadForBackup(app, profile.id)
             }
+        }
+        require(
+            progressionProfilesForBackup.map { it.profileId }.toSet() == profiles.map { it.id }.toSet() &&
+                progressionProfilesForBackup.map { it.profileId }.distinct().size == progressionProfilesForBackup.size
+        ) {
+            "Les profils Coach ne correspondent pas exactement aux profils joueurs exportés."
         }
         preferenceSnapshot = prefs.all.toMap()
 
@@ -791,7 +801,8 @@ private data class StagedArchiveEntries(
             // Include an empty snapshot too: importing a source with no legacy SvS
             // values must clear stale destination-device values rather than retain them.
             localProgressPreferencesJson = localProgressSnapshot,
-            cloudAllianceId = cloudAllianceId
+            cloudAllianceId = cloudAllianceId,
+            progressionProfiles = progressionProfilesForBackup
         )
         // Bind each source-device profile snapshot to the verified archive report. The
         // fingerprint is captured before image URIs are rewritten to archive-local refs.
@@ -1015,6 +1026,27 @@ private data class StagedArchiveEntries(
         payload.legacyRoutinePreferencesJson?.let(::validateLegacyPreferences)
         payload.routineItemsJson?.let(::validateRoutineItems)
         validateProfileIdentity(payload.profiles)
+        payload.progressionProfiles?.let { progressionProfiles ->
+            val expectedIds = payload.profiles.map { it.id }.toSet()
+            val actualIds = progressionProfiles.map { it.profileId }
+            require(actualIds.size == actualIds.distinct().size && actualIds.toSet() == expectedIds) {
+                "Les profils Coach de la sauvegarde sont absents, dupliqués ou associés à un autre profil."
+            }
+            progressionProfiles.forEach { progression ->
+                require(
+                    progression.updatedAtEpochMillis >= 0L &&
+                        progression.objectives.all { it.createdAtEpochMillis >= 0L } &&
+                        progression.levels.all { it.updatedAtEpochMillis >= 0L } &&
+                        progression.resourceStocks.all { it.updatedAtEpochMillis >= 0L } &&
+                        progression.calculatorObservations.all { it.updatedAtEpochMillis >= 0L } &&
+                        ProgressionProfileCodec.decodeOrNull(
+                            ProgressionProfileCodec.encode(progression), progression.profileId
+                        ) != null
+                ) {
+                    "Un profil Coach de la sauvegarde est invalide."
+                }
+            }
+        }
         require(payload.profiles.any { it.id == payload.activeProfileId }) {
             "Le profil actif indiqué est absent de la sauvegarde."
         }
@@ -1138,6 +1170,9 @@ private data class StagedArchiveEntries(
                 // restored source profiles.
                 clearLegacyProgressForArchiveWithoutSnapshot(editor, previousSnapshot.keys)
             }
+            // Coach snapshots are typed and profile-scoped. Older ZIPs have no such
+            // field: clear destination Coach keys rather than leaking another player's data.
+            applyProgressionProfiles(editor, payload.progressionProfiles, previousSnapshot.keys)
             // Never let an identifier left by the destination tablet leak into an imported profile.
             editor.remove("restored_cloud_alliance_id")
             payload.cloudAllianceId?.let {
@@ -1394,6 +1429,24 @@ internal fun restoreLocalProgressPreferenceSnapshot(
     ) {
         localProgressPreferenceKeys(existingKeys).forEach(editor::remove)
         editor.putBoolean("profile_progress_migrated_v1", true)
+    }
+
+    private fun applyProgressionProfiles(
+        editor: android.content.SharedPreferences.Editor,
+        profiles: List<ProgressionPlayerProfile>?,
+        existingKeys: Set<String>
+    ) {
+        val existingCoachKeys = existingKeys.filter { key ->
+            PROGRESSION_PREFERENCE_KEY.matches(key) || PROGRESSION_MIGRATION_KEY.matches(key)
+        }
+        existingCoachKeys.forEach(editor::remove)
+        profiles.orEmpty().forEach { profile ->
+            editor.putString(
+                "progression_profile_${profile.profileId}",
+                ProgressionProfileCodec.encode(profile)
+            )
+            editor.putBoolean("progression_profile_migrated_${profile.profileId}", true)
+        }
     }
 
     private fun applyLocalProgressPreferences(
