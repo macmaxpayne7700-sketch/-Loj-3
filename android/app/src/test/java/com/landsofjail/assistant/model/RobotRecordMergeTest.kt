@@ -508,4 +508,53 @@ class RobotRecordMergeTest {
         assertEquals(listOf(robot), trustedRobotsForTacticalAdvice(listOf(robot)))
     }
 
+
+    @Test
+    fun manualRobotEditorConfirmsOnlyCheckedFieldsAndSkills() {
+        val previous = RobotRecord(
+            nom = "Ranger",
+            niveau = "60",
+            puissance = "80000",
+            rarete = "Epic",
+            incertain = true,
+            competences = listOf(RobotSkill("War", "10", incertain = true))
+        )
+        val result = applyManualRobotEdit(
+            previous = previous,
+            name = "Ranger",
+            level = "60",
+            power = "81000",
+            rarity = "Epic",
+            skills = listOf(RobotSkill("War", "10")),
+            confirmAllData = false,
+            confirmedFields = setOf("power"),
+            confirmedSkillNames = setOf(canonicalRobotIdentity("War"))
+        )
+
+        assertEquals(FieldProvenance.LEGACY_UNVERIFIED, result.niveauProvenance)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, result.puissanceProvenance)
+        assertEquals(FieldProvenance.LEGACY_UNVERIFIED, result.rareteProvenance)
+        assertEquals(FieldProvenance.MANUAL_CONFIRMED, result.competences.single().niveauProvenance)
+    }
+
+    @Test
+    fun manualRobotEditorCannotConfirmMissingLevelOrSkill() {
+        val result = applyManualRobotEdit(
+            previous = null,
+            name = "Ranger",
+            level = null,
+            power = null,
+            rarity = null,
+            skills = listOf(RobotSkill("War", "Unknown")),
+            confirmAllData = false,
+            confirmedFields = setOf("level", "power", "rarity"),
+            confirmedSkillNames = setOf(canonicalRobotIdentity("War"))
+        )
+
+        assertEquals(FieldProvenance.UNKNOWN, result.niveauProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.puissanceProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.rareteProvenance)
+        assertEquals(FieldProvenance.UNKNOWN, result.competences.single().niveauProvenance)
+    }
+
 }
