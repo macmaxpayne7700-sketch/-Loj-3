@@ -695,6 +695,10 @@ fun mergeRobotRecords(
         val old = oldValue?.trim()?.takeIf { it.isNotEmpty() }
         val fresh = newValue?.trim()?.takeIf { it.isNotEmpty() }
         return when {
+            // A partial/uncertain OCR row must never replace any stored value.
+            // The record-level flag cannot tell us which old field was reviewed,
+            // so preserve every non-empty old value conservatively.
+            old != null && newUncertain -> old to oldUncertain
             old != null && !oldUncertain -> old to false
             fresh != null && !newUncertain -> fresh to false
             old != null -> old to oldUncertain
