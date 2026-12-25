@@ -557,4 +557,46 @@ class LocalProfileRestoreRecoveryCoordinatorTest {
         assertEquals(profiles, profilePrefs.getString("player_profiles_v1", null))
     }
 
+
+    @Test
+    fun failedCloudStatusRollbackKeepsCommittedJournalAndDoesNotCleanUp() {
+        val context = context()
+        val profilePrefs = localPreferences(context)
+        val syncPrefs = context.getSharedPreferences(
+            CloudProfileSyncStatusStore.PREFERENCES_NAME, Context.MODE_PRIVATE
+        )
+        val localTarget = profile("Local snapshot survives status failure", targetId)
+        val localProfiles = json.encodeToString(listOf(localTarget))
+        val coach = """{"goal":"local-coach"}"""
+        val ownership = """{"$targetId":"guest"}"""
+        profilePrefs.edit()
+            .putString("player_profiles_v1", localProfiles)
+            .putString("progression_profile_$targetId", coach)
+            .putString(ProfileOwnershipStore.KEY, ownership)
+            .commit()
+        val snapshot = prepareCommitted(
+            context, profilePrefs, syncPrefs, listOf(localTarget), coach, ownership
+        )
+
+        val coordinator = LocalProfileRestoreRecoveryCoordinator(
+            context, profilePrefs, syncPrefs, json,
+            restoreCapturedSyncStatusForTest = { _, _, _, _ -> false }
+        )
+
+        assertFalse(coordinator.restoreLocalCopy(targetId, accountId))
+        val recovery = LocalProfileRestoreRecoveryStore(context)
+        assertEquals(
+            LocalProfileRestoreRecoveryStore.State.COMMITTED,
+            recovery.read(targetId, accountId)?.state
+        )
+        assertEquals(snapshot.operationId, recovery.read(targetId, accountId)?.operationId)
+        assertTrue(recovery.hasAnyUnresolved())
+        assertEquals(localProfiles, profilePrefs.getString("player_profiles_v1", null))
+        assertEquals(coach, profilePrefs.getString("progression_profile_$targetId", null))
+        assertEquals(ownership, profilePrefs.getString(ProfileOwnershipStore.KEY, null))
+        assertTrue("The journal and its image archive must remain available for retry",
+            File(context.noBackupFilesDir, "local_profile_restore_recovery_v1").listFiles()
+                ?.isNotEmpty() == true
+        )
+    }
 }
