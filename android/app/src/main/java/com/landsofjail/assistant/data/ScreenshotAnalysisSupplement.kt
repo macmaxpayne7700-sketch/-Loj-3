@@ -100,8 +100,7 @@ internal fun mergeBuildingLevelObservations(
             if (conflict) {
                 chosen.copy(
                     confirmed = false,
-                    reason = chosen.reason
-                        ?: "Conflicting confirmed building levels; review required."
+                    reason = "Conflicting confirmed building levels; review required."
                 )
             } else {
                 chosen
