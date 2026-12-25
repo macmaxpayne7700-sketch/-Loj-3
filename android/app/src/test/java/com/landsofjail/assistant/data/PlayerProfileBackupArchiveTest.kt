@@ -12,6 +12,9 @@ import com.landsofjail.assistant.model.EventProgressRecord
 import com.landsofjail.assistant.model.ForticladBuildingProgress
 import com.landsofjail.assistant.model.ForticladLabProgress
 import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.FieldProvenance
+import com.landsofjail.assistant.model.HeroSkill
+import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.RobotRecord
@@ -276,6 +279,85 @@ class PlayerProfileBackupArchiveTest {
         assertFalse(PlayerProfileBackupArchive.verifyExportedArchive(
             context, Uri.fromFile(archive), report.verifiedArchiveSha256
         ))
+    }
+
+    @Test
+    fun zipRoundTripPreservesPerFieldHeroAndRobotProvenance() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(
+            id = "provenance01",
+            name = "Provenance ZIP",
+            heroes = listOf(
+                HeroRecord(
+                    nom = "ADA",
+                    niveau = 50,
+                    niveauTexte = "50",
+                    incertain = false,
+                    niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+                    competences = listOf(
+                        HeroSkill(
+                            nom = "War",
+                            niveau = "10",
+                            niveauProvenance = FieldProvenance.OCR_UNVERIFIED
+                        )
+                    )
+                )
+            ),
+            robots = listOf(
+                RobotRecord(
+                    nom = "Hercules",
+                    niveau = "20",
+                    puissance = "1.2M",
+                    incertain = true,
+                    niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+                    puissanceProvenance = FieldProvenance.MANUAL_CONFIRMED,
+                    competences = listOf(
+                        com.landsofjail.assistant.model.RobotSkill(
+                            nom = "Pilot",
+                            niveau = "3",
+                            niveauProvenance = FieldProvenance.LEGACY_UNVERIFIED
+                        )
+                    )
+                )
+            )
+        )
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit())
+
+        val (archive, _) = PlayerProfileBackupArchive.exportToCacheFile(context)
+        try {
+            prefs.edit()
+                .putString("player_profiles_v1", "[]")
+                .remove("active_profile_id")
+                .commit()
+
+            assertEquals(1, PlayerProfileBackupArchive.importFromFile(context, archive).profiles)
+            val restored = json.decodeFromString<List<SavedPlayerProfile>>(
+                prefs.getString("player_profiles_v1", "[]")!!
+            ).single()
+
+            assertEquals(profile, restored)
+            assertEquals(
+                FieldProvenance.OCR_UNVERIFIED,
+                restored.heroes.single().competences.single().niveauProvenance
+            )
+            assertEquals(
+                FieldProvenance.SERVER_UNVERIFIED,
+                restored.robots.single().niveauProvenance
+            )
+            assertEquals(
+                FieldProvenance.MANUAL_CONFIRMED,
+                restored.robots.single().puissanceProvenance
+            )
+            assertEquals(
+                FieldProvenance.LEGACY_UNVERIFIED,
+                restored.robots.single().competences.single().niveauProvenance
+            )
+        } finally {
+            archive.delete()
+        }
     }
 
     @Test
