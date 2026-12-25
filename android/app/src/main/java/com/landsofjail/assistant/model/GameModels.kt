@@ -551,12 +551,19 @@ fun applyManualHeroEdit(
     val levelState = when {
         !levelValid -> FieldProvenance.UNKNOWN
         confirmed("level", true) -> FieldProvenance.MANUAL_CONFIRMED
+        updated.niveau != previous.niveau -> FieldProvenance.LEGACY_UNVERIFIED
         else -> resolveFieldProvenance(true, previous.niveauProvenance ?: updated.niveauProvenance, previous.incertain)
     }
     fun fieldState(key: String, present: Boolean, old: FieldProvenance?, fresh: FieldProvenance?): FieldProvenance =
         when {
             !present -> FieldProvenance.UNKNOWN
             confirmed(key, true) -> FieldProvenance.MANUAL_CONFIRMED
+            old != null && when (key) {
+                "stars" -> updated.etoiles != previous.etoiles
+                "power" -> updated.puissanceHero != previous.puissanceHero
+                "role" -> updated.roleHero != previous.roleHero
+                else -> false
+            } -> FieldProvenance.LEGACY_UNVERIFIED
             old != null -> resolveFieldProvenance(true, old, previous.incertain)
             else -> fresh ?: FieldProvenance.UNKNOWN
         }
@@ -569,7 +576,8 @@ fun applyManualHeroEdit(
         val state = when {
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
-            old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
+            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
+            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
             else -> FieldProvenance.LEGACY_UNVERIFIED
@@ -748,6 +756,12 @@ fun applyManualRobotEdit(
         when {
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || key in confirmedFields -> FieldProvenance.MANUAL_CONFIRMED
+            previous != null && when (key) {
+                "level" -> normalizedLevel != previous.niveau
+                "power" -> normalizedPower != previous.puissance
+                "rarity" -> normalizedRarity != previous.rarete
+                else -> false
+            } -> FieldProvenance.LEGACY_UNVERIFIED
             previous != null -> resolveFieldProvenance(valid, old, previous.incertain)
             else -> fresh ?: FieldProvenance.UNKNOWN
         }
