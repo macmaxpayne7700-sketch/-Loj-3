@@ -6,6 +6,7 @@ import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.CalculatorDataMode
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromString
@@ -1441,10 +1442,25 @@ internal fun restoreLocalProgressPreferenceSnapshot(
         }
         existingCoachKeys.forEach(editor::remove)
         profiles.orEmpty().forEach { profile ->
-            editor.putString(
-                "progression_profile_${profile.profileId}",
-                ProgressionProfileCodec.encode(profile)
-            )
+            // Empty Coach snapshots still need a migration marker so an old per-profile
+            // DataStore cannot resurrect stale destination data. Do not materialize an
+            // empty JSON record: absence of Coach data is represented by the marker alone.
+            val hasCoachData = profile.objectives.isNotEmpty() ||
+                profile.levels.isNotEmpty() ||
+                profile.resourceStocks.isNotEmpty() ||
+                profile.calculatorObservations.isNotEmpty() ||
+                profile.updatedAtEpochMillis > 0L ||
+                profile.forticladBuildingId != "wardens_office" ||
+                profile.forticladCurrentLevel != 0 ||
+                profile.forticladTargetLevel != 1 ||
+                profile.forticladCompletedStages != 0 ||
+                profile.calculatorDataMode != CalculatorDataMode.MIXED
+            if (hasCoachData) {
+                editor.putString(
+                    "progression_profile_${profile.profileId}",
+                    ProgressionProfileCodec.encode(profile)
+                )
+            }
             editor.putBoolean("progression_profile_migrated_${profile.profileId}", true)
         }
     }
