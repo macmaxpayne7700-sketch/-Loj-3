@@ -82,7 +82,7 @@ class AssistantNavigationChromeTest {
         composeRule.onNodeWithText("Eroi").fetchSemanticsNode()
 
         composeRule.onNodeWithTag("assistant-destination-menu-trigger").performClick()
-        composeRule.onAllNodesWithText("Eroi").onLast().performClick()
+        composeRule.onAllNodesWithText("Eroi")[1].performClick()
         composeRule.waitForIdle()
         assertEquals(AssistantTab.HEROS, selectedTab)
 
