@@ -32,7 +32,8 @@ internal fun RobotsScreenExtracted(
     var power by remember { mutableStateOf("") }
     var rarity by remember { mutableStateOf("") }
     var skills by remember { mutableStateOf("") }
-    var confirmAllData by remember { mutableStateOf(false) }
+    var confirmedRobotFields by remember { mutableStateOf(setOf<String>()) }
+    var confirmedRobotSkills by remember { mutableStateOf(setOf<String>()) }
     var showRobotHelp by remember { mutableStateOf(false) }
     val labels = when (language) {
         AppLanguage.FR -> listOf("Mes robots", "robot(s) enregistré(s)", "Ajouter", "Aucun robot enregistré. Ajoute-le manuellement ou importe une capture.", "Modifier", "Supprimer", "Données à vérifier", "Ajouter un robot", "Modifier le robot", "Nom", "Niveau", "Puissance", "Rareté", "Compétences (une par ligne : Nom: niveau)", "Enregistrer", "Annuler", "Inconnu", "J’ai vérifié toutes les données (retirer les alertes)")
@@ -53,9 +54,12 @@ internal fun RobotsScreenExtracted(
         rarity = item?.rarete.orEmpty()
         skills = item?.competences?.joinToString("\n") { "${it.nom}: ${it.niveau}" }.orEmpty()
         // Opening and saving an OCR record is not proof that every field was reviewed.
-        confirmAllData = item != null && !item.incertain && item.competences.none { it.incertain }
+        confirmedRobotFields = emptySet()
+        confirmedRobotSkills = emptySet()
         showEditor = true
     }
+
+    val parsedEditorSkills = remember(skills, language) { parseRobotSkillInputLines(skills, labels[16]) }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -153,9 +157,41 @@ internal fun RobotsScreenExtracted(
                     OutlinedTextField(power, { power = it }, label = { Text(labels[11]) }, singleLine = true)
                     OutlinedTextField(rarity, { rarity = it }, label = { Text(labels[12]) }, singleLine = true)
                     OutlinedTextField(skills, { skills = it }, label = { Text(labels[13]) }, minLines = 2)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = confirmAllData, onCheckedChange = { confirmAllData = it })
-                        Text(labels[17], style = MaterialTheme.typography.bodySmall)
+                    listOf(
+                        "level" to labels[10] to level.isNotBlank(),
+                        "power" to labels[11] to power.isNotBlank(),
+                        "rarity" to labels[12] to rarity.isNotBlank()
+                    ).forEach { entry ->
+                        val key = entry.first.first
+                        val caption = entry.first.second
+                        val present = entry.second
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = key in confirmedRobotFields,
+                                enabled = present,
+                                onCheckedChange = { checked ->
+                                    confirmedRobotFields = if (checked) confirmedRobotFields + key else confirmedRobotFields - key
+                                }
+                            )
+                            Text(caption, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                    if (parsedEditorSkills.isNotEmpty()) {
+                        Text(labels[13], fontWeight = FontWeight.Bold)
+                        parsedEditorSkills.forEach { skill ->
+                            val key = skill.nom.trim().lowercase()
+                            val valid = skill.niveau.trim().lowercase() !in setOf("", "inconnu", "unknown", "-", "?")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = key in confirmedRobotSkills,
+                                    enabled = valid,
+                                    onCheckedChange = { checked ->
+                                        confirmedRobotSkills = if (checked) confirmedRobotSkills + key else confirmedRobotSkills - key
+                                    }
+                                )
+                                Text("${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 }
             },
@@ -169,7 +205,9 @@ internal fun RobotsScreenExtracted(
                         power = power,
                         rarity = rarity,
                         skills = parsedSkills,
-                        confirmAllData = confirmAllData
+                        confirmAllData = false,
+                        confirmedFields = confirmedRobotFields,
+                        confirmedSkillNames = confirmedRobotSkills
                     )
                     onRobotsChange(if (editingIndex < 0) robots + item else robots.mapIndexed { i, old -> if (i == editingIndex) item else old })
                     showEditor = false
