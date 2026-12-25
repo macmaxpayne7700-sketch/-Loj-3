@@ -314,7 +314,10 @@ fun trustedHeroesForTacticalAdvice(heroes: List<HeroRecord>): List<HeroRecord> =
                     resolveFieldProvenance(
                         hasValue = isKnownTacticalLevel(skill.niveau),
                         explicit = skill.niveauProvenance,
-                        legacyUncertain = skill.incertain
+                        // Old profiles stored uncertainty only on the owning hero.
+                        // A missing per-skill flag must inherit that legacy uncertainty.
+                        legacyUncertain = skill.incertain ||
+                            (skill.niveauProvenance == null && hero.incertain)
                     ).isCoachUsable()
             }
     }
@@ -333,7 +336,10 @@ fun trustedRobotsForTacticalAdvice(robots: List<RobotRecord>): List<RobotRecord>
                     resolveFieldProvenance(
                         hasValue = isKnownTacticalLevel(skill.niveau),
                         explicit = skill.niveauProvenance,
-                        legacyUncertain = skill.incertain
+                        // Old profiles stored uncertainty only on the owning robot.
+                        // Do not promote its unannotated skills during legacy decoding.
+                        legacyUncertain = skill.incertain ||
+                            (skill.niveauProvenance == null && robot.incertain)
                     ).isCoachUsable()
             }
     }
