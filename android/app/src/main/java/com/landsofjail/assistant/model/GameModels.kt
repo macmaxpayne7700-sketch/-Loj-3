@@ -1010,10 +1010,20 @@ data class PowerMetric(
 fun mergePowerMetric(existing: PowerMetric?, incoming: PowerMetric): PowerMetric {
     if (existing == null) return incoming
     if (!existing.incertain && incoming.incertain) return existing
+    // Keep the text/numeric pair from the last usable reading together.
+    // A trusted-looking payload with no parsed number must not erase a known total
+    // or leave a new text label paired with an old numeric value.
+    val incomingText = incoming.puissanceTotaleTexte.trim()
+    val canReplaceTotal = incoming.puissanceTotaleNumerique != null ||
+        existing.puissanceTotaleNumerique == null
     return incoming.copy(
-        puissanceTotaleTexte = incoming.puissanceTotaleTexte
-            .trim().takeIf { it.isNotBlank() } ?: existing.puissanceTotaleTexte,
-        puissanceTotaleNumerique = incoming.puissanceTotaleNumerique,
+        puissanceTotaleTexte = if (canReplaceTotal) {
+            incomingText.takeIf { it.isNotBlank() } ?: existing.puissanceTotaleTexte
+        } else {
+            existing.puissanceTotaleTexte
+        },
+        puissanceTotaleNumerique = incoming.puissanceTotaleNumerique
+            ?: existing.puissanceTotaleNumerique,
         niveauPrisonOuQG = incoming.niveauPrisonOuQG
             ?.trim()?.takeIf { it.isNotBlank() } ?: existing.niveauPrisonOuQG
     )
