@@ -1070,8 +1070,10 @@ private data class StagedArchiveEntries(
                 restoredImages[ARCHIVE_URI_PREFIX + entryName] = destinationFile
             }
 
-            val restoredProfiles = retainedProfiles.map { profile ->
-                profile.copy(
+            // Restore image URIs and the version-1 Gorilla-history fallback in one
+            // profile pass. Avoid retaining a second full list of copied profiles.
+            val restoredProfilesWithGorilla = retainedProfiles.map { profile ->
+                val restored = profile.copy(
                     analyses = profile.analyses.map { analysis ->
                         val archivedUri = analysis.imageUriString
                         if (archivedUri.isBlank()) {
@@ -1086,15 +1088,11 @@ private data class StagedArchiveEntries(
                         }
                     }
                 )
-            }
-
-            // Version-1 archives stored Gorilla history both in the active profile and in
-            // a global field. Use that field only as a compatibility fallback for the active
-            // profile when its embedded history is empty; never apply it to other profiles.
-            val restoredProfilesWithGorilla = restoredProfiles.map { profile ->
-                if (profile.id == payload.activeProfileId && profile.gorillaRuns.isEmpty() &&
+                // Version-1 archives stored Gorilla history globally as well as in profiles.
+                // Apply the global field only to the active profile when its own history is empty.
+                if (restored.id == payload.activeProfileId && restored.gorillaRuns.isEmpty() &&
                     payload.gorillaDamageLog.isNotEmpty()
-                ) profile.copy(gorillaRuns = payload.gorillaDamageLog) else profile
+                ) restored.copy(gorillaRuns = payload.gorillaDamageLog) else restored
             }
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             // Capture the complete previous state once before attempting the atomic replacement.
