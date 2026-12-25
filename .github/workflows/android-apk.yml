@@ -1,20 +1,20 @@
-name: Contrôles Android (sans APK)
+name: APK Android — développeur et release
+
+on:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-tests-${{ github.ref }}
-  cancel-in-progress: true
-
-on:
-  workflow_dispatch:
+  group: android-apk-\${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  android-tests:
+  build-apks:
     if: github.ref == 'refs/heads/android/rebuild-from-main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
@@ -25,46 +25,98 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Configurer Android SDK et licences
+        run: |
+          SDK_ROOT="\${ANDROID_HOME:-\${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK_ROOT" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Mettre en cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-gradle-\${{ runner.os }}-\${{ hashFiles('android/**/*.gradle.kts', 'android/gradle.properties') }}
+          restore-keys: |
+            android-gradle-\${{ runner.os }}-
+
       - name: Installer Gradle 8.11.1
         run: |
           curl -fsSL https://services.gradle.org/distributions/gradle-8.11.1-bin.zip -o /tmp/gradle.zip
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
-      - name: Exécuter les tests unitaires Release
+      - name: Compiler l'APK développeur (debug)
         working-directory: android
-        run: gradle testReleaseUnitTest --no-daemon --stacktrace
-
-      - name: Vérifier les rapports de tests
-        if: always()
         run: |
-          RESULTS="android/app/build/test-results/testReleaseUnitTest"
-          test -d "$RESULTS" || {
-            echo "::error::Le dossier des résultats de tests Release est absent."
-            exit 1
-          }
-          REPORT_COUNT=$(find "$RESULTS" -type f -name 'TEST-*.xml' -size +0c | wc -l)
-          test "$REPORT_COUNT" -gt 0 || {
-            echo "::error::Aucun rapport XML de tests n'a été produit."
-            exit 1
-          }
-          grep -hE '<testsuite[^>]*tests="[1-9][0-9]*"' "$RESULTS"/TEST-*.xml >/dev/null || {
-            echo "::error::Les rapports XML ne prouvent l'exécution d'aucun test."
-            exit 1
-          }
+          VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
+          gradle assembleDebug --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.dev.$GITHUB_RUN_NUMBER"
 
-      - name: Contrôle lint Release
+      - name: Vérifier signature et alignement développeur
         working-directory: android
-        run: gradle lintRelease --no-daemon --stacktrace
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          "\${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app/build/outputs/apk/debug/debug-signature.txt
+          "\${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/app-debug.apk.sha256
 
-      - name: Archiver uniquement les rapports de tests et lint
-        if: always()
+      - name: Publier l'APK développeur
         uses: actions/upload-artifact@v4
         with:
-          name: android-test-reports-${{ github.run_number }}
+          name: lands-of-jail-APK-DEV-\${{ github.run_number }}
           path: |
-            android/app/build/test-results/testReleaseUnitTest/
-            android/app/build/reports/tests/testReleaseUnitTest/
-            android/app/build/reports/lint-results-release.html
-          if-no-files-found: warn
-          retention-days: 14
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/app-debug.apk.sha256
+            android/app/build/outputs/apk/debug/debug-signature.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Préparer la clé de signature Release
+        env:
+          KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD" || {
+            echo "::error::Secrets de signature Release manquants. L'APK DEV est déjà archivé ; ajouter ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS et ANDROID_KEY_PASSWORD."
+            exit 1
+          }
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$RUNNER_TEMP/loj-upload-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/loj-upload-key.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/loj-upload-key.jks" >> "$GITHUB_ENV"
+
+      - name: Compiler l'APK Release signé
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VERSION_CODE=$((3000 + GITHUB_RUN_NUMBER))
+          gradle assembleRelease --no-daemon --stacktrace -PVERSION_CODE="$VERSION_CODE" -PVERSION_NAME="1.2.$GITHUB_RUN_NUMBER"
+
+      - name: Vérifier signature et alignement Release
+        working-directory: android
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "\${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee app/build/outputs/apk/release/release-signature.txt
+          "\${ANDROID_HOME}/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          sha256sum "$APK" | tee app/build/outputs/apk/release/app-release.apk.sha256
+
+      - name: Publier l'APK Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: lands-of-jail-APK-RELEASE-\${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android/app/build/outputs/apk/release/app-release.apk.sha256
+            android/app/build/outputs/apk/release/release-signature.txt
+          if-no-files-found: error
+          retention-days: 90
