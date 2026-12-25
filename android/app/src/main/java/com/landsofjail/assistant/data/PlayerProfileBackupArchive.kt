@@ -6,9 +6,11 @@ import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.encodeToStream
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -671,6 +673,7 @@ private data class StagedArchiveEntries(
     fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
+    @OptIn(ExperimentalSerializationApi::class)
     private fun exportToUriLocked(context: Context, destination: Uri): Report {
         val app = context.applicationContext
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -700,6 +703,7 @@ private data class StagedArchiveEntries(
         val gorillaForBackup = activeProfile.gorillaRuns
         val imageBytes = linkedMapOf<String, ImageFile>()
         var totalImageBytes = 0L
+        var stagedProfilesJson: File? = null
 
         try {
         val exportProfiles = withoutExpiredBackupAnalysisImages(profiles, System.currentTimeMillis())
@@ -792,12 +796,19 @@ private data class StagedArchiveEntries(
         val profileFingerprints = profiles.associate { profile ->
             profile.id to fingerprintProfile(profile)
         }
-        val payloadBytes = json.encodeToString(payload).toByteArray(Charsets.UTF_8)
-        require(payloadBytes.size.toLong() <= MAX_PROFILE_DATA_BYTES) {
-            "Les données des profils dépassent la limite de 16 Mio. Export annulé."
+        // Encode directly to a bounded private file: never materialize the complete
+        // profiles.json payload as a second in-memory ByteArray.
+        val profilesFile = File.createTempFile("loj-export-profiles-", ".tmp", app.cacheDir)
+        stagedProfilesJson = profilesFile
+        FileOutputStream(profilesFile).use { fileOutput ->
+            BackupArchiveBoundedOutputStream(fileOutput, MAX_PROFILE_DATA_BYTES).use { bounded ->
+                json.encodeToStream(payload, bounded)
+                bounded.flush()
+                fileOutput.fd.sync()
+            }
         }
         val checksums = JSONObject()
-            .put("profiles.json", sha256(payloadBytes))
+            .put("profiles.json", sha256(profilesFile))
         imageBytes.values.distinctBy { it.entryName }.forEach { image ->
             checksums.put(image.entryName, sha256(image.file))
         }
@@ -818,7 +829,7 @@ private data class StagedArchiveEntries(
             "Le manifeste dépasse la limite de 1 Mio. Export annulé."
         }
 
-        val totalArchiveBytes = payloadBytes.size.toLong() +
+        val totalArchiveBytes = profilesFile.length() +
             imageBytes.values.distinctBy { it.entryName }.sumOf { it.length } +
             manifestBytes.size.toLong()
         require(totalArchiveBytes <= MAX_ARCHIVE_BYTES) {
@@ -832,7 +843,7 @@ private data class StagedArchiveEntries(
             stagedArchive.outputStream().buffered().use { stream ->
                 ZipOutputStream(stream).use { zip ->
                     putEntry(zip, "manifest.json", manifestBytes)
-                    putEntry(zip, "profiles.json", payloadBytes)
+                    putEntry(zip, "profiles.json", profilesFile)
                     imageBytes.values.distinctBy { it.entryName }.forEach { image ->
                         putEntry(zip, image.entryName, image.file)
                     }
@@ -890,6 +901,7 @@ private data class StagedArchiveEntries(
             profileFingerprints = profileFingerprints
         )
         } finally {
+            stagedProfilesJson?.let { file -> if (file.exists()) file.delete() }
             imageBytes.values.map { it.file }.distinct().forEach { file ->
                 if (file.exists()) file.delete()
             }
