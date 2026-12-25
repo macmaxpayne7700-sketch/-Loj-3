@@ -158,13 +158,10 @@ internal fun RobotsScreenExtracted(
                     OutlinedTextField(rarity, { rarity = it }, label = { Text(labels[12]) }, singleLine = true)
                     OutlinedTextField(skills, { skills = it }, label = { Text(labels[13]) }, minLines = 2)
                     listOf(
-                        "level" to labels[10] to level.isNotBlank(),
-                        "power" to labels[11] to power.isNotBlank(),
-                        "rarity" to labels[12] to rarity.isNotBlank()
-                    ).forEach { entry ->
-                        val key = entry.first.first
-                        val caption = entry.first.second
-                        val present = entry.second
+                        Triple("level", labels[10], level.isNotBlank()),
+                        Triple("power", labels[11], power.isNotBlank()),
+                        Triple("rarity", labels[12], rarity.isNotBlank())
+                    ).forEach { (key, caption, present) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
                                 checked = key in confirmedRobotFields,
@@ -179,7 +176,7 @@ internal fun RobotsScreenExtracted(
                     if (parsedEditorSkills.isNotEmpty()) {
                         Text(labels[13], fontWeight = FontWeight.Bold)
                         parsedEditorSkills.forEach { skill ->
-                            val key = skill.nom.trim().lowercase()
+                            val key = com.landsofjail.assistant.model.canonicalRobotIdentity(skill.nom)
                             val valid = skill.niveau.trim().lowercase() !in setOf("", "inconnu", "unknown", "-", "?")
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
