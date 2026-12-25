@@ -20,7 +20,8 @@ internal class LocalProfileRestoreRecoveryCoordinator(
     context: Context,
     private val profilePreferences: SharedPreferences,
     private val syncStatusPreferences: SharedPreferences,
-    private val json: Json
+    private val json: Json,
+    private val restoreCapturedSyncStatusForTest: ((String, String, String?, String?) -> Boolean)? = null
 ) {
     private val appContext = context.applicationContext
 
@@ -136,7 +137,10 @@ internal class LocalProfileRestoreRecoveryCoordinator(
             val scopedRaw = snapshot.additionalPreferences.getValue(scopedKey).asCapturedString()
             val legacyRaw = snapshot.additionalPreferences.getValue(legacyKey).asCapturedString()
             val statusStore = CloudProfileSyncStatusStore(syncStatusPreferences)
-            if (!statusStore.restoreCapturedRaw(profileId, accountId, scopedRaw, legacyRaw)) {
+            val syncStatusRestored = restoreCapturedSyncStatusForTest?.invoke(
+                profileId, accountId, scopedRaw, legacyRaw
+            ) ?: statusStore.restoreCapturedRaw(profileId, accountId, scopedRaw, legacyRaw)
+            if (!syncStatusRestored) {
                 return@withExclusive false
             }
 
