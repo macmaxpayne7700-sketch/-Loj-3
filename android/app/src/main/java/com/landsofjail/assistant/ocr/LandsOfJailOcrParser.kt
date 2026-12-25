@@ -164,7 +164,8 @@ object LandsOfJailOcrParser {
                     if (power == null) {
                         val valueText = powerMatch.groupValues[1].trim()
                         val numeric = parseCompactNumeric(valueText)
-                        val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) || numeric == null
+                        val isAmbiguous = valueText.contains("k", true) || valueText.contains("m", true) ||
+                            valueText.contains("b", true) || numeric == null
                         power = PowerMetric(valueText, numeric.toNonNegativeWholeLongOrNull(), wardenLevel, isAmbiguous,
                             if (isAmbiguous) "Abréviation ou séparateur OCR à confirmer" else null)
                     }
@@ -177,7 +178,8 @@ object LandsOfJailOcrParser {
                     val qtyText = match.groupValues[1].trim()
                     seenResKeys.add(resLabel)
                     resources.add(ResourceRecord(resLabel, qtyText, parseCompactNumeric(qtyText),
-                        qtyText.contains("k", true) || qtyText.contains("m", true), "Valeur OCR locale abrégée"))
+                        qtyText.contains("k", true) || qtyText.contains("m", true) ||
+                            qtyText.contains("b", true), "Valeur OCR locale abrégée"))
                 }
             }
             for (heroName in KNOWN_HEROES) {
