@@ -60,6 +60,16 @@ internal fun RobotsScreenExtracted(
     }
 
     val parsedEditorSkills = remember(skills, language) { parseRobotSkillInputLines(skills, labels[16]) }
+    val confirmWord = when (language) {
+        AppLanguage.FR -> "Confirmer"
+        AppLanguage.EN -> "Confirm"
+        AppLanguage.DE -> "Bestätigen"
+        AppLanguage.TR -> "Onayla"
+        AppLanguage.RU -> "Подтвердить"
+        AppLanguage.ZH -> "确认"
+        AppLanguage.IT -> "Conferma"
+    }
+
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -158,9 +168,9 @@ internal fun RobotsScreenExtracted(
                     OutlinedTextField(rarity, { rarity = it }, label = { Text(labels[12]) }, singleLine = true)
                     OutlinedTextField(skills, { skills = it }, label = { Text(labels[13]) }, minLines = 2)
                     listOf(
-                        Triple("level", labels[10], level.isNotBlank()),
-                        Triple("power", labels[11], power.isNotBlank()),
-                        Triple("rarity", labels[12], rarity.isNotBlank())
+                        Triple("level", "$confirmWord ${labels[10]}", level.isNotBlank()),
+                        Triple("power", "$confirmWord ${labels[11]}", power.isNotBlank()),
+                        Triple("rarity", "$confirmWord ${labels[12]}", rarity.isNotBlank())
                     ).forEach { (key, caption, present) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(
@@ -186,7 +196,7 @@ internal fun RobotsScreenExtracted(
                                         confirmedRobotSkills = if (checked) confirmedRobotSkills + key else confirmedRobotSkills - key
                                     }
                                 )
-                                Text("${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
+                                Text("$confirmWord: ${skill.nom} · ${skill.niveau}", style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
