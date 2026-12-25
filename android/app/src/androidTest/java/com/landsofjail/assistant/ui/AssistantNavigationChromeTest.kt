@@ -77,10 +77,12 @@ class AssistantNavigationChromeTest {
         composeRule.onNodeWithText("IT").performClick()
         composeRule.waitForIdle()
         assertEquals(AppLanguage.IT, language)
-        composeRule.onNodeWithText("Inizio").fetchSemanticsNode()
+        // The selected destination is still HEROS; changing language must
+        // translate that selected label rather than reset navigation to TABLEAU.
+        composeRule.onNodeWithText("Eroi").fetchSemanticsNode()
 
         composeRule.onNodeWithTag("assistant-destination-menu-trigger").performClick()
-        composeRule.onNodeWithText("Eroi").performClick()
+        composeRule.onAllNodesWithText("Eroi").onLast().performClick()
         composeRule.waitForIdle()
         assertEquals(AssistantTab.HEROS, selectedTab)
 
