@@ -51,6 +51,14 @@ android {
     }
 
     buildTypes {
+        // DEV and Release deliberately share the same persistent certificate.
+        // This allows installing a newer DEV APK over the previous DEV build
+        // without uninstalling the app or losing its local data.
+        getByName("debug") {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("stableRelease")
+            }
+        }
         getByName("release") {
             isMinifyEnabled = false
             if (hasReleaseSigning) {
