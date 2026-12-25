@@ -1151,7 +1151,7 @@ fun constrainAdviceTargetsToOwnedRoster(
             } else {
                 val hero = matches.single()
                 val heroLevelTrusted = resolveFieldProvenance(
-                    hero.niveau != null && hero.niveau in 1..999,
+                    (hero.niveau != null && hero.niveau in 1..999) || isKnownTacticalLevel(hero.niveauTexte),
                     hero.niveauProvenance,
                     hero.incertain
                 ).isCoachUsable()
@@ -1220,11 +1220,10 @@ fun constrainAdviceTargetsToOwnedRoster(
     }
     val robotWasRemoved = robotName != null && robotMatches.orEmpty().size != 1
     val robotNeedsReview = robotMatches?.singleOrNull()?.let { robot ->
-        !resolveFieldProvenance(
-            isKnownTacticalLevel(robot.niveau),
-            robot.niveauProvenance,
-            robot.incertain
-        ).isCoachUsable() || robot.competences.isEmpty() ||
+        (!robot.niveau.isNullOrBlank() && (
+            !isKnownTacticalLevel(robot.niveau) ||
+                !resolveFieldProvenance(true, robot.niveauProvenance, robot.incertain).isCoachUsable()
+        )) || robot.competences.isEmpty() ||
             robot.competences.any { skill ->
                 !isKnownTacticalLevel(skill.niveau) ||
                     !resolveFieldProvenance(
