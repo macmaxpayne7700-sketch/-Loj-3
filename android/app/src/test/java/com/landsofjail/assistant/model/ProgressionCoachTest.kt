@@ -511,4 +511,58 @@ class ProgressionCoachTest {
         assertNull(unconfirmed.ownedConfirmed)
         assertNull(unconfirmed.missing)
     }
+
+    @Test
+    fun legacyRecordUncertaintyAlsoAppliesToUnannotatedHeroAndRobotSkills() {
+        val legacyHero = HeroRecord(
+            nom = "ADA",
+            niveau = 50,
+            niveauTexte = "50",
+            incertain = true,
+            competences = listOf(HeroSkill(nom = "War", niveau = "10"))
+        )
+        val legacyRobot = RobotRecord(
+            nom = "Hercules",
+            niveau = "20",
+            incertain = true,
+            competences = listOf(RobotSkill(nom = "Pilot", niveau = "3"))
+        )
+
+        assertTrue(trustedHeroesForTacticalAdvice(listOf(legacyHero)).isEmpty())
+        assertTrue(trustedRobotsForTacticalAdvice(listOf(legacyRobot)).isEmpty())
+    }
+
+    @Test
+    fun explicitManualSkillProvenanceOverridesLegacyOwnerUncertainty() {
+        val hero = HeroRecord(
+            nom = "ADA",
+            niveau = 50,
+            niveauTexte = "50",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            incertain = true,
+            competences = listOf(
+                HeroSkill(
+                    nom = "War",
+                    niveau = "10",
+                    niveauProvenance = FieldProvenance.MANUAL_CONFIRMED
+                )
+            )
+        )
+        val robot = RobotRecord(
+            nom = "Hercules",
+            niveau = "20",
+            niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+            incertain = true,
+            competences = listOf(
+                RobotSkill(
+                    nom = "Pilot",
+                    niveau = "3",
+                    niveauProvenance = FieldProvenance.MANUAL_CONFIRMED
+                )
+            )
+        )
+
+        assertEquals(1, trustedHeroesForTacticalAdvice(listOf(hero)).size)
+        assertEquals(1, trustedRobotsForTacticalAdvice(listOf(robot)).size)
+    }
 }
