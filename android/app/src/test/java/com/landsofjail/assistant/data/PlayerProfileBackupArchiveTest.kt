@@ -1558,6 +1558,9 @@ class PlayerProfileBackupArchiveTest {
         val interruptedImportImage = File(context.cacheDir, "loj-import-image-interrupted.tmp").apply {
             writeBytes(byteArrayOf(24, 25))
         }
+        val interruptedImportProfiles = File(context.cacheDir, "loj-import-profiles-interrupted.tmp").apply {
+            writeBytes(byteArrayOf(28, 29))
+        }
         val unrelatedZip = File(context.cacheDir, "user-document.zip").apply {
             writeBytes(byteArrayOf(16, 17, 18))
         }
@@ -1580,7 +1583,7 @@ class PlayerProfileBackupArchiveTest {
 
         val deleted = PlayerProfileBackupArchive.cleanupOrphanedRestoredImages(context)
 
-        assertEquals(7, deleted)
+        assertEquals(8, deleted)
         assertTrue(retained.exists())
         assertFalse(orphan.exists())
         assertFalse(interruptedTemporary.exists())
@@ -1589,6 +1592,7 @@ class PlayerProfileBackupArchiveTest {
         assertFalse(interruptedExportImage.exists())
         assertFalse(interruptedExportProfiles.exists())
         assertFalse(interruptedImportImage.exists())
+        assertFalse(interruptedImportProfiles.exists())
         assertTrue("Cleanup must leave unrelated cache ZIPs untouched", unrelatedZip.exists())
         assertTrue("Cleanup must leave unrelated files in the image folder untouched", unrelatedTemp.exists())
     }
@@ -1828,6 +1832,12 @@ class PlayerProfileBackupArchiveTest {
         assertTrue(result.isFailure)
         assertEquals(keepProfiles, prefs.getString("player_profiles_v1", null))
         assertEquals("keep", prefs.getString("active_profile_id", null))
+        assertTrue(
+            "Oversized profiles entry must not leave a staged JSON file",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-profiles-") && it.name.endsWith(".tmp")
+            }
+        )
     }
 
 
