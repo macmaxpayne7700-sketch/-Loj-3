@@ -31,6 +31,7 @@ class AssistantNavigationChromeTest {
         var language by mutableStateOf(AppLanguage.FR)
         var selectedTab by mutableStateOf(AssistantTab.TABLEAU)
         var scanRequested = false
+        var homeRequested = false
 
         composeRule.setContent {
             androidx.compose.material3.MaterialTheme {
@@ -38,7 +39,8 @@ class AssistantNavigationChromeTest {
                     AssistantTopBar(
                         currentLang = language,
                         onLanguageChange = { language = it },
-                        onAnalyzeScreen = { scanRequested = true }
+                        onAnalyzeScreen = { scanRequested = true },
+                        onHome = { homeRequested = true }
                     )
                     AssistantDestinationBar(
                         currentTab = selectedTab,
