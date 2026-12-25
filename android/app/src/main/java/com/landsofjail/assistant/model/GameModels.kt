@@ -1076,9 +1076,21 @@ fun constrainAdviceTargetsToOwnedRoster(
                 false
             } else {
                 val hero = matches.single()
+                val heroLevelTrusted = resolveFieldProvenance(
+                    hero.niveau != null && hero.niveau in 1..999,
+                    hero.niveauProvenance,
+                    hero.incertain
+                ).isCoachUsable()
                 val skillsNeedReview = hero.competences.isEmpty() ||
-                    hero.competences.any { it.incertain || !isKnownTacticalLevel(it.niveau) }
-                if (hero.incertain || skillsNeedReview) {
+                    hero.competences.any { skill ->
+                        !isKnownTacticalLevel(skill.niveau) ||
+                            !resolveFieldProvenance(
+                                isKnownTacticalLevel(skill.niveau),
+                                skill.niveauProvenance,
+                                skill.incertain
+                            ).isCoachUsable()
+                    }
+                if (!heroLevelTrusted || skillsNeedReview) {
                     targetNeedsReview = true
                     recommendationNeedsReview = true
                 }
@@ -1134,9 +1146,18 @@ fun constrainAdviceTargetsToOwnedRoster(
     }
     val robotWasRemoved = robotName != null && robotMatches.orEmpty().size != 1
     val robotNeedsReview = robotMatches?.singleOrNull()?.let { robot ->
-        robot.incertain || robot.niveau?.let { !isKnownTacticalLevel(it) } == true || robot.competences.isEmpty() ||
+        !resolveFieldProvenance(
+            isKnownTacticalLevel(robot.niveau),
+            robot.niveauProvenance,
+            robot.incertain
+        ).isCoachUsable() || robot.competences.isEmpty() ||
             robot.competences.any { skill ->
-                skill.incertain || !isKnownTacticalLevel(skill.niveau)
+                !isKnownTacticalLevel(skill.niveau) ||
+                    !resolveFieldProvenance(
+                        isKnownTacticalLevel(skill.niveau),
+                        skill.niveauProvenance,
+                        skill.incertain
+                    ).isCoachUsable()
             }
     } == true
 
