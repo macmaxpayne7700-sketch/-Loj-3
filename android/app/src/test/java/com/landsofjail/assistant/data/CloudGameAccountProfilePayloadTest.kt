@@ -43,6 +43,52 @@ class CloudGameAccountProfilePayloadTest {
     }
 
     @Test
+    fun legacyCloudRowCanRestoreMissingIdentityFromAuthoritativeColumns() {
+        val legacyJson = """{"languageCode":"fr","playerRoleName":"POLYVALENT_F2P"}"""
+
+        val decoded = decodeCloudGameAccountProfilePayload(
+            raw = legacyJson,
+            json = json,
+            expectedProfileId = "profile-main",
+            expectedProfileName = "Main"
+        )
+
+        assertEquals("profile-main", decoded.playerProfile.id)
+        assertEquals("Main", decoded.playerProfile.name)
+        assertNull(decoded.progressionProfile)
+    }
+
+    @Test
+    fun cloudEnvelopeCanRestoreMissingIdentityWithoutOverwritingExplicitValues() {
+        val raw = """{"version":1,"playerProfile":{"languageCode":"fr"}}"""
+
+        val decoded = decodeCloudGameAccountProfilePayload(
+            raw = raw,
+            json = json,
+            expectedProfileId = "profile-main",
+            expectedProfileName = "Main"
+        )
+
+        assertEquals("profile-main", decoded.playerProfile.id)
+        assertEquals("Main", decoded.playerProfile.name)
+    }
+
+    @Test
+    fun explicitCloudIdentityIsNeverReplacedByRowMetadata() {
+        val legacyJson = """{"id":"profile-other","name":"Other"}"""
+
+        val decoded = decodeCloudGameAccountProfilePayload(
+            raw = legacyJson,
+            json = json,
+            expectedProfileId = "profile-main",
+            expectedProfileName = "Main"
+        )
+
+        assertEquals("profile-other", decoded.playerProfile.id)
+        assertEquals("Other", decoded.playerProfile.name)
+    }
+
+    @Test
     fun mismatchedProgressionProfileIdIsRejected() {
         val player = SavedPlayerProfile(id = "profile-main", name = "Main")
         val progression = ProgressionPlayerProfile(profileId = "profile-other")
