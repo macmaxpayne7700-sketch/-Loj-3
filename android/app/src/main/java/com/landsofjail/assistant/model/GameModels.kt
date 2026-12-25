@@ -581,7 +581,7 @@ fun applyManualHeroEdit(
         val state = when {
             !valid -> FieldProvenance.UNKNOWN
             confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
-            old != null && old.niveau != skill.niveau -> FieldProvenance.LEGACY_UNVERIFIED
+            old != null && old.niveau != skill.niveau -> FieldProvenance.MANUAL_CONFIRMED
             old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
             skill.niveauProvenance != null -> skill.niveauProvenance
             else -> FieldProvenance.LEGACY_UNVERIFIED
@@ -765,7 +765,7 @@ fun applyManualRobotEdit(
                 "power" -> normalizedPower != previous.puissance
                 "rarity" -> normalizedRarity != previous.rarete
                 else -> false
-            } -> FieldProvenance.LEGACY_UNVERIFIED
+            } -> FieldProvenance.MANUAL_CONFIRMED
             previous != null -> resolveFieldProvenance(valid, old, previous.incertain)
             else -> fresh ?: FieldProvenance.UNKNOWN
         }
@@ -897,8 +897,24 @@ fun mergeRobotRecords(
                 selected.raisonIncertitude ?: old.raisonIncertitude ?: fresh.raisonIncertitude
         )
     }
+    fun normalizeIncomingCapture(record: RobotRecord): RobotRecord {
+        fun captureState(value: String?, explicit: FieldProvenance?): FieldProvenance =
+            explicit ?: if (value.isNullOrBlank()) FieldProvenance.UNKNOWN else FieldProvenance.OCR_UNVERIFIED
+        return record.copy(
+            niveauProvenance = captureState(record.niveau, record.niveauProvenance),
+            puissanceProvenance = captureState(record.puissance, record.puissanceProvenance),
+            rareteProvenance = captureState(record.rarete, record.rareteProvenance),
+            competences = record.competences.map { skill ->
+                skill.copy(
+                    niveauProvenance = captureState(skill.niveau, skill.niveauProvenance),
+                    incertain = skill.incertain || captureState(skill.niveau, skill.niveauProvenance) == FieldProvenance.OCR_UNVERIFIED
+                )
+            }
+        )
+    }
     val merged = linkedMapOf<String, RobotRecord>()
-    (existing + incoming).forEach { record ->
+    (existing.map { it to false } + incoming.map { it to true }).forEach { (sourceRecord, isCapture) ->
+        val record = if (isCapture) normalizeIncomingCapture(sourceRecord) else sourceRecord
         val key = canonicalRobotIdentity(record.nom)
         if (key.isBlank()) return@forEach
         val old = merged[key]
