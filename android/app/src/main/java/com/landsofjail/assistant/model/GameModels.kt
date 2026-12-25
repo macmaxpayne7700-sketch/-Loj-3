@@ -830,11 +830,15 @@ fun applyManualRobotEdit(
         nom = name.trim(), niveau = normalizedLevel, puissance = normalizedPower, rarete = normalizedRarity,
         competences = reviewedSkills, incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            previous?.raisonIncertitude
-                ?: if (!levelState.isCoachUsable() && !confirmAllData) "Niveau du robot en attente de vérification"
-                else if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
-                else reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
+            when {
+                // An explicit full review cannot confirm a missing level; report that
+                // blocking field instead of retaining a stale, less precise OCR reason.
+                confirmAllData && !levelState.isCoachUsable() -> "Niveau du robot non confirmé"
+                previous?.raisonIncertitude != null -> previous.raisonIncertitude
+                !levelState.isCoachUsable() -> "Niveau du robot en attente de vérification"
+                else -> reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
                     ?: "Données du robot non entièrement vérifiées"
+            }
         } else null,
         niveauProvenance = levelState, puissanceProvenance = powerState, rareteProvenance = rarityState
     )
