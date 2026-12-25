@@ -1,7 +1,13 @@
 package com.landsofjail.assistant.data
 
+import com.landsofjail.assistant.model.FieldProvenance
+import com.landsofjail.assistant.model.HeroRecord
+import com.landsofjail.assistant.model.HeroSkill
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
+import com.landsofjail.assistant.model.RobotRecord
+import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.SavedPlayerProfile
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
@@ -121,6 +127,72 @@ class CloudGameAccountProfilePayloadTest {
         val result = runCatching { decodeCloudGameAccountProfilePayload(raw, json) }
 
         assertEquals(true, result.isFailure)
+    }
+
+    @Test
+    fun legacyHeroAndRobotJsonDecodesWithoutInventingFieldProvenance() {
+        val raw = """{"id":"legacy","name":"Legacy","heroes":[{"nom":"ADA","niveau":50,"niveauTexte":"50","incertain":false,"competences":[{"nom":"War","niveau":"10"}]}],"robots":[{"nom":"Hercules","niveau":"20","puissance":"1.2M","incertain":true,"competences":[{"nom":"Pilot","niveau":"3"}]}]}"""
+
+        val decoded = json.decodeFromString<SavedPlayerProfile>(raw)
+        val hero = decoded.heroes.single()
+        val robot = decoded.robots.single()
+
+        assertNull(hero.niveauProvenance)
+        assertNull(hero.competences.single().niveauProvenance)
+        assertNull(robot.niveauProvenance)
+        assertNull(robot.puissanceProvenance)
+        assertNull(robot.competences.single().niveauProvenance)
+    }
+
+    @Test
+    fun explicitFieldProvenanceSurvivesCloudJsonRoundTrip() {
+        val player = SavedPlayerProfile(
+            id = "provenance",
+            name = "Provenance",
+            heroes = listOf(
+                HeroRecord(
+                    nom = "ADA",
+                    niveau = 50,
+                    niveauTexte = "50",
+                    niveauProvenance = FieldProvenance.MANUAL_CONFIRMED,
+                    competences = listOf(
+                        HeroSkill(
+                            nom = "War",
+                            niveau = "10",
+                            niveauProvenance = FieldProvenance.OCR_UNVERIFIED
+                        )
+                    )
+                )
+            ),
+            robots = listOf(
+                RobotRecord(
+                    nom = "Hercules",
+                    niveau = "20",
+                    puissance = "1.2M",
+                    niveauProvenance = FieldProvenance.SERVER_UNVERIFIED,
+                    puissanceProvenance = FieldProvenance.MANUAL_CONFIRMED,
+                    competences = listOf(
+                        RobotSkill(
+                            nom = "Pilot",
+                            niveau = "3",
+                            niveauProvenance = FieldProvenance.LEGACY_TRUSTED
+                        )
+                    )
+                )
+            )
+        )
+
+        val encoded = json.encodeToString(player)
+        val decoded = json.decodeFromString<SavedPlayerProfile>(encoded)
+
+        assertEquals(player, decoded)
+    }
+
+    @Test
+    fun referenceHeroSkillsDoNotReceivePlayerConfirmationByDefault() {
+        val referenceSkill = HeroSkill(nom = "Reference", niveau = "10")
+
+        assertNull(referenceSkill.niveauProvenance)
     }
 
 }
