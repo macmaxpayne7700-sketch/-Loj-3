@@ -542,58 +542,55 @@ fun updateHeroAtIndex(
 fun applyManualHeroEdit(
     previous: HeroRecord,
     updated: HeroRecord,
-    confirmAllData: Boolean
+    confirmAllData: Boolean,
+    confirmedFields: Set<String> = emptySet(),
+    confirmedSkillNames: Set<String> = emptySet()
 ): HeroRecord {
-    if (confirmAllData) {
-        val missingLevel = updated.niveau == null || updated.niveau !in 1..999
-        val unknownSkills = updated.competences.filterNot { isKnownTacticalLevel(it.niveau) }
-        if (missingLevel || unknownSkills.isNotEmpty()) {
-            val reviewedSkills = updated.competences.map { skill ->
-                if (isKnownTacticalLevel(skill.niveau)) skill
-                else skill.copy(
-                    incertain = true,
-                    raisonIncertitude = skill.raisonIncertitude
-                        ?: "Niveau de compétence non confirmé"
-                )
-            }
-            return updated.copy(
-                incertain = true,
-                raisonIncertitude = if (missingLevel) "Niveau du héros non confirmé"
-                    else "Compétence du héros à vérifier",
-                competences = reviewedSkills
-            )
+    fun confirmed(field: String, present: Boolean) = present && (confirmAllData || field in confirmedFields)
+    val levelValid = updated.niveau != null && updated.niveau in 1..999
+    val levelState = when {
+        !levelValid -> FieldProvenance.UNKNOWN
+        confirmed("level", true) -> FieldProvenance.MANUAL_CONFIRMED
+        else -> resolveFieldProvenance(true, previous.niveauProvenance ?: updated.niveauProvenance, previous.incertain)
+    }
+    fun fieldState(key: String, present: Boolean, old: FieldProvenance?, fresh: FieldProvenance?): FieldProvenance =
+        when {
+            !present -> FieldProvenance.UNKNOWN
+            confirmed(key, true) -> FieldProvenance.MANUAL_CONFIRMED
+            else -> old ?: fresh ?: FieldProvenance.UNKNOWN
         }
-        return updated.copy(
-            incertain = false,
-            raisonIncertitude = null,
-            competences = updated.competences.map {
-                it.copy(incertain = false, raisonIncertitude = null)
-            }
-        )
-    }
-    val previousSkills = previous.competences.associateBy { it.nom.trim().lowercase() }
-    val reviewedSkills = updated.competences.map { skill ->
-        val oldSkill = previousSkills[skill.nom.trim().lowercase()]
-        val changed = oldSkill == null ||
-            oldSkill.niveau != skill.niveau ||
-            oldSkill.description != skill.description ||
-            oldSkill.iconUrl != skill.iconUrl
-        val keepUncertain = oldSkill?.incertain == true || changed
+    val starsState = fieldState("stars", !updated.etoiles.isNullOrBlank(), previous.etoilesProvenance, updated.etoilesProvenance)
+    val powerState = fieldState("power", !updated.puissanceHero.isNullOrBlank(), previous.puissanceProvenance, updated.puissanceProvenance)
+    val roleState = fieldState("role", !updated.roleHero.isNullOrBlank(), previous.roleProvenance, updated.roleProvenance)
+    val skills = updated.competences.map { skill ->
+        val old = previous.competences.firstOrNull { canonicalHeroIdentity(it.nom) == canonicalHeroIdentity(skill.nom) }
+        val valid = isKnownTacticalLevel(skill.niveau)
+        val state = when {
+            !valid -> FieldProvenance.UNKNOWN
+            confirmAllData || canonicalHeroIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
+            old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
+            else -> resolveFieldProvenance(true, skill.niveauProvenance, skill.incertain)
+        }
         skill.copy(
-            incertain = keepUncertain,
-            raisonIncertitude = if (keepUncertain) {
-                skill.raisonIncertitude
-                    ?: oldSkill?.raisonIncertitude
-                    ?: "Compétence nouvelle ou modifiée sans revue complète"
-            } else null
+            niveauProvenance = state,
+            incertain = !state.isCoachUsable(),
+            raisonIncertitude = if (state.isCoachUsable()) null else
+                skill.raisonIncertitude ?: old?.raisonIncertitude ?: "Compétence non confirmée"
         )
     }
+    val uncertain = !levelState.isCoachUsable() || skills.any { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }
     return updated.copy(
-        incertain = previous.incertain || updated.incertain,
-        raisonIncertitude = if (previous.incertain) {
-            previous.raisonIncertitude ?: updated.raisonIncertitude
-        } else updated.raisonIncertitude,
-        competences = reviewedSkills
+        niveauProvenance = levelState,
+        etoilesProvenance = starsState,
+        puissanceProvenance = powerState,
+        roleProvenance = roleState,
+        competences = skills,
+        incertain = uncertain,
+        raisonIncertitude = if (uncertain) {
+            if (!levelState.isCoachUsable()) "Niveau du héros non confirmé"
+            else skills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
+                ?: "Compétence du héros à vérifier"
+        } else null
     )
 }
 
@@ -734,52 +731,54 @@ fun applyManualRobotEdit(
     power: String?,
     rarity: String?,
     skills: List<RobotSkill>,
-    confirmAllData: Boolean
+    confirmAllData: Boolean,
+    confirmedFields: Set<String> = emptySet(),
+    confirmedSkillNames: Set<String> = emptySet()
 ): RobotRecord {
     require(name.isNotBlank()) { "Le nom du robot est obligatoire." }
-    fun isUnknownRobotValue(value: String?): Boolean =
-        value.isNullOrBlank() || value.trim().lowercase() in setOf("inconnu", "unknown", "-", "?")
-
+    fun known(value: String?) = !value.isNullOrBlank() &&
+        value.trim().lowercase() !in setOf("inconnu", "unknown", "-", "?", "n/a")
     val normalizedLevel = level?.trim()?.ifBlank { null }
-    val missingLevel = isUnknownRobotValue(normalizedLevel)
-    val previousSkills = previous?.competences.orEmpty()
-        .associateBy { canonicalRobotIdentity(it.nom) }
+    val normalizedPower = power?.trim()?.ifBlank { null }
+    val normalizedRarity = rarity?.trim()?.ifBlank { null }
+    fun state(key: String, valid: Boolean, old: FieldProvenance?, fresh: FieldProvenance?): FieldProvenance =
+        when {
+            !valid -> FieldProvenance.UNKNOWN
+            confirmAllData || key in confirmedFields -> FieldProvenance.MANUAL_CONFIRMED
+            else -> old ?: fresh ?: FieldProvenance.UNKNOWN
+        }
+    val levelState = state("level", known(normalizedLevel), previous?.niveauProvenance, null)
+    val powerState = state("power", known(normalizedPower), previous?.puissanceProvenance, null)
+    val rarityState = state("rarity", known(normalizedRarity), previous?.rareteProvenance, null)
+    val oldSkills = previous?.competences.orEmpty().associateBy { canonicalRobotIdentity(it.nom) }
     val reviewedSkills = skills.map { skill ->
-        val oldSkill = previousSkills[canonicalRobotIdentity(skill.nom)]
-        val missingSkillLevel = isUnknownRobotValue(skill.niveau)
-        // Explicit review cannot validate a blank or unknown value. New or
-        // previously uncertain skills also stay uncertain until full confirmation.
-        val keepUncertain = missingSkillLevel ||
-            (!confirmAllData && (oldSkill?.incertain ?: true))
+        val old = oldSkills[canonicalRobotIdentity(skill.nom)]
+        val valid = known(skill.niveau)
+        val skillState = when {
+            !valid -> FieldProvenance.UNKNOWN
+            confirmAllData || canonicalRobotIdentity(skill.nom) in confirmedSkillNames -> FieldProvenance.MANUAL_CONFIRMED
+            old != null -> resolveFieldProvenance(true, old.niveauProvenance ?: skill.niveauProvenance, old.incertain)
+            else -> resolveFieldProvenance(true, skill.niveauProvenance, skill.incertain)
+        }
         skill.copy(
-            description = skill.description ?: oldSkill?.description,
-            incertain = keepUncertain,
-            raisonIncertitude = if (keepUncertain) {
-                skill.raisonIncertitude
-                    ?: oldSkill?.raisonIncertitude
-                    ?: if (missingSkillLevel) "Niveau de compétence non confirmé"
-                    else "Compétence ajoutée sans vérification complète"
-            } else null
+            description = skill.description ?: old?.description,
+            niveauProvenance = skillState,
+            incertain = !skillState.isCoachUsable(),
+            raisonIncertitude = if (skillState.isCoachUsable()) null else
+                skill.raisonIncertitude ?: old?.raisonIncertitude ?: "Niveau de compétence non confirmé"
         )
     }
-    // The confirmation checkbox may clear provenance uncertainty only when
-    // the required robot level is actually present and every skill level is known.
-    val keepRobotUncertain = missingLevel ||
-        (!confirmAllData && (previous == null || previous.incertain))
-    val uncertain = keepRobotUncertain || reviewedSkills.any { it.incertain }
+    val uncertain = !levelState.isCoachUsable() ||
+        reviewedSkills.any { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }
     return RobotRecord(
-        nom = name.trim(),
-        niveau = normalizedLevel,
-        puissance = power?.trim()?.ifBlank { null },
-        rarete = rarity?.trim()?.ifBlank { null },
-        competences = reviewedSkills,
-        incertain = uncertain,
+        nom = name.trim(), niveau = normalizedLevel, puissance = normalizedPower, rarete = normalizedRarity,
+        competences = reviewedSkills, incertain = uncertain,
         raisonIncertitude = if (uncertain) {
-            if (missingLevel) "Niveau du robot non confirmé"
-            else previous?.raisonIncertitude
-                ?: reviewedSkills.firstOrNull { it.incertain }?.raisonIncertitude
+            if (!levelState.isCoachUsable()) "Niveau du robot non confirmé"
+            else reviewedSkills.firstOrNull { !(it.niveauProvenance ?: FieldProvenance.UNKNOWN).isCoachUsable() }?.raisonIncertitude
                 ?: "Données du robot non entièrement vérifiées"
-        } else null
+        } else null,
+        niveauProvenance = levelState, puissanceProvenance = powerState, rareteProvenance = rarityState
     )
 }
 
