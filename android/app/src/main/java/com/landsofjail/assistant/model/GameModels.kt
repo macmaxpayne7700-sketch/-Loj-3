@@ -379,6 +379,24 @@ fun applyManualHeroEdit(
     confirmAllData: Boolean
 ): HeroRecord {
     if (confirmAllData) {
+        val missingLevel = updated.niveau == null || updated.niveau !in 1..999
+        val unknownSkills = updated.competences.filterNot { isKnownTacticalLevel(it.niveau) }
+        if (missingLevel || unknownSkills.isNotEmpty()) {
+            val reviewedSkills = updated.competences.map { skill ->
+                if (isKnownTacticalLevel(skill.niveau)) skill
+                else skill.copy(
+                    incertain = true,
+                    raisonIncertitude = skill.raisonIncertitude
+                        ?: "Niveau de compétence non confirmé"
+                )
+            }
+            return updated.copy(
+                incertain = true,
+                raisonIncertitude = if (missingLevel) "Niveau du héros non confirmé"
+                    else "Compétence du héros à vérifier",
+                competences = reviewedSkills
+            )
+        }
         return updated.copy(
             incertain = false,
             raisonIncertitude = null,
