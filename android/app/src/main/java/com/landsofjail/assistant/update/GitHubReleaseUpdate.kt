@@ -6,13 +6,14 @@ internal data class AvailableAppRelease(
     val version: String,
     val releaseNotes: String,
     val releasePageUrl: String,
+    val apkDownloadUrl: String,
     val publishedAt: String?,
     val apkSizeBytes: Long
 )
 
 internal fun isNewerAppVersion(latest: String, current: String): Boolean {
     fun parts(value: String): List<Int>? {
-        val normalized = value.trim().removePrefix("v").substringBefore('-')
+        val normalized = value.trim().removePrefix("v").replace(".dev.", ".").substringBefore('-')
         if (normalized.isBlank()) return null
         val tokens = normalized.split('.')
         if (tokens.any { it.isEmpty() || it.any { char -> !char.isDigit() } }) return null
@@ -36,7 +37,7 @@ internal fun parseLatestAppRelease(json: String): AvailableAppRelease? {
         it.startsWith("https://github.com/macmaxpayne7700-sketch/-Loj-3/releases/")
     } ?: return null
     val assets = root.optJSONArray("assets") ?: return null
-    var apkSize: Long? = null
+    var apkAsset: Pair<String, Long>? = null
     for (index in 0 until assets.length()) {
         val asset = assets.optJSONObject(index) ?: continue
         val name = asset.optString("name")
@@ -46,15 +47,16 @@ internal fun parseLatestAppRelease(json: String): AvailableAppRelease? {
             url.startsWith("https://github.com/macmaxpayne7700-sketch/-Loj-3/releases/download/") &&
             size > 0L
         ) {
-            apkSize = size
+            apkAsset = url to size
             break
         }
     }
-    return apkSize?.let {
+    return apkAsset?.let { (apkUrl, apkSize) ->
         AvailableAppRelease(
             version = version.removePrefix("v"),
             releaseNotes = root.optString("body").take(12_000),
             releasePageUrl = releaseUrl,
+            apkDownloadUrl = apkUrl,
             publishedAt = root.optString("published_at").takeIf { value -> value.isNotBlank() && value != "null" },
             apkSizeBytes = it
         )
