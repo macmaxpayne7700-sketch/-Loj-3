@@ -148,11 +148,28 @@ internal fun supplementScreenshotAnalysis(
             // A partial/uncertain OCR row must not downgrade an already trusted
             // server hero when it contributed no new uncertain skill. New skills
             // remain reviewable and therefore keep the merged hero out of trusted advice.
-            val mergedUncertain = if (!previous.incertain) {
+            fun addsText(old: String?, fresh: String?): Boolean =
+                isPlaceholder(old) && !isPlaceholder(fresh)
+            val candidateAddsUncertainData = candidate.incertain && (
+                (previous.niveau == null && candidate.niveau != null) ||
+                    addsText(previous.niveauTexte, candidate.niveauTexte) ||
+                    addsText(previous.rarete, candidate.rarete) ||
+                    addsText(previous.etoiles, candidate.etoiles) ||
+                    addsText(previous.roleHero, candidate.roleHero) ||
+                    addsText(previous.puissanceHero, candidate.puissanceHero) ||
+                    addsText(previous.imageUrl, candidate.imageUrl) ||
+                    addsText(previous.avatarUrl, candidate.avatarUrl) ||
+                    addsText(previous.titre, candidate.titre) ||
+                    addsText(previous.typeTroupe, candidate.typeTroupe) ||
+                    addsText(previous.categorie, candidate.categorie) ||
+                    addsText(previous.saison, candidate.saison) ||
+                    addsText(previous.puissanceMax5Etoiles, candidate.puissanceMax5Etoiles) ||
+                    addsText(previous.resumeBio, candidate.resumeBio) ||
+                    addsText(previous.idealPour, candidate.idealPour) ||
+                    addsText(previous.wikiUrl, candidate.wikiUrl)
+                )
+            val mergedUncertain = previous.incertain || candidateAddsUncertainData ||
                 mergedSkills.any { it.incertain }
-            } else {
-                true
-            }
             heroesByKey[key] = previous.copy(
                 niveau = previous.niveau ?: candidate.niveau,
                 niveauTexte = if (
