@@ -58,7 +58,7 @@ internal fun parseLatestAppRelease(json: String): AvailableAppRelease? {
             releasePageUrl = releaseUrl,
             apkDownloadUrl = apkUrl,
             publishedAt = root.optString("published_at").takeIf { value -> value.isNotBlank() && value != "null" },
-            apkSizeBytes = it
+            apkSizeBytes = apkSize
         )
     }
 }
