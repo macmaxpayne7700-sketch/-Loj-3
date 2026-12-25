@@ -376,8 +376,10 @@ private fun <T : Any> chooseProvenancedValue(
         oldValid == null && newValid == null -> null to FieldProvenance.UNKNOWN
         oldValid == null -> newValid to newState
         newValid == null -> oldValid to oldState
-        oldState.isCoachUsable() -> oldValid to oldState
+        oldState == FieldProvenance.MANUAL_CONFIRMED &&
+            newState != FieldProvenance.MANUAL_CONFIRMED -> oldValid to oldState
         newState.isCoachUsable() -> newValid to newState
+        oldState.isCoachUsable() -> oldValid to oldState
         else -> oldValid to oldState
     }
 }
@@ -397,7 +399,12 @@ private fun <T : Any> preferIncomingValue(
     if (oldValid == null) return true
     val oldState = resolveFieldProvenance(true, oldProvenance, oldUncertain)
     val newState = resolveFieldProvenance(true, newProvenance, newUncertain)
-    return !oldState.isCoachUsable() && newState.isCoachUsable()
+    return when {
+        oldState == FieldProvenance.MANUAL_CONFIRMED &&
+            newState != FieldProvenance.MANUAL_CONFIRMED -> false
+        newState.isCoachUsable() -> true
+        else -> false
+    }
 }
 
 private fun knownHeroText(value: String?): Boolean =
