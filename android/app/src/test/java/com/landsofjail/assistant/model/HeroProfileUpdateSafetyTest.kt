@@ -58,10 +58,11 @@ class HeroProfileUpdateSafetyTest {
     fun explicitFullReviewClearsHeroAndSkillUncertainty() {
         val original = HeroRecord(
             nom = "Ada",
+            niveau = 10,
             niveauTexte = "Niv. 10",
             incertain = true,
             raisonIncertitude = "Needs review",
-            competences = listOf(HeroSkill("War skill", "Unknown", incertain = true))
+            competences = listOf(HeroSkill("War skill", "10", incertain = true))
         )
 
         val result = applyManualHeroEdit(original, original.copy(roleHero = "DPS"), confirmAllData = true)
@@ -70,6 +71,41 @@ class HeroProfileUpdateSafetyTest {
         assertNull(result.raisonIncertitude)
         assertFalse(result.competences.single().incertain)
         assertNull(result.competences.single().raisonIncertitude)
+    }
+
+    @Test
+    fun fullReviewCannotClearHeroUncertaintyWhenLevelIsMissing() {
+        val original = HeroRecord(
+            nom = "Ada",
+            niveau = null,
+            niveauTexte = "Inconnu",
+            incertain = true,
+            competences = listOf(HeroSkill("War skill", "10", incertain = true))
+        )
+
+        val result = applyManualHeroEdit(original, original, confirmAllData = true)
+
+        assertTrue(result.incertain)
+        assertEquals("Niveau du héros non confirmé", result.raisonIncertitude)
+        assertTrue(result.competences.single().incertain)
+    }
+
+    @Test
+    fun fullReviewCannotClearUncertaintyWhenSkillLevelIsUnknown() {
+        val original = HeroRecord(
+            nom = "Ada",
+            niveau = 10,
+            niveauTexte = "Niv. 10",
+            incertain = true,
+            competences = listOf(HeroSkill("War skill", "Unknown", incertain = true))
+        )
+
+        val result = applyManualHeroEdit(original, original, confirmAllData = true)
+
+        assertTrue(result.incertain)
+        assertEquals("Compétence du héros à vérifier", result.raisonIncertitude)
+        assertTrue(result.competences.single().incertain)
+        assertEquals("Niveau de compétence non confirmé", result.competences.single().raisonIncertitude)
     }
 
     @Test
