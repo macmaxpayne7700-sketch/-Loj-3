@@ -36,6 +36,64 @@ class ScreenshotAnalysisSupplementTest {
     }
 
     @Test
+    fun confirmedBuildingLevelCannotBeReplacedByUnverifiedOcr() {
+        val remote = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("warden_office", 18, confirmed = true)
+            )
+        )
+        val local = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("WARDEN_OFFICE", 20, confirmed = false)
+            )
+        )
+
+        val level = supplementScreenshotAnalysis(remote, local).niveauxBatiments.single()
+
+        assertEquals(18, level.level)
+        assertTrue(level.confirmed)
+    }
+
+    @Test
+    fun confirmedBuildingLevelReplacesEarlierUnverifiedObservation() {
+        val remote = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("warden_office", 18, confirmed = false)
+            )
+        )
+        val local = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("warden_office", 20, confirmed = true)
+            )
+        )
+
+        val level = supplementScreenshotAnalysis(remote, local).niveauxBatiments.single()
+
+        assertEquals(20, level.level)
+        assertTrue(level.confirmed)
+    }
+
+    @Test
+    fun conflictingConfirmedBuildingLevelsAreDowngradedForReview() {
+        val remote = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("warden_office", 18, confirmed = true)
+            )
+        )
+        val local = ScreenshotAnalysis(
+            niveauxBatiments = listOf(
+                BuildingLevelObservation("warden_office", 20, confirmed = true)
+            )
+        )
+
+        val level = supplementScreenshotAnalysis(remote, local).niveauxBatiments.single()
+
+        assertEquals(18, level.level)
+        assertFalse(level.confirmed)
+        assertTrue(level.reason.orEmpty().contains("Conflicting"))
+    }
+
+    @Test
     fun keepsBackendValuesAndAddsMissingLocalCategories() {
         val remote = ScreenshotAnalysis(
             typeCapture = "profil",
@@ -138,6 +196,22 @@ class ScreenshotAnalysisSupplementTest {
 
         assertEquals(1, normalized.ressources.size)
         assertEquals("Gasoline", normalized.ressources.single().nom)
+    }
+
+    @Test
+    fun trustedLocalPowerCanReplaceUnverifiedRemotePowerDuringSupplement() {
+        val remote = ScreenshotAnalysis(
+            puissance = PowerMetric("8.1M", 8_100_000L, incertain = true)
+        )
+        val local = ScreenshotAnalysis(
+            puissance = PowerMetric("12.4M", 12_400_000L, incertain = false)
+        )
+
+        val power = supplementScreenshotAnalysis(remote, local).puissance
+
+        assertEquals("12.4M", power?.puissanceTotaleTexte)
+        assertEquals(12_400_000L, power?.puissanceTotaleNumerique)
+        assertFalse(power?.incertain == true)
     }
 
     @Test
