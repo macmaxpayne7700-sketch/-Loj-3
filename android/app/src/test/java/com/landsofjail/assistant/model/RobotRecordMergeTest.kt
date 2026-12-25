@@ -320,6 +320,40 @@ class RobotRecordMergeTest {
     }
 
     @Test
+    fun explicitConfirmationCannotClearUncertaintyWhenRobotLevelIsMissing() {
+        val edited = applyManualRobotEdit(
+            previous = RobotRecord(nom = "Ranger", incertain = true, raisonIncertitude = "OCR ambigu"),
+            name = "Ranger",
+            level = " ",
+            power = "80000",
+            rarity = "Epic",
+            skills = listOf(RobotSkill("War", "10")),
+            confirmAllData = true
+        )
+
+        assertTrue(edited.incertain)
+        assertEquals("Niveau du robot non confirmé", edited.raisonIncertitude)
+        assertEquals(null, edited.niveau)
+    }
+
+    @Test
+    fun explicitConfirmationCannotClearUncertaintyWhenSkillLevelIsUnknown() {
+        val edited = applyManualRobotEdit(
+            previous = RobotRecord(nom = "Ranger", niveau = "60", incertain = true),
+            name = "Ranger",
+            level = "60",
+            power = null,
+            rarity = null,
+            skills = listOf(RobotSkill("War", "Unknown")),
+            confirmAllData = true
+        )
+
+        assertTrue(edited.incertain)
+        assertTrue(edited.competences.single().incertain)
+        assertEquals("Niveau de compétence non confirmé", edited.competences.single().raisonIncertitude)
+    }
+
+    @Test
     fun partialEditOfTrustedRobotDoesNotDowngradeExistingConfirmedFields() {
         val previous = RobotRecord(
             nom = "Ranger",
