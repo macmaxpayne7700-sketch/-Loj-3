@@ -3070,7 +3070,8 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             }
                         )
-                    }
+                    },
+                    onHome = { currentTab = AssistantTab.TABLEAU }
                 )
             },
             // Persistent selectable destinations: reuse the existing screens and
