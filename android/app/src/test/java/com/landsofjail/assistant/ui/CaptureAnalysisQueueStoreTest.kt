@@ -464,7 +464,7 @@ class CaptureAnalysisQueueStoreTest {
         val metadata = org.json.JSONObject(
             preferences.getString("queue_corrupt_backup_profile-main", null)!!
         )
-        assertEquals("java.util.Collections\\$SingletonSet", metadata.getString("original_type"))
+        assertEquals(unsupported.javaClass.name, metadata.getString("original_type"))
         assertTrue(metadata.getBoolean("original_value_omitted"))
         assertTrue(!metadata.has("original_value"))
     }
