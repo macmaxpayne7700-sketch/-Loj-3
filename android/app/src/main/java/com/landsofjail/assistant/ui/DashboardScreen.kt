@@ -103,6 +103,66 @@ internal fun DashboardScreenExtracted(
     val displayedPlayerName = playerName.ifBlank { profileName }
     val allPermissionsGranted = hasUsagePermission
 
+    val dashboardShortcuts = listOf(
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"),
+            description = dashboardText(currentLang, "Gérer tes héros et leur progression.", "Manage heroes and their progression.", "Helden und Fortschritt verwalten.", "Kahramanları ve gelişimlerini yönet.", "Управление героями и их развитием.", "管理英雄及其成长。", "Gestisci gli eroi e la loro progressione."),
+            icon = Icons.Outlined.Groups,
+            onClick = onOpenHeroes,
+            accentColor = Color(dashboardShortcutAccentArgb(0))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"),
+            description = dashboardText(currentLang, "Suivre les robots et leurs améliorations.", "Track robots and their upgrades.", "Roboter und Verbesserungen verfolgen.", "Robotları ve geliştirmelerini takip et.", "Отслеживание роботов и улучшений.", "跟踪机器人及其升级。", "Segui i robot e i loro potenziamenti."),
+            icon = Icons.Outlined.SmartToy,
+            onClick = onOpenRobots,
+            accentColor = Color(dashboardShortcutAccentArgb(1))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
+            description = dashboardText(currentLang, "Inventaire et calculateurs de ressources.", "Resource inventory and calculators.", "Ressourceninventar und Rechner.", "Kaynak envanteri ve hesaplayıcılar.", "Инвентарь и калькуляторы ресурсов.", "资源库存与计算器。", "Inventario e calcolatori delle risorse."),
+            icon = Icons.Outlined.Inventory2,
+            onClick = onOpenResources,
+            accentColor = Color(dashboardShortcutAccentArgb(2))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Événements", "Events", "Events", "Etkinlikler", "События", "活动", "Eventi"),
+            description = dashboardText(currentLang, "Conseils tactiques et préparation des événements.", "Tactical advice and event preparation.", "Taktische Tipps und Eventvorbereitung.", "Taktik önerileri ve etkinlik hazırlığı.", "Тактические советы и подготовка к событиям.", "活动战术建议与准备。", "Consigli tattici e preparazione agli eventi."),
+            icon = Icons.Outlined.Event,
+            onClick = onOpenEvents,
+            accentColor = Color(dashboardShortcutAccentArgb(3))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Codes", "Codes", "Codes", "Kodlar", "Коды", "兑换码", "Codici"),
+            description = dashboardText(currentLang, "Consulter les codes de récompense.", "Browse reward codes.", "Belohnungscodes ansehen.", "Ödül kodlarını görüntüle.", "Просмотр кодов наград.", "查看奖励兑换码。", "Consulta i codici ricompensa."),
+            icon = Icons.Outlined.Redeem,
+            onClick = onOpenCodes,
+            accentColor = Color(dashboardShortcutAccentArgb(4))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Idées", "Ideas", "Ideen", "Fikirler", "Идеи", "想法", "Idee"),
+            description = dashboardText(currentLang, "Retrouver les idées et suggestions.", "Browse ideas and suggestions.", "Ideen und Vorschläge ansehen.", "Fikir ve önerileri görüntüle.", "Просмотр идей и предложений.", "查看想法与建议。", "Consulta idee e suggerimenti."),
+            icon = Icons.Outlined.Lightbulb,
+            onClick = onOpenIdeas,
+            accentColor = Color(dashboardShortcutAccentArgb(5))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Alliance", "Alliance", "Allianz", "İttifak", "Альянс", "联盟", "Alleanza"),
+            description = dashboardText(currentLang, "Membres, annonces et coordination.", "Members, announcements and coordination.", "Mitglieder, Ankündigungen und Koordination.", "Üyeler, duyurular ve koordinasyon.", "Участники, объявления и координация.", "成员、公告与协作。", "Membri, annunci e coordinamento."),
+            icon = Icons.Outlined.Shield,
+            onClick = onOpenAlliance,
+            accentColor = Color(dashboardShortcutAccentArgb(6))
+        ),
+        DashboardShortcut(
+            title = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"),
+            description = dashboardText(currentLang, "Compte, langue et options de l’application.", "Account, language and app options.", "Konto, Sprache und App-Optionen.", "Hesap, dil ve uygulama seçenekleri.", "Аккаунт, язык и настройки приложения.", "账号、语言与应用选项。", "Account, lingua e opzioni dell'app."),
+            icon = Icons.Outlined.Settings,
+            onClick = onOpenSettings,
+            accentColor = Color(dashboardShortcutAccentArgb(7))
+        )
+    )
+
+
     // Palette bleu nuit plus lumineuse : conserve le contraste tout en donnant
     // davantage de profondeur au tableau de bord moderne.
     val dashboardNavy = Color(0xFF081E36)
@@ -573,10 +633,43 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        // Les destinations principales sont déjà accessibles dans la barre
-        // d’onglets persistante de l’application. Ne pas dupliquer ici les
-        // huit mêmes raccourcis sous forme de grandes cartes.
-        
+        // Les raccourcis restent visibles sur l'accueil ; le menu déroulant
+        // compact de navigation constitue un second accès aux mêmes destinations.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = dashboardWhite
+                )
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        dashboardShortcuts.chunked(columns).forEach { line ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                line.forEach { shortcut ->
+                                    DashboardShortcutCard(
+                                        title = shortcut.title,
+                                        description = shortcut.description,
+                                        icon = shortcut.icon,
+                                        accentColor = shortcut.accentColor,
+                                        onClick = shortcut.onClick,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Carte capture & autorisations (les autorisations disparaissent dès qu'elles sont accordées)
         // Reprendre explicitement le panneau nordique : la Card Material par défaut
         // réintroduisait une surface grisâtre qui cassait le thème bleu du tableau de bord.
