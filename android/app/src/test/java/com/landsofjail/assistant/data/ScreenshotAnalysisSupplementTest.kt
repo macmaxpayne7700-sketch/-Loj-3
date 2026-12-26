@@ -4,6 +4,7 @@ import com.landsofjail.assistant.model.BuildingLevelObservation
 import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.ResourceOrigin
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.ScreenshotAnalysis
 import org.junit.Assert.assertEquals
@@ -161,6 +162,43 @@ class ScreenshotAnalysisSupplementTest {
         assertEquals("fuel", canonicalScreenshotResourceIdentity("汽油"))
         assertEquals("food", canonicalScreenshotResourceIdentity("食物"))
         assertEquals("laboratory", canonicalScreenshotResourceIdentity("Laboratory"))
+    }
+
+    @Test
+    fun identicalResourceNamesRemainSeparateWhenCaptureOriginsDiffer() {
+        val bag = ResourceRecord(
+            "Food", "1.2B", 1_200_000_000.0, incertain = false,
+            origin = ResourceOrigin.BAG
+        )
+        val mainDisplay = ResourceRecord(
+            "Nourriture", "31.8", 31.8, incertain = false,
+            origin = ResourceOrigin.MAIN_DISPLAY
+        )
+
+        val merged = supplementScreenshotAnalysis(
+            ScreenshotAnalysis(ressources = listOf(bag)),
+            ScreenshotAnalysis(ressources = listOf(mainDisplay))
+        )
+
+        assertEquals(2, merged.ressources.size)
+        assertEquals(setOf(ResourceOrigin.BAG, ResourceOrigin.MAIN_DISPLAY), merged.ressources.map { it.origin }.toSet())
+        assertEquals(1_200_000_000.0, merged.ressources.single { it.origin == ResourceOrigin.BAG }.quantiteNumerique!!, 0.0)
+        assertEquals(31.8, merged.ressources.single { it.origin == ResourceOrigin.MAIN_DISPLAY }.quantiteNumerique!!, 0.0)
+    }
+
+    @Test
+    fun unknownResourceOriginStaysUnknownAndDoesNotMergeIntoKnownOrigin() {
+        val unknown = ResourceRecord("Food", "100", 100.0, incertain = false)
+        val bag = ResourceRecord("Food", "200", 200.0, incertain = false, origin = ResourceOrigin.BAG)
+
+        val merged = supplementScreenshotAnalysis(
+            ScreenshotAnalysis(ressources = listOf(unknown)),
+            ScreenshotAnalysis(ressources = listOf(bag))
+        )
+
+        assertEquals(2, merged.ressources.size)
+        assertTrue(merged.ressources.any { it.origin == ResourceOrigin.UNKNOWN && it.quantiteNumerique == 100.0 })
+        assertTrue(merged.ressources.any { it.origin == ResourceOrigin.BAG && it.quantiteNumerique == 200.0 })
     }
 
     @Test
