@@ -1,9 +1,28 @@
 package com.landsofjail.assistant.ocr
 
+import com.landsofjail.assistant.model.ResourceOrigin
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class MultilingualResourceOcrRegressionTest {
+    @Test
+    fun explicitCaptureOriginIsAttachedToEveryParsedResource() {
+        val bag = LandsOfJailOcrParser.parseLocalOcrText(
+            "Food: 1200\\nWood: 2300",
+            resourceOrigin = ResourceOrigin.BAG
+        )
+        val main = LandsOfJailOcrParser.parseLocalOcrText(
+            "Food: 31.8",
+            resourceOrigin = ResourceOrigin.MAIN_DISPLAY
+        )
+        val legacyCall = LandsOfJailOcrParser.parseLocalOcrText("Food: 5")
+
+        assertEquals(setOf(ResourceOrigin.BAG), bag.resources.map { it.origin }.toSet())
+        assertEquals(setOf(ResourceOrigin.MAIN_DISPLAY), main.resources.map { it.origin }.toSet())
+        assertEquals(ResourceOrigin.UNKNOWN, legacyCall.resources.single().origin)
+    }
+
     @Test
     fun recognizesRussianResourceLabelsWithoutInventingPower() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
