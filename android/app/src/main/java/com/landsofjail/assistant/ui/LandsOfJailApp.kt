@@ -742,12 +742,17 @@ internal fun loadPersistedAnalysisQueue(
         null -> "[]"
         is String -> storedQueue
         else -> {
-            quarantine(
-                JSONObject()
-                    .put("original_type", storedQueue.javaClass.name)
-                    .put("original_value", storedQueue.toString())
-                    .toString()
-            )
+            // SharedPreferences may return a Set<String> or another unsupported
+            // object. Never stringify it: toString() can traverse/allocate an
+            // attacker-sized representation before any bound can be applied.
+            val metadata = JSONObject()
+                .put("original_type", storedQueue.javaClass.name)
+            when (storedQueue) {
+                is Int, is Long, is Float, is Boolean ->
+                    metadata.put("original_value", storedQueue.toString())
+                else -> metadata.put("original_value_omitted", true)
+            }
+            quarantine(metadata.toString())
             return emptyList()
         }
     }
@@ -829,6 +834,9 @@ internal fun persistAnalysisQueue(
     queue: List<AndroidQueuedUri>
 ): Boolean {
     if (!isValidCaptureQueueProfileId(profileId)) return false
+    // A quarantined queue is unresolved recovery state. Do not overwrite its
+    // source key with a partial/empty queue; require explicit recovery first.
+    if (preferences.contains("queue_corrupt_backup_$profileId")) return false
     // Preflight a conservative JSON-escaping upper bound before constructing
     // JSONArray, so callers cannot persist a queue that startup will reject.
     val estimatedSerializedChars = queue.fold(2L) { total, item ->
