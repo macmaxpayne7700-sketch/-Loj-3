@@ -53,7 +53,7 @@ internal fun mergeScreenshotResourceRecords(
     }
 
     return (existing + incoming)
-        .groupBy { canonicalScreenshotResourceIdentity(it.nom) }
+        .groupBy { canonicalScreenshotResourceIdentity(it.nom) to it.origin }
         .mapNotNull { (key, candidates) ->
             if (key.isBlank() || candidates.isEmpty()) return@mapNotNull null
 
