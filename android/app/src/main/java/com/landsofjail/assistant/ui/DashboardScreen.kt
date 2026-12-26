@@ -171,7 +171,7 @@ internal fun DashboardScreenExtracted(
                         .clip(RoundedCornerShape(22.dp))
                 ) {
                     Image(
-                        painter = painterResource(id = com.landsofjail.assistant.R.drawable.bg_prison_banner),
+                        painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)),
                         // The banner title already identifies this decorative prison artwork.
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
