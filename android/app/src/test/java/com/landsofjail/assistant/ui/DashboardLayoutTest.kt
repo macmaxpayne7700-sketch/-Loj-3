@@ -20,17 +20,28 @@ class DashboardLayoutTest {
         assertEquals(3, dashboardShortcutColumnCount(1200))
     }
     @Test
-    fun dashboardDoesNotDuplicateDestinationsAlreadyAvailableAsNavigationTabs() {
+    fun dashboardKeepsEightQuickAccessShortcutsAlongsideDropdownNavigation() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val chrome = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/AssistantNavigationChrome.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate AssistantNavigationChrome.kt")
         val app = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate LandsOfJailApp.kt")
-        assertTrue("The dashboard must not render a duplicate quick-access card section", !screen.contains("Text(dashboardText(currentLang, \"Accès rapide\""))
+        assertTrue("The dashboard must render its quick-access section", screen.contains("dashboardShortcuts.chunked(columns)"))
+        assertTrue("The quick-access section title must be visible", screen.contains("dashboardText(currentLang, \"Accès rapide\""))
+        listOf("onClick = onOpenHeroes", "onClick = onOpenRobots", "onClick = onOpenResources",
+            "onClick = onOpenEvents", "onClick = onOpenCodes", "onClick = onOpenIdeas",
+            "onClick = onOpenAlliance", "onClick = onOpenSettings").forEach { callback ->
+            assertTrue("The existing shortcut action $callback must remain wired", screen.contains(callback))
+        }
+        assertTrue("Every shortcut must retain a minimum 92dp touch target", screen.contains(".heightIn(min = 92.dp)"))
         listOf("TABLEAU", "HEROS", "ROBOTS", "RESSOURCES", "CONSEILS", "CODES", "IDEES", "PARAMETRES", "ALLIANCE").forEach { tab ->
             assertTrue("The existing $tab destination must remain available", app.contains(tab))
         }
-        assertTrue("The persistent navigation must remain horizontally scrollable", app.contains("LazyRow"))
+        assertTrue("The second navigation path must remain a dropdown", chrome.contains("DropdownMenu(") && chrome.contains("AssistantTab.entries.forEach"))
+        assertTrue("The dropdown trigger must remain accessible", chrome.contains("assistant-destination-menu-trigger"))
+        assertTrue("The navigation chrome must not become a bottom LazyRow", !chrome.contains("LazyRow"))
     }
 
     @Test
@@ -88,7 +99,7 @@ class DashboardLayoutTest {
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
         val overview = screen.substringAfter("// Vue d'ensemble")
-            .substringBefore("item {\n            Text(dashboardText(currentLang, \"Accès rapide\"")
+            .substringBefore("// Les raccourcis restent visibles")
         assertTrue("Each overview card must merge its title and value into one screen-reader label", overview.contains("Modifier.weight(1f).semantics(mergeDescendants = true)") && overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)"))
         assertTrue("Visible statistic titles must wrap to two lines and truncate safely", overview.contains("maxLines = 2") && overview.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("Decorative statistic icons must not duplicate spoken content", overview.contains("Icon(stat.icon, contentDescription = null"))
@@ -336,7 +347,7 @@ class DashboardLayoutTest {
         val shortcutCard = screen.substringAfter("private fun DashboardShortcutCard(")
         assertTrue("Shortcut title must show truncation when translated text is too long", shortcutCard.contains("maxLines = 2") && shortcutCard.contains("overflow = TextOverflow.Ellipsis"))
         val stats = screen.substringAfter("// Vue d'ensemble")
-            .substringBefore("item {\n            Text(dashboardText(currentLang, \"Accès rapide\"")
+            .substringBefore("// Les raccourcis restent visibles")
         assertTrue("Overview stat labels must truncate cleanly", stats.contains("overflow = TextOverflow.Ellipsis"))
     }
 
