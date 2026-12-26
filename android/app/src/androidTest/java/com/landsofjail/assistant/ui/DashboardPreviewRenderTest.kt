@@ -109,13 +109,16 @@ class DashboardPreviewRenderTest {
             assertTrue("L'élément Coach $label doit être rendu", matchingNodes.isNotEmpty())
         }
 
-        // Les raccourcis ne sont plus dupliqués en cartes dans le dashboard :
-        // les destinations sont accessibles via les onglets persistants du Scaffold.
-        assertTrue(
-            "La section de cartes Accès rapide ne doit plus être dupliquée",
-            composeRule.onAllNodesWithText("Accès rapide", substring = true, useUnmergedTree = true)
-                .fetchSemanticsNodes().isEmpty()
-        )
+        // Les huit raccourcis de l'accueil restent visibles en complément
+        // du menu déroulant de navigation du Scaffold.
+        composeRule.onNodeWithText("Accès rapide").performScrollTo().assertExists()
+        listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
+            assertTrue(
+                "Le raccourci $label doit être rendu sur l'accueil",
+                composeRule.onAllNodesWithText(label, substring = true, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            )
+        }
 
         // Faire défiler réellement la LazyColumn : performScrollTo() ci-dessus
         // ne déplaçait pas la liste car le titre Coach était déjà visible.
