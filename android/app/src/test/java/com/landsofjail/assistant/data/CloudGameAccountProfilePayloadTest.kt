@@ -5,6 +5,8 @@ import com.landsofjail.assistant.model.HeroRecord
 import com.landsofjail.assistant.model.HeroSkill
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
 import com.landsofjail.assistant.model.RobotRecord
+import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.ResourceOrigin
 import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.isCoachUsable
@@ -39,6 +41,25 @@ class CloudGameAccountProfilePayloadTest {
 
         assertEquals(player, decoded.playerProfile)
         assertEquals(progression, decoded.progressionProfile)
+    }
+
+    @Test
+    fun resourceOriginsRoundTripInCloudAndLegacyRowsDefaultToUnknown() {
+        val player = SavedPlayerProfile(
+            id = "resource-origin",
+            name = "Resource origin",
+            resources = listOf(
+                ResourceRecord("Food", "1.2B", 1_200_000_000.0, origin = ResourceOrigin.BAG),
+                ResourceRecord("Food", "31.8", 31.8, origin = ResourceOrigin.MAIN_DISPLAY)
+            )
+        )
+        val encoded = json.encodeToString(CloudGameAccountProfilePayload(playerProfile = player))
+        val decoded = decodeCloudGameAccountProfilePayload(encoded, json)
+        assertEquals(player.resources, decoded.playerProfile.resources)
+
+        val legacy = """{"id":"legacy-resource","name":"Legacy","resources":[{"nom":"Food","quantiteTexte":"10","quantiteNumerique":10.0}]}"""
+        val legacyDecoded = decodeCloudGameAccountProfilePayload(legacy, json)
+        assertEquals(ResourceOrigin.UNKNOWN, legacyDecoded.playerProfile.resources.single().origin)
     }
 
     @Test
