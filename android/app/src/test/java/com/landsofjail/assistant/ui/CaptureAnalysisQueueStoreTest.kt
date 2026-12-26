@@ -214,6 +214,31 @@ class CaptureAnalysisQueueStoreTest {
         assertEquals("content://picker/legacy", restored.single().sourceUriString)
     }
 
+
+    @Test
+    fun exifOriginalDateUsesEmbeddedOffsetWhenAvailable() {
+        val timestamp = parseExifCaptureTimestamp("2026:08:15 14:30:00", "+02:00")
+
+        assertEquals(java.time.Instant.parse("2026-08-15T12:30:00Z").toEpochMilli(), timestamp)
+    }
+
+    @Test
+    fun exifOriginalDateWithoutOffsetUsesExplicitDeviceZone() {
+        val timestamp = parseExifCaptureTimestamp(
+            "2026:08:15 14:30:00",
+            null,
+            java.time.ZoneId.of("Europe/Brussels")
+        )
+
+        assertEquals(java.time.Instant.parse("2026-08-15T12:30:00Z").toEpochMilli(), timestamp)
+    }
+
+    @Test
+    fun invalidExifDateOrOffsetIsNotInvented() {
+        assertEquals(null, parseExifCaptureTimestamp("not-a-date", "+02:00"))
+        assertEquals(null, parseExifCaptureTimestamp("2026:08:15 14:30:00", "invalid"))
+    }
+
     @Test
     fun queueDoesNotRestoreFilesOutsidePrivateCaptureDirectory() {
         val external = File(context.cacheDir, "not-owned.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
