@@ -10,6 +10,8 @@ package com.landsofjail.assistant.ui
  */
 import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
+import androidx.exifinterface.media.ExifInterface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -84,6 +86,12 @@ import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.FileOutputStream
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -589,6 +597,50 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         }
         migrated
     }
+
+/**
+ * Returns the source photo's capture time, never its import or file-system time.
+ * EXIF DateTimeOriginal wins; OffsetTimeOriginal is honored when present.
+ * If EXIF has no offset, its local wall-clock value is interpreted in the
+ * device's current zone. MediaStore DATE_TAKEN is the only provider fallback.
+ */
+internal fun readSourceCaptureTimestamp(context: android.content.Context, source: Uri): Long? {
+    val exifTimestamp = runCatching {
+        context.contentResolver.openInputStream(source)?.use { stream ->
+            val exif = ExifInterface(stream)
+            val date = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
+            if (date.isNullOrBlank()) return@use null
+            val local = LocalDateTime.parse(
+                date,
+                DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT)
+            )
+            val offsetText = exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL)
+                ?: exif.getAttribute(ExifInterface.TAG_OFFSET_TIME)
+            if (!offsetText.isNullOrBlank()) {
+                val offset = ZoneOffset.of(offsetText)
+                OffsetDateTime.of(local, offset).toInstant().toEpochMilli()
+            } else {
+                local.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            }
+        }
+    }.getOrNull()?.takeIf { it > 0L }
+    if (exifTimestamp != null) return exifTimestamp
+
+    return runCatching {
+        context.contentResolver.query(
+            source,
+            arrayOf(MediaStore.Images.Media.DATE_TAKEN),
+            null,
+            null,
+            null
+        )?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val index = cursor.getColumnIndex(MediaStore.Images.Media.DATE_TAKEN)
+            if (index < 0 || cursor.isNull(index)) null else cursor.getLong(index).takeIf { it > 0L }
+        }
+    }.getOrNull()
+}
 
 internal data class AndroidQueuedUri(
     val id: String,
@@ -2430,6 +2482,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                     val failures = mutableListOf<String>()
                     val staged = uniqueSources.mapIndexedNotNull { index, source ->
                         runCatching {
+                            val sourceCapturedAt = readSourceCaptureTimestamp(context, source)
                             val privateUri = copyScreenshotToPrivateStorage(context, source)
                             AndroidQueuedUri(
                                 id = UUID.randomUUID().toString(),
@@ -2437,7 +2490,8 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                 label = source.lastPathSegment ?: "Capture #${index + 1}",
                                 progress = 0,
                                 status = "waiting",
-                                sourceUriString = source.toString()
+                                sourceUriString = source.toString(),
+                                sourceCapturedAtEpochMillis = sourceCapturedAt
                             )
                         }.getOrElse { failure ->
                             rethrowCancellationOrFatalAppStorageFailure(failure)
