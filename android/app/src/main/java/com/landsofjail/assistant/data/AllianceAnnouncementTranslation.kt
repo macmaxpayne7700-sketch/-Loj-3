@@ -57,17 +57,28 @@ internal fun selectConfidentAnnouncementSourceLanguage(
 ): String? {
     require(minimumConfidence in 0f..1f)
     require(minimumMargin in 0f..1f)
-    val ranked = candidates.mapNotNull { (tag, confidence) ->
+    // Rank every syntactically valid language before checking translator support.
+    // Never discard an unsupported top candidate and silently translate using a weaker one.
+    val rankedByTag = candidates.mapNotNull { (tag, confidence) ->
         if (!confidence.isFinite() || confidence !in 0f..1f) return@mapNotNull null
-        val normalized = normalizeAnnouncementSourceLanguage(tag) ?: return@mapNotNull null
-        normalized to confidence
-    }.sortedByDescending { it.second }
+        val normalizedTag = tag.trim()
+            .replace('_', '-')
+            .substringBefore('-')
+            .lowercase(Locale.ROOT)
+            .takeIf { it.isNotBlank() }
+            ?: return@mapNotNull null
+        normalizedTag to confidence
+    }.groupBy({ it.first }, { it.second })
+        .map { (tag, scores) -> tag to scores.maxOrNull()!! }
+        .sortedByDescending { it.second }
 
-    val best = ranked.firstOrNull() ?: return null
+    val best = rankedByTag.firstOrNull() ?: return null
     if (best.second < minimumConfidence) return null
-    val secondConfidence = ranked.getOrNull(1)?.second
+    val secondConfidence = rankedByTag.getOrNull(1)?.second
     if (secondConfidence != null && best.second - secondConfidence < minimumMargin) return null
-    return best.first
+    // An unsupported dominant language means fallback to the original, not to
+    // a lower-confidence supported language.
+    return normalizeAnnouncementSourceLanguage(best.first)
 }
 
 internal object AllianceAnnouncementTranslationService {
