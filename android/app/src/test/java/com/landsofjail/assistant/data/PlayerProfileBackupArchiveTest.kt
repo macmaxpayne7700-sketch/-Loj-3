@@ -17,6 +17,7 @@ import com.landsofjail.assistant.model.HeroSkill
 import com.landsofjail.assistant.model.RobotSkill
 import com.landsofjail.assistant.model.PowerMetric
 import com.landsofjail.assistant.model.ResourceRecord
+import com.landsofjail.assistant.model.ResourceOrigin
 import com.landsofjail.assistant.model.RobotRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionPlayerProfile
@@ -288,6 +289,10 @@ class PlayerProfileBackupArchiveTest {
         val profile = SavedPlayerProfile(
             id = "provenance01",
             name = "Provenance ZIP",
+            resources = listOf(
+                ResourceRecord("Food", "1.2B", 1_200_000_000.0, origin = ResourceOrigin.BAG),
+                ResourceRecord("Food", "31.8", 31.8, origin = ResourceOrigin.MAIN_DISPLAY)
+            ),
             heroes = listOf(
                 HeroRecord(
                     nom = "ADA",
@@ -340,6 +345,10 @@ class PlayerProfileBackupArchiveTest {
             ).single()
 
             assertEquals(profile, restored)
+            assertEquals(
+                setOf(ResourceOrigin.BAG, ResourceOrigin.MAIN_DISPLAY),
+                restored.resources.map { it.origin }.toSet()
+            )
             assertEquals(
                 FieldProvenance.OCR_UNVERIFIED,
                 restored.heroes.single().competences.single().niveauProvenance
