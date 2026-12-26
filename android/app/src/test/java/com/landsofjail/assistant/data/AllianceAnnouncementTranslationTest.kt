@@ -34,6 +34,25 @@ class AllianceAnnouncementTranslationTest {
     }
 
     @Test
+    fun unsupportedDominantLanguageDoesNotFallBackToAWeakerSupportedGuess() {
+        assertNull(
+            selectConfidentAnnouncementSourceLanguage(
+                listOf("xx" to 0.94f, "en" to 0.76f)
+            )
+        )
+    }
+
+    @Test
+    fun regionalAliasesOfTheSameLanguageDoNotCreateFalseAmbiguity() {
+        assertEquals(
+            "zh",
+            selectConfidentAnnouncementSourceLanguage(
+                listOf("zh-CN" to 0.82f, "zh" to 0.78f, "en" to 0.12f)
+            )
+        )
+    }
+
+    @Test
     fun normalizesRegionalSourceTagsBeforeTranslation() {
         assertEquals("zh", normalizeAnnouncementSourceLanguage("zh-CN"))
         assertEquals("ja", normalizeAnnouncementSourceLanguage("ja-JP"))
