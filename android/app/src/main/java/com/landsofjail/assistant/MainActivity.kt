@@ -49,9 +49,13 @@ class MainActivity : ComponentActivity() {
 
     private val notifPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) {
+    ) { granted ->
         getSharedPreferences("loj_notification_permission_v1", MODE_PRIVATE)
             .edit().putBoolean("requested", true).apply()
+        // The initial authenticated callback may have attempted token sync before
+        // POST_NOTIFICATIONS was granted. Retry only after an affirmative result;
+        // FcmPushManager performs its own current-session checks.
+        if (granted) FcmPushManager.syncToken(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
