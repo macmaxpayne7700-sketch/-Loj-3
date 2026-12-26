@@ -454,4 +454,33 @@ class CaptureAnalysisQueueStoreTest {
         assertTrue(!isValidCaptureQueueProfileId("corrupt_backup_profile-main"))
     }
 
+    @Test
+    fun unsupportedQueuePreferenceTypeIsNotStringifiedAndSourceIsPreserved() {
+        val unsupported = setOf("large-value".repeat(20_000))
+        preferences.edit().putStringSet("queue_profile-main", unsupported).commit()
+
+        assertTrue(loadPersistedAnalysisQueue(context, preferences, "profile-main").isEmpty())
+        assertEquals(unsupported, preferences.getStringSet("queue_profile-main", null))
+        val metadata = org.json.JSONObject(
+            preferences.getString("queue_corrupt_backup_profile-main", null)!!
+        )
+        assertEquals("java.util.Collections\\$SingletonSet", metadata.getString("original_type"))
+        assertTrue(metadata.getBoolean("original_value_omitted"))
+        assertTrue(!metadata.has("original_value"))
+    }
+
+    @Test
+    fun queueWriteCannotOverwriteSourceWhileQuarantineIsUnresolved() {
+        val damaged = "[{not-valid]"
+        val quarantine = """{"reason":"malformed_queue"}"""
+        preferences.edit()
+            .putString("queue_profile-main", damaged)
+            .putString("queue_corrupt_backup_profile-main", quarantine)
+            .commit()
+
+        assertTrue(!persistAnalysisQueue(preferences, "profile-main", emptyList()))
+        assertEquals(damaged, preferences.getString("queue_profile-main", null))
+        assertEquals(quarantine, preferences.getString("queue_corrupt_backup_profile-main", null))
+    }
+
 }
