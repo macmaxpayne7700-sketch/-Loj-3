@@ -178,6 +178,42 @@ class CaptureAnalysisQueueStoreTest {
         assertEquals("content://picker/original-capture", restored.single().sourceUriString)
     }
 
+
+    @Test
+    fun sourceCaptureTimestampSurvivesQueuePersistenceAndRecovery() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val image = File(captureDir, "dated.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val capturedAt = 1_798_000_000_000L
+        val original = AndroidQueuedUri(
+            id = "dated-capture",
+            uri = Uri.fromFile(image),
+            label = "Capture datée",
+            status = "analyzing",
+            sourceUriString = "content://picker/dated",
+            sourceCapturedAtEpochMillis = capturedAt
+        )
+
+        assertTrue(persistAnalysisQueue(preferences, "profile-main", listOf(original)))
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertEquals(capturedAt, restored.single().sourceCapturedAtEpochMillis)
+        assertEquals("waiting", restored.single().status)
+    }
+
+    @Test
+    fun legacyQueueWithoutSourceCaptureTimestampRemainsReadableAsUnknown() {
+        val captureDir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val image = File(captureDir, "legacy-queue.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val raw = """[{"id":"legacy","uri":"${Uri.fromFile(image)}","status":"waiting","source_uri":"content://picker/legacy"}]"""
+        preferences.edit().putString("queue_profile-main", raw).commit()
+
+        val restored = loadPersistedAnalysisQueue(context, preferences, "profile-main")
+
+        assertEquals(1, restored.size)
+        assertEquals(null, restored.single().sourceCapturedAtEpochMillis)
+        assertEquals("content://picker/legacy", restored.single().sourceUriString)
+    }
+
     @Test
     fun queueDoesNotRestoreFilesOutsidePrivateCaptureDirectory() {
         val external = File(context.cacheDir, "not-owned.jpg").apply { writeBytes(byteArrayOf(4, 5, 6)) }
