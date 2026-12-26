@@ -9,7 +9,7 @@ class MultilingualResourceOcrRegressionTest {
     @Test
     fun explicitCaptureOriginIsAttachedToEveryParsedResource() {
         val bag = LandsOfJailOcrParser.parseLocalOcrText(
-            "Food: 1200\\nWood: 2300",
+            "Food: 1200\nWood: 2300",
             resourceOrigin = ResourceOrigin.BAG
         )
         val main = LandsOfJailOcrParser.parseLocalOcrText(
@@ -18,6 +18,7 @@ class MultilingualResourceOcrRegressionTest {
         )
         val legacyCall = LandsOfJailOcrParser.parseLocalOcrText("Food: 5")
 
+        assertEquals(2, bag.resources.size)
         assertEquals(setOf(ResourceOrigin.BAG), bag.resources.map { it.origin }.toSet())
         assertEquals(setOf(ResourceOrigin.MAIN_DISPLAY), main.resources.map { it.origin }.toSet())
         assertEquals(ResourceOrigin.UNKNOWN, legacyCall.resources.single().origin)
