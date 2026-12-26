@@ -55,7 +55,7 @@ internal fun mergeScreenshotResourceRecords(
     return (existing + incoming)
         .groupBy { canonicalScreenshotResourceIdentity(it.nom) to it.origin }
         .mapNotNull { (key, candidates) ->
-            if (key.isBlank() || candidates.isEmpty()) return@mapNotNull null
+            if (key.first.isBlank() || candidates.isEmpty()) return@mapNotNull null
 
             // Keep the first confirmed reading as the stable reference. Once two
             // confirmed values conflict, later rows must not replace that reference
