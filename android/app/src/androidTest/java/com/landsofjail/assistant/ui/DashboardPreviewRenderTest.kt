@@ -67,6 +67,7 @@ class DashboardPreviewRenderTest {
 
         composeRule.onNodeWithText("LAND OF JAIL").assertExists()
         composeRule.onNodeWithText("ASSISTANT").assertExists()
+        composeRule.onNodeWithText("Alliance Démo • R4").assertExists()
         composeRule.onNodeWithText("Joueur Démo").assertExists()
         composeRule.waitForIdle()
 
