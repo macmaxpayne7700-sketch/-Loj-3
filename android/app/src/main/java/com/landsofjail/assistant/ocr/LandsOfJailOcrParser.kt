@@ -127,7 +127,10 @@ object LandsOfJailOcrParser {
                 .containsMatchIn(line)
         }
 
-    fun parseLocalOcrText(rawText: String): LocalOcrExtraction {
+    fun parseLocalOcrText(
+        rawText: String,
+        resourceOrigin: ResourceOrigin = ResourceOrigin.UNKNOWN
+    ): LocalOcrExtraction {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val uncertain = mutableListOf<UncertainItem>()
         val resources = mutableListOf<ResourceRecord>()
@@ -135,7 +138,7 @@ object LandsOfJailOcrParser {
         val robots = mutableListOf<RobotRecord>()
         val seenHeroKeys = mutableSetOf<String>()
         val seenRobotKeys = mutableSetOf<String>()
-        val seenResKeys = mutableSetOf<String>()
+        val seenResKeys = mutableSetOf<Pair<String, ResourceOrigin>>()
         var power: PowerMetric? = null
         var wardenLevel: String? = null
 
@@ -172,14 +175,15 @@ object LandsOfJailOcrParser {
                 }
             }
             for ((resLabel, regex) in resourcePatterns) {
-                if (seenResKeys.contains(resLabel)) continue
+                val resourceKey = resLabel to resourceOrigin
+                if (resourceKey in seenResKeys) continue
                 val match = regex.find(line)
                 if (match != null) {
                     val qtyText = match.groupValues[1].trim()
-                    seenResKeys.add(resLabel)
+                    seenResKeys.add(resourceKey)
                     resources.add(ResourceRecord(resLabel, qtyText, parseCompactNumeric(qtyText),
                         qtyText.contains("k", true) || qtyText.contains("m", true) ||
-                            qtyText.contains("b", true), "Valeur OCR locale abrégée"))
+                            qtyText.contains("b", true), "Valeur OCR locale abrégée", resourceOrigin))
                 }
             }
             for (heroName in KNOWN_HEROES) {
