@@ -625,7 +625,6 @@ internal fun readSourceCaptureTimestamp(context: android.content.Context, source
         context.contentResolver.openInputStream(source)?.use { stream ->
             val exif = ExifInterface(stream)
             val date = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
-                ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
             if (date.isNullOrBlank()) return@use null
             val offsetText = exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL)
                 ?: exif.getAttribute(ExifInterface.TAG_OFFSET_TIME)
