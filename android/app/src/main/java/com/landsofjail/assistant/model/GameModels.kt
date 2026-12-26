@@ -1022,12 +1022,22 @@ fun mergeRobotRecords(
 }
 
 @Serializable
+enum class ResourceOrigin {
+    /** No trustworthy screen/source context was supplied; never infer one from the amount. */
+    UNKNOWN,
+    BAG,
+    MAIN_DISPLAY
+}
+
+@Serializable
 data class ResourceRecord(
     val nom: String,
     val quantiteTexte: String,
     val quantiteNumerique: Double? = null,
     val incertain: Boolean = false,
-    val raisonIncertitude: String? = null
+    val raisonIncertitude: String? = null,
+    /** Explicit capture origin. Missing fields in older JSON decode as UNKNOWN. */
+    val origin: ResourceOrigin = ResourceOrigin.UNKNOWN
 )
 
 /**
