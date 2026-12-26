@@ -111,7 +111,19 @@ class DashboardPreviewRenderTest {
 
         // Les huit raccourcis de l'accueil restent visibles en complément
         // du menu déroulant de navigation du Scaffold.
-        composeRule.onNodeWithText("Accès rapide").performScrollTo().assertExists()
+        // Les éléments hors écran d’une LazyColumn ne sont pas encore dans l’arbre sémantique.
+        var quickAccessVisible = false
+        for (attempt in 0 until 6) {
+            quickAccessVisible = composeRule.onAllNodesWithText(
+                "Accès rapide",
+                useUnmergedTree = true
+            ).fetchSemanticsNodes().isNotEmpty()
+            if (quickAccessVisible) break
+            composeRule.onRoot().performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
+        assertTrue("La section des huit raccourcis doit apparaître après défilement", quickAccessVisible)
+        composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
             assertTrue(
                 "Le raccourci $label doit être rendu sur l'accueil",
