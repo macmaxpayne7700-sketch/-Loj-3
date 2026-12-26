@@ -597,7 +597,8 @@ internal data class AndroidQueuedUri(
     val progress: Int = 0,
     val status: String = "waiting",
     val summary: String? = null,
-    val sourceUriString: String? = null
+    val sourceUriString: String? = null,
+    val sourceCapturedAtEpochMillis: Long? = null
 )
 
 internal fun resetFailedCaptureQueueItems(queue: List<AndroidQueuedUri>): List<AndroidQueuedUri> =
@@ -752,7 +753,8 @@ internal fun loadPersistedAnalysisQueue(
                     progress = if (status == "done" || status == "skipped") 100 else 0,
                     status = status,
                     summary = item.optString("summary").takeIf { it.isNotBlank() },
-                    sourceUriString = item.optString("source_uri").takeIf { it.isNotBlank() }
+                    sourceUriString = item.optString("source_uri").takeIf { it.isNotBlank() },
+                    sourceCapturedAtEpochMillis = item.optLong("source_captured_at_epoch_ms").takeIf { item.has("source_captured_at_epoch_ms") && !item.isNull("source_captured_at_epoch_ms") && it >= 0L }
                 )
             )
         }
@@ -778,7 +780,8 @@ internal fun persistAnalysisQueue(
             item.label,
             item.status,
             item.summary.orEmpty(),
-            item.sourceUriString.orEmpty()
+            item.sourceUriString.orEmpty(),
+            item.sourceCapturedAtEpochMillis?.toString().orEmpty()
         ).fold(0L) { sum, value -> sum + value.length.toLong() }
         total + rawChars * 6L + 256L
     }
@@ -796,6 +799,7 @@ internal fun persistAnalysisQueue(
                 .put("status", item.status)
                 .put("summary", item.summary ?: "")
                 .put("source_uri", item.sourceUriString ?: "")
+                .put("source_captured_at_epoch_ms", item.sourceCapturedAtEpochMillis)
         )
     }
     return preferences.edit().putString("queue_$profileId", json.toString()).commit()
@@ -1388,6 +1392,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
     var pendingReview by remember { mutableStateOf<ScreenshotAnalysis?>(null) }
     var reviewHeroes by remember { mutableStateOf<List<HeroRecord>>(emptyList()) }
     var pendingReviewCompletion by remember { mutableStateOf<CompletableDeferred<Boolean>?>(null) }
+    var pendingReviewSourceCapturedAtEpochMillis by remember { mutableStateOf<Long?>(null) }
     var resources by remember { mutableStateOf(initialProfile?.resources ?: emptyList()) }
     var eventRecords by remember { mutableStateOf(initialProfile?.eventRecords ?: emptyList()) }
     var svsPreparationChecks by remember { mutableStateOf(initialProfile?.svsPreparationChecks ?: List(5) { false }) }
@@ -2485,12 +2490,14 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                         // A process death during review resets this item to waiting on next launch.
                         val reviewCompletion = CompletableDeferred<Boolean>()
                         pendingReviewCompletion = reviewCompletion
+                        pendingReviewSourceCapturedAtEpochMillis = nextItem.sourceCapturedAtEpochMillis
                         pendingReview = analysis
                         reviewHeroes = analysis.heros
                         reviewRobots = analysis.robots
                         currentTab = AssistantTab.TABLEAU
                         val approved = reviewCompletion.await()
                         pendingReviewCompletion = null
+                        pendingReviewSourceCapturedAtEpochMillis = null
                         val terminalQueue = analysisQueue.map {
                             if (it.id == nextItem.id) {
                                 it.copy(
@@ -3679,21 +3686,21 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                         // Persist structured building observations to the Coach profile
                                         // only after the screenshot review and player-profile commit succeed.
                                         // Profile switching is blocked while this review is active.
-                                        val capturedAt = runCatching {
-                                            Instant.parse(confirmed.analyzedAtIso).toEpochMilli()
-                                        }.getOrElse { System.currentTimeMillis() }
-                                        val coachWrite = runCatching {
-                                            withContext(Dispatchers.IO) {
-                                                ProgressionProfileStore.updateAfterApprovedCapture(
-                                                    context = context,
-                                                    profileId = profileIdToSave,
-                                                    buildingObservations = confirmed.niveauxBatiments,
-                                                    resources = confirmed.ressources,
-                                                    capturedAtEpochMillis = capturedAt
-                                                )
-                                            }
-                                        }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
-                                        if (coachWrite.isFailure) {
+                                        val sourceCapturedAt = pendingReviewSourceCapturedAtEpochMillis
+                                        val coachWrite = sourceCapturedAt?.let { capturedAt ->
+                                            runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    ProgressionProfileStore.updateAfterApprovedCapture(
+                                                        context = context,
+                                                        profileId = profileIdToSave,
+                                                        buildingObservations = confirmed.niveauxBatiments,
+                                                        resources = confirmed.ressources,
+                                                        capturedAtEpochMillis = capturedAt
+                                                    )
+                                                }
+                                            }.onFailure(::rethrowCancellationOrFatalAppStorageFailure)
+                                        }
+                                        if (coachWrite?.isFailure == true) {
                                             errorMessage = "Capture enregistrée, mais la mise à jour du Coach a échoué : " +
                                                 (coachWrite.exceptionOrNull()?.message ?: "erreur de stockage")
                                         }
@@ -3769,6 +3776,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                     pendingReview = null
                                     reviewHeroes = emptyList()
                                     reviewRobots = emptyList()
+                                    pendingReviewSourceCapturedAtEpochMillis = null
                                     pendingReviewCompletion?.complete(false)
                                 }) {
                                 Text("Ignorer")
