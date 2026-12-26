@@ -598,6 +598,22 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
         migrated
     }
 
+internal fun parseExifCaptureTimestamp(
+    dateTimeOriginal: String,
+    offsetTimeOriginal: String?,
+    zoneId: ZoneId = ZoneId.systemDefault()
+): Long? = runCatching {
+    val local = LocalDateTime.parse(
+        dateTimeOriginal,
+        DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT)
+    )
+    if (!offsetTimeOriginal.isNullOrBlank()) {
+        OffsetDateTime.of(local, ZoneOffset.of(offsetTimeOriginal)).toInstant().toEpochMilli()
+    } else {
+        local.atZone(zoneId).toInstant().toEpochMilli()
+    }
+}.getOrNull()?.takeIf { it > 0L }
+
 /**
  * Returns the source photo's capture time, never its import or file-system time.
  * EXIF DateTimeOriginal wins; OffsetTimeOriginal is honored when present.
@@ -611,18 +627,9 @@ internal fun readSourceCaptureTimestamp(context: android.content.Context, source
             val date = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
                 ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
             if (date.isNullOrBlank()) return@use null
-            val local = LocalDateTime.parse(
-                date,
-                DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss", Locale.ROOT)
-            )
             val offsetText = exif.getAttribute(ExifInterface.TAG_OFFSET_TIME_ORIGINAL)
                 ?: exif.getAttribute(ExifInterface.TAG_OFFSET_TIME)
-            if (!offsetText.isNullOrBlank()) {
-                val offset = ZoneOffset.of(offsetText)
-                OffsetDateTime.of(local, offset).toInstant().toEpochMilli()
-            } else {
-                local.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-            }
+            parseExifCaptureTimestamp(date, offsetText)
         }
     }.getOrNull()?.takeIf { it > 0L }
     if (exifTimestamp != null) return exifTimestamp
