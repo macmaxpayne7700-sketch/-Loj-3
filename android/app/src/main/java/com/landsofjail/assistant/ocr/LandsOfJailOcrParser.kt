@@ -300,9 +300,35 @@ object LandsOfJailOcrParser {
                 .containsMatchIn(line)
         }
 
+    /** Routes structured OCR line boxes before falling back to text-only parsing. */
+    fun parseStructuredOcrResult(result: StructuredOcrResult): LocalOcrExtraction {
+        val lineBoxes = result.boxes.filter { it.granularity == OcrTextGranularity.LINE }
+        val hasBagContext = result.text.lineSequence().any { line ->
+            Regex("""\\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存)\\b""", RegexOption.IGNORE_CASE)
+                .containsMatchIn(line)
+        }
+        val origins = lineBoxes.associate { box ->
+            val isResource = Regex(
+                """(?:food|nourriture|vivres|comida|cibo|nahrung|еда|yiyecek|粮食|食物|wood|bois|lumber|madera|legno|holz|дерево|odun|木材|steel|acier|iron|acero|acciaio|stahl|сталь|çelik|钢材|fuel|essence|gasoline|benzina|benzin|бензин|汽油|diamonds?|diamants?|gems?|gemmes?|diamanti|diamanten|алмазы|elmas|钻石|gold|cash|oro|золото|altın|黄金)""",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(box.text)
+            val origin = when {
+                !isResource -> ResourceOrigin.UNKNOWN
+                hasBagContext -> ResourceOrigin.BAG
+                result.sourceHeight > 0 && box.top >= 0 &&
+                    box.bottom.toFloat() / result.sourceHeight.toFloat() <= 0.18f ->
+                    ResourceOrigin.MAIN_DISPLAY
+                else -> ResourceOrigin.UNKNOWN
+            }
+            box.text.trim() to origin
+        }
+        return parseLocalOcrText(result.text, lineResourceOrigins = origins)
+    }
+
     fun parseLocalOcrText(
         rawText: String,
-        resourceOrigin: ResourceOrigin = ResourceOrigin.UNKNOWN
+        resourceOrigin: ResourceOrigin = ResourceOrigin.UNKNOWN,
+        lineResourceOrigins: Map<String, ResourceOrigin> = emptyMap()
     ): LocalOcrExtraction {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
         val uncertain = mutableListOf<UncertainItem>()
@@ -328,6 +354,7 @@ object LandsOfJailOcrParser {
         )
 
         for (line in lines) {
+            val resourceOrigin = lineResourceOrigins[line] ?: resourceOrigin
             val normalizedWardenLine = line.replace(
                 Regex("""ур\.?\s*([0-9]+)\s*(офис\s+начальника)""", RegexOption.IGNORE_CASE),
                 "\$2 ур. \$1"
