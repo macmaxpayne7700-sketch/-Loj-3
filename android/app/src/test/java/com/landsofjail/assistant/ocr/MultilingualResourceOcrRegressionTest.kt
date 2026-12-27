@@ -79,7 +79,7 @@ class MultilingualResourceOcrRegressionTest {
     fun chineseInventoryLabelRoutesResourcesToBag() {
         val resource = OcrTextBox("食物: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
-            text = "库存\\n食物: 1200",
+            text = "库存\n食物: 1200",
             boxes = listOf(resource),
             passes = emptyList(),
             sourceWidth = 720,
