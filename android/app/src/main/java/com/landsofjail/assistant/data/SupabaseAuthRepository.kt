@@ -197,7 +197,7 @@ class SupabaseAuthRepository(context: Context) {
     data class AllianceJoinRequest(
         val id: String,
         val playerName: String,
-        val requestedRank: String,
+        val requestedRank: String?,
         val createdAt: String
     )
 
@@ -210,7 +210,7 @@ class SupabaseAuthRepository(context: Context) {
         val id: String,
         val allianceId: String,
         val playerName: String,
-        val requestedRank: String,
+        val requestedRank: String?,
         val status: String,
         val createdAt: String
     )
@@ -734,7 +734,7 @@ class SupabaseAuthRepository(context: Context) {
                         allianceId = allianceId,
                         playerName = obj["player_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                         requestedRank = obj["requested_rank"]?.jsonPrimitive?.contentOrNull
-                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") } ?: "R1",
+                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") },
                         status = obj["status"]?.jsonPrimitive?.contentOrNull
                             ?.lowercase()?.takeIf { it in setOf("pending", "approved", "rejected") } ?: "pending",
                         createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -812,7 +812,7 @@ class SupabaseAuthRepository(context: Context) {
                             requestedRank = obj["requested_rank"]?.jsonPrimitive?.contentOrNull
                                 ?.uppercase()
                                 ?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") }
-                                ?: "R1",
+                                ,
                             createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         )
                     }
