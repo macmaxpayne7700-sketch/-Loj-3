@@ -170,7 +170,9 @@ object LandsOfJailOcrParser {
                         val recognized = recognizeWithMlKit(enhanced.bitmap, language)
                         recognized.copy(
                             pass = OcrPassKind.ENHANCED,
-                            boxes = OcrImagePreprocessor.mapBoxesToOriginal(recognized.boxes, enhanced)
+                            boxes = OcrImagePreprocessor.mapBoxesToOriginal(recognized.boxes, enhanced),
+                            sourceWidth = bitmap.width,
+                            sourceHeight = bitmap.height
                         )
                     }
                     passes += enhancedPass
