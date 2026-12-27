@@ -3,7 +3,9 @@ package com.landsofjail.assistant.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
+import androidx.exifinterface.media.ExifInterface
 
 private const val MAX_SCREENSHOT_DECODE_PIXELS = 12_000_000L
 private const val MAX_SCREENSHOT_DECODE_DIMENSION = 4096
@@ -44,11 +46,37 @@ internal fun decodeScreenshotBitmap(context: Context, uri: Uri): Bitmap? {
         ?: return null
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
+    // Read EXIF independently: many phone screenshots/photos carry orientation
+    // metadata while the compressed pixel matrix remains in sensor orientation.
+    val exifTransform = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            ExifInterface(input).let { it.rotationDegrees to it.isFlipped }
+        }
+    }.getOrNull() ?: (0 to false)
+
     val options = BitmapFactory.Options().apply {
         inSampleSize = screenshotDecodeSampleSize(bounds.outWidth, bounds.outHeight)
         inPreferredConfig = Bitmap.Config.ARGB_8888
     }
-    return context.contentResolver.openInputStream(uri)?.use {
+    val decoded = context.contentResolver.openInputStream(uri)?.use {
         BitmapFactory.decodeStream(it, null, options)
+    } ?: return null
+
+    val (rotationDegrees, isFlipped) = exifTransform
+    if (rotationDegrees == 0 && !isFlipped) return decoded
+
+    return runCatching {
+        val transform = Matrix().apply {
+            postRotate(rotationDegrees.toFloat())
+            if (isFlipped) postScale(-1f, 1f)
+        }
+        Bitmap.createBitmap(
+            decoded, 0, 0, decoded.width, decoded.height, transform, true
+        ).also { normalized ->
+            if (normalized !== decoded) decoded.recycle()
+        }
+    }.getOrElse {
+        // A malformed/unsupported EXIF transform must not discard a valid decode.
+        decoded
     }
 }
