@@ -341,10 +341,14 @@ object LandsOfJailOcrParser {
     /** Routes structured OCR line boxes before falling back to text-only parsing. */
     fun parseStructuredOcrResult(result: StructuredOcrResult): LocalOcrExtraction {
         val lineBoxes = result.boxes.filter { it.granularity == OcrTextGranularity.LINE }
-        val hasBagContext = result.text.lineSequence().any { line ->
-            Regex("""\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存)\b""", RegexOption.IGNORE_CASE)
+        val hasBagLabel = result.text.lineSequence().any { line ->
+            Regex("""\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存|背包)\b""", RegexOption.IGNORE_CASE)
                 .containsMatchIn(line)
         }
+        // A stray inventory/menu word on a profile or event screen must not
+        // relabel every resource in the capture as coming from the Bag.
+        val hasBagContext = hasBagLabel &&
+            ScreenRecognitionEngine.analyze(result.text).category == "items"
         val origins = lineBoxes.associate { box ->
             val isResource = Regex(
                 """(?:food|nourriture|vivres|comida|cibo|nahrung|еда|yiyecek|粮食|食物|wood|bois|lumber|madera|legno|holz|дерево|odun|木材|steel|acier|iron|acero|acciaio|stahl|сталь|çelik|钢材|fuel|essence|gasoline|benzina|benzin|бензин|汽油|diamonds?|diamants?|gems?|gemmes?|diamanti|diamanten|алмазы|elmas|钻石|gold|cash|oro|золото|altın|黄金)""",
@@ -394,7 +398,7 @@ object LandsOfJailOcrParser {
         )
 
         for (line in lines) {
-            val resourceOrigin = lineResourceOrigins[line] ?: resourceOrigin
+            val lineResourceOrigin = lineResourceOrigins[line] ?: resourceOrigin
             findKnownBuildingLevel(line)?.let { (buildingId, level) ->
                 if (seenBuildingIds.add(buildingId)) {
                     buildingLevels += BuildingLevelObservation(
@@ -425,7 +429,7 @@ object LandsOfJailOcrParser {
                 }
             }
             for ((resLabel, regex) in resourcePatterns) {
-                val resourceKey = resLabel to resourceOrigin
+                val resourceKey = resLabel to lineResourceOrigin
                 if (resourceKey in seenResKeys) continue
                 val match = regex.find(line)
                 if (match != null) {
@@ -433,7 +437,7 @@ object LandsOfJailOcrParser {
                     seenResKeys.add(resourceKey)
                     resources.add(ResourceRecord(resLabel, qtyText, parseCompactNumeric(qtyText),
                         qtyText.contains("k", true) || qtyText.contains("m", true) ||
-                            qtyText.contains("b", true), "Valeur OCR locale abrégée", resourceOrigin))
+                            qtyText.contains("b", true), "Valeur OCR locale abrégée", lineResourceOrigin))
                 }
             }
             for (heroName in KNOWN_HEROES) {
