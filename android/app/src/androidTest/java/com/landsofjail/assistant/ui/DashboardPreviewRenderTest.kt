@@ -35,7 +35,6 @@ class DashboardPreviewRenderTest {
                 allianceName = "Alliance Démo",
                 allianceRank = "R4",
                 currentLang = AppLanguage.FR,
-                onChangeLang = {},
                 hasUsagePermission = true,
                 isMonitoringRunning = false,
                 isGameForeground = false,
