@@ -3362,12 +3362,14 @@ class PlayerProfileBackupArchiveTest {
 
 
     @Test
-    fun privateArchivePublicationAtomicallyReplacesExistingDestination() {
+    fun privateArchivePublicationUsesAtomicFileAndReplacesExistingDestination() {
         val parent = File(context.cacheDir, "atomic-backup-test").apply { mkdirs() }
         val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5)) }
         val destination = File(parent, "existing-backup.zip").apply { writeBytes(byteArrayOf(9, 8, 7)) }
         try {
-            val result = publishBackupArchiveAtomically(staged, destination)
+            val result = BackupStorageCoordinator.withExclusive {
+                publishBackupArchiveWithAtomicFile(staged, destination)
+            }
             assertEquals(5L, result.first)
             assertArrayEquals(byteArrayOf(1, 2, 3, 4, 5), destination.readBytes())
             assertEquals(
@@ -3375,85 +3377,21 @@ class PlayerProfileBackupArchiveTest {
                     .joinToString("") { "%02x".format(it) },
                 result.second
             )
-            assertTrue(parent.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+            assertTrue(parent.listFiles().orEmpty().none {
+                it.name.endsWith(".new") || it.name.endsWith(".bak")
+            })
         } finally {
             staged.delete()
             destination.delete()
+            File(destination.path + ".new").delete()
+            File(destination.path + ".bak").delete()
             parent.delete()
         }
     }
 
     @Test
-    fun privateArchivePublicationWriteFailurePreservesExistingDestinationAndCleansTemporaryFile() {
-        val parent = File(context.cacheDir, "atomic-backup-write-failure-test").apply { mkdirs() }
-        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6)) }
-        val destination = File(parent, "existing-backup.zip").apply {
-            writeBytes(byteArrayOf(9, 8, 7, 6))
-        }
-        val original = destination.readBytes()
-        val failingOps = object : BackupArchivePublicationFileOps {
-            override fun copyAndSync(source: File, target: File) {
-                target.writeBytes(byteArrayOf(1, 2))
-                throw IOException("Simulated ENOSPC while publishing archive")
-            }
-
-            override fun rename(source: File, destination: File): Boolean =
-                error("Rename must not run after a failed durable copy")
-        }
-
-        try {
-            val failure = runCatching {
-                publishBackupArchiveAtomically(staged, destination, failingOps)
-            }
-
-            assertTrue("The simulated storage exhaustion must fail publication", failure.exceptionOrNull() is IOException)
-            assertArrayEquals("The previous backup must remain byte-for-byte intact", original, destination.readBytes())
-            assertTrue("The staged source must remain available for retry", staged.isFile)
-            assertTrue("The incomplete sibling temporary file must be removed", parent.listFiles().orEmpty()
-                .none { it.name.endsWith(".tmp") })
-        } finally {
-            staged.delete()
-            destination.delete()
-            parent.delete()
-        }
-    }
-
-    @Test
-    fun privateArchivePublicationRenameFailurePreservesExistingDestinationAndCleansTemporaryFile() {
-        val parent = File(context.cacheDir, "atomic-backup-rename-failure-test").apply { mkdirs() }
-        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 3, 5, 7, 9)) }
-        val destination = File(parent, "existing-backup.zip").apply {
-            writeBytes(byteArrayOf(2, 4, 6, 8))
-        }
-        val original = destination.readBytes()
-        val refusingRenameOps = object : BackupArchivePublicationFileOps {
-            override fun copyAndSync(source: File, target: File) {
-                target.writeBytes(source.readBytes())
-            }
-
-            override fun rename(source: File, destination: File): Boolean = false
-        }
-
-        try {
-            val failure = runCatching {
-                publishBackupArchiveAtomically(staged, destination, refusingRenameOps)
-            }
-
-            assertTrue("A refused atomic rename must fail publication", failure.exceptionOrNull() is IOException)
-            assertArrayEquals("The previous backup must remain byte-for-byte intact", original, destination.readBytes())
-            assertTrue("The staged source must remain available for retry", staged.isFile)
-            assertTrue("The verified sibling temporary file must be removed", parent.listFiles().orEmpty()
-                .none { it.name.endsWith(".tmp") })
-        } finally {
-            staged.delete()
-            destination.delete()
-            parent.delete()
-        }
-    }
-
-    @Test
-    fun privateArchivePublicationPreparationFailurePreservesExistingDestination() {
-        val parent = File(context.cacheDir, "atomic-backup-failure-test").apply { mkdirs() }
+    fun privateArchiveAtomicPublicationRejectsMissingSourceWithoutChangingPreviousBackup() {
+        val parent = File(context.cacheDir, "atomic-backup-missing-test").apply { mkdirs() }
         val staged = File(parent, "missing-prepared.zip")
         val destination = File(parent, "existing-backup.zip").apply {
             writeBytes(byteArrayOf(7, 7, 7, 7))
@@ -3461,17 +3399,18 @@ class PlayerProfileBackupArchiveTest {
         val original = destination.readBytes()
         try {
             val failure = runCatching {
-                publishBackupArchiveAtomically(staged, destination)
+                publishBackupArchiveWithAtomicFile(staged, destination)
             }
             assertTrue(failure.isFailure)
             assertArrayEquals(original, destination.readBytes())
-            assertTrue(parent.listFiles().orEmpty().none { it.name.endsWith(".tmp") })
+            assertTrue(parent.listFiles().orEmpty().none {
+                it.name.endsWith(".new") || it.name.endsWith(".bak")
+            })
         } finally {
             destination.delete()
             parent.delete()
         }
     }
-
 
     @Test
     fun imageStreamCopyDeletesPartialFileWhenSourceReadIsInterrupted() {
