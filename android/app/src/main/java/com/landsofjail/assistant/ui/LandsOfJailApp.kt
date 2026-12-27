@@ -75,6 +75,7 @@ import com.landsofjail.assistant.service.GameForegroundMonitorService
 import com.landsofjail.assistant.service.UsageStatsDetector
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -109,6 +110,16 @@ internal fun rethrowCancellationOrFatalAppStorageFailure(error: Throwable) {
 internal fun rethrowFatalAppStorageFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) {
         throw error
+    }
+}
+
+/**
+ * Removes only files created by an uncommitted share-staging attempt.
+ * The caller must invoke this from a NonCancellable IO context.
+ */
+internal fun rollbackUncommittedScreenshotFiles(files: Collection<File>) {
+    files.forEach { file ->
+        runCatching { file.delete() }.onFailure(::rethrowFatalAppStorageFailure)
     }
 }
 
@@ -2492,39 +2503,49 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
             if (uris.isNotEmpty()) {
                 val alreadyStaged = analysisQueue.mapNotNull { it.sourceUriString }.toSet()
                 val uniqueSources = uris.distinctBy { it.toString() }.filterNot { it.toString() in alreadyStaged }
-                val stagingResult = withContext(Dispatchers.IO) {
-                    val failures = mutableListOf<String>()
-                    val staged = uniqueSources.mapIndexedNotNull { index, source ->
-                        runCatching {
-                            val sourceCapturedAt = readSourceCaptureTimestamp(context, source)
-                            val privateUri = copyScreenshotToPrivateStorage(context, source)
-                            AndroidQueuedUri(
-                                id = UUID.randomUUID().toString(),
-                                uri = privateUri,
-                                label = source.lastPathSegment ?: "Capture #${index + 1}",
-                                progress = 0,
-                                status = "waiting",
-                                sourceUriString = source.toString(),
-                                sourceCapturedAtEpochMillis = sourceCapturedAt
-                            )
-                        }.getOrElse { failure ->
-                            rethrowCancellationOrFatalAppStorageFailure(failure)
-                            failures += (failure.message ?: "Impossible de conserver une capture.")
-                            null
+                // Track only files created by this attempt. If cancellation happens
+                // between copies or before the durable queue commit, rollback these
+                // files without touching previously queued captures.
+                val newlyCreatedFiles = mutableListOf<File>()
+                var stagingCommitted = false
+                try {
+                    val stagingResult = withContext(Dispatchers.IO) {
+                        val failures = mutableListOf<String>()
+                        val staged = uniqueSources.mapIndexedNotNull { index, source ->
+                            runCatching {
+                                val sourceCapturedAt = readSourceCaptureTimestamp(context, source)
+                                val privateUri = copyScreenshotToPrivateStorage(context, source)
+                                privateUri.path?.let { newlyCreatedFiles += File(it) }
+                                AndroidQueuedUri(
+                                    id = UUID.randomUUID().toString(),
+                                    uri = privateUri,
+                                    label = source.lastPathSegment ?: "Capture #${index + 1}",
+                                    progress = 0,
+                                    status = "waiting",
+                                    sourceUriString = source.toString(),
+                                    sourceCapturedAtEpochMillis = sourceCapturedAt
+                                )
+                            }.getOrElse { failure ->
+                                rethrowCancellationOrFatalAppStorageFailure(failure)
+                                failures += (failure.message ?: "Impossible de conserver une capture.")
+                                null
+                            }
+                        }
+                        staged to failures
+                    }
+                    val staged = stagingResult.first
+                    stagingResult.second.firstOrNull()?.let { errorMessage = it }
+                    if (staged.isNotEmpty() && !replaceAnalysisQueue(analysisQueue + staged)) {
+                        return@staging
+                    }
+                    // Queue persistence succeeded (or there was nothing to commit).
+                    stagingCommitted = true
+                } finally {
+                    if (!stagingCommitted && newlyCreatedFiles.isNotEmpty()) {
+                        withContext(NonCancellable + Dispatchers.IO) {
+                            rollbackUncommittedScreenshotFiles(newlyCreatedFiles)
                         }
                     }
-                    staged to failures
-                }
-                val staged = stagingResult.first
-                stagingResult.second.firstOrNull()?.let { errorMessage = it }
-                if (staged.isNotEmpty() && !replaceAnalysisQueue(analysisQueue + staged)) {
-                    withContext(Dispatchers.IO) {
-                        staged.forEach { item ->
-                            runCatching { File(item.uri.path.orEmpty()).delete() }
-                                .onFailure(::rethrowFatalAppStorageFailure)
-                        }
-                    }
-                    return@staging
                 }
             }
             }
