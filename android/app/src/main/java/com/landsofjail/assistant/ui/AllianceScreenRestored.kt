@@ -391,7 +391,7 @@ internal fun AllianceScreenRestored(
                                 onExpandedChange = { requestedRankExpanded = it }
                             ) {
                                 OutlinedTextField(
-                                    value = requestedRank.labelFor(language),
+                                    value = requestedRank?.labelFor(language) ?: unknownRankLabel,
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text(tr("Rang souhaité", "Desired rank", "Gewünschter Rang", "İstenen rütbe", "Желаемый ранг", "期望职位", "Grado desiderato", "希望するランク", "희망 직급")) },
