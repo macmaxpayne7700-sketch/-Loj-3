@@ -350,7 +350,7 @@ object LandsOfJailOcrParser {
         val screenRecognition = ScreenRecognitionEngine.analyze(result.text)
         val screenCategory = screenRecognition.category
         val hasExplicitProfileLabel = Regex(
-            """\\b(?:player\\s+profile|profile|profil|профиль|档案)\\b""",
+            """(?:\bplayer\s+profile\b|\bprofile\b|\bprofil\b|профиль|档案)""",
             RegexOption.IGNORE_CASE
         ).containsMatchIn(result.text)
         // Resource labels can tie with the inventory heading, leaving the
