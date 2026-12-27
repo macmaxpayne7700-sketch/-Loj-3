@@ -1,5 +1,6 @@
 package com.landsofjail.assistant
 
+import android.net.Uri
 import com.landsofjail.assistant.ui.rollbackUncommittedScreenshotFiles
 
 import org.junit.Assert.assertEquals
@@ -8,6 +9,32 @@ import org.junit.Test
 import java.io.File
 
 class MainActivityStorageFailureTest {
+
+    @Test
+    fun onlySuccessfullyPersistedUriGrantsAreEligibleForDurableInbox() {
+        val incoming = listOf(
+            Uri.parse("content://share/persisted"),
+            Uri.parse("content://share/transient"),
+            Uri.parse("content://share/persisted")
+        )
+        assertEquals(
+            listOf(Uri.parse("content://share/persisted")),
+            persistableSharedScreenshotUris(incoming, setOf("content://share/persisted"))
+        )
+    }
+
+    @Test
+    fun transientSharesRemainInMemoryWithoutBeingPromotedToDurableUris() {
+        val current = listOf(Uri.parse("content://share/first"))
+        val incoming = listOf(
+            Uri.parse("content://share/second"),
+            Uri.parse("content://share/first")
+        )
+        assertEquals(
+            listOf(Uri.parse("content://share/first"), Uri.parse("content://share/second")),
+            pendingSharedScreenshotUris(current, incoming)
+        )
+    }
 
     @Test
     fun fatalFailuresAreRethrownFromOptionalUriGrantHandling() {
