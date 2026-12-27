@@ -7,6 +7,21 @@ import org.junit.Test
 
 class MultilingualResourceOcrRegressionTest {
     @Test
+    fun mergeOcrPassesPreservesRepeatedLinesWithinPassButAvoidsCrossPassDuplicates() {
+        val merged = mergeOcrPasses(
+            "Inventory\nFood: 1200\nFood: 1200",
+            "Inventory\nFood: 1200\nFood: 1200",
+            "Inventory\nFood: 1200\nFood: 1200\nFood: 1200"
+        )
+
+        assertEquals(
+            listOf("Inventory", "Food: 1200", "Food: 1200", "Food: 1200"),
+            merged.lines()
+        )
+    }
+
+
+    @Test
     fun explicitCaptureOriginIsAttachedToEveryParsedResource() {
         val bag = LandsOfJailOcrParser.parseLocalOcrText(
             "Food: 1200\nWood: 2300",
