@@ -203,7 +203,7 @@ class SupabaseAuthRepository(context: Context) {
 
     data class AllianceMembership(
         val allianceId: String,
-        val rank: String
+        val rank: String?
     )
 
     data class MyAllianceJoinRequest(
@@ -598,7 +598,7 @@ class SupabaseAuthRepository(context: Context) {
                 val memberships = memberRows.mapNotNull { row ->
                     val obj = row.jsonObject
                     val userId = obj["user_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                    val gameRank = obj["game_rank"]?.jsonPrimitive?.contentOrNull ?: "R1"
+                    val gameRank = obj["game_rank"]?.jsonPrimitive?.contentOrNull
                     userId to gameRank
                 }.distinctBy { it.first }
                 if (memberships.isEmpty()) return@runCatching emptyList()
@@ -627,7 +627,7 @@ class SupabaseAuthRepository(context: Context) {
 
                 memberships.filterNot { it.first == active.user_id }.map { (userId, rawRank) ->
                     val profile = profilesById[userId]?.jsonObject
-                    val rank = runCatching { AllianceRank.valueOf(rawRank) }.onFailure(::rethrowCancellationOrFatalSupabaseFailure).getOrDefault(AllianceRank.R1)
+                    val rank = rawRank?.trim()?.uppercase()?.let { value -> AllianceRank.entries.firstOrNull { it.name == value } }
                     val heroSummary = profile?.get("hero_data")?.let { element ->
                         runCatching {
                             element.jsonArray.joinToString("\n") { heroElement ->
@@ -705,7 +705,7 @@ class SupabaseAuthRepository(context: Context) {
                     if (!isUuid(allianceId)) null else AllianceMembership(
                         allianceId = allianceId,
                         rank = obj["game_rank"]?.jsonPrimitive?.contentOrNull
-                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") } ?: "R1"
+                            ?.trim()?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") }
                     )
                 }
             }
