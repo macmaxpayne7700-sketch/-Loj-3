@@ -351,12 +351,6 @@ internal class MaxBytesInputStream(
 }
 
 /**
- * Offline transfer archive for the current multi-profile data model.
- *
- * Only player data is exported. Authentication, API keys and all unrelated local
- * preferences remain on the destination device.
- */
-/**
  * Runs publication to a document freshly created by ActivityResultContracts.CreateDocument.
  * If publication fails, remove only that newly-created document on a best-effort basis.
  * The original publication error is always rethrown, even when cleanup also fails.
@@ -373,6 +367,12 @@ internal inline fun <T> publishCreatedSafDocument(
     }
 }
 
+/**
+ * Offline transfer archive for the current multi-profile data model.
+ *
+ * Only player data is exported. Authentication, API keys and all unrelated local
+ * preferences remain on the destination device.
+ */
 object PlayerProfileBackupArchive {
     private const val FORMAT = "landsofjail-player-profiles"
     private const val VERSION = 1
@@ -691,12 +691,6 @@ private data class StagedArchiveEntries(
         ProfileOwnershipRegistry.fingerprint(json.encodeToString(profile))
 
     /**
-     * Export writes only to the chosen destination, except for the one-time Coach migration:
-     * validated legacy per-profile Coach data is moved into the current preference store
-     * under the storage lock so it can be included in the archive. No other player data
-     * or unrelated local preferences are changed by export.
-     */
-    /**
      * Export to the new document returned by ActivityResultContracts.CreateDocument.
      * Do not use this for arbitrary/existing SAF URIs: cleanup is allowed only because
      * the caller owns a URI that the CreateDocument contract has just created.
@@ -715,6 +709,12 @@ private data class StagedArchiveEntries(
             }
         )
 
+    /**
+     * Export writes only to the chosen destination, except for the one-time Coach migration:
+     * validated legacy per-profile Coach data is moved into the current preference store
+     * under the storage lock so it can be included in the archive. No other player data
+     * or unrelated local preferences are changed by export.
+     */
     fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
