@@ -3425,7 +3425,6 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                             allianceWorkspace.allianceName.isNotBlank()
                         ) allianceWorkspace.ownProfile.rank?.labelFor(currentLang).orEmpty() else "",
                         currentLang = currentLang,
-                        onChangeLang = { currentLang = it },
                         hasUsagePermission = hasUsagePermission,
                         isMonitoringRunning = isMonitoringRunning,
                         isGameForeground = isGameForeground,
