@@ -130,6 +130,23 @@ object LandsOfJailOcrParser {
         "Dauntless", "Valiant", "Scorpio", "Chat Fantôme"
     )
 
+    // Explicit, unambiguous building labels only. Generic terms such as
+    // "barracks" are deliberately excluded because they can refer to several buildings.
+    private val KNOWN_BUILDING_ALIASES = linkedMapOf(
+        "lab" to listOf("lab", "laboratory", "laboratoire", "laboratorio", "лаборатория", "实验室"),
+        "warehouse" to listOf("warehouse", "entrepot", "entrepôt", "lager", "magazzino", "depo", "склад", "仓库"),
+        "infirmary" to listOf("infirmary", "infirmerie", "infermeria", "krankenstation", "медпункт", "医疗站"),
+        "communication_center" to listOf("communication center", "communications center", "centre des communications", "centro comunicazioni", "kommunikationszentrum", "центр связи", "通讯中心"),
+        "command_center" to listOf("command center", "centre de commandement", "centro di comando", "kommandozentrum", "командный центр", "指挥中心", "司令部"),
+        "gate" to listOf("gate", "porte", "cancello", "tor", "kapı", "ворота", "大门", "門"),
+        "kitchen" to listOf("kitchen", "cuisine", "cucina", "kuche", "küche", "mutfak", "кухня", "厨房"),
+        "cell" to listOf("cell", "cellule", "cella", "zelle", "hücre", "камера", "牢房", "独房"),
+        "factory" to listOf("factory", "usine", "fabbrica", "fabrik", "fabrika", "завод", "工厂"),
+        "robot_center" to listOf("robot center", "centre robot", "centro robot", "roboterzentrum", "robot merkezi", "центр роботов", "机器人中心"),
+        "yard" to listOf("yard", "cour", "cortile", "hof", "avlu", "двор", "院子"),
+        "warden_office" to listOf("warden office", "warden's office", "director's office", "bureau du directeur", "bureau directeur", "qg", "hq", "офис начальника", "典狱长办公室")
+    )
+
     /** Compatibility API. New production callers should consume structured geometry. */
     suspend fun recognizeBitmap(context: Context, bitmap: Bitmap, languageCode: String): String =
         recognizeBitmapStructured(context, bitmap, languageCode).text
@@ -300,6 +317,27 @@ object LandsOfJailOcrParser {
                 .containsMatchIn(line)
         }
 
+    private fun findKnownBuildingLevel(line: String): Pair<String, Int>? {
+        val levelMarker = """(?:niv\\.?|niveau|lv\\.?|level|ур\\.?|уровень|等级|等級|レベル|레벨|stufe|nivel)"""
+        for ((buildingId, aliases) in KNOWN_BUILDING_ALIASES) {
+            for (alias in aliases.sortedByDescending { it.length }) {
+                val label = Regex.escape(alias)
+                val afterLabel = Regex(
+                    """(?<![\\p{L}\\p{N}])$label(?![\\p{L}\\p{N}])\\s*(?:$levelMarker\\s*)?[:：#-]?\\s*(\\d{1,2})(?!\\d)""",
+                    RegexOption.IGNORE_CASE
+                ).find(line)
+                val beforeLabel = Regex(
+                    """(?<![\\p{L}\\p{N}])$levelMarker\\s*(\\d{1,2})\\s*$label(?![\\p{L}\\p{N}])""",
+                    RegexOption.IGNORE_CASE
+                ).find(line)
+                val level = (afterLabel?.groupValues?.getOrNull(1)
+                    ?: beforeLabel?.groupValues?.getOrNull(1))?.toIntOrNull()
+                if (level != null) return buildingId to level
+            }
+        }
+        return null
+    }
+
     /** Routes structured OCR line boxes before falling back to text-only parsing. */
     fun parseStructuredOcrResult(result: StructuredOcrResult): LocalOcrExtraction {
         val lineBoxes = result.boxes.filter { it.granularity == OcrTextGranularity.LINE }
@@ -340,6 +378,8 @@ object LandsOfJailOcrParser {
         val seenResKeys = mutableSetOf<Pair<String, ResourceOrigin>>()
         var power: PowerMetric? = null
         var wardenLevel: String? = null
+        val buildingLevels = mutableListOf<BuildingLevelObservation>()
+        val seenBuildingIds = mutableSetOf<String>()
 
         val powerRegex = Regex("""(?:puissance(?:\s+(?:totale|du\s+compte|du\s+joueur))?|power(?:\s+(?:total|player|account|of\s+account))?|potenza(?:\s+(?:totale|account|del\s+giocatore))?|macht(?:\s+(?:gesamt|des\s+konto(?:s)?|des\s+spielers))?|kampfkraft|(?:hesap\s+g[uü][çc](?:ü|u)?|toplam\s+g[uü][çc](?:ü|u)?|g[uü][çc](?:ü|u)?(?:\s+(?:toplam|hesap))?)|мощь(?:\s+(?:аккаунта|игрока|общая))?|comb\.?\s*power|cp|战斗力|戰鬥力|战力|戰力|账号战力|帳號戰力|戦闘力|戦力|전투력)\s*[:：\-]?\s*([0-9][0-9\s.,kmbKMB]+)""", RegexOption.IGNORE_CASE)
         val levelRegex = Regex("""(?:niv\.?|niveau|livello|seviye|lv\.?|level|等级|等級|レベル|레벨|ур\.?|уровень|stufe|nivel)\s*([0-9]+)""", RegexOption.IGNORE_CASE)
@@ -355,6 +395,16 @@ object LandsOfJailOcrParser {
 
         for (line in lines) {
             val resourceOrigin = lineResourceOrigins[line] ?: resourceOrigin
+            findKnownBuildingLevel(line)?.let { (buildingId, level) ->
+                if (seenBuildingIds.add(buildingId)) {
+                    buildingLevels += BuildingLevelObservation(
+                        buildingId = buildingId,
+                        level = level,
+                        confirmed = false,
+                        reason = "Libellé de bâtiment explicite détecté par OCR ; confirmation du joueur requise"
+                    )
+                }
+            }
             val normalizedWardenLine = line.replace(
                 Regex("""ур\.?\s*([0-9]+)\s*(офис\s+начальника)""", RegexOption.IGNORE_CASE),
                 "\$2 ур. \$1"
@@ -466,15 +516,8 @@ object LandsOfJailOcrParser {
         }
         val ocrSnippet = if (lines.isNotEmpty()) lines.take(6).joinToString(" · ").take(240)
             else "Image capturée (aucun texte OCR lisible)"
-        val buildingLevels = wardenLevel?.removePrefix("Niv.")?.trim()?.toIntOrNull()
-            ?.takeIf { it >= 0 }
-            ?.let { level -> listOf(BuildingLevelObservation(
-                buildingId = "warden_office",
-                level = level,
-                confirmed = false,
-                reason = "Libellé explicite détecté par OCR ; confirmation du joueur requise"
-            )) }.orEmpty()
-        return LocalOcrExtraction(rawText, detectedCategory, ocrSnippet, power, resources, heroes, reviewedRobots, uncertain, buildingLevels)
+        val buildingLevelResults = buildingLevels.toList()
+        return LocalOcrExtraction(rawText, detectedCategory, ocrSnippet, power, resources, heroes, reviewedRobots, uncertain, buildingLevelResults)
     }
 
     internal fun parseCompactNumeric(text: String): Double? {
