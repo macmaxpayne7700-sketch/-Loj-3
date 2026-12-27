@@ -25,7 +25,7 @@ internal fun rethrowFatalTesseractFailure(error: Throwable) {
 internal object RussianTesseractOcr {
     private const val DATA_DIR = "tesseract"
     private const val LANGUAGE = "rus"
-    private const val MIN_WORD_CONFIDENCE = 35f
+    private const val MIN_LINE_CONFIDENCE = 35f
     private val lock = Any()
     @Volatile private var api: TessBaseAPI? = null
     @Volatile private var unavailable = false
@@ -41,7 +41,7 @@ internal object RussianTesseractOcr {
                     try {
                         engine.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
                         engine.setImage(bitmap)
-                        // Forces recognition before requesting word-level geometry.
+                        // Forces recognition before requesting line-level geometry.
                         engine.getUTF8Text()
                         val iterator = engine.resultIterator
                         if (iterator == null) {
@@ -51,14 +51,14 @@ internal object RussianTesseractOcr {
                                 val boxes = mutableListOf<OcrTextBox>()
                                 iterator.begin()
                                 do {
-                                    val word = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+                                    val line = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                                         ?.trim().orEmpty()
                                     val confidence = iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                                     val rect: Rect = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                                     if (word.isNotEmpty() && confidence >= MIN_WORD_CONFIDENCE &&
                                         rect.width() > 0 && rect.height() > 0
                                     ) {
-                                        boxes += OcrTextBox(word, rect.left, rect.top, rect.right, rect.bottom)
+                                        boxes += OcrTextBox(line, rect.left, rect.top, rect.right, rect.bottom, OcrTextGranularity.LINE)
                                     }
                                 } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE))
                                 boxes
