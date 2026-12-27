@@ -58,6 +58,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
@@ -4412,5 +4413,34 @@ class PlayerProfileBackupArchiveTest {
 
         assertTrue(failure === publicationFailure)
     }
+
+
+    @Test
+    fun exportedArchiveOpensWithStandardZipFileAndContainsExpectedEntries() {
+        val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
+        val profile = SavedPlayerProfile(id = "zipcheck01", name = "Archive standard")
+        assertTrue(prefs.edit()
+            .putString("player_profiles_v1", json.encodeToString(listOf(profile)))
+            .putString("active_profile_id", profile.id)
+            .commit())
+
+        val archive = File(context.cacheDir, "standard-zip-validation.zip")
+        try {
+            val report = PlayerProfileBackupArchive.exportToUri(context, Uri.fromFile(archive))
+
+            assertTrue("The exported archive must exist and be non-empty", archive.isFile && archive.length() > 0L)
+            assertEquals(1, report.profiles)
+            ZipFile(archive).use { zip ->
+                val names = zip.entries().asSequence().map { it.name }.toSet()
+                assertEquals(setOf("manifest.json", "profiles.json"), names)
+                assertTrue(zip.getEntry("manifest.json") != null)
+                assertTrue(zip.getEntry("profiles.json") != null)
+                assertTrue(zip.getInputStream(zip.getEntry("profiles.json")).use { it.read() } >= 0)
+            }
+        } finally {
+            archive.delete()
+        }
+    }
+
 
 }
