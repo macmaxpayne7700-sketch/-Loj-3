@@ -342,8 +342,8 @@ object LandsOfJailOcrParser {
     fun parseStructuredOcrResult(result: StructuredOcrResult): LocalOcrExtraction {
         val lineBoxes = result.boxes.filter { it.granularity == OcrTextGranularity.LINE }
         val hasBagLabel = result.text.lineSequence().any { line ->
-            Regex("""\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存|背包)\b""", RegexOption.IGNORE_CASE)
-                .containsMatchIn(line)
+            Regex("""\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь)\b""", RegexOption.IGNORE_CASE)
+                .containsMatchIn(line) || listOf("库存", "背包", "物品", "道具").any(line::contains)
         }
         // A stray inventory/menu word on a profile or event screen must not
         // relabel every resource in the capture as coming from the Bag.
