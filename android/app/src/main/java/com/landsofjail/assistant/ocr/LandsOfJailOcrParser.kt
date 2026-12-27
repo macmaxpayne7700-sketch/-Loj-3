@@ -86,6 +86,38 @@ internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): S
     ""
 }
 
+internal suspend fun <T> runStructuredOcrPassSafely(
+    fallback: T,
+    recognize: suspend () -> T
+): T = try {
+    recognize()
+} catch (cancelled: kotlinx.coroutines.CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    fallback
+}
+
+enum class OcrEngine { ML_KIT, TESSERACT }
+enum class OcrPassKind { ORIGINAL, ENHANCED }
+
+data class StructuredOcrPass(
+    val engine: OcrEngine,
+    val pass: OcrPassKind,
+    val text: String,
+    /** All rectangles are normalized to the original screenshot's pixel coordinates. */
+    val boxes: List<OcrTextBox>,
+    val sourceWidth: Int,
+    val sourceHeight: Int
+)
+
+data class StructuredOcrResult(
+    val text: String,
+    val boxes: List<OcrTextBox>,
+    val passes: List<StructuredOcrPass>,
+    val sourceWidth: Int,
+    val sourceHeight: Int
+)
+
 object LandsOfJailOcrParser {
     private val KNOWN_HEROES = listOf(
         "Tyronn", "Phoenix", "Rin", "Rex", "Boogie", "Edwin", "Ada", "Otto",
@@ -98,41 +130,93 @@ object LandsOfJailOcrParser {
         "Dauntless", "Valiant", "Scorpio", "Chat Fantôme"
     )
 
-    suspend fun recognizeBitmap(context: Context, bitmap: Bitmap, languageCode: String): String {
+    /** Compatibility API. New production callers should consume structured geometry. */
+    suspend fun recognizeBitmap(context: Context, bitmap: Bitmap, languageCode: String): String =
+        recognizeBitmapStructured(context, bitmap, languageCode).text
+
+    /**
+     * Runs the available OCR engines without discarding geometry. Every box is expressed
+     * in the original screenshot coordinate space, including the enhanced ML Kit pass.
+     */
+    suspend fun recognizeBitmapStructured(
+        context: Context,
+        bitmap: Bitmap,
+        languageCode: String
+    ): StructuredOcrResult {
         val language = normalizeOcrLanguageCode(languageCode)
-        val primaryText = runPrimaryOcrPassSafely { recognizeWithMlKit(bitmap, language) }
-        val enhancedText = if (maxOf(bitmap.width, bitmap.height) <= 2400) {
-            try {
-                val enhanced = OcrImagePreprocessor.enhanceForOcr(bitmap)
-                try { recognizeWithMlKit(enhanced, language) } finally {
-                    if (!enhanced.isRecycled) enhanced.recycle()
-                }
+        val passes = mutableListOf<StructuredOcrPass>()
+        val emptyPass = StructuredOcrPass(
+            OcrEngine.ML_KIT, OcrPassKind.ORIGINAL, "", emptyList(), bitmap.width, bitmap.height
+        )
+        val primary = runStructuredOcrPassSafely(emptyPass) {
+            recognizeWithMlKit(bitmap, language).copy(pass = OcrPassKind.ORIGINAL)
+        }
+        passes += primary
+
+        if (maxOf(bitmap.width, bitmap.height) <= 2400) {
+            val enhanced = try {
+                OcrImagePreprocessor.enhanceForOcrWithTransform(bitmap)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
                 if (shouldRethrowFatalOcrError(error)) throw error
-                ""
+                null
             }
-        } else ""
-        val mlKitText = mergeOcrPasses(primaryText, enhancedText)
-        if (language != "RU") return mlKitText
-        val russianText = try {
-            RussianTesseractOcr.recognize(context.applicationContext, bitmap).joinToString("\n") { it.text }
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (error: Throwable) {
-            if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
-            ""
+            if (enhanced != null) {
+                try {
+                    val enhancedPass = runStructuredOcrPassSafely(
+                        emptyPass.copy(pass = OcrPassKind.ENHANCED)
+                    ) {
+                        val recognized = recognizeWithMlKit(enhanced.bitmap, language)
+                        recognized.copy(
+                            pass = OcrPassKind.ENHANCED,
+                            boxes = OcrImagePreprocessor.mapBoxesToOriginal(recognized.boxes, enhanced)
+                        )
+                    }
+                    passes += enhancedPass
+                } finally {
+                    if (!enhanced.bitmap.isRecycled) enhanced.bitmap.recycle()
+                }
+            }
         }
-        return mergeOcrPasses(mlKitText, russianText)
+
+        if (language == "RU") {
+            val russianBoxes = try {
+                RussianTesseractOcr.recognize(context.applicationContext, bitmap)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                if (shouldRethrowFatalOcrError(error)) throw error
+                emptyList()
+            }
+            passes += StructuredOcrPass(
+                engine = OcrEngine.TESSERACT,
+                pass = OcrPassKind.ORIGINAL,
+                text = russianBoxes.joinToString("\n") { it.text },
+                boxes = russianBoxes,
+                sourceWidth = bitmap.width,
+                sourceHeight = bitmap.height
+            )
+        }
+
+        val text = mergeOcrPasses(*passes.map { it.text }.toTypedArray())
+        val boxes = passes.flatMap { it.boxes }
+            .distinctBy { box ->
+                listOf(
+                    box.text.trim().lowercase().replace(Regex("\\s+"), " "),
+                    box.left, box.top, box.right, box.bottom, box.granularity.name
+                )
+            }
+        return StructuredOcrResult(text, boxes, passes, bitmap.width, bitmap.height)
     }
 
     @OptIn(InternalCoroutinesApi::class)
-    private suspend fun recognizeWithMlKit(bitmap: Bitmap, languageCode: String): String =
+    private suspend fun recognizeWithMlKit(
+        bitmap: Bitmap,
+        languageCode: String
+    ): StructuredOcrPass =
         suspendCancellableCoroutine { cont ->
-            // ML Kit Tasks may outlive a cancelled coroutine. Give each Task its
-            // own bitmap so the caller can safely recycle its source immediately;
-            // this owned copy is released only when the Task reaches a terminal state.
+            // Each asynchronous ML Kit task owns a copy; caller may recycle its bitmap safely.
             val taskBitmap = try {
                 bitmap.copy(Bitmap.Config.ARGB_8888, false)
                     ?: throw IllegalStateException("Copie bitmap OCR impossible.")
@@ -163,8 +247,39 @@ object LandsOfJailOcrParser {
             try {
                 recognizer.process(InputImage.fromBitmap(taskBitmap, 0))
                     .addOnSuccessListener { result ->
+                        val boxes = buildList {
+                            for (block in result.textBlocks) {
+                                block.boundingBox?.let { rect ->
+                                    if (rect.width() > 0 && rect.height() > 0) {
+                                        add(OcrTextBox(block.text, rect.left, rect.top, rect.right, rect.bottom, OcrTextGranularity.BLOCK))
+                                    }
+                                }
+                                for (line in block.lines) {
+                                    line.boundingBox?.let { rect ->
+                                        if (rect.width() > 0 && rect.height() > 0) {
+                                            add(OcrTextBox(line.text, rect.left, rect.top, rect.right, rect.bottom, OcrTextGranularity.LINE))
+                                        }
+                                    }
+                                    for (element in line.elements) {
+                                        element.boundingBox?.let { rect ->
+                                            if (rect.width() > 0 && rect.height() > 0) {
+                                                add(OcrTextBox(element.text, rect.left, rect.top, rect.right, rect.bottom, OcrTextGranularity.WORD))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        val structured = StructuredOcrPass(
+                            engine = OcrEngine.ML_KIT,
+                            pass = OcrPassKind.ORIGINAL,
+                            text = result.text,
+                            boxes = boxes,
+                            sourceWidth = bitmap.width,
+                            sourceHeight = bitmap.height
+                        )
                         resources.finish()
-                        cont.tryResume(result.text)?.let(cont::completeResume)
+                        cont.tryResume(structured)?.let(cont::completeResume)
                     }
                     .addOnFailureListener { error ->
                         resources.finish()
