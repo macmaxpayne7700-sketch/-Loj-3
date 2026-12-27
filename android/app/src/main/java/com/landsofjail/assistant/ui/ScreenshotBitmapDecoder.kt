@@ -3,9 +3,6 @@ package com.landsofjail.assistant.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Matrix
-import android.graphics.Paint
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 
@@ -53,25 +50,36 @@ internal fun normalizeScreenshotBitmap(
     }
     if (normalizedRotation == 0 && !isFlipped) return decoded
 
-    return runCatching {
-        val swapsDimensions = normalizedRotation == 90 || normalizedRotation == 270
-        val outputWidth = if (swapsDimensions) decoded.height else decoded.width
-        val outputHeight = if (swapsDimensions) decoded.width else decoded.height
-        val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(output)
-        val paint = Paint().apply {
-            isAntiAlias = false
-            isFilterBitmap = false
-            isDither = false
+    val swapsDimensions = normalizedRotation == 90 || normalizedRotation == 270
+    val outputWidth = if (swapsDimensions) decoded.height else decoded.width
+    val outputHeight = if (swapsDimensions) decoded.width else decoded.height
+    val output = runCatching {
+        Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+    }.getOrElse { return decoded }
+
+    return try {
+        // Use explicit integer pixel coordinates rather than a graphics matrix.
+        // This keeps mirrored one-pixel edges deterministic on all Android APIs
+        // and in the JVM/Robolectric test renderer.
+        for (sourceY in 0 until decoded.height) {
+            for (sourceX in 0 until decoded.width) {
+                val mirroredX = if (isFlipped) decoded.width - 1 - sourceX else sourceX
+                val (targetX, targetY) = when (normalizedRotation) {
+                    0 -> mirroredX to sourceY
+                    90 -> decoded.height - 1 - sourceY to mirroredX
+                    180 -> decoded.width - 1 - mirroredX to decoded.height - 1 - sourceY
+                    270 -> sourceY to decoded.width - 1 - mirroredX
+                    else -> error("Rotation EXIF non prise en charge.")
+                }
+                output.setPixel(targetX, targetY, decoded.getPixel(sourceX, sourceY))
+            }
         }
-        canvas.translate(outputWidth / 2f, outputHeight / 2f)
-        canvas.rotate(normalizedRotation.toFloat())
-        if (isFlipped) canvas.scale(-1f, 1f)
-        canvas.translate(-decoded.width / 2f, -decoded.height / 2f)
-        canvas.drawBitmap(decoded, 0f, 0f, paint)
         decoded.recycle()
         output
-    }.getOrElse { decoded }
+    } catch (failure: Throwable) {
+        output.recycle()
+        decoded
+    }
 }
 
 /** Uses a bounds-only pass first, preventing oversized images from exhausting app memory. */
