@@ -159,6 +159,37 @@ class RoutineStateRecoveryTest {
     }
 
     @Test
+    fun oversizedLegacyRoutineSnapshotIsRecordedAsMetadataWithoutCopyingPayload() {
+        val raw = "x".repeat(20_000)
+        preferences.edit().putString("legacy_routine_preferences_v1", raw).commit()
+
+        val restored = loadAndroidRoutineItems(context)
+
+        assertEquals(defaultAndroidRoutineItems(), restored)
+        val quarantine = preferences.getString("legacy_routine_migration_corrupt_backup_v1", null).orEmpty()
+        assertTrue(quarantine.length <= 16 * 1024)
+        assertTrue(quarantine.contains("value_omitted"))
+        assertTrue(quarantine.contains("20000"))
+        assertEquals(raw, preferences.getString("legacy_routine_preferences_v1", null))
+    }
+
+    @Test
+    fun unsupportedLegacyPreferenceTypesAreNotStringifiedAndSourcesRemain() {
+        val offline = context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
+        val largeSet = (0 until 5_000).map { "entry-$it" }.toSet()
+        offline.edit().putStringSet("unexpected_legacy_set", largeSet).commit()
+
+        val restored = loadAndroidRoutineItems(context)
+
+        assertEquals(defaultAndroidRoutineItems(), restored)
+        val quarantine = preferences.getString("legacy_routine_migration_corrupt_backup_v1", null).orEmpty()
+        assertTrue(quarantine.length <= 16 * 1024)
+        assertTrue(quarantine.contains("java.util.Set") || quarantine.contains("java.util.HashSet"))
+        assertTrue(quarantine.contains("value_omitted"))
+        assertEquals(largeSet, offline.getStringSet("unexpected_legacy_set", emptySet()))
+    }
+
+    @Test
     fun legacyRoutineMigrationAcceptsExactValidValues() {
         context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
             .edit()
