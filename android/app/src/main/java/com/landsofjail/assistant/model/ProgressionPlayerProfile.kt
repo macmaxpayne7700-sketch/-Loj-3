@@ -322,15 +322,26 @@ data class ProgressionPlayerProfile(
         // Do not mirror a later OCR reading into the legacy stock list: legacy
         // confirmed rows are interpreted as manual confirmations on reload and
         // would otherwise outrank the real manual override by timestamp.
-        val manualOverrideIds = calculatorObservations.asSequence()
-            .filter {
-                it.fieldKey.startsWith("progression:stock:") &&
-                    it.manualOverride &&
-                    (it.source == CalculatorValueSource.MANUAL_ENTRY ||
-                        it.source == CalculatorValueSource.MANUAL_CONFIRMATION)
-            }
-            .map { canonicalProgressionResourceId(it.fieldKey.removePrefix("progression:stock:")) }
-            .toSet()
+        val manualOverrideIds = buildSet {
+            calculatorObservations.asSequence()
+                .filter {
+                    it.fieldKey.startsWith("progression:stock:") &&
+                        it.manualOverride &&
+                        (it.source == CalculatorValueSource.MANUAL_ENTRY ||
+                            it.source == CalculatorValueSource.MANUAL_CONFIRMATION)
+                }
+                .map { canonicalProgressionResourceId(it.fieldKey.removePrefix("progression:stock:")) }
+                .filter { it.isNotBlank() }
+                .forEach(::add)
+            // Mixed-version profiles can contain legacy confirmed rows alongside
+            // newer observations for other fields. Legacy confirmed stocks are
+            // still manual confirmations even when the observation history is non-empty.
+            resourceStocks.asSequence()
+                .filter { it.confirmed }
+                .map { canonicalProgressionResourceId(it.resourceId) }
+                .filter { it.isNotBlank() }
+                .forEach(::add)
+        }
         val stockRows = parsed
             .filterNot { (_, resourceId, _) -> resourceId in manualOverrideIds }
             .map { (resource, resourceId, quantity) ->
