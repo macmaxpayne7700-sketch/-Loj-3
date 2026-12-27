@@ -44,4 +44,19 @@ class BuildingLevelOcrRegressionTest {
 
         assertTrue(result.buildingLevels.isEmpty())
     }
+    @Test
+    fun recognizesItalianAndTurkishLevelMarkersAfterBuildingNames() {
+        val italian = LandsOfJailOcrParser.parseLocalOcrText("Magazzino livello 30")
+        val turkish = LandsOfJailOcrParser.parseLocalOcrText("Depo seviye 28")
+
+        assertEquals(1, italian.buildingLevels.size)
+        assertEquals("warehouse", italian.buildingLevels.single().buildingId)
+        assertEquals(30, italian.buildingLevels.single().level)
+        assertEquals(1, turkish.buildingLevels.size)
+        assertEquals("warehouse", turkish.buildingLevels.single().buildingId)
+        assertEquals(28, turkish.buildingLevels.single().level)
+        assertEquals(false, italian.buildingLevels.single().confirmed)
+        assertEquals(false, turkish.buildingLevels.single().confirmed)
+    }
+
 }
