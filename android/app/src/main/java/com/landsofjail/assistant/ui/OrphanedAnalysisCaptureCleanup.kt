@@ -10,6 +10,23 @@ import java.time.format.DateTimeParseException
 
 private const val ANALYSIS_IMAGE_RETENTION_MILLIS = 48L * 60L * 60L * 1000L
 
+/** Accept only exact, non-negative integer timestamps from JSON values. */
+internal fun parseSourceCaptureTimestamp(value: Any?): Long? = when (value) {
+    is Byte -> value.toLong().takeIf { it >= 0L }
+    is Short -> value.toLong().takeIf { it >= 0L }
+    is Int -> value.toLong().takeIf { it >= 0L }
+    is Long -> value.takeIf { it >= 0L }
+    is java.math.BigInteger -> runCatching { value.longValueExact() }.getOrNull()?.takeIf { it >= 0L }
+    is java.math.BigDecimal -> runCatching { value.longValueExact() }.getOrNull()?.takeIf { it >= 0L }
+    is Double -> value.takeIf {
+        it.isFinite() && it >= 0.0 && it < 9.223372036854776E18 && it % 1.0 == 0.0
+    }?.toLong()
+    is Float -> value.takeIf {
+        it.isFinite() && it >= 0f && it < 9.223372E18f && it % 1f == 0f
+    }?.toLong()
+    else -> null
+}
+
 internal fun rethrowFatalCaptureCleanupFailure(error: Throwable) {
     if (error is VirtualMachineError || error is ThreadDeath || error is LinkageError) throw error
 }
@@ -235,8 +252,7 @@ internal object OrphanedAnalysisCaptureCleanup {
                 val file = runCatching { File(uri.path!!).canonicalFile }.getOrElse { return 0 }
                 if (file.parentFile != canonicalDirectory || !file.isFile ||
                     !ownedFileName.matches(file.name)) continue
-                val capturedAt = analysis.opt("sourceCapturedAtEpochMillis")
-                    ?.let { value -> (value as? Number)?.toLong()?.takeIf { it >= 0L } }
+                val capturedAt = parseSourceCaptureTimestamp(analysis.opt("sourceCapturedAtEpochMillis"))
                 // Legacy/malformed/future timestamps are retained: never infer capture age
                 // from the later OCR analysis time.
                 if (capturedAt == null || capturedAt > nowMillis ||

@@ -421,4 +421,18 @@ class OrphanedAnalysisCaptureCleanupTest {
         }
     }
 
+    @Test
+    fun sourceCaptureTimestampParserRejectsMissingNegativeFractionalAndFutureValues() {
+        assertEquals(1234L, parseSourceCaptureTimestamp(1234))
+        assertEquals(1234L, parseSourceCaptureTimestamp(1234L))
+        assertEquals(1234L, parseSourceCaptureTimestamp(1234.0))
+        assertEquals(null, parseSourceCaptureTimestamp(null))
+        assertEquals(null, parseSourceCaptureTimestamp(-1L))
+        assertEquals(null, parseSourceCaptureTimestamp(-0.5))
+        assertEquals(null, parseSourceCaptureTimestamp(1234.5))
+        assertEquals(null, parseSourceCaptureTimestamp("1234"))
+        assertEquals(null, parseSourceCaptureTimestamp(Double.NaN))
+        assertEquals(null, parseSourceCaptureTimestamp(Double.POSITIVE_INFINITY))
+    }
+
 }
