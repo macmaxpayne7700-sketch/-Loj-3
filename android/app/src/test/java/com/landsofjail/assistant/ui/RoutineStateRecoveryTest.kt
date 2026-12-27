@@ -1,6 +1,7 @@
 package com.landsofjail.assistant.ui
 
 import android.content.Context
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -78,7 +79,9 @@ class RoutineStateRecoveryTest {
 
         assertEquals(defaultAndroidRoutineItems(), restored)
         assertEquals(raw, preferences.getString("legacy_routine_preferences_v1", null))
-        assertEquals(raw, preferences.getString("legacy_routine_preferences_corrupt_backup_v1", null))
+        val legacyBackup = JSONObject(preferences.getString("legacy_routine_preferences_corrupt_backup_v1", null)!!)
+        assertEquals("legacy-routine-snapshot-v1", legacyBackup.getString("format"))
+        assertEquals(raw, legacyBackup.getString("value"))
         val quarantine = preferences.getString("legacy_routine_migration_corrupt_backup_v1", null)
         assertNotNull(quarantine)
         assertTrue(quarantine!!.contains("legacy-routine-migration-quarantine-v2"))
