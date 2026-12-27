@@ -1,6 +1,13 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.os.Bundle
+import android.provider.DocumentsContract
+import org.robolectric.Robolectric
 import android.net.Uri
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -4210,6 +4217,101 @@ class PlayerProfileBackupArchiveTest {
             }.id)
         } finally {
             archive.delete()
+        }
+    }
+
+
+    @Test
+    fun createdSafDocumentCleanupUsesRealDocumentsContractProviderCall() {
+        RecordingSafProvider.reset()
+        val authority = "com.landsofjail.test.saf.delete"
+        val providerInfo = ProviderInfo().apply { this.authority = authority }
+        val controller = Robolectric.buildContentProvider(RecordingSafProvider::class.java)
+            .create(providerInfo)
+        val uri = DocumentsContract.buildDocumentUri(authority, "new-export.zip")
+        try {
+            cleanupCreatedSafDocument(
+                deleteDocument = { DocumentsContract.deleteDocument(context.contentResolver, uri) },
+                fallbackDelete = { context.contentResolver.delete(uri, null, null) }
+            )
+
+            assertEquals(1, RecordingSafProvider.documentsContractDeleteCalls)
+            assertEquals(0, RecordingSafProvider.fallbackDeleteCalls)
+        } finally {
+            controller.shutdown()
+        }
+    }
+
+    @Test
+    fun createdSafDocumentCleanupUsesResolverDeleteWhenProviderRejectsContractCall() {
+        RecordingSafProvider.reset()
+        RecordingSafProvider.rejectDocumentsContractDelete = true
+        val authority = "com.landsofjail.test.saf.fallback"
+        val providerInfo = ProviderInfo().apply { this.authority = authority }
+        val controller = Robolectric.buildContentProvider(RecordingSafProvider::class.java)
+            .create(providerInfo)
+        val uri = DocumentsContract.buildDocumentUri(authority, "new-export.zip")
+        try {
+            cleanupCreatedSafDocument(
+                deleteDocument = { DocumentsContract.deleteDocument(context.contentResolver, uri) },
+                fallbackDelete = { context.contentResolver.delete(uri, null, null) }
+            )
+
+            assertEquals(1, RecordingSafProvider.documentsContractDeleteCalls)
+            assertEquals(1, RecordingSafProvider.fallbackDeleteCalls)
+        } finally {
+            controller.shutdown()
+        }
+    }
+
+    class RecordingSafProvider : ContentProvider() {
+        override fun onCreate(): Boolean = true
+
+        override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+            if (method == DocumentsContract.METHOD_DELETE_DOCUMENT) {
+                documentsContractDeleteCalls += 1
+                if (rejectDocumentsContractDelete) {
+                    throw UnsupportedOperationException("Simulated provider delete rejection")
+                }
+                return Bundle()
+            }
+            return super.call(method, arg, extras)
+        }
+
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+            fallbackDeleteCalls += 1
+            return 1
+        }
+
+        override fun getType(uri: Uri): String = "application/zip"
+
+        override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+        override fun query(
+            uri: Uri,
+            projection: Array<out String>?,
+            selection: String?,
+            selectionArgs: Array<out String>?,
+            sortOrder: String?
+        ): Cursor? = null
+
+        override fun update(
+            uri: Uri,
+            values: ContentValues?,
+            selection: String?,
+            selectionArgs: Array<out String>?
+        ): Int = 0
+
+        companion object {
+            var documentsContractDeleteCalls = 0
+            var fallbackDeleteCalls = 0
+            var rejectDocumentsContractDelete = false
+
+            fun reset() {
+                documentsContractDeleteCalls = 0
+                fallbackDeleteCalls = 0
+                rejectDocumentsContractDelete = false
+            }
         }
     }
 
