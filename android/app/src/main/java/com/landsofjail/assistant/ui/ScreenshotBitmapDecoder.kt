@@ -80,5 +80,5 @@ internal fun decodeScreenshotBitmap(context: Context, uri: Uri): Bitmap? {
     } ?: return null
 
     val (rotationDegrees, isFlipped) = exifTransform
-    normalizeScreenshotBitmap(decoded, rotationDegrees, isFlipped)
+    return normalizeScreenshotBitmap(decoded, rotationDegrees, isFlipped)
 }
