@@ -87,7 +87,7 @@ class MultilingualResourceOcrRegressionTest {
         val top = OcrTextBox("Food: 1200", 20, 12, 180, 38, OcrTextGranularity.LINE)
         val bag = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
-            text = "Inventory\\nFood: 1200\\nFood: 1200",
+            text = "Inventory\nFood: 1200\nFood: 1200",
             boxes = listOf(top, bag),
             passes = emptyList(),
             sourceWidth = 720,
