@@ -63,7 +63,8 @@ private fun digestBackupArchiveStream(input: InputStream): Pair<Long, String> {
  */
 internal fun publishBackupArchiveWithAtomicFile(
     staged: File,
-    destination: File
+    destination: File,
+    beforeFinishWrite: () -> Unit = {}
 ): Pair<Long, String> {
     require(staged.isFile) { "Archive temporaire absente." }
     require(destination.name.isNotBlank()) { "Nom de destination invalide." }
@@ -120,6 +121,8 @@ internal fun publishBackupArchiveWithAtomicFile(
         }
         output.flush()
         output.fd.sync()
+        // Inject a deterministic failure while AtomicFile still owns its pending stream.
+        beforeFinishWrite()
         val copied = total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
         require(copied == expected) {
             "La copie de l'archive ne correspond pas à la source préparée."
