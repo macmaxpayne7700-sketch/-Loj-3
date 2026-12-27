@@ -59,6 +59,47 @@ class MultilingualResourceOcrRegressionTest {
     }
 
     @Test
+    fun topResourceBarRemainsMainDisplayWhileBagIsOpen() {
+        val top = OcrTextBox("Food: 31.8", 20, 12, 180, 38, OcrTextGranularity.LINE)
+        val bag = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
+        val result = StructuredOcrResult(
+            text = "Inventory\\nFood: 31.8\\nFood: 1200",
+            boxes = listOf(top, bag),
+            passes = emptyList(),
+            sourceWidth = 720,
+            sourceHeight = 1280
+        )
+
+        val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+
+        assertEquals(
+            ResourceOrigin.MAIN_DISPLAY,
+            parsed.resources.single { it.quantiteTexte == "31.8" }.origin
+        )
+        assertEquals(
+            ResourceOrigin.BAG,
+            parsed.resources.single { it.quantiteTexte == "1200" }.origin
+        )
+    }
+
+    @Test
+    fun identicalResourceLinesAtDifferentPositionsBecomeUnknownInsteadOfOverwritingOrigin() {
+        val top = OcrTextBox("Food: 1200", 20, 12, 180, 38, OcrTextGranularity.LINE)
+        val bag = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
+        val result = StructuredOcrResult(
+            text = "Inventory\\nFood: 1200\\nFood: 1200",
+            boxes = listOf(top, bag),
+            passes = emptyList(),
+            sourceWidth = 720,
+            sourceHeight = 1280
+        )
+
+        val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+
+        assertEquals(ResourceOrigin.UNKNOWN, parsed.resources.single().origin)
+    }
+
+    @Test
     fun chineseBagLabelsRouteResourcesToBagWithoutAsciiWordBoundaries() {
         val resource = OcrTextBox("食物: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
