@@ -4174,4 +4174,49 @@ class PlayerProfileBackupArchiveTest {
             archive.delete()
         }
     }
+
+    @Test
+    fun createdSafDocumentIsNotDeletedAfterSuccessfulPublication() {
+        var cleanupCalls = 0
+
+        val result = publishCreatedSafDocument(
+            publish = { "verified-sha256" },
+            cleanupCreatedDocument = { cleanupCalls++ }
+        )
+
+        assertEquals("verified-sha256", result)
+        assertEquals(0, cleanupCalls)
+    }
+
+    @Test
+    fun createdSafDocumentIsCleanedUpWhenPublicationFails() {
+        var cleanupCalls = 0
+        val publicationFailure = IOException("Simulated interrupted SAF copy")
+
+        val failure = runCatching {
+            publishCreatedSafDocument<String>(
+                publish = { throw publicationFailure },
+                cleanupCreatedDocument = { cleanupCalls++ }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure === publicationFailure)
+        assertEquals(1, cleanupCalls)
+    }
+
+    @Test
+    fun createdSafDocumentCleanupFailureDoesNotMaskPublicationFailure() {
+        val publicationFailure = IOException("Simulated read-back or SHA-256 failure")
+        val cleanupFailure = SecurityException("Provider refused document deletion")
+
+        val failure = runCatching {
+            publishCreatedSafDocument<String>(
+                publish = { throw publicationFailure },
+                cleanupCreatedDocument = { throw cleanupFailure }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure === publicationFailure)
+    }
+
 }
