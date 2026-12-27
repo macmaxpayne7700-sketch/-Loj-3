@@ -211,13 +211,6 @@ internal fun DashboardScreenExtracted(
                 IconButton(onClick = onOpenSettings) {
                     Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
                 }
-                IconButton(onClick = {
-                    val languages = listOf(AppLanguage.FR, AppLanguage.EN, AppLanguage.DE, AppLanguage.TR, AppLanguage.RU, AppLanguage.ZH, AppLanguage.IT)
-                    val index = languages.indexOf(currentLang).let { if (it < 0) 0 else it }
-                    onChangeLang(languages[(index + 1) % languages.size])
-                }) {
-                    Icon(Icons.Outlined.Language, contentDescription = dashboardText(currentLang, "Changer de langue", "Change language", "Sprache ändern", "Dili değiştir", "Сменить язык", "切换语言", "Cambia lingua"), tint = dashboardIce)
-                }
             }
         }
 
