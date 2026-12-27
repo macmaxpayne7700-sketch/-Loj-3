@@ -514,40 +514,62 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
 
         fun quarantineLegacyMigration() {
             val legacyBackupKey = "legacy_routine_preferences_corrupt_backup_v1"
-            if (legacyStored != null && !appPrefs.contains(legacyBackupKey)) {
-                val legacyBackup = if (legacyStored is String) {
-                    legacyStored
-                } else {
-                    JSONObject()
-                        .put("original_type", legacyStored.javaClass.name)
-                        .put("original_value", legacyStored.toString())
-                        .toString()
-                }
-                check(appPrefs.edit().putString(legacyBackupKey, legacyBackup).commit()) {
-                    "Impossible de préserver l’ancienne sauvegarde des routines."
-                }
-            }
             val backupKey = "legacy_routine_migration_corrupt_backup_v1"
             if (appPrefs.contains(backupKey)) return
+
+            // Quarantine is deliberately compact: never stringify arbitrary SharedPreferences
+            // values (notably Set<String>) and never persist an unbounded legacy String.
+            val maxEntries = 64
+            val maxValueChars = 4_096
+            val maxTotalChars = 24 * 1024
+            var remainingChars = maxTotalChars
+            var omittedValues = 0
+
+            fun boundedValue(value: Any?): JSONObject {
+                val type = value?.javaClass?.name ?: "null"
+                val result = JSONObject().put("type", type.take(128))
+                val raw = when (value) {
+                    is String -> value.takeIf { it.length <= maxValueChars }
+                    is Int, is Long, is Boolean, is Float, is Double -> value.toString()
+                    else -> null
+                }
+                if (raw == null || raw.length > remainingChars) {
+                    result.put("value_omitted", true)
+                    result.put("original_length", (value as? String)?.length ?: JSONObject.NULL)
+                    omittedValues++
+                } else {
+                    result.put("value", raw)
+                    remainingChars -= raw.length
+                }
+                return result
+            }
+
+            if (legacyStored != null && !appPrefs.contains(legacyBackupKey)) {
+                val legacyBackup = boundedValue(legacyStored)
+                    .put("format", "legacy-routine-snapshot-v1")
+                    .toString()
+                check(legacyBackup.length <= maxTotalChars &&
+                    appPrefs.edit().putString(legacyBackupKey, legacyBackup).commit()) {
+                    "Impossible de préserver les métadonnées de l’ancienne sauvegarde des routines."
+                }
+            }
+
             val rawOffline = JSONObject()
-            legacyAll.forEach { (key, value) ->
-                rawOffline.put(key, JSONObject()
-                    .put("type", value?.javaClass?.name ?: "null")
-                    .put("value", value?.toString() ?: JSONObject.NULL))
+            legacyAll.entries.sortedBy { it.key }.take(maxEntries).forEach { (key, value) ->
+                rawOffline.put(key.take(128), boundedValue(value))
             }
-            val rawSnapshot = when {
-                legacyStored == null -> JSONObject().put("type", "absent")
-                else -> JSONObject()
-                    .put("type", legacyStored.javaClass.name)
-                    .put("value", legacyStored.toString())
-            }
+            val rawSnapshot = boundedValue(legacyStored)
             val backup = JSONObject()
-                .put("format", "legacy-routine-migration-quarantine-v1")
+                .put("format", "legacy-routine-migration-quarantine-v2")
                 .put("legacy_snapshot", rawSnapshot)
                 .put("offline_routine_preferences", rawOffline)
+                .put("entry_count", legacyAll.size)
+                .put("entries_omitted", (legacyAll.size - maxEntries).coerceAtLeast(0))
+                .put("values_omitted", omittedValues)
                 .toString()
-            check(appPrefs.edit().putString(backupKey, backup).commit()) {
-                "Impossible de préserver les anciennes données de routines."
+            check(backup.length <= maxTotalChars &&
+                appPrefs.edit().putString(backupKey, backup).commit()) {
+                "Impossible de préserver les métadonnées des anciennes données de routines."
             }
         }
 
