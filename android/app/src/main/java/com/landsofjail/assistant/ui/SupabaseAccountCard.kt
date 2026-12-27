@@ -349,7 +349,8 @@ internal fun SupabaseAccountCard(
                                                 savedAlliance.server,
                                                 savedAlliance.allianceName,
                                                 savedAlliance.ownProfile.playerName,
-                                                savedAlliance.ownProfile.rank.name
+                                                // Never invent R1 when a legacy profile has no confirmed rank.
+                                                savedAlliance.ownProfile.rank?.name.orEmpty()
                                             )
                                         }
                                         registration.onSuccess { id ->
