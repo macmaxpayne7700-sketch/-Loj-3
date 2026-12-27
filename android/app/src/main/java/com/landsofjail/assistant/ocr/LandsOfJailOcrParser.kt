@@ -62,6 +62,33 @@ internal fun mergeOcrPasses(vararg passes: String): String {
     return mergedLines.joinToString("\n")
 }
 
+/** Merge geometry from OCR passes without collapsing repeated labels at distinct screen positions. */
+internal fun mergeStructuredOcrBoxes(passes: List<StructuredOcrPass>): List<OcrTextBox> {
+    val merged = mutableListOf<OcrTextBox>()
+    for (pass in passes) {
+        val previousPassBoxes = merged.toList()
+        for (box in pass.boxes) {
+            val key = box.text.trim().lowercase().replace(Regex("\\s+"), " ")
+            val duplicateFromEarlierPass = previousPassBoxes.any { existing ->
+                if (existing.granularity != box.granularity) return@any false
+                val existingKey = existing.text.trim().lowercase().replace(Regex("\\s+"), " ")
+                if (existingKey != key) return@any false
+                val intersectionWidth = (minOf(existing.right, box.right) - maxOf(existing.left, box.left)).coerceAtLeast(0)
+                val intersectionHeight = (minOf(existing.bottom, box.bottom) - maxOf(existing.top, box.top)).coerceAtLeast(0)
+                val intersection = intersectionWidth.toLong() * intersectionHeight.toLong()
+                val existingArea = (existing.right - existing.left).coerceAtLeast(0).toLong() *
+                    (existing.bottom - existing.top).coerceAtLeast(0).toLong()
+                val candidateArea = (box.right - box.left).coerceAtLeast(0).toLong() *
+                    (box.bottom - box.top).coerceAtLeast(0).toLong()
+                val smallerArea = minOf(existingArea, candidateArea)
+                smallerArea > 0L && intersection.toDouble() / smallerArea.toDouble() >= 0.60
+            }
+            if (!duplicateFromEarlierPass) merged += box
+        }
+    }
+    return merged
+}
+
 internal fun shouldRethrowFatalOcrError(error: Throwable): Boolean =
     error is VirtualMachineError || error is ThreadDeath || error is LinkageError
 
@@ -241,13 +268,7 @@ object LandsOfJailOcrParser {
         }
 
         val text = mergeOcrPasses(*passes.map { it.text }.toTypedArray())
-        val boxes = passes.flatMap { it.boxes }
-            .distinctBy { box ->
-                listOf(
-                    box.text.trim().lowercase().replace(Regex("\\s+"), " "),
-                    box.left, box.top, box.right, box.bottom, box.granularity.name
-                )
-            }
+        val boxes = mergeStructuredOcrBoxes(passes)
         return StructuredOcrResult(text, boxes, passes, bitmap.width, bitmap.height)
     }
 
