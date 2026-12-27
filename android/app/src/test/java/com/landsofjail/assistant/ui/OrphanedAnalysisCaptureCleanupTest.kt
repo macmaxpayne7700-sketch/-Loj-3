@@ -422,7 +422,7 @@ class OrphanedAnalysisCaptureCleanupTest {
     }
 
     @Test
-    fun sourceCaptureTimestampParserRejectsMissingNegativeFractionalAndFutureValues() {
+    fun sourceCaptureTimestampParserRejectsMissingNegativeFractionalAndNonNumericValues() {
         assertEquals(1234L, parseSourceCaptureTimestamp(1234))
         assertEquals(1234L, parseSourceCaptureTimestamp(1234L))
         assertEquals(1234L, parseSourceCaptureTimestamp(1234.0))
@@ -433,6 +433,51 @@ class OrphanedAnalysisCaptureCleanupTest {
         assertEquals(null, parseSourceCaptureTimestamp("1234"))
         assertEquals(null, parseSourceCaptureTimestamp(Double.NaN))
         assertEquals(null, parseSourceCaptureTimestamp(Double.POSITIVE_INFINITY))
+    }
+
+
+    @Test
+    fun futureSourceCaptureTimestampRetainsImageEvenWhenFileModificationTimeIsOld() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val directory = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val profiles = context.getSharedPreferences("capture_future_timestamp_profiles_test", 0)
+        val queues = context.getSharedPreferences("capture_future_timestamp_queues_test", 0)
+        val now = System.currentTimeMillis()
+        val futureCapture = now + 24L * 60L * 60L * 1000L
+        val oldFile = File(directory, "${UUID.randomUUID()}.jpg").apply {
+            writeBytes(byteArrayOf(4, 2, 1))
+            setLastModified(now - 49L * 60L * 60L * 1000L)
+        }
+        val uri = oldFile.toURI().toString()
+        val profile = org.json.JSONArray().put(
+            org.json.JSONObject().put("id", "future-profile").put(
+                "analyses",
+                org.json.JSONArray().put(
+                    org.json.JSONObject()
+                        .put("analyzedAtIso", java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString())
+                        .put("sourceCapturedAtEpochMillis", futureCapture)
+                        .put("imageUriString", uri)
+                        .put("resumeCapture", "OCR conservé")
+                )
+            )
+        ).toString()
+        try {
+            profiles.edit().putString("player_profiles_v1", profile).commit()
+            val deleted = OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(
+                context, queues, profiles, now
+            )
+            assertEquals(0, deleted)
+            assertTrue("A future capture timestamp must never make the image eligible for deletion", oldFile.exists())
+            val stored = org.json.JSONArray(profiles.getString("player_profiles_v1", "[]")!!)
+                .getJSONObject(0).getJSONArray("analyses").getJSONObject(0)
+            assertEquals(uri, stored.getString("imageUriString"))
+            assertEquals("OCR conservé", stored.getString("resumeCapture"))
+        } finally {
+            oldFile.delete()
+            directory.deleteRecursively()
+            profiles.edit().clear().commit()
+            queues.edit().clear().commit()
+        }
     }
 
 }
