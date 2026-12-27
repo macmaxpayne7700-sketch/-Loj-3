@@ -6,8 +6,11 @@ import com.landsofjail.assistant.ui.rollbackUncommittedScreenshotFiles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
 
+@RunWith(RobolectricTestRunner::class)
 class MainActivityStorageFailureTest {
 
     @Test
