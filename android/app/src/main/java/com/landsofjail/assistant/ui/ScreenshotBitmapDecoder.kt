@@ -3,7 +3,9 @@ package com.landsofjail.assistant.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 
@@ -45,20 +47,30 @@ internal fun normalizeScreenshotBitmap(
     rotationDegrees: Int,
     isFlipped: Boolean
 ): Bitmap {
-    if (rotationDegrees == 0 && !isFlipped) return decoded
+    val normalizedRotation = ((rotationDegrees % 360) + 360) % 360
+    require(normalizedRotation in setOf(0, 90, 180, 270)) {
+        "Rotation EXIF non prise en charge."
+    }
+    if (normalizedRotation == 0 && !isFlipped) return decoded
+
     return runCatching {
-        // Let createBitmap compute and translate the transformed bounds.
-        // A pivoted reflection clips edge pixels on narrow (e.g. 2x1) images.
-        val transform = Matrix().apply {
-            if (isFlipped) {
-                setScale(-1f, 1f)
-                if (rotationDegrees != 0) postRotate(rotationDegrees.toFloat())
-            } else {
-                setRotate(rotationDegrees.toFloat())
-            }
+        val swapsDimensions = normalizedRotation == 90 || normalizedRotation == 270
+        val outputWidth = if (swapsDimensions) decoded.height else decoded.width
+        val outputHeight = if (swapsDimensions) decoded.width else decoded.height
+        val output = Bitmap.createBitmap(outputWidth, outputHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint().apply {
+            isAntiAlias = false
+            isFilterBitmap = false
+            isDither = false
         }
-        Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, transform, true)
-            .also { normalized -> if (normalized !== decoded) decoded.recycle() }
+        canvas.translate(outputWidth / 2f, outputHeight / 2f)
+        canvas.rotate(normalizedRotation.toFloat())
+        if (isFlipped) canvas.scale(-1f, 1f)
+        canvas.translate(-decoded.width / 2f, -decoded.height / 2f)
+        canvas.drawBitmap(decoded, 0f, 0f, paint)
+        decoded.recycle()
+        output
     }.getOrElse { decoded }
 }
 
