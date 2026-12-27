@@ -1109,6 +1109,14 @@ fun LandsOfJailAssistantApp(
     var sessionVerified by remember { mutableStateOf(false) }
     var resumeGeneration by remember { mutableIntStateOf(0) }
 
+    // The foreground capture service must never outlive the authenticated app gate.
+    // ACTION_STOP is intentionally permitted without a session and is idempotent.
+    LaunchedEffect(authenticatedUserId, sessionVerified) {
+        if (authenticatedUserId == null || !sessionVerified) {
+            GameForegroundMonitorService.stop(context)
+        }
+    }
+
     DisposableEffect(lifecycleOwner, authRepository) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
