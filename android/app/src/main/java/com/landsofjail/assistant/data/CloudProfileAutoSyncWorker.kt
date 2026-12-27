@@ -148,10 +148,16 @@ class CloudProfileAutoSyncWorker(
         val expectedUserId = inputData.getString(KEY_ACCOUNT_ID)
             ?.takeIf(::isValidSupabaseUserId) ?: return Result.failure()
         val auth = SupabaseAuthRepository(applicationContext)
-        when (validateOrRefreshSession(auth, expectedUserId)) {
-            CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()
-            CloudSyncSessionStatus.EXPIRED -> return Result.retry()
-            CloudSyncSessionStatus.VALID -> Unit
+        try {
+            when (validateOrRefreshSession(auth, expectedUserId)) {
+                CloudSyncSessionStatus.ACCOUNT_CHANGED -> return Result.success()
+                CloudSyncSessionStatus.EXPIRED -> return Result.retry()
+                CloudSyncSessionStatus.VALID -> Unit
+            }
+        } catch (error: Throwable) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            rethrowFatalCloudSyncFailure(error)
+            return if (isRetryableCloudSyncFailure(error)) Result.retry() else Result.failure()
         }
 
         val prefs = applicationContext.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
