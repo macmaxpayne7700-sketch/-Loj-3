@@ -1651,6 +1651,44 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun interruptedSourceStreamRemovesPartialStagingFiles() {
+        val delivered = AtomicBoolean(false)
+        val closed = AtomicBoolean(false)
+        val interrupted = object : InputStream() {
+            override fun read(): Int {
+                if (delivered.compareAndSet(false, true)) return 0x50
+                throw IOException("Simulated interruption while staging source archive")
+            }
+
+            override fun close() {
+                closed.set(true)
+            }
+        }
+
+        val failure = runCatching {
+            PlayerProfileBackupArchive.importFromInputLocked(context) { interrupted }
+        }
+
+        assertTrue("An interrupted source stream must fail the import", failure.exceptionOrNull() is IOException)
+        assertTrue("The source stream must be closed after interruption", closed.get())
+        assertTrue(
+            "An interrupted source copy must remove its staged ZIP",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && it.name.startsWith("loj-import-check-") && it.name.endsWith(".zip")
+            }
+        )
+        assertTrue(
+            "An interrupted source copy must not leave staged profile or image files",
+            context.cacheDir.listFiles().orEmpty().none {
+                it.isFile && (
+                    (it.name.startsWith("loj-import-profiles-") && it.name.endsWith(".tmp")) ||
+                        (it.name.startsWith("loj-import-image-") && it.name.endsWith(".tmp"))
+                    )
+            }
+        )
+    }
+
+    @Test
     fun rejectedImportRemovesItsStagedSourceArchive() {
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val tabletProfiles = json.encodeToString(
