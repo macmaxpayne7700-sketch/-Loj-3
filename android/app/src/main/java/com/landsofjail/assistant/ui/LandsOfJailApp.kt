@@ -2496,9 +2496,10 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
         }
         val ocrRaw = structuredOcr?.text.orEmpty()
         onProgress(85)
-        // Keep the structured geometry available to the analysis flow; text parsing
-        // remains the compatibility layer until spatial zone routing is introduced.
-        val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
+        // Route each OCR line with its source-image geometry so top-bar resources
+        // are kept distinct from Bag/inventory values; unknown zones stay unknown.
+        val localExtraction = structuredOcr?.let(LandsOfJailOcrParser::parseStructuredOcrResult)
+            ?: LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
         val foundParts = buildList {
             localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
             if (localExtraction.heroes.isNotEmpty()) add("${localExtraction.heroes.size} héros")
