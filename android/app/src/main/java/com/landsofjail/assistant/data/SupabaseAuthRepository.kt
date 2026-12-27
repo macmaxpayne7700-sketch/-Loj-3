@@ -823,7 +823,7 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun reviewAllianceJoinRequest(
         requestId: String,
         approve: Boolean,
-        approvedRank: String
+        approvedRank: String = ""
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val normalizedRequestId = requestId.trim()
@@ -831,8 +831,10 @@ class SupabaseAuthRepository(context: Context) {
                 Regex("(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
             )) { "Identifiant de demande invalide." }
             val normalizedRank = approvedRank.trim().uppercase()
-            require(normalizedRank in setOf("R1", "R2", "R3", "R4", "R5")) {
-                "Rang attribué invalide."
+            if (approve) {
+                require(normalizedRank in setOf("R1", "R2", "R3", "R4", "R5")) {
+                    "Rang attribué invalide."
+                }
             }
             callAllianceRpc("review_alliance_join_request", buildJsonObject {
                 put("p_request_id", normalizedRequestId)

@@ -640,7 +640,7 @@ internal fun AllianceScreenRestored(
                                         cloudBusy = true
                                         val requestAllianceId = linkedAllianceId
                                          val requestUserId = cloudUserId
-                                         val rejectResult = cloud.reviewAllianceJoinRequest(request.id, false)
+                                         val rejectResult = cloud.reviewAllianceJoinRequest(request.id, false, "")
                                          if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
                                          rejectResult.onSuccess {
                                             pendingRequests = pendingRequests.filterNot { it.id == request.id }
