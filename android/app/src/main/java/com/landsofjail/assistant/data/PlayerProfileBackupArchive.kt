@@ -351,6 +351,28 @@ internal class MaxBytesInputStream(
 }
 
 /**
+ * Delete only a newly-created SAF document. If the DocumentsContract route is unsupported
+ * or denied, fall back to ContentResolver.delete; both operations remain best-effort.
+ */
+internal fun cleanupCreatedSafDocument(
+    deleteDocument: () -> Boolean,
+    fallbackDelete: () -> Int
+) {
+    val deleted = try {
+        deleteDocument()
+    } catch (_: Exception) {
+        false
+    }
+    if (!deleted) {
+        try {
+            fallbackDelete()
+        } catch (_: Exception) {
+            // A provider may deny deletion; the caller preserves the original export failure.
+        }
+    }
+}
+
+/**
  * Runs publication to a document freshly created by ActivityResultContracts.CreateDocument.
  * If publication fails, remove only that newly-created document on a best-effort basis.
  * The original publication error is always rethrown, even when cleanup also fails.
@@ -700,12 +722,12 @@ private data class StagedArchiveEntries(
             publish = { exportToUri(context, destination) },
             cleanupCreatedDocument = {
                 val resolver = context.applicationContext.contentResolver
-                val deleted = runCatching {
-                    DocumentsContract.deleteDocument(resolver, destination)
-                }.getOrDefault(false)
-                if (!deleted) {
-                    runCatching { resolver.delete(destination, null, null) }
-                }
+                cleanupCreatedSafDocument(
+                    deleteDocument = {
+                        DocumentsContract.deleteDocument(resolver, destination)
+                    },
+                    fallbackDelete = { resolver.delete(destination, null, null) }
+                )
             }
         )
 
