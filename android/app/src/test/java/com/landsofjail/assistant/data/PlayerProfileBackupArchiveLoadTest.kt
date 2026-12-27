@@ -1,9 +1,9 @@
 package com.landsofjail.assistant.data
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,7 +20,7 @@ class PlayerProfileBackupArchiveLoadTest {
 
     @Test
     fun deterministicProfileCountLoadRoundTripsOneTwentyFiveAndOneHundredProfiles() {
-        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
         val prefs = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
 
         listOf(1, 25, 100).forEach { count ->
