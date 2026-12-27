@@ -25,6 +25,40 @@ class MultilingualResourceOcrRegressionTest {
     }
 
     @Test
+    fun structuredTopBarResourceLinesAreMarkedMainDisplayAndUnknownZonesStayUnknown() {
+        val topBar = OcrTextBox("Food: 31.8", 20, 12, 180, 38, OcrTextGranularity.LINE)
+        val lower = OcrTextBox("Wood: 2400", 30, 620, 180, 650, OcrTextGranularity.LINE)
+        val result = StructuredOcrResult(
+            text = "Food: 31.8\\nWood: 2400",
+            boxes = listOf(topBar, lower),
+            passes = emptyList(),
+            sourceWidth = 720,
+            sourceHeight = 1280
+        )
+
+        val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+
+        assertEquals(ResourceOrigin.MAIN_DISPLAY, parsed.resources.first { it.nom.startsWith("Nourriture") }.origin)
+        assertEquals(ResourceOrigin.UNKNOWN, parsed.resources.first { it.nom.startsWith("Bois") }.origin)
+    }
+
+    @Test
+    fun structuredBagContextMarksResourceValuesAsBagNotMainDisplay() {
+        val resource = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
+        val result = StructuredOcrResult(
+            text = "Inventory\\nFood: 1200",
+            boxes = listOf(resource),
+            passes = emptyList(),
+            sourceWidth = 720,
+            sourceHeight = 1280
+        )
+
+        val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+
+        assertEquals(ResourceOrigin.BAG, parsed.resources.single().origin)
+    }
+
+    @Test
     fun recognizesRussianResourceLabelsWithoutInventingPower() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
             "Еда: 1200\nДерево: 2300\nСталь: 3400\nБензин: 4500\nАлмазы: 5600\nЗолото: 6700"
