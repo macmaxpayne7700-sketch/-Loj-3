@@ -742,7 +742,10 @@ internal fun AllianceScreenRestored(
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(member.playerName, style = MaterialTheme.typography.titleSmall)
                                 Text("${member.rank?.name ?: unknownRankLabel} · ${member.powerText}")
-                                if (permissions.canManageRanks) {
+                                if (permissions.canManageRanks && member.rank == null) {
+                                    Text(unknownRankLabel + " — " + tr("gestion désactivée", "management disabled", "Verwaltung deaktiviert", "yönetim devre dışı", "управление отключено", "管理已停用", "gestione disattivata", "管理は無効", "관리가 비활성화됨"), style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (permissions.canManageRanks && member.rank != null) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         TextButton(onClick = { rankMenuOpen = true }) { Text(tr("Rang : ${selectedRank?.name ?: unknownRankLabel} ▾", "Rank: ${selectedRank?.name ?: unknownRankLabel} ▾", "Rang: ${selectedRank?.name ?: unknownRankLabel} ▾", "Rütbe: ${selectedRank?.name ?: unknownRankLabel} ▾", "Ранг: ${selectedRank?.name ?: unknownRankLabel} ▾", "职位：${selectedRank?.name ?: unknownRankLabel} ▾", "Grado: ${selectedRank?.name ?: unknownRankLabel} ▾", "ランク：${selectedRank?.name ?: unknownRankLabel} ▾", "직급: ${selectedRank?.name ?: unknownRankLabel} ▾")) }
                                         DropdownMenu(rankMenuOpen, { rankMenuOpen = false }) {
@@ -768,7 +771,7 @@ internal fun AllianceScreenRestored(
                                                     cloudBusy = false
                                                 }
                                             }) { Text(tr("Appliquer", "Apply", "Anwenden", "Uygula", "Применить", "应用", "Applica", "適用", "적용")) }
-                                        if (permissions.canManageRanks && member.rank == AllianceRank.R4) {
+                                        if (cloudRank == "R5" && permissions.canManageRanks && member.rank == AllianceRank.R4) {
                                             TextButton(enabled = !cloudBusy && member.rank != AllianceRank.R5, onClick = {
                                                 scope.launch {
                                                     cloudBusy = true
