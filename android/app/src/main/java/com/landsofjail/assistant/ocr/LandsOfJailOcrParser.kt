@@ -95,27 +95,59 @@ object LandsOfJailOcrParser {
     @OptIn(InternalCoroutinesApi::class)
     private suspend fun recognizeWithMlKit(bitmap: Bitmap, languageCode: String): String =
         suspendCancellableCoroutine { cont ->
-            val recognizer = when (languageCode) {
-                "ZH" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-                "JA" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
-                "KO" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
-                else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            // ML Kit Tasks may outlive a cancelled coroutine. Give each Task its
+            // own bitmap so the caller can safely recycle its source immediately;
+            // this owned copy is released only when the Task reaches a terminal state.
+            val taskBitmap = try {
+                bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                    ?: throw IllegalStateException("Copie bitmap OCR impossible.")
+            } catch (error: Throwable) {
+                if (shouldRethrowFatalOcrError(error)) throw error
+                cont.tryResumeWithException(error)?.let(cont::completeResume)
+                return@suspendCancellableCoroutine
+            }
+            val recognizer = try {
+                when (languageCode) {
+                    "ZH" -> TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+                    "JA" -> TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+                    "KO" -> TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+                    else -> TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                }
+            } catch (error: Throwable) {
+                if (!taskBitmap.isRecycled) taskBitmap.recycle()
+                if (shouldRethrowFatalOcrError(error)) throw error
+                cont.tryResumeWithException(error)?.let(cont::completeResume)
+                return@suspendCancellableCoroutine
             }
             val closed = AtomicBoolean(false)
+            val bitmapReleased = AtomicBoolean(false)
             fun closeRecognizer() { if (closed.compareAndSet(false, true)) recognizer.close() }
+            fun releaseTaskBitmap() {
+                if (bitmapReleased.compareAndSet(false, true) && !taskBitmap.isRecycled) {
+                    taskBitmap.recycle()
+                }
+            }
             cont.invokeOnCancellation { closeRecognizer() }
+            if (!cont.isActive) {
+                closeRecognizer()
+                releaseTaskBitmap()
+                return@suspendCancellableCoroutine
+            }
             try {
-                recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                recognizer.process(InputImage.fromBitmap(taskBitmap, 0))
                     .addOnSuccessListener { result ->
                         closeRecognizer()
+                        releaseTaskBitmap()
                         cont.tryResume(result.text)?.let(cont::completeResume)
                     }
                     .addOnFailureListener { error ->
                         closeRecognizer()
+                        releaseTaskBitmap()
                         cont.tryResumeWithException(error)?.let(cont::completeResume)
                     }
             } catch (error: Throwable) {
                 closeRecognizer()
+                releaseTaskBitmap()
                 if (shouldRethrowFatalOcrError(error)) throw error
                 cont.tryResumeWithException(error)?.let(cont::completeResume)
             }
