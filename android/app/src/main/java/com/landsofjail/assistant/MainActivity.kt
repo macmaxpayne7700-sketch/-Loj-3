@@ -221,8 +221,9 @@ class MainActivity : ComponentActivity() {
                     pendingSharedUris = pendingSharedScreenshotUris(pendingSharedUris, incoming)
                 } else {
                     // Do not lose the live delivery, but do not claim it is durable.
-                    val transientOnly = incoming.filterNot { it.toString() in persistableGranted }
-                    pendingSharedUris = pendingSharedScreenshotUris(pendingSharedUris, transientOnly)
+                    // The inbox commit failed, so none of this delivery is durable,
+                    // even if the provider granted a persistable read permission.
+                    pendingSharedUris = pendingSharedScreenshotUris(pendingSharedUris, incoming)
                     Toast.makeText(
                         this,
                         "Impossible d'enregistrer durablement certaines captures. Les captures temporaires doivent être traitées maintenant ou partagées à nouveau.",
