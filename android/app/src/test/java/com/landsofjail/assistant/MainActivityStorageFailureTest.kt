@@ -63,8 +63,9 @@ class MainActivityStorageFailureTest {
             val secondAttemptFile = File(directory, "second.jpg").apply { writeText("second") }
             val alreadyQueuedFile = File(directory, "already-queued.jpg").apply { writeText("keep") }
 
-            rollbackUncommittedScreenshotFiles(listOf(firstAttemptFile, secondAttemptFile))
+            val failedDeletes = rollbackUncommittedScreenshotFiles(listOf(firstAttemptFile, secondAttemptFile))
 
+            assertEquals(emptyList<File>(), failedDeletes)
             assertEquals(false, firstAttemptFile.exists())
             assertEquals(false, secondAttemptFile.exists())
             assertEquals(true, alreadyQueuedFile.exists())
@@ -72,6 +73,20 @@ class MainActivityStorageFailureTest {
         } finally {
             directory.deleteRecursively()
         }
+    }
+
+
+    @Test
+    fun stagingRollbackReportsFilesWhoseDeletionWasRefused() {
+        val refusedFile = File("refused-capture.jpg")
+        val missingFile = File("already-missing-capture.jpg")
+
+        val failedDeletes = rollbackUncommittedScreenshotFiles(
+            listOf(refusedFile, missingFile),
+            deleteFile = { file -> file == missingFile }
+        )
+
+        assertEquals(listOf(refusedFile), failedDeletes)
     }
 
     private fun captureFailure(block: () -> Unit): Throwable {
