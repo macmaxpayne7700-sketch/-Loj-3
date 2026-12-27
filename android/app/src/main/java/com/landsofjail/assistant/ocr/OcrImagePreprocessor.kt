@@ -179,7 +179,8 @@ object OcrImagePreprocessor {
             left = crop.sourceLeft + (box.left / crop.scaleFactor).roundToInt(),
             top = crop.sourceTop + (box.top / crop.scaleFactor).roundToInt(),
             right = crop.sourceLeft + (box.right / crop.scaleFactor).roundToInt(),
-            bottom = crop.sourceTop + (box.bottom / crop.scaleFactor).roundToInt()
+            bottom = crop.sourceTop + (box.bottom / crop.scaleFactor).roundToInt(),
+            granularity = box.granularity
         )
         }
     }
@@ -247,7 +248,8 @@ object OcrImagePreprocessor {
                 left = (box.left / enhanced.scaleX).roundToInt(),
                 top = (box.top / enhanced.scaleY).roundToInt(),
                 right = (box.right / enhanced.scaleX).roundToInt(),
-                bottom = (box.bottom / enhanced.scaleY).roundToInt()
+                bottom = (box.bottom / enhanced.scaleY).roundToInt(),
+                granularity = box.granularity
             )
         }
     }
@@ -264,7 +266,8 @@ object OcrImagePreprocessor {
                 left = (box.left / scaleFactor).roundToInt(),
                 top = (box.top / scaleFactor).roundToInt(),
                 right = (box.right / scaleFactor).roundToInt(),
-                bottom = (box.bottom / scaleFactor).roundToInt()
+                bottom = (box.bottom / scaleFactor).roundToInt(),
+                granularity = box.granularity
             )
         }
     }
