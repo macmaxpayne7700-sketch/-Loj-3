@@ -3,6 +3,7 @@ package com.landsofjail.assistant.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.util.AtomicFile
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
@@ -34,90 +35,87 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 /**
- * Publishes a prepared archive through a same-directory File.renameTo operation.
- * The existing destination is not opened or truncated while bytes are staged, but the
- * portable Java File.renameTo contract does not guarantee atomic replacement or crash recovery.
- * Use AtomicFile for the stronger recovery contract required by ZIP-191.
+ * Publish a private ZIP through Android AtomicFile while the caller holds
+ * BackupStorageCoordinator.withExclusive. AtomicFile protects crash recovery;
+ * the coordinator provides the application-level serialization.
  */
-internal interface BackupArchivePublicationFileOps {
-    fun copyAndSync(source: File, destination: File)
-    fun rename(source: File, destination: File): Boolean
-}
-
-private object DefaultBackupArchivePublicationFileOps : BackupArchivePublicationFileOps {
-    override fun copyAndSync(source: File, destination: File) {
-        FileInputStream(source).use { input ->
-            FileOutputStream(destination).use { output ->
-                input.copyTo(output)
-                output.flush()
-                output.fd.sync()
-            }
-        }
-    }
-
-    override fun rename(source: File, destination: File): Boolean = source.renameTo(destination)
-}
-
-internal fun publishBackupArchiveAtomically(
+internal fun publishBackupArchiveWithAtomicFile(
     staged: File,
-    destination: File,
-    fileOps: BackupArchivePublicationFileOps = DefaultBackupArchivePublicationFileOps
+    destination: File
 ): Pair<Long, String> {
     require(staged.isFile) { "Archive temporaire absente." }
+    require(destination.name.isNotBlank()) { "Nom de destination invalide." }
     val parent = requireNotNull(destination.absoluteFile.parentFile) {
         "Répertoire de destination absent."
     }
     require(parent.isDirectory) { "Répertoire de destination indisponible." }
-    require(destination.name.isNotBlank()) { "Nom de destination invalide." }
 
-    val expected = FileInputStream(staged).use { input ->
-        val digest = MessageDigest.getInstance("SHA-256")
-        var total = 0L
-        val buffer = ByteArray(8192)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            total += count
-            digest.update(buffer, 0, count)
-        }
-        total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
-    }
-    require(expected.first in 1L..160L * 1024L * 1024L) {
+    val maximumBytes = 160L * 1024L * 1024L
+    val expectedLength = staged.length()
+    require(expectedLength in 1L..maximumBytes) {
         "Archive temporaire vide ou supérieure à 160 Mio."
     }
+    val expected = FileInputStream(staged).use(::digestStream)
+    require(expected.first == expectedLength) {
+        "La taille de l'archive préparée a changé pendant sa vérification."
+    }
 
-    val sibling = File.createTempFile(".${destination.name.take(32)}-", ".tmp", parent)
+    val atomic = android.util.AtomicFile(destination)
+    var activeStream: FileOutputStream? = null
     try {
-        fileOps.copyAndSync(staged, sibling)
-        val verified = FileInputStream(sibling).use { input ->
-            val digest = MessageDigest.getInstance("SHA-256")
-            var total = 0L
+        val output = atomic.startWrite()
+        activeStream = output
+        val digest = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        FileInputStream(staged).use { input ->
             val buffer = ByteArray(8192)
             while (true) {
                 val count = input.read(buffer)
                 if (count < 0) break
-                total += count
-                digest.update(buffer, 0, count)
+                if (count == 0) {
+                    val single = input.read()
+                    if (single < 0) break
+                    require(total < maximumBytes) {
+                        "Archive temporaire supérieure à 160 Mio."
+                    }
+                    output.write(single)
+                    digest.update(single.toByte())
+                    total++
+                } else {
+                    require(count.toLong() <= maximumBytes - total) {
+                        "Archive temporaire supérieure à 160 Mio."
+                    }
+                    output.write(buffer, 0, count)
+                    digest.update(buffer, 0, count)
+                    total += count
+                }
             }
-            total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
         }
-        require(verified == expected) {
-            "La copie temporaire de la sauvegarde ne correspond pas à l'archive préparée."
+        output.flush()
+        output.fd.sync()
+        val copied = total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        require(copied == expected) {
+            "La copie de l'archive ne correspond pas à la source préparée."
         }
 
-        // Both files are siblings on the same filesystem. File.renameTo delegates to
-        // platform-specific behavior; the portable Java contract does not guarantee
-        // atomic replacement or crash recovery. This is retained only until ZIP-191
-        // migrates private archive publication to Android AtomicFile.
-        if (!fileOps.rename(sibling, destination)) {
-            throw IOException("Impossible de publier atomiquement l'archive de sauvegarde.")
+        atomic.finishWrite(output)
+        activeStream = null
+
+        // Verify the committed bytes through AtomicFile's recovery-aware reader.
+        val published = atomic.openRead().use(::digestStream)
+        require(published == expected) {
+            "L'archive ZIP publiée ne correspond pas à l'archive préparée."
         }
-        require(destination.isFile && destination.length() == verified.first) {
-            "L'archive publiée est absente ou incomplète."
+        return published
+    } catch (failure: Throwable) {
+        activeStream?.let { stream ->
+            try {
+                atomic.failWrite(stream)
+            } catch (cleanupFailure: Throwable) {
+                failure.addSuppressed(cleanupFailure)
+            }
         }
-        return verified
-    } finally {
-        if (sibling.exists()) sibling.delete()
+        throw failure
     }
 }
 
@@ -942,7 +940,7 @@ private data class StagedArchiveEntries(
             }
             if (isPrivateFile) {
                 val target = File(requireNotNull(destination.path))
-                val published = publishBackupArchiveAtomically(stagedArchive, target)
+                val published = BackupStorageCoordinator.withExclusive { publishBackupArchiveWithAtomicFile(stagedArchive, target) }
                 require(published == expectedArchive) {
                     "La sauvegarde publiée ne correspond pas à l'archive préparée."
                 }
