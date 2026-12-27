@@ -36,6 +36,26 @@ class StructuredOcrResultTest {
     }
 
     @Test
+    fun geometryMergeCollapsesShiftedCrossPassBoxesButKeepsRepeatedValuesAtDifferentPositions() {
+        val topBar = OcrTextBox("Food 1.2B", 20, 12, 180, 44, OcrTextGranularity.LINE)
+        val bagCopy = OcrTextBox("Food 1.2B", 20, 620, 180, 652, OcrTextGranularity.LINE)
+        val shiftedTopBar = OcrTextBox("Food 1.2B", 24, 14, 184, 46, OcrTextGranularity.LINE)
+        val original = StructuredOcrPass(
+            OcrEngine.ML_KIT, OcrPassKind.ORIGINAL, "Food 1.2B\\nFood 1.2B",
+            listOf(topBar, bagCopy), 720, 1280
+        )
+        val enhanced = StructuredOcrPass(
+            OcrEngine.ML_KIT, OcrPassKind.ENHANCED, "Food 1.2B",
+            listOf(shiftedTopBar), 720, 1280
+        )
+
+        val merged = mergeStructuredOcrBoxes(listOf(original, enhanced))
+
+        assertEquals(2, merged.size)
+        assertEquals(listOf(12, 620), merged.map { it.top })
+    }
+
+    @Test
     fun structuredResultRetainsEnginePassSourceDimensionsAndBoxGranularity() {
         val word = OcrTextBox("509", 40, 80, 90, 112, OcrTextGranularity.WORD)
         val line = OcrTextBox("Niveau 30", 300, 500, 520, 548, OcrTextGranularity.LINE)
