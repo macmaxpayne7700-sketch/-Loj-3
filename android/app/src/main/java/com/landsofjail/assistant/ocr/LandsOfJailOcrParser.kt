@@ -318,7 +318,7 @@ object LandsOfJailOcrParser {
         }
 
     private fun findKnownBuildingLevel(line: String): Pair<String, Int>? {
-        val levelMarker = """(?:niv\.?|niveau|lv\.?|level|ур\.?|уровень|等级|等級|レベル|레벨|stufe|nivel)"""
+        val levelMarker = """(?:niv\.?|niveau|lv\.?|level|livello|seviye|ур\.?|уровень|等级|等級|レベル|레벨|stufe|nivel)"""
         for ((buildingId, aliases) in KNOWN_BUILDING_ALIASES) {
             for (alias in aliases.sortedByDescending { it.length }) {
                 val label = Regex.escape(alias)
