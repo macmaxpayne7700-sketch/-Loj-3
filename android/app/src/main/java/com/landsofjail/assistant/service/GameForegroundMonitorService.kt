@@ -383,11 +383,11 @@ class GameForegroundMonitorService : Service() {
         captureHandler = mainHandler
         var handled = false
         val timeoutRunnable = Runnable {
-            if (!handled && isCaptureOperationCurrent(operationToken, expectedUserId)) {
+            if (!handled) {
                 handled = true
                 isCapturingNow = false
                 releaseProjection()
-                finishCaptureFlow(wasMonitoring)
+                finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
             }
         }
         captureTimeoutRunnable = timeoutRunnable
@@ -395,12 +395,12 @@ class GameForegroundMonitorService : Service() {
             override fun onStop() {
                 // The system can revoke projection independently (for example from
                 // the privacy chip). Finish immediately instead of waiting for timeout.
-                if (!handled && isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                if (!handled) {
                     handled = true
                     mainHandler.removeCallbacks(timeoutRunnable)
                     isCapturingNow = false
                     releaseProjection()
-                    finishCaptureFlow(wasMonitoring)
+                    finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
                 }
             }
         }, mainHandler)
@@ -420,7 +420,7 @@ class GameForegroundMonitorService : Service() {
                 "La résolution de l’écran est trop élevée pour une capture sûre sur cet appareil.",
                 Toast.LENGTH_LONG
             ).show()
-            finishCaptureFlow(wasMonitoring)
+            finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
             return
         }
 
@@ -443,7 +443,7 @@ class GameForegroundMonitorService : Service() {
                     "Impossible de préparer la capture d’écran. Réessayez.",
                     Toast.LENGTH_LONG
                 ).show()
-                finishCaptureFlow(wasMonitoring)
+                finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
                 return@postDelayed
             }
             imageReader = reader
@@ -469,7 +469,7 @@ class GameForegroundMonitorService : Service() {
                     "Android n’a pas pu démarrer la capture d’écran. Réessayez.",
                     Toast.LENGTH_LONG
                 ).show()
-                finishCaptureFlow(wasMonitoring)
+                finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
                 return@postDelayed
             }
 
@@ -630,12 +630,9 @@ class GameForegroundMonitorService : Service() {
         delayedCaptureRunnable = null
         captureHandler = null
         if (!stillAuthorized) {
-            isCapturingNow = false
-            releaseProjection()
-            if (!wasMonitoring) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+            // Authentication or service ownership changed while capture was pending.
+            // Stop the monitor as well: never reopen the dashboard from a stale callback.
+            stopMonitoringAndSelf()
             return
         }
         captureOperationGuard.invalidate()
