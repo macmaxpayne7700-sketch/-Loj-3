@@ -347,8 +347,12 @@ object LandsOfJailOcrParser {
         }
         // A stray inventory/menu word on a profile or event screen must not
         // relabel every resource in the capture as coming from the Bag.
+        val screenCategory = ScreenRecognitionEngine.analyze(result.text).category
+        // Resource names can outscore a single inventory heading in the local
+        // classifier. Accept inventory context on resource screens too, but
+        // never on profiles/events where "Inventory" may be a stray menu label.
         val hasBagContext = hasBagLabel &&
-            ScreenRecognitionEngine.analyze(result.text).category == "items"
+            screenCategory in setOf("items", "ressources")
         val origins = lineBoxes.associate { box ->
             val isResource = Regex(
                 """(?:food|nourriture|vivres|comida|cibo|nahrung|еда|yiyecek|粮食|食物|wood|bois|lumber|madera|legno|holz|дерево|odun|木材|steel|acier|iron|acero|acciaio|stahl|сталь|çelik|钢材|fuel|essence|gasoline|benzina|benzin|бензин|汽油|diamonds?|diamants?|gems?|gemmes?|diamanti|diamanten|алмазы|elmas|钻石|gold|cash|oro|золото|altın|黄金)""",
