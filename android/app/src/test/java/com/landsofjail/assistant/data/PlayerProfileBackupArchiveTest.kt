@@ -4176,6 +4176,60 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun createdSafDocumentCleanupUsesDocumentsContractWhenItSucceeds() {
+        var fallbackCalls = 0
+
+        cleanupCreatedSafDocument(
+            deleteDocument = { true },
+            fallbackDelete = { fallbackCalls++; 0 }
+        )
+
+        assertEquals(0, fallbackCalls)
+    }
+
+    @Test
+    fun createdSafDocumentCleanupFallsBackWhenDocumentsContractReturnsFalse() {
+        var fallbackCalls = 0
+
+        cleanupCreatedSafDocument(
+            deleteDocument = { false },
+            fallbackDelete = { fallbackCalls++; 1 }
+        )
+
+        assertEquals(1, fallbackCalls)
+    }
+
+    @Test
+    fun createdSafDocumentCleanupFallsBackWhenDocumentsContractIsUnsupported() {
+        var fallbackCalls = 0
+
+        cleanupCreatedSafDocument(
+            deleteDocument = { throw UnsupportedOperationException("Provider does not support deleteDocument") },
+            fallbackDelete = { fallbackCalls++; 1 }
+        )
+
+        assertEquals(1, fallbackCalls)
+    }
+
+    @Test
+    fun createdSafDocumentCleanupDenialDoesNotReplaceOriginalPublicationFailure() {
+        val publicationFailure = IOException("Interrupted SAF publication")
+        val failure = runCatching {
+            publishCreatedSafDocument<String>(
+                publish = { throw publicationFailure },
+                cleanupCreatedDocument = {
+                    cleanupCreatedSafDocument(
+                        deleteDocument = { throw SecurityException("Delete denied") },
+                        fallbackDelete = { throw SecurityException("Fallback delete denied") }
+                    )
+                }
+            )
+        }.exceptionOrNull()
+
+        assertTrue(failure === publicationFailure)
+    }
+
+    @Test
     fun createdSafDocumentIsNotDeletedAfterSuccessfulPublication() {
         var cleanupCalls = 0
 
