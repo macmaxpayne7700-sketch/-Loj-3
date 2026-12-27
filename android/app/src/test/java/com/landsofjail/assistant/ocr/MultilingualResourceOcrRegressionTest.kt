@@ -198,4 +198,22 @@ class MultilingualResourceOcrRegressionTest {
 
         assertEquals(ResourceOrigin.UNKNOWN, parsed.resources.single().origin)
     }
+    @Test
+    fun localizedBagHeadingsInItalianTurkishRussianAndChineseKeepResourcesInBag() {
+        val headings = listOf("Inventario", "Envanter", "Инвентарь", "物品", "道具")
+        headings.forEach { heading ->
+            val resource = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
+            val result = StructuredOcrResult(
+                text = "$heading\\nFood: 1200",
+                boxes = listOf(resource),
+                passes = emptyList(),
+                sourceWidth = 720,
+                sourceHeight = 1280
+            )
+
+            val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+            assertEquals("Bag heading '$heading'", ResourceOrigin.BAG, parsed.resources.single().origin)
+        }
+    }
+
 }
