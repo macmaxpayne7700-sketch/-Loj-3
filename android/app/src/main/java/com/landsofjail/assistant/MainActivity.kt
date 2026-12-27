@@ -33,6 +33,18 @@ internal fun rethrowFatalShareIntentFailure(error: Throwable) {
 internal fun isAllianceNotificationIntent(openAllianceNotifications: Boolean, messageId: String?): Boolean =
     openAllianceNotifications && !messageId.isNullOrBlank()
 
+/** Only URIs whose provider grant was successfully persisted may survive process death in the inbox. */
+internal fun persistableSharedScreenshotUris(
+    incoming: List<Uri>,
+    persistableGranted: Set<String>
+): List<Uri> = incoming.filter { it.toString() in persistableGranted }.distinct()
+
+/** Keep transient shares available in this process without writing their temporary URI to disk. */
+internal fun pendingSharedScreenshotUris(
+    currentPending: List<Uri>,
+    incoming: List<Uri>
+): List<Uri> = (currentPending + incoming).distinct()
+
 /** Keep inbox entries that were not part of the batch confirmed durable by the analysis queue. */
 internal fun remainingSharedScreenshotUris(
     currentInbox: List<String>,
@@ -85,16 +97,20 @@ class MainActivity : ComponentActivity() {
                     // A newer share may have arrived while that batch was staging.
                     BackupStorageCoordinator.withExclusive {
                         val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
-                        val latest = loadPendingSharedUris().map(Uri::toString)
-                        val remaining = remainingSharedScreenshotUris(
-                            latest,
-                            consumedUris.map(Uri::toString)
+                        val consumed = consumedUris.map(Uri::toString)
+                        val latestDurable = loadPendingSharedUris().map(Uri::toString)
+                        val remainingDurable = remainingSharedScreenshotUris(latestDurable, consumed)
+                        // Include transient in-memory shares too, so a newer share received
+                        // during staging is not dropped when the older batch is consumed.
+                        val remainingPending = remainingSharedScreenshotUris(
+                            pendingSharedUris.map(Uri::toString),
+                            consumed
                         )
                         val editor = prefs.edit()
-                        if (remaining.isEmpty()) editor.remove(SHARE_INBOX_KEY)
-                        else editor.putString(SHARE_INBOX_KEY, org.json.JSONArray(remaining).toString())
+                        if (remainingDurable.isEmpty()) editor.remove(SHARE_INBOX_KEY)
+                        else editor.putString(SHARE_INBOX_KEY, org.json.JSONArray(remainingDurable).toString())
                         if (editor.commit()) {
-                            pendingSharedUris = remaining.map(Uri::parse)
+                            pendingSharedUris = remainingPending.map(Uri::parse)
                         } else {
                             Toast.makeText(
                                 this,
@@ -169,32 +185,47 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }
         if (incoming.isNotEmpty()) {
-            // Persist grants only when the sender explicitly supplied a persistable grant.
+            // A temporary content grant is valid only for this live delivery. Keep it
+            // in memory for immediate staging, but never serialize its URI into preferences.
+            val persistableGranted = linkedSetOf<String>()
             if (intent.flags and Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION != 0) {
                 incoming.forEach { uri ->
-                    runCatching {
+                    try {
                         contentResolver.takePersistableUriPermission(
                             uri,
                             Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
-                    }.onFailure(::rethrowFatalShareIntentFailure)
+                        persistableGranted += uri.toString()
+                    } catch (failure: Throwable) {
+                        rethrowFatalShareIntentFailure(failure)
+                        // Providers may advertise a persistable grant but refuse it.
+                        // Such a URI remains a transient, in-memory-only share.
+                    }
                 }
             }
-            // Persist the inbox before exposing the new batch to Compose. If commit fails,
-            // leave the previous durable/in-memory batch untouched and ask the sender to retry.
+            val durableIncoming = persistableSharedScreenshotUris(incoming, persistableGranted)
+            // Only confirmed persistable grants enter the durable inbox. Temporary shares
+            // remain process-local and are staged immediately by the Compose import flow.
             BackupStorageCoordinator.withExclusive {
                 val prefs = getSharedPreferences(SHARE_INBOX_PREFS, MODE_PRIVATE)
                 val latest = loadPendingSharedUris()
-                val next = (pendingSharedUris + latest + incoming).distinct()
-                val committed = prefs.edit()
-                    .putString(SHARE_INBOX_KEY, org.json.JSONArray(next.map(Uri::toString)).toString())
-                    .commit()
-                if (committed) {
-                    pendingSharedUris = next
+                val nextDurable = (latest + durableIncoming).distinct()
+                val committed = if (durableIncoming.isEmpty() && latest.isEmpty()) {
+                    true
                 } else {
+                    prefs.edit()
+                        .putString(SHARE_INBOX_KEY, org.json.JSONArray(nextDurable.map(Uri::toString)).toString())
+                        .commit()
+                }
+                if (committed) {
+                    pendingSharedUris = pendingSharedScreenshotUris(pendingSharedUris, incoming)
+                } else {
+                    // Do not lose the live delivery, but do not claim it is durable.
+                    val transientOnly = incoming.filterNot { it.toString() in persistableGranted }
+                    pendingSharedUris = pendingSharedScreenshotUris(pendingSharedUris, transientOnly)
                     Toast.makeText(
                         this,
-                        "Impossible d'enregistrer durablement les captures. Partagez-les à nouveau.",
+                        "Impossible d'enregistrer durablement certaines captures. Les captures temporaires doivent être traitées maintenant ou partagées à nouveau.",
                         Toast.LENGTH_LONG
                     ).show()
                 }
