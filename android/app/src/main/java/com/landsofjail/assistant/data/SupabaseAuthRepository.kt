@@ -823,7 +823,7 @@ class SupabaseAuthRepository(context: Context) {
     suspend fun reviewAllianceJoinRequest(
         requestId: String,
         approve: Boolean,
-        approvedRank: String = "R1"
+        approvedRank: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val normalizedRequestId = requestId.trim()
