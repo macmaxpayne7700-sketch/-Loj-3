@@ -30,14 +30,36 @@ internal fun normalizeOcrLanguageCode(languageCode: String): String =
     languageCode.trim().substringBefore('-').uppercase()
 
 internal fun mergeOcrPasses(vararg passes: String): String {
-    val seen = mutableSetOf<String>()
-    return passes.asSequence()
-        .flatMap { it.lineSequence() }
-        .map(String::trim)
-        .filter { line ->
-            line.isNotEmpty() && seen.add(line.lowercase().replace(Regex("\\s+"), " "))
+    // Keep repeated lines within one OCR pass: identical values can occur in
+    // different screen regions (for example, the top bar and the open Bag).
+    // Across passes, retain the maximum occurrence count rather than summing
+    // duplicates from ORIGINAL/ENHANCED/Tesseract.
+    val maxOccurrencesFromPreviousPasses = mutableMapOf<String, Int>()
+    val mergedLines = mutableListOf<String>()
+
+    for (passText in passes) {
+        val occurrencesInCurrentPass = mutableMapOf<String, Int>()
+        for (rawLine in passText.lineSequence()) {
+            val line = rawLine.trim()
+            if (line.isEmpty()) continue
+
+            val key = line.lowercase().replace(Regex("\\s+"), " ")
+            val occurrenceIndex = occurrencesInCurrentPass[key] ?: 0
+            occurrencesInCurrentPass[key] = occurrenceIndex + 1
+            if (occurrenceIndex >= (maxOccurrencesFromPreviousPasses[key] ?: 0)) {
+                mergedLines += line
+            }
         }
-        .joinToString("\n")
+
+        occurrencesInCurrentPass.forEach { (key, count) ->
+            val previousMaximum = maxOccurrencesFromPreviousPasses[key] ?: 0
+            if (count > previousMaximum) {
+                maxOccurrencesFromPreviousPasses[key] = count
+            }
+        }
+    }
+
+    return mergedLines.joinToString("\n")
 }
 
 internal fun shouldRethrowFatalOcrError(error: Throwable): Boolean =
