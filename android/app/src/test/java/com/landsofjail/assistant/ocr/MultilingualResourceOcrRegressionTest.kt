@@ -83,7 +83,7 @@ class MultilingualResourceOcrRegressionTest {
     }
 
     @Test
-    fun identicalResourceLinesAtDifferentPositionsBecomeUnknownInsteadOfOverwritingOrigin() {
+    fun identicalResourceLinesAtDifferentPositionsKeepBothOrigins() {
         val top = OcrTextBox("Food: 1200", 20, 12, 180, 38, OcrTextGranularity.LINE)
         val bag = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
@@ -96,7 +96,11 @@ class MultilingualResourceOcrRegressionTest {
 
         val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
 
-        assertEquals(ResourceOrigin.UNKNOWN, parsed.resources.single().origin)
+        assertEquals(2, parsed.resources.size)
+        assertEquals(
+            setOf(ResourceOrigin.MAIN_DISPLAY, ResourceOrigin.BAG),
+            parsed.resources.map { it.origin }.toSet()
+        )
     }
 
     @Test
