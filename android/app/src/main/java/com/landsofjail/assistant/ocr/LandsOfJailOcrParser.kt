@@ -379,21 +379,17 @@ object LandsOfJailOcrParser {
                 else -> ResourceOrigin.UNKNOWN
             }
             box.text.trim() to origin
-        }.groupBy({ it.first }, { it.second }).mapValues { (_, occurrenceOrigins) ->
-            // Identical OCR lines can occur at different screen positions. Do
-            // not let associate()/last-write-wins silently choose one origin.
-            val distinctOrigins = occurrenceOrigins.distinct()
-            distinctOrigins.singleOrNull() ?: ResourceOrigin.UNKNOWN
-        }
+        }.groupBy({ it.first }, { it.second })
         return parseLocalOcrText(result.text, lineResourceOrigins = origins)
     }
 
     fun parseLocalOcrText(
         rawText: String,
         resourceOrigin: ResourceOrigin = ResourceOrigin.UNKNOWN,
-        lineResourceOrigins: Map<String, ResourceOrigin> = emptyMap()
+        lineResourceOrigins: Map<String, List<ResourceOrigin>> = emptyMap()
     ): LocalOcrExtraction {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val originOccurrencesConsumed = mutableMapOf<String, Int>()
         val uncertain = mutableListOf<UncertainItem>()
         val resources = mutableListOf<ResourceRecord>()
         val heroes = mutableListOf<HeroRecord>()
@@ -419,7 +415,12 @@ object LandsOfJailOcrParser {
         )
 
         for (line in lines) {
-            val lineResourceOrigin = lineResourceOrigins[line] ?: resourceOrigin
+            val occurrenceOrigins = lineResourceOrigins[line]
+            val occurrenceIndex = originOccurrencesConsumed[line] ?: 0
+            val lineResourceOrigin = occurrenceOrigins?.getOrNull(occurrenceIndex) ?: resourceOrigin
+            if (occurrenceOrigins != null) {
+                originOccurrencesConsumed[line] = occurrenceIndex + 1
+            }
             findKnownBuildingLevel(line)?.let { (buildingId, level) ->
                 if (seenBuildingIds.add(buildingId)) {
                     buildingLevels += BuildingLevelObservation(
