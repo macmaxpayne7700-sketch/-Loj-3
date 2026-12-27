@@ -3702,6 +3702,8 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                         ?: "Compte principal"
                                     val previousProfile = snapshotProfile(profileIdToSave, profileName)
                                     val confirmed = review.copy(
+                                        sourceCapturedAtEpochMillis = pendingReviewSourceCapturedAtEpochMillis
+                                            ?: review.sourceCapturedAtEpochMillis,
                                         robots = reviewRobots.map(::preserveRobotReviewUncertainty),
                                         heros = reviewHeroes.map(::preserveHeroReviewUncertainty)
                                     )

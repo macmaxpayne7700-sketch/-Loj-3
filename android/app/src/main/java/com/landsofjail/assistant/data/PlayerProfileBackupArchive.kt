@@ -119,16 +119,17 @@ internal fun publishBackupArchiveAtomically(
 
 /** Keep the same 48-hour image-retention boundary when creating offline ZIP backups. */
 internal fun shouldIncludeBackupAnalysisImage(
-    analyzedAtIso: String,
+    sourceCapturedAtEpochMillis: Long?,
     nowEpochMillis: Long,
     maxAgeMillis: Long = 48L * 60L * 60L * 1000L
 ): Boolean {
     require(maxAgeMillis > 0L)
-    val analyzedAt = runCatching { Instant.parse(analyzedAtIso).toEpochMilli() }.getOrNull()
-        ?: return true // Match the retention worker's fail-closed behavior for unknown timestamps.
+    val capturedAt = sourceCapturedAtEpochMillis?.takeIf { it >= 0L }
+        ?: return true // Legacy/unknown provenance must never cause premature image deletion.
+    if (capturedAt > nowEpochMillis) return true
     val cutoff = if (nowEpochMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE
         else nowEpochMillis - maxAgeMillis
-    return analyzedAt >= cutoff
+    return capturedAt >= cutoff
 }
 
 internal fun withoutExpiredBackupAnalysisImages(
@@ -137,7 +138,7 @@ internal fun withoutExpiredBackupAnalysisImages(
 ): List<SavedPlayerProfile> = profiles.map { profile ->
     profile.copy(analyses = profile.analyses.map { analysis ->
         if (analysis.imageUriString.isNotBlank() &&
-            !shouldIncludeBackupAnalysisImage(analysis.analyzedAtIso, nowEpochMillis)
+            !shouldIncludeBackupAnalysisImage(analysis.sourceCapturedAtEpochMillis, nowEpochMillis)
         ) analysis.copy(imageUriString = "") else analysis
     })
 }

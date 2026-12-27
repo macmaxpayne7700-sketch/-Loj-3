@@ -23,8 +23,10 @@ class OrphanedAnalysisCaptureCleanupTest {
         val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
         val raw = org.json.JSONArray().put(org.json.JSONObject().put("id","p1").put("analyses",
             org.json.JSONArray()
-                .put(org.json.JSONObject().put("analyzedAtIso",oldIso).put("imageUriString",oldFile.toURI().toString()).put("resumeCapture","OCR OK"))
-                .put(org.json.JSONObject().put("analyzedAtIso",oldIso).put("imageUriString",queuedFile.toURI().toString()).put("resumeCapture","Queued OCR"))
+                .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli()).put("imageUriString",oldFile.toURI().toString()).put("resumeCapture","OCR OK"))
+                .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli()).put("imageUriString",queuedFile.toURI().toString()).put("resumeCapture","Queued OCR"))
         )).toString()
         prefs.edit().putString("player_profiles_v1",raw).commit()
         queues.edit().putString("queue_profile-123",org.json.JSONArray().put(org.json.JSONObject().put("uri",queuedFile.toURI().toString())).toString()).commit()
@@ -58,8 +60,10 @@ class OrphanedAnalysisCaptureCleanupTest {
         val profilesJson = org.json.JSONArray().put(
             org.json.JSONObject().put("id", "p1").put("analyses", org.json.JSONArray()
                 .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", doneFile.toURI().toString()).put("resumeCapture", "OCR done"))
                 .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", skippedFile.toURI().toString()).put("resumeCapture", "OCR skipped"))
             )
         ).toString()
@@ -281,6 +285,7 @@ class OrphanedAnalysisCaptureCleanupTest {
         val profile = org.json.JSONArray().put(
             org.json.JSONObject().put("analyses", org.json.JSONArray().put(
                 org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", file.toURI().toString())
                     .put("resumeCapture", "OCR conservé")
             ))
@@ -318,11 +323,13 @@ class OrphanedAnalysisCaptureCleanupTest {
         val profiles = org.json.JSONArray()
             .put(org.json.JSONObject().put("id", "profile-a").put("analyses", org.json.JSONArray().put(
                 org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", shared.toURI().toString())
                     .put("resumeCapture", "OCR profil A")
             )))
             .put(org.json.JSONObject().put("id", "profile-b").put("analyses", org.json.JSONArray().put(
                 org.json.JSONObject().put("analyzedAtIso", recentIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(recentIso).toEpochMilli())
                     .put("imageUriString", shared.toURI().toString())
                     .put("resumeCapture", "OCR profil B")
             )))
@@ -366,14 +373,17 @@ class OrphanedAnalysisCaptureCleanupTest {
         val profiles = org.json.JSONArray()
             .put(org.json.JSONObject().put("id", "profile-a").put("analyses", org.json.JSONArray().put(
                 org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", expired.toURI().toString())
                     .put("resumeCapture", "Ancien OCR")
             )))
             .put(org.json.JSONObject().put("id", "profile-b").put("analyses", org.json.JSONArray()
                 .put(org.json.JSONObject().put("analyzedAtIso", recentIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(recentIso).toEpochMilli())
                     .put("imageUriString", recent.toURI().toString())
                     .put("resumeCapture", "OCR récent"))
                 .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("sourceCapturedAtEpochMillis", java.time.Instant.parse(oldIso).toEpochMilli())
                     .put("imageUriString", queued.toURI().toString())
                     .put("resumeCapture", "OCR en attente"))
             ))

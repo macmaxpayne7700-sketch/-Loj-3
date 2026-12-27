@@ -746,15 +746,16 @@ class PlayerProfileBackupArchiveTest {
     @Test
     fun backupImageRetentionUsesTheSame48HourBoundaryAndFailsClosedForUnknownDates() {
         val now = 1_800_000_000_000L
-        val recent = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L + 1L).toString()
-        val boundary = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L).toString()
-        val expired = java.time.Instant.ofEpochMilli(now - 48L * 60L * 60L * 1000L - 1L).toString()
+        val recent = now - 48L * 60L * 60L * 1000L + 1L
+        val boundary = now - 48L * 60L * 60L * 1000L
+        val expired = now - 48L * 60L * 60L * 1000L - 1L
 
         assertTrue(shouldIncludeBackupAnalysisImage(recent, now))
         assertTrue(shouldIncludeBackupAnalysisImage(boundary, now))
         assertFalse(shouldIncludeBackupAnalysisImage(expired, now))
-        assertTrue(shouldIncludeBackupAnalysisImage("", now))
-        assertTrue(shouldIncludeBackupAnalysisImage("date-invalide", now))
+        assertTrue(shouldIncludeBackupAnalysisImage(null, now))
+        assertTrue(shouldIncludeBackupAnalysisImage(-1L, now))
+        assertTrue(shouldIncludeBackupAnalysisImage(now + 1L, now))
 
         val profile = SavedPlayerProfile(
             id = "retention01",
@@ -762,13 +763,15 @@ class PlayerProfileBackupArchiveTest {
             analyses = listOf(
                 ScreenshotAnalysis(
                     id = "expired",
-                    analyzedAtIso = expired,
+                    analyzedAtIso = java.time.Instant.ofEpochMilli(now).toString(),
+                    sourceCapturedAtEpochMillis = expired,
                     imageUriString = "file:///expired.jpg",
                     resumeCapture = "Texte OCR conservé"
                 ),
                 ScreenshotAnalysis(
                     id = "recent",
-                    analyzedAtIso = recent,
+                    analyzedAtIso = java.time.Instant.ofEpochMilli(now).toString(),
+                    sourceCapturedAtEpochMillis = recent,
                     imageUriString = "file:///recent.jpg"
                 )
             )
@@ -795,6 +798,7 @@ class PlayerProfileBackupArchiveTest {
                 ScreenshotAnalysis(
                     id = "analysis-expired",
                     analyzedAtIso = recentAtExport,
+                    sourceCapturedAtEpochMillis = now,
                     imageUriString = Uri.fromFile(sourceImage).toString(),
                     resumeCapture = "Texte OCR à conserver"
                 )
@@ -825,7 +829,8 @@ class PlayerProfileBackupArchiveTest {
             val expiredAt = java.time.Instant.ofEpochMilli(
                 System.currentTimeMillis() - 49L * 60L * 60L * 1000L
             ).toString()
-            analyses.getJSONObject(0).put("analyzedAtIso", expiredAt)
+            analyses.getJSONObject(0).put("sourceCapturedAtEpochMillis",
+                System.currentTimeMillis() - 49L * 60L * 60L * 1000L)
             val updatedProfilesBytes = profilesJson.toString().toByteArray(Charsets.UTF_8)
             entries["profiles.json"] = updatedProfilesBytes
 

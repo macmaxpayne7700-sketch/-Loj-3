@@ -1135,6 +1135,8 @@ data class BuildingLevelObservation(
 data class ScreenshotAnalysis(
     val id: String = "",
     val analyzedAtIso: String = "",
+    // Original device capture time; null for legacy/unknown provenance (fail closed for image retention).
+    val sourceCapturedAtEpochMillis: Long? = null,
     val imageUriString: String = "",
     val typeCapture: String = "autre",
     val resumeCapture: String = "",

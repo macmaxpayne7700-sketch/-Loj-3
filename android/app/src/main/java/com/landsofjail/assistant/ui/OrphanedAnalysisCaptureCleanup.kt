@@ -235,11 +235,13 @@ internal object OrphanedAnalysisCaptureCleanup {
                 val file = runCatching { File(uri.path!!).canonicalFile }.getOrElse { return 0 }
                 if (file.parentFile != canonicalDirectory || !file.isFile ||
                     !ownedFileName.matches(file.name)) continue
-                val timestamp = analysis.opt("analyzedAtIso") as? String
-                val analyzedAt = timestamp?.let {
-                    runCatching { Instant.parse(it).toEpochMilli() }.getOrNull()
-                }
-                if (analyzedAt == null || analyzedAt >= cutoff || file.path in queued) {
+                val capturedAt = analysis.opt("sourceCapturedAtEpochMillis")
+                    ?.let { value -> (value as? Number)?.toLong()?.takeIf { it >= 0L } }
+                // Legacy/malformed/future timestamps are retained: never infer capture age
+                // from the later OCR analysis time.
+                if (capturedAt == null || capturedAt > nowMillis ||
+                    capturedAt >= cutoff || file.path in queued
+                ) {
                     retainedPaths += file.path
                     continue
                 }
