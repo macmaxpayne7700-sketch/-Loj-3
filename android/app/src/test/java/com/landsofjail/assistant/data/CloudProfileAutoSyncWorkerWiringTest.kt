@@ -76,6 +76,21 @@ class CloudProfileAutoSyncWorkerWiringTest {
     }
 
     @Test
+    fun initialSessionRefreshIsInsideRetryClassificationBoundary() {
+        val worker = readProjectFile(
+            "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
+        )
+        val validation = worker.indexOf("when (validateOrRefreshSession(auth, expectedUserId))")
+        val guardedTry = worker.lastIndexOf("try {", validation)
+        val catchStart = worker.indexOf("} catch (error: Throwable)", validation)
+        val retry = worker.indexOf("isRetryableCloudSyncFailure(error)", catchStart)
+        assertTrue("Initial refresh must execute inside try", guardedTry >= 0 && guardedTry < validation)
+        assertTrue("Refresh failures must be classified for WorkManager retry", catchStart > validation && retry > catchStart)
+        assertTrue(worker.substring(catchStart, retry).contains("CancellationException"))
+        assertTrue(worker.substring(catchStart, retry).contains("rethrowFatalCloudSyncFailure"))
+    }
+
+    @Test
     fun workerIsAccountPinnedAndWaitsForNetwork() {
         val worker = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/data/CloudProfileAutoSyncWorker.kt"
