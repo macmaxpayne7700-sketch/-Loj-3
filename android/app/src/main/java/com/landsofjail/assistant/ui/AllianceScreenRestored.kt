@@ -441,7 +441,7 @@ internal fun AllianceScreenRestored(
                             myJoinRequests.forEach { request ->
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    "${request.playerName} · ${request.requestedRank} · " +
+                                    "${request.playerName} · ${request.requestedRank ?: unknownRankLabel} · " +
                                         when (request.status) {
                                             "approved" -> tr("Approuvée — actualise tes adhésions pour la lier.", "Approved — refresh your memberships to link it.", "Genehmigt — aktualisiere deine Mitgliedschaften, um sie zu verknüpfen.", "Onaylandı — bağlamak için üyeliklerini yenile.", "Одобрено — обновите список членств, чтобы привязать альянс.", "已批准——刷新成员关系列表以关联该联盟。", "Approvata — aggiorna le appartenenze per collegarla.", "承認済み — 所属情報を更新してリンクしてください。", "승인됨 — 연결하려면 가입 정보를 새로고침하세요.")
                                             "rejected" -> tr("Refusée", "Rejected", "Abgelehnt", "Reddedildi", "Отклонено", "已拒绝", "Rifiutata", "却下", "거부됨")
@@ -612,13 +612,14 @@ internal fun AllianceScreenRestored(
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(request.playerName)
-                                Text(tr("Rang demandé : ${request.requestedRank}", "Requested rank: ${request.requestedRank}", "Gewünschter Rang: ${request.requestedRank}", "İstenen rütbe: ${request.requestedRank}", "Запрошенный ранг: ${request.requestedRank}", "申请职位：${request.requestedRank}", "Grado richiesto: ${request.requestedRank}", "希望ランク：${request.requestedRank}", "요청 직급: ${request.requestedRank}"), style = MaterialTheme.typography.bodySmall)
+                                Text(tr("Rang demandé : ${request.requestedRank ?: unknownRankLabel}", "Requested rank: ${request.requestedRank ?: unknownRankLabel}", "Gewünschter Rang: ${request.requestedRank ?: unknownRankLabel}", "İstenen rütbe: ${request.requestedRank ?: unknownRankLabel}", "Запрошенный ранг: ${request.requestedRank ?: unknownRankLabel}", "申请职位：${request.requestedRank ?: unknownRankLabel}", "Grado richiesto: ${request.requestedRank ?: unknownRankLabel}", "希望ランク：${request.requestedRank ?: unknownRankLabel}", "요청 직급: ${request.requestedRank ?: unknownRankLabel}"), style = MaterialTheme.typography.bodySmall)
                             }
                             if (permissions.canManageAlliance) {
-                                TextButton(enabled = !cloudBusy, onClick = {
+                                TextButton(enabled = !cloudBusy && request.requestedRank != null, onClick = {
                                     scope.launch {
+                                        val requestedRank = request.requestedRank ?: return@launch
                                         cloudBusy = true
-                                        val approvedRank = if (request.requestedRank == "R5") "R4" else request.requestedRank
+                                        val approvedRank = if (requestedRank == "R5") "R4" else requestedRank
                                         val requestAllianceId = linkedAllianceId
                                          val requestUserId = cloudUserId
                                          val approveResult = cloud.reviewAllianceJoinRequest(request.id, true, approvedRank)
