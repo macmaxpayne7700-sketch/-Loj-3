@@ -72,6 +72,8 @@ internal fun AllianceScreenRestored(
             AppLanguage.IT -> it
         }
 
+    val unknownRankLabel = tr("Non renseigné", "Not provided", "Nicht angegeben", "Belirtilmedi", "Не указан", "未填写", "Non indicato", "未設定", "정보 없음")
+
     val scope = rememberCoroutineScope()
     val cloud = remember(context) { SupabaseAuthRepository(context) }
     val cloudUserId = cloud.currentSession()?.user_id.orEmpty()
@@ -92,7 +94,7 @@ internal fun AllianceScreenRestored(
     var rank by remember(workspace.ownProfile.rank) { mutableStateOf(workspace.ownProfile.rank) }
     var memberName by remember { mutableStateOf("") }
     var memberPower by remember { mutableStateOf("") }
-    var memberRank by remember { mutableStateOf(AllianceRank.R1) }
+    var memberRank by remember { mutableStateOf<AllianceRank?>(null) }
     var expanded by remember { mutableStateOf(false) }
 
     var inviteInput by remember { mutableStateOf("") }
@@ -116,7 +118,7 @@ internal fun AllianceScreenRestored(
     var myMemberships by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMembership>>(emptyList()) }
     var myMembershipsLoaded by remember { mutableStateOf(false) }
     var myJoinRequests by remember { mutableStateOf<List<SupabaseAuthRepository.MyAllianceJoinRequest>>(emptyList()) }
-    var requestedRank by remember { mutableStateOf(AllianceRank.R1) }
+    var requestedRank by remember { mutableStateOf<AllianceRank?>(null) }
     var requestedRankExpanded by remember { mutableStateOf(false) }
     var actionStatus by remember { mutableStateOf("") }
 
@@ -233,7 +235,7 @@ internal fun AllianceScreenRestored(
                     OutlinedTextField(alliance, { alliance = it.take(12) }, label = { Text(tr("Nom de l’alliance", "Alliance name", "Allianzname", "İttifak adı", "Название альянса", "联盟名称", "Nome dell’alleanza", "同盟名", "연맹 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(player, { player = it.take(40) }, label = { Text(tr("Ton pseudo", "Your player name", "Dein Spielername", "Oyuncu adın", "Твоё имя игрока", "你的玩家昵称", "Il tuo nome giocatore", "プレイヤー名", "플레이어 이름")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { expanded = true }) { Text(tr("Rang du profil local : ${rank.name} ▾", "Local profile rank: ${rank.name} ▾", "Lokaler Profilrang: ${rank.name} ▾", "Yerel profil rütbesi: ${rank.name} ▾", "Локальный ранг профиля: ${rank.name} ▾", "本地档案职位：${rank.name} ▾", "Grado del profilo locale: ${rank.name} ▾", "ローカルプロフィールのランク：${rank.name} ▾", "로컬 프로필 직급: ${rank.name} ▾")) }
+                        TextButton(onClick = { expanded = true }) { Text(tr("Rang du profil local : ${rank?.name ?: unknownRankLabel} ▾", "Local profile rank: ${rank.name} ▾", "Lokaler Profilrang: ${rank.name} ▾", "Yerel profil rütbesi: ${rank.name} ▾", "Локальный ранг профиля: ${rank.name} ▾", "本地档案职位：${rank.name} ▾", "Grado del profilo locale: ${rank.name} ▾", "ローカルプロフィールのランク：${rank.name} ▾", "로컬 프로필 직급: ${rank.name} ▾")) }
                         DropdownMenu(expanded, { expanded = false }) {
                             AllianceRank.entries.forEach { value ->
                                 DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { rank = value; expanded = false })
@@ -285,19 +287,19 @@ internal fun AllianceScreenRestored(
                     OutlinedTextField(memberName, { memberName = it.take(40) }, label = { Text(tr("Pseudo du membre", "Member nickname", "Mitgliedsname", "Üye takma adı", "Ник участника", "成员昵称", "Nickname del membro", "メンバー名", "회원 닉네임")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(memberPower, { memberPower = it.take(32) }, label = { Text(tr("Puissance", "Power", "Stärke", "Güç", "Мощь", "战力", "Potenza", "戦力", "전투력")) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     var memberMenu by remember { mutableStateOf(false) }
-                    TextButton(onClick = { memberMenu = true }) { Text(tr("Rang à attribuer : ${memberRank.name} ▾", "Rank to assign: ${memberRank.name} ▾", "Zu vergebender Rang: ${memberRank.name} ▾", "Verilecek rütbe: ${memberRank.name} ▾", "Назначаемый ранг: ${memberRank.name} ▾", "要分配的职位：${memberRank.name} ▾", "Grado da assegnare: ${memberRank.name} ▾", "割り当てるランク：${memberRank.name} ▾", "지정할 직급: ${memberRank.name} ▾")) }
+                    TextButton(onClick = { memberMenu = true }) { Text(tr("Rang à attribuer : ${memberRank?.name ?: unknownRankLabel} ▾", "Rank to assign: ${memberRank.name} ▾", "Zu vergebender Rang: ${memberRank.name} ▾", "Verilecek rütbe: ${memberRank.name} ▾", "Назначаемый ранг: ${memberRank.name} ▾", "要分配的职位：${memberRank.name} ▾", "Grado da assegnare: ${memberRank.name} ▾", "割り当てるランク：${memberRank.name} ▾", "지정할 직급: ${memberRank.name} ▾")) }
                     DropdownMenu(memberMenu, { memberMenu = false }) {
                         AllianceRank.entries.forEach { value -> DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { memberRank = value; memberMenu = false }) }
                     }
-                    Button(onClick = {
-                        if (memberName.isNotBlank()) {
+                    Button(enabled = memberName.isNotBlank() && memberRank != null, onClick = {
+                        if (memberName.isNotBlank() && memberRank != null) {
                             val updated = workspace.members + AlliancePlayerProfile(
                                 id = UUID.randomUUID().toString(),
                                 playerName = memberName.trim(), server = server.trim(),
                                 allianceName = alliance.trim(), rank = memberRank, powerText = memberPower.trim()
                             )
                             persist(updated)
-                            memberName = ""; memberPower = ""
+                            memberName = ""; memberPower = ""; memberRank = null
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(tr("Ajouter au roster", "Add to roster", "Zum Kader hinzufügen", "Kadroya ekle", "Добавить в состав", "添加到名单", "Aggiungi al roster", "名簿に追加", "명단에 추가")) }
                 }
@@ -307,7 +309,7 @@ internal fun AllianceScreenRestored(
             NordicPanelCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(member.playerName, style = MaterialTheme.typography.titleMedium)
-                    Text("${member.rank.name} · ${member.powerText.ifBlank { tr("Puissance non renseignée", "Power not provided", "Stärke nicht angegeben", "Güç belirtilmedi", "Мощь не указана", "未填写战力", "Potenza non indicata", "戦力未入力", "전투력 정보 없음") }}")
+                    Text("${member.rank?.name ?: unknownRankLabel} · ${member.powerText.ifBlank { tr("Puissance non renseignée", "Power not provided", "Stärke nicht angegeben", "Güç belirtilmedi", "Мощь не указана", "未填写战力", "Potenza non indicata", "戦力未入力", "전투력 정보 없음") }}")
                     Text("${member.server} · ${member.allianceName}", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { persist(workspace.members.filterNot { it.id == member.id }) }) { Text(tr("Retirer du roster local", "Remove from local roster", "Aus lokaler Mitgliederliste entfernen", "Yerel listeden kaldır", "Удалить из локального списка", "从本地成员列表移除", "Rimuovi dall’elenco locale", "ローカル名簿から削除", "로컬 명단에서 제거")) }
                 }
@@ -418,7 +420,7 @@ internal fun AllianceScreenRestored(
                                         cloudBusy = true
                                         val requestAllianceId = linkedAllianceId
                                         val requestUserId = cloudUserId
-                                        val submitResult = cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name)
+                                        val submitResult = cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank?.name ?: "")
                                         if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
                                         submitResult.onSuccess {
                                             cloudStatus = tr("Demande envoyée. Elle attend la validation d’un R4/R5.", "Request sent. It is awaiting approval from an R4/R5.", "Anfrage gesendet. Sie wartet auf die Genehmigung durch R4/R5.", "İstek gönderildi. R4/R5 onayı bekleniyor.", "Заявка отправлена. Ожидается одобрение R4/R5.", "申请已发送，等待 R4/R5 审批。", "Richiesta inviata. In attesa dell’approvazione di un R4/R5.", "申請を送信しました。R4/R5の承認待ちです。", "요청을 보냈습니다. R4/R5의 승인을 기다리는 중입니다.")
@@ -739,22 +741,22 @@ internal fun AllianceScreenRestored(
                         NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Text(member.playerName, style = MaterialTheme.typography.titleSmall)
-                                Text("${member.rank.name} · ${member.powerText}")
+                                Text("${member.rank?.name ?: unknownRankLabel} · ${member.powerText}")
                                 if (permissions.canManageRanks) {
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        TextButton(onClick = { rankMenuOpen = true }) { Text(tr("Rang : ${selectedRank.name} ▾", "Rank: ${selectedRank.name} ▾", "Rang: ${selectedRank.name} ▾", "Rütbe: ${selectedRank.name} ▾", "Ранг: ${selectedRank.name} ▾", "职位：${selectedRank.name} ▾", "Grado: ${selectedRank.name} ▾", "ランク：${selectedRank.name} ▾", "직급: ${selectedRank.name} ▾")) }
+                                        TextButton(onClick = { rankMenuOpen = true }) { Text(tr("Rang : ${selectedRank?.name ?: unknownRankLabel} ▾", "Rank: ${selectedRank.name} ▾", "Rang: ${selectedRank.name} ▾", "Rütbe: ${selectedRank.name} ▾", "Ранг: ${selectedRank.name} ▾", "职位：${selectedRank.name} ▾", "Grado: ${selectedRank.name} ▾", "ランク：${selectedRank.name} ▾", "직급: ${selectedRank.name} ▾")) }
                                         DropdownMenu(rankMenuOpen, { rankMenuOpen = false }) {
                                             AllianceRank.entries.filter { it != AllianceRank.R5 }.forEach { value ->
                                                 DropdownMenuItem(text = { Text(value.labelFor(language)) }, onClick = { selectedRank = value; rankMenuOpen = false })
                                             }
                                         }
-                                        OutlinedButton(enabled = !cloudBusy && selectedRank != AllianceRank.R5 && selectedRank != member.rank,
+                                        OutlinedButton(enabled = !cloudBusy && selectedRank != null && selectedRank != AllianceRank.R5 && selectedRank != member.rank,
                                             onClick = {
                                                 scope.launch {
                                                     cloudBusy = true
                                                     val requestAllianceId = linkedAllianceId
                                                     val requestUserId = cloudUserId
-                                                    val rankChangeResult = cloud.setAllianceMemberRank(requestAllianceId, member.id, selectedRank.name)
+                                                    val rankChangeResult = cloud.setAllianceMemberRank(requestAllianceId, member.id, selectedRank?.name ?: "")
                                                     if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) { cloudBusy = false; return@launch }
                                                     rankChangeResult.onSuccess {
                                                         actionStatus = tr("Rang de ${member.playerName} modifié.", "Rank changed for ${member.playerName}.", "Rang von ${member.playerName} geändert.", "${member.playerName} oyuncusunun rütbesi değiştirildi.", "Ранг игрока ${member.playerName} изменён.", "已更改 ${member.playerName} 的职位。", "Grado di ${member.playerName} modificato.", "${member.playerName}のランクを変更しました。", "${member.playerName} 플레이어의 직급을 변경했습니다.")
