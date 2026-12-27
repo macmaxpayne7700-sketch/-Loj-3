@@ -74,6 +74,23 @@ class MultilingualResourceOcrRegressionTest {
         assertEquals(ResourceOrigin.BAG, parsed.resources.single().origin)
     }
 
+
+    @Test
+    fun chineseInventoryLabelRoutesResourcesToBag() {
+        val resource = OcrTextBox("食物: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
+        val result = StructuredOcrResult(
+            text = "库存\\n食物: 1200",
+            boxes = listOf(resource),
+            passes = emptyList(),
+            sourceWidth = 720,
+            sourceHeight = 1280
+        )
+
+        val parsed = LandsOfJailOcrParser.parseStructuredOcrResult(result)
+
+        assertEquals(ResourceOrigin.BAG, parsed.resources.single().origin)
+    }
+
     @Test
     fun recognizesRussianResourceLabelsWithoutInventingPower() {
         val result = LandsOfJailOcrParser.parseLocalOcrText(
