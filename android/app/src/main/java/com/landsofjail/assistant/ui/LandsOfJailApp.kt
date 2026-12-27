@@ -2857,7 +2857,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                 check(!hasUnresolvedCaptureBackupState(analysisQueuePreferences, sharedScreenshotInboxPreferences)) {
                                     "Sauvegarde annulée : une capture a été ajoutée pendant l’ouverture du sélecteur. Termine ou réessaie les captures avant de relancer l’export."
                                 }
-                                PlayerProfileBackupArchive.exportToUri(context, destination)
+                                PlayerProfileBackupArchive.exportToCreatedDocumentUri(context, destination)
                             }
                         }
                     }
