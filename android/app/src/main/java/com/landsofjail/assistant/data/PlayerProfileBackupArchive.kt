@@ -34,6 +34,28 @@ import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
+private fun digestBackupArchiveStream(input: InputStream): Pair<Long, String> {
+    val digest = MessageDigest.getInstance("SHA-256")
+    var total = 0L
+    input.use { stream ->
+        val buffer = ByteArray(8192)
+        while (true) {
+            val count = stream.read(buffer)
+            if (count < 0) break
+            if (count == 0) {
+                val single = stream.read()
+                if (single < 0) break
+                digest.update(single.toByte())
+                total++
+            } else {
+                total += count
+                digest.update(buffer, 0, count)
+            }
+        }
+    }
+    return total to digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+}
+
 /**
  * Publish a private ZIP through Android AtomicFile while the caller holds
  * BackupStorageCoordinator.withExclusive. AtomicFile protects crash recovery;
@@ -55,7 +77,7 @@ internal fun publishBackupArchiveWithAtomicFile(
     require(expectedLength in 1L..maximumBytes) {
         "Archive temporaire vide ou supérieure à 160 Mio."
     }
-    val expected = FileInputStream(staged).use(::digestStream)
+    val expected = FileInputStream(staged).use(::digestBackupArchiveStream)
     require(expected.first == expectedLength) {
         "La taille de l'archive préparée a changé pendant sa vérification."
     }
@@ -102,7 +124,7 @@ internal fun publishBackupArchiveWithAtomicFile(
         activeStream = null
 
         // Verify the committed bytes through AtomicFile's recovery-aware reader.
-        val published = atomic.openRead().use(::digestStream)
+        val published = atomic.openRead().use(::digestBackupArchiveStream)
         require(published == expected) {
             "L'archive ZIP publiée ne correspond pas à l'archive préparée."
         }
