@@ -39,6 +39,23 @@ internal fun screenshotDecodeSampleSize(
     }
 }
 
+/** Applies EXIF rotation/mirroring while keeping the decoded bitmap alive on failure. */
+internal fun normalizeScreenshotBitmap(
+    decoded: Bitmap,
+    rotationDegrees: Int,
+    isFlipped: Boolean
+): Bitmap {
+    if (rotationDegrees == 0 && !isFlipped) return decoded
+    return runCatching {
+        val transform = Matrix().apply {
+            postRotate(rotationDegrees.toFloat())
+            if (isFlipped) postScale(-1f, 1f)
+        }
+        Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, transform, true)
+            .also { normalized -> if (normalized !== decoded) decoded.recycle() }
+    }.getOrElse { decoded }
+}
+
 /** Uses a bounds-only pass first, preventing oversized images from exhausting app memory. */
 internal fun decodeScreenshotBitmap(context: Context, uri: Uri): Bitmap? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -63,20 +80,5 @@ internal fun decodeScreenshotBitmap(context: Context, uri: Uri): Bitmap? {
     } ?: return null
 
     val (rotationDegrees, isFlipped) = exifTransform
-    if (rotationDegrees == 0 && !isFlipped) return decoded
-
-    return runCatching {
-        val transform = Matrix().apply {
-            postRotate(rotationDegrees.toFloat())
-            if (isFlipped) postScale(-1f, 1f)
-        }
-        Bitmap.createBitmap(
-            decoded, 0, 0, decoded.width, decoded.height, transform, true
-        ).also { normalized ->
-            if (normalized !== decoded) decoded.recycle()
-        }
-    }.getOrElse {
-        // A malformed/unsupported EXIF transform must not discard a valid decode.
-        decoded
-    }
+    normalizeScreenshotBitmap(decoded, rotationDegrees, isFlipped)
 }
