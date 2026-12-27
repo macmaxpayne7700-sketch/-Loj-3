@@ -117,10 +117,21 @@ internal fun rethrowFatalAppStorageFailure(error: Throwable) {
  * Removes only files created by an uncommitted share-staging attempt.
  * The caller must invoke this from a NonCancellable IO context.
  */
-internal fun rollbackUncommittedScreenshotFiles(files: Collection<File>) {
+internal fun rollbackUncommittedScreenshotFiles(
+    files: Collection<File>,
+    deleteFile: (File) -> Boolean = File::delete
+): List<File> {
+    val failedDeletes = mutableListOf<File>()
     files.forEach { file ->
-        runCatching { file.delete() }.onFailure(::rethrowFatalAppStorageFailure)
+        val deleted = try {
+            deleteFile(file)
+        } catch (error: Throwable) {
+            rethrowFatalAppStorageFailure(error)
+            false
+        }
+        if (!deleted && file.exists()) failedDeletes += file
     }
+    return failedDeletes
 }
 
 internal enum class AssistantTab {
@@ -2542,8 +2553,11 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                     stagingCommitted = true
                 } finally {
                     if (!stagingCommitted && newlyCreatedFiles.isNotEmpty()) {
-                        withContext(NonCancellable + Dispatchers.IO) {
+                        val failedRollbackFiles = withContext(NonCancellable + Dispatchers.IO) {
                             rollbackUncommittedScreenshotFiles(newlyCreatedFiles)
+                        }
+                        if (failedRollbackFiles.isNotEmpty()) {
+                            errorMessage = "Nettoyage incomplet de ${failedRollbackFiles.size} capture(s) temporaire(s)."
                         }
                     }
                 }
