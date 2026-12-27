@@ -370,13 +370,20 @@ object LandsOfJailOcrParser {
             ).containsMatchIn(box.text)
             val origin = when {
                 !isResource -> ResourceOrigin.UNKNOWN
-                hasBagContext -> ResourceOrigin.BAG
+                // The game's top resource strip remains the main display even
+                // while the Bag overlay is open.
                 result.sourceHeight > 0 && box.top >= 0 &&
                     box.bottom.toFloat() / result.sourceHeight.toFloat() <= 0.18f ->
                     ResourceOrigin.MAIN_DISPLAY
+                hasBagContext -> ResourceOrigin.BAG
                 else -> ResourceOrigin.UNKNOWN
             }
             box.text.trim() to origin
+        }.groupBy({ it.first }, { it.second }).mapValues { (_, occurrenceOrigins) ->
+            // Identical OCR lines can occur at different screen positions. Do
+            // not let associate()/last-write-wins silently choose one origin.
+            val distinctOrigins = occurrenceOrigins.distinct()
+            distinctOrigins.singleOrNull() ?: ResourceOrigin.UNKNOWN
         }
         return parseLocalOcrText(result.text, lineResourceOrigins = origins)
     }
