@@ -53,10 +53,14 @@ internal fun normalizeScreenshotBitmap(
         val centerX = (decoded.width - 1) / 2f
         val centerY = (decoded.height - 1) / 2f
         val transform = Matrix().apply {
-            setRotate(rotationDegrees.toFloat(), centerX, centerY)
-            // Mirror around the bitmap center. Scaling around the origin can
-            // produce a negative transformed bound and lose pixels on decode.
-            if (isFlipped) postScale(-1f, 1f, centerX, centerY)
+            // Apply the horizontal reflection as the base transform so the
+            // source bounds remain centered; append rotation only when needed.
+            if (isFlipped) {
+                setScale(-1f, 1f, centerX, centerY)
+                if (rotationDegrees != 0) postRotate(rotationDegrees.toFloat(), centerX, centerY)
+            } else {
+                setRotate(rotationDegrees.toFloat(), centerX, centerY)
+            }
         }
         Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, transform, true)
             .also { normalized -> if (normalized !== decoded) decoded.recycle() }
