@@ -519,10 +519,10 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
 
             // Quarantine is deliberately compact: never stringify arbitrary SharedPreferences
             // values (notably Set<String>) and never persist an unbounded legacy String.
-            val maxEntries = 64
-            val maxValueChars = 4_096
-            val maxTotalChars = 24 * 1024
-            var remainingChars = maxTotalChars
+            val maxEntries = 32
+            val maxValueChars = 2_048
+            val maxTotalChars = 16 * 1024
+            var remainingChars = 8 * 1024
             var omittedValues = 0
 
             fun boundedValue(value: Any?): JSONObject {
@@ -556,7 +556,7 @@ internal fun loadAndroidRoutineItems(context: android.content.Context): List<And
 
             val rawOffline = JSONObject()
             legacyAll.entries.sortedBy { it.key }.take(maxEntries).forEach { (key, value) ->
-                rawOffline.put(key.take(128), boundedValue(value))
+                rawOffline.put(key.take(64), boundedValue(value))
             }
             val rawSnapshot = boundedValue(legacyStored)
             val backup = JSONObject()
