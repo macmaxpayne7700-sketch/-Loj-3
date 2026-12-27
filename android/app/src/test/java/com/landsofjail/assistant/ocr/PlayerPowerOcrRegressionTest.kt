@@ -69,4 +69,25 @@ class PlayerPowerOcrRegressionTest {
         assertEquals(12_400_000L, result.power?.puissanceTotaleNumerique)
     }
 
+    @Test
+    fun parsesThePlayerProfilePowerValueWithoutConfusingItWithOtherStats() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Player Profile\\nPower: 509 256 511"
+        )
+
+        assertEquals("profil", result.detectedCategory)
+        assertEquals(509_256_511L, result.power?.puissanceTotaleNumerique)
+    }
+
+    @Test
+    fun phantomCatCombatPowerRemainsRobotPowerAndNeverAccountPower() {
+        val result = LandsOfJailOcrParser.parseLocalOcrText(
+            "Phantom Cat Combat Power: 12.5M"
+        )
+
+        assertEquals(null, result.power)
+        assertEquals(1, result.robots.size)
+        assertEquals("12.5M", result.robots.single().puissance)
+    }
+
 }
