@@ -32,7 +32,7 @@ class OcrImagePreprocessorRegressionTest {
                     0f
                 )
                 val mapped = OcrImagePreprocessor.mapBoxesToOriginal(
-                    listOf(OcrTextBox("anchor", 1_200, 600, 2_400, 1_200)),
+                    listOf(OcrTextBox("anchor", 1_200, 600, 2_400, 1_201)),
                     enhanced
                 )
                 assertEquals(
@@ -43,6 +43,33 @@ class OcrImagePreprocessorRegressionTest {
                 enhanced.bitmap.recycle()
             }
         } finally {
+            source.recycle()
+        }
+    }
+
+    @Test
+    fun allCoordinateMappingPathsPreserveWordLineAndBlockGranularity() {
+        val source = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        val cropBitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        try {
+            val boxes = OcrTextGranularity.values().mapIndexed { index, granularity ->
+                OcrTextBox("box-$index", 12, 18, 60, 90, granularity)
+            }
+            val cropMapped = OcrImagePreprocessor.mapPowerBadgeBoxesToOriginal(
+                boxes,
+                PowerBadgeOcrCrop(cropBitmap, 5, 7, 3f)
+            )
+            val enhancedMapped = OcrImagePreprocessor.mapBoxesToOriginal(
+                boxes,
+                EnhancedOcrBitmap(source, 100, 100, 150, 150)
+            )
+            val legacyMapped = OcrImagePreprocessor.mapBoxesToOriginal(boxes, 2f)
+
+            assertEquals(boxes.map { it.granularity }, cropMapped.map { it.granularity })
+            assertEquals(boxes.map { it.granularity }, enhancedMapped.map { it.granularity })
+            assertEquals(boxes.map { it.granularity }, legacyMapped.map { it.granularity })
+        } finally {
+            cropBitmap.recycle()
             source.recycle()
         }
     }
