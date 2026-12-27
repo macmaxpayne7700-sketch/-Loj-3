@@ -3390,6 +3390,36 @@ class PlayerProfileBackupArchiveTest {
     }
 
     @Test
+    fun privateArchiveAtomicPublicationFailureBeforeFinishRestoresPreviousBackup() {
+        val parent = File(context.cacheDir, "atomic-backup-rollback-test").apply { mkdirs() }
+        val staged = File(parent, "prepared.zip").apply { writeBytes(byteArrayOf(1, 2, 3, 4, 5, 6)) }
+        val destination = File(parent, "existing-backup.zip").apply {
+            writeBytes(byteArrayOf(9, 8, 7, 6))
+        }
+        val original = destination.readBytes()
+        try {
+            val failure = runCatching {
+                BackupStorageCoordinator.withExclusive {
+                    publishBackupArchiveWithAtomicFile(staged, destination) {
+                        throw IOException("Injected failure before AtomicFile.finishWrite")
+                    }
+                }
+            }
+            assertTrue("Injected publication failure must escape", failure.isFailure)
+            assertArrayEquals("The previous committed backup must be restored", original, destination.readBytes())
+            assertTrue(parent.listFiles().orEmpty().none {
+                it.name.endsWith(".new") || it.name.endsWith(".bak")
+            })
+        } finally {
+            staged.delete()
+            destination.delete()
+            File(destination.path + ".new").delete()
+            File(destination.path + ".bak").delete()
+            parent.delete()
+        }
+    }
+
+    @Test
     fun privateArchiveAtomicPublicationRejectsMissingSourceWithoutChangingPreviousBackup() {
         val parent = File(context.cacheDir, "atomic-backup-missing-test").apply { mkdirs() }
         val staged = File(parent, "missing-prepared.zip")
