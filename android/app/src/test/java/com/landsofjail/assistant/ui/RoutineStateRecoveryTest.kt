@@ -76,7 +76,12 @@ class RoutineStateRecoveryTest {
         val restored = loadAndroidRoutineItems(context)
 
         assertEquals(defaultAndroidRoutineItems(), restored)
+        assertEquals(raw, preferences.getString("legacy_routine_preferences_v1", null))
         assertEquals(raw, preferences.getString("legacy_routine_preferences_corrupt_backup_v1", null))
+        val quarantine = preferences.getString("legacy_routine_migration_corrupt_backup_v1", null)
+        assertNotNull(quarantine)
+        assertTrue(quarantine!!.contains("legacy-routine-migration-quarantine-v2"))
+        assertTrue(quarantine.contains("legacy_snapshot"))
         assertTrue(preferences.contains(ROUTINE_STATE_KEY))
     }
 
