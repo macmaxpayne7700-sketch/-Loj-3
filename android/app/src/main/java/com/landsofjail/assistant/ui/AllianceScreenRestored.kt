@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.landsofjail.assistant.data.SupabaseAuthRepository
+import com.landsofjail.assistant.data.AllianceAnnouncementTranslation
+import com.landsofjail.assistant.data.AllianceAnnouncementTranslationService
 import com.landsofjail.assistant.model.AlliancePlayerProfile
 import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceMessage
 import com.landsofjail.assistant.data.SupabaseAuthRepository.AllianceJoinRequest
@@ -107,6 +109,7 @@ internal fun AllianceScreenRestored(
     var profileVerifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceProfileVerification>>(emptyList()) }
     var memberNotifications by remember { mutableStateOf<List<SupabaseAuthRepository.AllianceMemberNotification>>(emptyList()) }
     var messages by remember { mutableStateOf<List<AllianceMessage>>(emptyList()) }
+    var announcementTranslations by remember { mutableStateOf<Map<String, AllianceAnnouncementTranslation>>(emptyMap()) }
     var pendingRequests by remember { mutableStateOf<List<AllianceJoinRequest>>(emptyList()) }
     var announcementTitle by remember { mutableStateOf("") }
     var announcementBody by remember { mutableStateOf("") }
@@ -154,6 +157,24 @@ internal fun AllianceScreenRestored(
         val requestsResult = cloud.fetchMyAllianceJoinRequests()
         if (!isCurrentAllianceRequest(requestAllianceId, requestUserId)) return
         requestsResult.onSuccess { myJoinRequests = it }
+    }
+
+    LaunchedEffect(language, messages, memberNotifications) {
+        announcementTranslations = emptyMap()
+        messages.forEach { message ->
+            currentCoroutineContext().ensureActive()
+            val translated = AllianceAnnouncementTranslationService.translate(
+                message.title, message.body, language
+            )
+            announcementTranslations = announcementTranslations + ("message:${message.id}" to translated)
+        }
+        memberNotifications.forEach { notification ->
+            currentCoroutineContext().ensureActive()
+            val translated = AllianceAnnouncementTranslationService.translate(
+                notification.title, notification.body, language
+            )
+            announcementTranslations = announcementTranslations + ("notification:${notification.id}" to translated)
+        }
     }
 
     LaunchedEffect(linkedAllianceId, cloudUserId) {
@@ -569,8 +590,9 @@ internal fun AllianceScreenRestored(
                     messages.forEach { message ->
                         NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(message.title, style = MaterialTheme.typography.titleSmall)
-                                Text(message.body)
+                                val translated = announcementTranslations["message:${message.id}"]
+                                Text(translated?.displayTitle ?: message.title, style = MaterialTheme.typography.titleSmall)
+                                Text(translated?.displayBody ?: message.body)
                                 Text(tr("${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}", "${message.authorName} · ${message.createdAt.take(10)} · ${message.category}"), style = MaterialTheme.typography.bodySmall)
                                 if (message.isPinned) Text(tr("Annonce épinglée", "Pinned announcement", "Angeheftete Ankündigung", "Sabitlenmiş duyuru", "Закреплённое объявление", "已置顶公告", "Annuncio fissato", "固定されたお知らせ", "고정된 공지"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                 if (permissions.canManageMessages) {
@@ -849,8 +871,9 @@ internal fun AllianceScreenRestored(
                     memberNotifications.forEach { notification ->
                         NordicPanelCard(Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(notification.title, style = MaterialTheme.typography.titleSmall)
-                                Text(notification.body)
+                                val translated = announcementTranslations["notification:${notification.id}"]
+                                Text(translated?.displayTitle ?: notification.title, style = MaterialTheme.typography.titleSmall)
+                                Text(translated?.displayBody ?: notification.body)
                                 Text("${notification.authorName} · ${notification.createdAt.take(16)}", style = MaterialTheme.typography.bodySmall)
                                 if (notification.readAt == null) {
                                     TextButton(enabled = !cloudBusy, onClick = {
