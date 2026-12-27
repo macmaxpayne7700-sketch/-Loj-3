@@ -177,7 +177,7 @@ class RoutineStateRecoveryTest {
     fun unsupportedLegacyPreferenceTypesAreNotStringifiedAndSourcesRemain() {
         val offline = context.getSharedPreferences("offline_routine", Context.MODE_PRIVATE)
         val largeSet = (0 until 5_000).map { "entry-$it" }.toSet()
-        offline.edit().putStringSet("unexpected_legacy_set", largeSet).commit()
+        offline.edit().putStringSet("minutes_g1", largeSet).commit()
 
         val restored = loadAndroidRoutineItems(context)
 
@@ -186,7 +186,7 @@ class RoutineStateRecoveryTest {
         assertTrue(quarantine.length <= 16 * 1024)
         assertTrue(quarantine.contains("java.util.Set") || quarantine.contains("java.util.HashSet"))
         assertTrue(quarantine.contains("value_omitted"))
-        assertEquals(largeSet, offline.getStringSet("unexpected_legacy_set", emptySet()))
+        assertEquals(largeSet, offline.getStringSet("minutes_g1", emptySet()))
     }
 
     @Test
