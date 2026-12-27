@@ -353,7 +353,7 @@ internal fun AllianceScreenRestored(
                             }
                             Text(tr("Pour éviter une double adhésion, la création ou la demande d’une autre alliance est masquée tant qu’une adhésion existe.", "To prevent duplicate membership, creating or requesting another alliance is hidden while a membership exists.", "Um doppelte Mitgliedschaften zu vermeiden, ist das Erstellen oder Beantragen einer weiteren Allianz ausgeblendet, solange eine Mitgliedschaft besteht.", "Çift üyeliği önlemek için mevcut bir üyelik varken başka bir ittifak oluşturma veya katılma isteği seçeneği gizlenir.", "Чтобы избежать двойного членства, создание или запрос вступления в другой альянс скрыты, пока существует действующее членство.", "为避免重复加入，只要已有联盟成员关系，就会隐藏创建或申请加入其他联盟的选项。", "Per evitare doppie appartenenze, la creazione o la richiesta di un’altra alleanza è nascosta finché esiste un’appartenenza.", "二重所属を防ぐため、所属情報がある間は別の同盟の作成・参加申請を非表示にします。", "중복 가입을 방지하기 위해 가입 정보가 있으면 다른 연맹 생성 또는 가입 요청이 숨겨집니다."), style = MaterialTheme.typography.bodySmall)
                         } else {
-                            Button(enabled = !cloudBusy && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
+                            Button(enabled = !cloudBusy && requestedRank != null && server.matches(Regex("\\d{1,6}")) && alliance.trim().isNotEmpty(), onClick = {
                                 scope.launch {
                                     cloudBusy = true
                                     val requestAllianceId = linkedAllianceId
