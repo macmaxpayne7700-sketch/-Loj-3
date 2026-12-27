@@ -85,12 +85,22 @@ internal fun collectQueuedAnalysisImagePaths(
         if (!com.landsofjail.assistant.capture.CaptureInboxValueParser.isValidFileUri(uriText)) {
             return null
         }
+        val status = when (val rawStatus = item.opt("status")) {
+            null, org.json.JSONObject.NULL -> "waiting" // Legacy rows are conservatively active.
+            is String -> rawStatus
+            else -> return null
+        }
+        if (status !in setOf("waiting", "analyzing", "done", "skipped", "error")) return null
         val file = try {
             File(Uri.parse(uriText).path!!).canonicalFile
         } catch (_: Exception) {
             return null
         }
-        if (file.parentFile != canonicalDirectory || !file.isFile) return null
+        if (file.parentFile != canonicalDirectory) return null
+        // Terminal rows must not pin image files forever. They are pruned from
+        // persisted queues by purgeExpiredAnalysisImages before files are deleted.
+        if (status == "done" || status == "skipped") continue
+        if (!file.isFile) return null
         referenced += file.path
     }
     return referenced
@@ -168,10 +178,41 @@ internal object OrphanedAnalysisCaptureCleanup {
             rethrowFatalCaptureCleanupFailure(error); return 0
         }
         val queued = linkedSetOf<String>()
+        val queueEdits = linkedMapOf<String, String>()
         queueSnapshot.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
             .forEach { key ->
-                val refs = collectQueuedAnalysisImagePaths(queueSnapshot[key], canonicalDirectory) ?: return 0
-                queued += refs
+                val rawQueue = queueSnapshot[key] as? String ?: return 0
+                val entries = runCatching { JSONArray(rawQueue) }.getOrElse { return 0 }
+                val retained = JSONArray()
+                var queueChanged = false
+                for (index in 0 until entries.length()) {
+                    val item = entries.optJSONObject(index) ?: return 0
+                    val uriText = item.opt("uri") as? String ?: return 0
+                    if (!com.landsofjail.assistant.capture.CaptureInboxValueParser.isValidFileUri(uriText)) return 0
+                    val status = when (val rawStatus = item.opt("status")) {
+                        null, org.json.JSONObject.NULL -> "waiting"
+                        is String -> rawStatus
+                        else -> return 0
+                    }
+                    if (status !in setOf("waiting", "analyzing", "done", "skipped", "error")) return 0
+                    val file = runCatching { File(Uri.parse(uriText).path!!).canonicalFile }.getOrElse { return 0 }
+                    if (file.parentFile != canonicalDirectory) return 0
+                    val terminal = status == "done" || status == "skipped"
+                    val modifiedAt = if (file.isFile) file.lastModified() else 0L
+                    val expiredTerminal = terminal && (
+                        !file.isFile || (modifiedAt > 0L && modifiedAt < cutoff)
+                    )
+                    if (expiredTerminal) {
+                        queueChanged = true
+                    } else {
+                        retained.put(item)
+                        if (!terminal) {
+                            if (!file.isFile) return 0
+                            queued += file.path
+                        }
+                    }
+                }
+                if (queueChanged) queueEdits[key] = retained.toString()
             }
         val raw = profilePreferences.all["player_profiles_v1"] as? String ?: return 0
         val profiles = runCatching { JSONArray(raw) }.getOrElse { return 0 }
@@ -207,6 +248,15 @@ internal object OrphanedAnalysisCaptureCleanup {
                 filesToDelete += file
                 changed = true
             }
+        }
+        if (!changed && queueEdits.isEmpty()) return 0
+        // Remove expired terminal queue rows before clearing profile pointers or
+        // deleting files. If the following profile commit fails, profile references
+        // still protect the files and a later worker pass can retry safely.
+        if (queueEdits.isNotEmpty()) {
+            val queueEditor = queuePreferences.edit()
+            queueEdits.forEach { (key, value) -> queueEditor.putString(key, value) }
+            if (!queueEditor.commit()) return 0
         }
         if (!changed) return 0
         val committed = profilePreferences.edit().putString("player_profiles_v1", profiles.toString()).commit()
