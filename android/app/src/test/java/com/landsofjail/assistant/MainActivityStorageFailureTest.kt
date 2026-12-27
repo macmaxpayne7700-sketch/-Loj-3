@@ -78,15 +78,22 @@ class MainActivityStorageFailureTest {
 
     @Test
     fun stagingRollbackReportsFilesWhoseDeletionWasRefused() {
-        val refusedFile = File("refused-capture.jpg")
-        val missingFile = File("already-missing-capture.jpg")
+        val directory = createTempDir(prefix = "share-staging-delete-refused-")
+        try {
+            val refusedFile = File(directory, "refused-capture.jpg").apply { writeText("keep for retry") }
+            val missingFile = File(directory, "already-missing-capture.jpg")
 
-        val failedDeletes = rollbackUncommittedScreenshotFiles(
-            listOf(refusedFile, missingFile),
-            deleteFile = { file -> file == missingFile }
-        )
+            val failedDeletes = rollbackUncommittedScreenshotFiles(
+                listOf(refusedFile, missingFile),
+                deleteFile = { file -> file == missingFile }
+            )
 
-        assertEquals(listOf(refusedFile), failedDeletes)
+            assertEquals(listOf(refusedFile), failedDeletes)
+            assertEquals(true, refusedFile.exists())
+            assertEquals("keep for retry", refusedFile.readText())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     private fun captureFailure(block: () -> Unit): Throwable {
