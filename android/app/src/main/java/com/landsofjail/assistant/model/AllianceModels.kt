@@ -41,7 +41,8 @@ data class AlliancePlayerProfile(
     val playerName: String = "",
     val server: String = "",
     val allianceName: String = "",
-    val rank: AllianceRank = AllianceRank.R1,
+    // Null means the rank was never provided or could not be confirmed.
+    val rank: AllianceRank? = null,
     val powerText: String = "",
     val heroSkillSummary: String = "",
     val robotSummary: String = "",
