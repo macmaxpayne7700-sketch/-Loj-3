@@ -61,6 +61,38 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun batchOcrDoesNotMirrorOverLegacyConfirmedStockWhenOtherObservationsExist() {
+        val mixedVersionProfile = ProgressionPlayerProfile(
+            profileId = "main",
+            resourceStocks = listOf(PlayerResourceStock("Bois", 500L, true, 100L)),
+            calculatorObservations = listOf(
+                CalculatorFieldObservation(
+                    fieldKey = "progression:level:warden_office",
+                    value = "12",
+                    source = CalculatorValueSource.AUTOMATIC_VALIDATED,
+                    updatedAtEpochMillis = 150L,
+                    confidence = 0.95f,
+                    manualOverride = false
+                )
+            )
+        )
+
+        val updated = mixedVersionProfile.recordResourceCaptureBatch(
+            listOf(ResourceRecord("Wood", "900", 900.0, false)),
+            200L
+        )
+
+        assertEquals(500L, updated.confirmedStock("wood"))
+        assertEquals(1, updated.resourceStocks.size)
+        assertEquals(500L, updated.resourceStocks.single().quantity)
+        assertTrue(updated.calculatorObservations.any {
+            it.fieldKey == "progression:stock:wood" &&
+                it.source == CalculatorValueSource.AUTOMATIC_VALIDATED &&
+                it.value == "900"
+        })
+    }
+
+    @Test
     fun olderOcrCaptureCannotReplaceNewerConfirmedResourceStock() {
         val newer = ProgressionPlayerProfile(profileId = "main").recordResourceCaptureBatch(
             listOf(ResourceRecord("Bois", "1 500", 1500.0, false)),
