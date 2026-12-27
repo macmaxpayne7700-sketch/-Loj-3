@@ -2,6 +2,7 @@ package com.landsofjail.assistant.data
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import com.landsofjail.assistant.model.GorillaDamageRecord
 import com.landsofjail.assistant.model.SavedPlayerProfile
 import com.landsofjail.assistant.model.ProgressionProfileCodec
@@ -355,6 +356,23 @@ internal class MaxBytesInputStream(
  * Only player data is exported. Authentication, API keys and all unrelated local
  * preferences remain on the destination device.
  */
+/**
+ * Runs publication to a document freshly created by ActivityResultContracts.CreateDocument.
+ * If publication fails, remove only that newly-created document on a best-effort basis.
+ * The original publication error is always rethrown, even when cleanup also fails.
+ */
+internal inline fun <T> publishCreatedSafDocument(
+    publish: () -> T,
+    cleanupCreatedDocument: () -> Unit
+): T {
+    return try {
+        publish()
+    } catch (failure: Throwable) {
+        runCatching(cleanupCreatedDocument)
+        throw failure
+    }
+}
+
 object PlayerProfileBackupArchive {
     private const val FORMAT = "landsofjail-player-profiles"
     private const val VERSION = 1
@@ -678,6 +696,25 @@ private data class StagedArchiveEntries(
      * under the storage lock so it can be included in the archive. No other player data
      * or unrelated local preferences are changed by export.
      */
+    /**
+     * Export to the new document returned by ActivityResultContracts.CreateDocument.
+     * Do not use this for arbitrary/existing SAF URIs: cleanup is allowed only because
+     * the caller owns a URI that the CreateDocument contract has just created.
+     */
+    fun exportToCreatedDocumentUri(context: Context, destination: Uri): Report =
+        publishCreatedSafDocument(
+            publish = { exportToUri(context, destination) },
+            cleanupCreatedDocument = {
+                val resolver = context.applicationContext.contentResolver
+                val deleted = runCatching {
+                    DocumentsContract.deleteDocument(resolver, destination)
+                }.getOrDefault(false)
+                if (!deleted) {
+                    runCatching { resolver.delete(destination, null, null) }
+                }
+            }
+        )
+
     fun exportToUri(context: Context, destination: Uri): Report =
         BackupStorageCoordinator.withExclusive { exportToUriLocked(context, destination) }
 
