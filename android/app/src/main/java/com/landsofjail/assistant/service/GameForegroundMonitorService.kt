@@ -183,7 +183,10 @@ class GameForegroundMonitorService : Service() {
     private var targetFilter: String = UsageStatsDetector.DEFAULT_GAME_PACKAGE_KEYWORD
     private var isCapturingNow: Boolean = false
     private var isStopping: Boolean = false
-
+    private val captureOperationGuard = CaptureOperationGuard()
+    private var captureHandler: Handler? = null
+    private var delayedCaptureRunnable: Runnable? = null
+    private var captureTimeoutRunnable: Runnable? = null
 
     private var mediaProjection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
@@ -196,11 +199,33 @@ class GameForegroundMonitorService : Service() {
         createNotificationChannels()
     }
 
-    private fun hasAuthenticatedCaptureSession(): Boolean {
-        val session = SupabaseAuthRepository(this).currentSession()
-        return session != null &&
-            isValidSupabaseUserId(session.user_id) &&
-            isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
+    private fun currentAuthenticatedCaptureUserId(): String? {
+        val session = SupabaseAuthRepository(this).currentSession() ?: return null
+        return session.user_id.takeIf {
+            isValidSupabaseUserId(it) &&
+                isSupabaseAccessTokenValid(session.access_token, System.currentTimeMillis())
+        }
+    }
+
+    private fun hasAuthenticatedCaptureSession(): Boolean =
+        currentAuthenticatedCaptureUserId() != null
+
+    private fun isCaptureOperationCurrent(token: Long, expectedUserId: String): Boolean =
+        captureOperationGuard.isCurrent(
+            token = token,
+            expectedUserId = expectedUserId,
+            currentUserId = currentAuthenticatedCaptureUserId(),
+            isStopping = isStopping
+        )
+
+    private fun cancelCaptureCallbacksAndInvalidate() {
+        captureOperationGuard.invalidate()
+        val handler = captureHandler
+        delayedCaptureRunnable?.let { handler?.removeCallbacks(it) }
+        captureTimeoutRunnable?.let { handler?.removeCallbacks(it) }
+        delayedCaptureRunnable = null
+        captureTimeoutRunnable = null
+        captureHandler = null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -313,6 +338,12 @@ class GameForegroundMonitorService : Service() {
         resultData: Intent,
         captureProfileId: String
     ) {
+        val expectedUserId = currentAuthenticatedCaptureUserId()
+        val operationToken = expectedUserId?.let(captureOperationGuard::begin)
+        if (expectedUserId == null || operationToken == null) {
+            if (!_isRunning.value) stopSelf()
+            return
+        }
         val wasMonitoring = _isRunning.value
         isCapturingNow = true
 
@@ -349,20 +380,22 @@ class GameForegroundMonitorService : Service() {
 
         mediaProjection = projection
         val mainHandler = Handler(Looper.getMainLooper())
+        captureHandler = mainHandler
         var handled = false
         val timeoutRunnable = Runnable {
-            if (!handled) {
+            if (!handled && isCaptureOperationCurrent(operationToken, expectedUserId)) {
                 handled = true
                 isCapturingNow = false
                 releaseProjection()
                 finishCaptureFlow(wasMonitoring)
             }
         }
+        captureTimeoutRunnable = timeoutRunnable
         projection.registerCallback(object : MediaProjection.Callback() {
             override fun onStop() {
                 // The system can revoke projection independently (for example from
                 // the privacy chip). Finish immediately instead of waiting for timeout.
-                if (!handled && !isStopping) {
+                if (!handled && isCaptureOperationCurrent(operationToken, expectedUserId)) {
                     handled = true
                     mainHandler.removeCallbacks(timeoutRunnable)
                     isCapturingNow = false
@@ -393,9 +426,9 @@ class GameForegroundMonitorService : Service() {
 
         mainHandler.postDelayed(timeoutRunnable, 3500L)
 
-        // Attendre ~380ms que la fenêtre système d'autorisation se ferme complètement avant de capturer
-        mainHandler.postDelayed({
-            if (handled) return@postDelayed
+        // Annulable explicitement au STOP/onDestroy : aucune capture tardive ne démarre.
+        val delayedRunnable = Runnable {
+            if (handled || !isCaptureOperationCurrent(operationToken, expectedUserId)) return@Runnable
             val activeProjection = mediaProjection ?: return@postDelayed
 
             val reader = try {
@@ -442,7 +475,9 @@ class GameForegroundMonitorService : Service() {
 
             var attempts = 0
             reader.setOnImageAvailableListener({ r ->
-                if (handled) return@setOnImageAvailableListener
+                if (handled || !isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                    return@setOnImageAvailableListener
+                }
                 val image = r.acquireLatestImage() ?: return@setOnImageAvailableListener
                 attempts++
                 var savedCaptureUri: String? = null
@@ -484,7 +519,13 @@ class GameForegroundMonitorService : Service() {
                         // Serialize file creation and inbox publication as one backup-visible
                         // operation. An export cannot pass its inbox guard between these steps.
                         val activeProfileId = captureProfileId
+                        check(isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                            "Session expirée avant la publication de la capture."
+                        }
                         val savedUri = BackupStorageCoordinator.withExclusive {
+                            check(isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                                "Session modifiée pendant l'attente du verrou de sauvegarde."
+                            }
                             val uri = saveCaptureToInternalFile(jpegBytes)
                             require(uri.isNotBlank()) { "La capture n'a pas pu être enregistrée localement." }
                             savedCaptureUri = uri
@@ -521,6 +562,9 @@ class GameForegroundMonitorService : Service() {
                                 else -> parsedLegacy.uris.singleOrNull()
                             }
                             val mergedPendingUris = (parsedPending.uris + listOfNotNull(legacyPendingUri, uri)).distinct()
+                            check(isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                                "Session modifiée avant la validation de la file de capture."
+                            }
                             check(
                                 queuePreferences.edit()
                                     .putString(pendingKey, org.json.JSONArray(mergedPendingUris).toString())
@@ -531,6 +575,9 @@ class GameForegroundMonitorService : Service() {
                             uri
                         }
 
+                        check(isCaptureOperationCurrent(operationToken, expectedUserId)) {
+                            "Session révoquée après l'enregistrement de la capture."
+                        }
                         // The durable JPEG is the source of truth; do not retain a second
                         // full-resolution bitmap or Base64 copy in the UI state.
                         if (!cropped.isRecycled) cropped.recycle()
@@ -564,21 +611,42 @@ class GameForegroundMonitorService : Service() {
                     if (handled) {
                         isCapturingNow = false
                         releaseProjection()
-                        finishCaptureFlow(wasMonitoring)
+                        finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
                     }
                 }
             }, mainHandler)
-        }, 380L)
+        }
+        delayedCaptureRunnable = delayedRunnable
+        mainHandler.postDelayed(delayedRunnable, 380L)
     }
 
-    private fun finishCaptureFlow(wasMonitoring: Boolean) {
+    private fun finishCaptureFlow(
+        wasMonitoring: Boolean,
+        operationToken: Long,
+        expectedUserId: String
+    ) {
+        val stillAuthorized = isCaptureOperationCurrent(operationToken, expectedUserId)
+        captureTimeoutRunnable = null
+        delayedCaptureRunnable = null
+        captureHandler = null
+        if (!stillAuthorized) {
+            isCapturingNow = false
+            releaseProjection()
+            if (!wasMonitoring) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+            return
+        }
+        captureOperationGuard.invalidate()
+
         if (wasMonitoring) {
             startAsMonitoringForeground()
         } else {
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
-        openAssistantDashboard()
+        if (stillAuthorized) openAssistantDashboard()
     }
 
     private fun isBitmapMostlyBlank(bitmap: Bitmap): Boolean {
@@ -750,6 +818,7 @@ class GameForegroundMonitorService : Service() {
     private fun stopMonitoringAndSelf() {
         UsageStatsDetector.resetForegroundState()
         isStopping = true
+        cancelCaptureCallbacksAndInvalidate()
         isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
@@ -763,6 +832,7 @@ class GameForegroundMonitorService : Service() {
     override fun onDestroy() {
         UsageStatsDetector.resetForegroundState()
         isStopping = true
+        cancelCaptureCallbacksAndInvalidate()
         isCapturingNow = false
         monitorJob?.cancel()
         releaseProjection()
