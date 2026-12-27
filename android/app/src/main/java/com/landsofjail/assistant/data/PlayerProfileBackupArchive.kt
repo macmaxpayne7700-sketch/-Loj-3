@@ -34,8 +34,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 /**
- * Publishes a fully prepared archive to an app-private file with same-directory atomic rename.
- * The existing destination is never opened or truncated while bytes are being copied.
+ * Publishes a prepared archive through a same-directory File.renameTo operation.
+ * The existing destination is not opened or truncated while bytes are staged, but the
+ * portable Java File.renameTo contract does not guarantee atomic replacement or crash recovery.
+ * Use AtomicFile for the stronger recovery contract required by ZIP-191.
  */
 internal interface BackupArchivePublicationFileOps {
     fun copyAndSync(source: File, destination: File)
@@ -104,8 +106,9 @@ internal fun publishBackupArchiveAtomically(
         }
 
         // Both files are siblings on the same filesystem. File.renameTo delegates to
-        // the platform rename operation, atomically replacing an existing regular file
-        // without a delete-then-rename window.
+        // platform-specific behavior; the portable Java contract does not guarantee
+        // atomic replacement or crash recovery. This is retained only until ZIP-191
+        // migrates private archive publication to Android AtomicFile.
         if (!fileOps.rename(sibling, destination)) {
             throw IOException("Impossible de publier atomiquement l'archive de sauvegarde.")
         }
