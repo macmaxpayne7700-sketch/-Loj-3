@@ -93,6 +93,28 @@ class ProgressionPlayerProfileTest {
     }
 
     @Test
+    fun successiveValidatedOcrCapturesUpdateStockWithoutBecomingManualOverrides() {
+        val first = ProgressionPlayerProfile(profileId = "main").recordResourceCaptureBatch(
+            listOf(ResourceRecord("Bois", "1 500", 1500.0, false)),
+            500L
+        )
+        val second = first.recordResourceCaptureBatch(
+            listOf(ResourceRecord("Wood", "1 700", 1700.0, false)),
+            600L
+        )
+
+        assertEquals(1_700L, second.confirmedStock("wood"))
+        assertEquals(1_700L, second.resourceStocks.single().quantity)
+        assertFalse(second.resourceStocks.single().confirmed)
+        assertTrue(second.calculatorObservations.any {
+            it.fieldKey == "progression:stock:wood" &&
+                it.value == "1700" &&
+                it.source == CalculatorValueSource.AUTOMATIC_VALIDATED &&
+                !it.manualOverride
+        })
+    }
+
+    @Test
     fun olderOcrCaptureCannotReplaceNewerConfirmedResourceStock() {
         val newer = ProgressionPlayerProfile(profileId = "main").recordResourceCaptureBatch(
             listOf(ResourceRecord("Bois", "1 500", 1500.0, false)),
