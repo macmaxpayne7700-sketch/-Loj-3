@@ -29,7 +29,7 @@ class MultilingualResourceOcrRegressionTest {
         val topBar = OcrTextBox("Food: 31.8", 20, 12, 180, 38, OcrTextGranularity.LINE)
         val lower = OcrTextBox("Wood: 2400", 30, 620, 180, 650, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
-            text = "Food: 31.8\\nWood: 2400",
+            text = "Food: 31.8\nWood: 2400",
             boxes = listOf(topBar, lower),
             passes = emptyList(),
             sourceWidth = 720,
@@ -46,7 +46,7 @@ class MultilingualResourceOcrRegressionTest {
     fun structuredBagContextMarksResourceValuesAsBagNotMainDisplay() {
         val resource = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
-            text = "Inventory\\nFood: 1200",
+            text = "Inventory\nFood: 1200",
             boxes = listOf(resource),
             passes = emptyList(),
             sourceWidth = 720,
