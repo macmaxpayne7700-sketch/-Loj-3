@@ -77,6 +77,16 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.11.1/bin" >> "$GITHUB_PATH"
 
+      # Robolectric resolves android-all-instrumented at test runtime (not through
+      # Gradle's dependency cache). Persist its Maven-local cache between CI runs.
+      - name: Mettre en cache les runtimes Android Robolectric
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android15-12650502-${{ runner.os }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+
       - name: Exécuter les tests unitaires Android uniquement
         working-directory: android
         shell: bash
