@@ -34,7 +34,7 @@ Les scénarios de concurrence extrême entre confirmation, nettoyage et effaceme
 Vérification complémentaire sur la branche courante :
 
 - `MainActivity.onCreate()` appelle bien `AnalysisImageRetentionWorker.schedule(this)` : la tâche n’est donc pas seulement définie, elle est planifiée au démarrage de l’application.
-- Le worker est unique (`analysis-image-retention-48h`) et périodique, avec une cadence demandée de 12 heures. WorkManager peut décaler l’exécution selon les contraintes du système ; 48 h est le seuil d’éligibilité, pas une garantie d’effacement à la seconde près.
+- Le worker est unique (`analysis-image-retention-48h`) et périodique, avec une cadence demandée de 1 heure. WorkManager peut décaler l’exécution selon les contraintes du système ; 48 h est le seuil d’éligibilité, pas une garantie d’effacement à la seconde près.
 - Les images liées aux analyses terminées deviennent éligibles après 48 h selon `analyzedAtIso`. Avant suppression, le nettoyeur vide uniquement `imageUriString` dans le profil et valide l’écriture persistante ; les champs OCR/résultats de jeu sont conservés.
 - Les images toujours référencées par une file en attente ou par un autre profil restent protégées. Les fichiers source MediaProjection orphelins et les fichiers temporaires utilisent également un seuil de 48 h basé sur leur date de modification.
 - En cas de JSON corrompu, de quarantaine ou de référence ambiguë, le nettoyage s’interrompt prudemment. Le worker retente après une erreur ordinaire.
