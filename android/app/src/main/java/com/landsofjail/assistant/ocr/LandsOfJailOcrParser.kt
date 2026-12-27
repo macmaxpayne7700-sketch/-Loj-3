@@ -304,7 +304,7 @@ object LandsOfJailOcrParser {
     fun parseStructuredOcrResult(result: StructuredOcrResult): LocalOcrExtraction {
         val lineBoxes = result.boxes.filter { it.granularity == OcrTextGranularity.LINE }
         val hasBagContext = result.text.lineSequence().any { line ->
-            Regex("""\\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存)\\b""", RegexOption.IGNORE_CASE)
+            Regex("""\b(?:bag|inventory|sac|inventaire|inventario|inventar|envanter|инвентарь|库存)\b""", RegexOption.IGNORE_CASE)
                 .containsMatchIn(line)
         }
         val origins = lineBoxes.associate { box ->
