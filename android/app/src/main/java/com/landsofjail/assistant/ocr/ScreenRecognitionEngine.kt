@@ -40,7 +40,7 @@ object ScreenRecognitionEngine {
         "arrest" to listOf("arrest stage", "arrest level", "felon", "felons", "contraband search", "criminal prisoner", "arrest battle", "tutuklama", "tutuklu", "арест", "заключенный", "罪犯", "逮捕", "通缉犯", "违禁品搜查"),
         "trove" to listOf("warden's trove", "wardens trove", "collection piece", "collection pieces", "tomes", "treasure collection", "trésor du directeur", "schatzkammer", "hazine", "сокровищница", "典籍", "收藏品"),
         "alliance" to listOf("alliance technology", "alliance territory", "alliance shop", "alliance level", "alliance banner", "alliance chest", "guild", "allianz", "gilde", "ittifak", "альянс", "технология альянса", "联盟科技", "联盟领地", "联盟商店"),
-        "items" to listOf("item details", "item source", "item inventory", "inventory", "chest contents", "drop rate", "objets", "inventaire", "gegenstand", "inventar", "eşya", "envanter", "предмет", "инвентарь", "物品", "背包", "道具", "库存", "掉落率"),
+        "items" to listOf("item details", "item source", "item inventory", "inventory", "chest contents", "drop rate", "objets", "inventaire", "gegenstand", "inventar", "inventario", "eşya", "envanter", "предмет", "инвентарь", "物品", "背包", "道具", "库存", "掉落率"),
         "profil" to listOf("power", "puissance", "potenza", "eliminations", "éliminations", "profile", "profil", "macht", "güç", "мощь", "профиль", "战力", "戦力", "전투력", "档案")
     )
 
