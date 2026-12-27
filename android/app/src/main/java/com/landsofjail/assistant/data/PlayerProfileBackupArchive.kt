@@ -962,7 +962,7 @@ private data class StagedArchiveEntries(
             }
             if (isPrivateFile) {
                 val target = File(requireNotNull(destination.path))
-                val published = BackupStorageCoordinator.withExclusive { publishBackupArchiveWithAtomicFile(stagedArchive, target) }
+                val published = publishBackupArchiveWithAtomicFile(stagedArchive, target)
                 require(published == expectedArchive) {
                     "La sauvegarde publiée ne correspond pas à l'archive préparée."
                 }
