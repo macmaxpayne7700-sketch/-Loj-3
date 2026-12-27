@@ -14,8 +14,8 @@ import java.security.MessageDigest
  * batch imports add profiles that may not have existed locally, and therefore
  * need per-target rollback data rather than a whole-list snapshot.
  *
- * It is not wired into the restore callback until its recovery coordinator and
- * user-facing resolution flow are available.
+ * The restore callback persists this journal before committing imported profiles.
+ * The recovery coordinator then resolves the durable decision after that commit.
  */
 internal class CloudProfileBatchRestoreRecoveryStore(
     context: Context,
