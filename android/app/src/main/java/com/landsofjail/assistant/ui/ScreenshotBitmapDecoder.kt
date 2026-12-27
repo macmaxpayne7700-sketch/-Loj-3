@@ -47,19 +47,14 @@ internal fun normalizeScreenshotBitmap(
 ): Bitmap {
     if (rotationDegrees == 0 && !isFlipped) return decoded
     return runCatching {
-        // Bitmap coordinates address pixel centers at integer positions.
-        // Using width/2 and height/2 shifts the mirrored bounds by one pixel,
-        // which can leave a transparent column/row after createBitmap crops.
-        val centerX = (decoded.width - 1) / 2f
-        val centerY = (decoded.height - 1) / 2f
+        // Let createBitmap compute and translate the transformed bounds.
+        // A pivoted reflection clips edge pixels on narrow (e.g. 2x1) images.
         val transform = Matrix().apply {
-            // Apply the horizontal reflection as the base transform so the
-            // source bounds remain centered; append rotation only when needed.
             if (isFlipped) {
-                setScale(-1f, 1f, centerX, centerY)
-                if (rotationDegrees != 0) postRotate(rotationDegrees.toFloat(), centerX, centerY)
+                setScale(-1f, 1f)
+                if (rotationDegrees != 0) postRotate(rotationDegrees.toFloat())
             } else {
-                setRotate(rotationDegrees.toFloat(), centerX, centerY)
+                setRotate(rotationDegrees.toFloat())
             }
         }
         Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, transform, true)
