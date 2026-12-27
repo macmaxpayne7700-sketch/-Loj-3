@@ -55,7 +55,7 @@ internal object RussianTesseractOcr {
                                         ?.trim().orEmpty()
                                     val confidence = iterator.confidence(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
                                     val rect: Rect = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
-                                    if (word.isNotEmpty() && confidence >= MIN_WORD_CONFIDENCE &&
+                                    if (line.isNotEmpty() && confidence >= MIN_LINE_CONFIDENCE &&
                                         rect.width() > 0 && rect.height() > 0
                                     ) {
                                         boxes += OcrTextBox(line, rect.left, rect.top, rect.right, rect.bottom, OcrTextGranularity.LINE)
