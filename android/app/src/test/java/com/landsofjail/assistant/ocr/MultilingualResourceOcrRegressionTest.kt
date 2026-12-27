@@ -204,7 +204,7 @@ class MultilingualResourceOcrRegressionTest {
         headings.forEach { heading ->
             val resource = OcrTextBox("Food: 1200", 40, 400, 180, 430, OcrTextGranularity.LINE)
             val result = StructuredOcrResult(
-                text = "$heading\\nFood: 1200",
+                text = "$heading\nFood: 1200",
                 boxes = listOf(resource),
                 passes = emptyList(),
                 sourceWidth = 720,
