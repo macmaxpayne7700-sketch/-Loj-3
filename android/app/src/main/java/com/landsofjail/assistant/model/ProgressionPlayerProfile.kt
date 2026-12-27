@@ -348,7 +348,9 @@ data class ProgressionPlayerProfile(
                 PlayerResourceStock(
                     resourceId = resourceId,
                     quantity = quantity,
-                    confirmed = !resource.incertain,
+                    // OCR provenance is stored in calculatorObservations; legacy confirmed=true
+                    // is reserved for player-confirmed values and must never be inferred from OCR.
+                    confirmed = false,
                     updatedAtEpochMillis = capturedAtEpochMillis
                 )
             }
