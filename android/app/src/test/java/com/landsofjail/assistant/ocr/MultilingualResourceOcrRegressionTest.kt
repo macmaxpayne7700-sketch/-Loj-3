@@ -154,7 +154,7 @@ class MultilingualResourceOcrRegressionTest {
     fun strayInventoryWordOnPlayerProfileDoesNotMarkResourcesAsBag() {
         val resource = OcrTextBox("Food: 31.8", 40, 400, 180, 430, OcrTextGranularity.LINE)
         val result = StructuredOcrResult(
-            text = "Player Profile\\nInventory\\nFood: 31.8",
+            text = "Player Profile\nInventory\nFood: 31.8",
             boxes = listOf(resource),
             passes = emptyList(),
             sourceWidth = 720,
