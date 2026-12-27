@@ -3,6 +3,7 @@ package com.landsofjail.assistant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
+import java.io.File
 
 class MainActivityStorageFailureTest {
 
@@ -50,6 +51,25 @@ class MainActivityStorageFailureTest {
         val failure = SecurityException("URI grant not persistable")
         rethrowFatalShareIntentFailure(failure)
         assertEquals("URI grant not persistable", failure.message)
+    }
+
+    @Test
+    fun stagingRollbackDeletesOnlyFilesCreatedByTheUncommittedAttempt() {
+        val directory = createTempDir(prefix = "share-staging-rollback-")
+        try {
+            val firstAttemptFile = File(directory, "first.jpg").apply { writeText("first") }
+            val secondAttemptFile = File(directory, "second.jpg").apply { writeText("second") }
+            val alreadyQueuedFile = File(directory, "already-queued.jpg").apply { writeText("keep") }
+
+            rollbackUncommittedScreenshotFiles(listOf(firstAttemptFile, secondAttemptFile))
+
+            assertEquals(false, firstAttemptFile.exists())
+            assertEquals(false, secondAttemptFile.exists())
+            assertEquals(true, alreadyQueuedFile.exists())
+            assertEquals("keep", alreadyQueuedFile.readText())
+        } finally {
+            directory.deleteRecursively()
+        }
     }
 
     private fun captureFailure(block: () -> Unit): Throwable {
