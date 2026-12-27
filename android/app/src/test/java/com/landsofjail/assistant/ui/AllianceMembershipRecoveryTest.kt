@@ -46,7 +46,7 @@ class AllianceMembershipRecoveryTest {
         val screen = readProjectFile(
             "android/app/src/main/java/com/landsofjail/assistant/ui/AllianceScreenRestored.kt"
         )
-        assertTrue(screen.contains("cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank.name)"))
+        assertTrue(screen.contains("cloud.submitAllianceJoinRequest(server, alliance, player, requestedRank?.name ?: "")"))
         assertTrue(screen.contains("cloud.fetchMyAllianceJoinRequests()"))
         assertTrue(screen.contains("En attente de validation"))
         assertTrue(screen.contains("Approuvée — actualise tes adhésions pour la lier."))
