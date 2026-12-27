@@ -47,7 +47,6 @@ internal fun DashboardScreenExtracted(
     allianceName: String,
     allianceRank: String,
     currentLang: AppLanguage,
-    onChangeLang: (AppLanguage) -> Unit,
     hasUsagePermission: Boolean,
     isMonitoringRunning: Boolean,
     isGameForeground: Boolean,
