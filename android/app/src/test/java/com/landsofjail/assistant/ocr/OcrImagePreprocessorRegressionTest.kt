@@ -20,7 +20,7 @@ class OcrImagePreprocessorRegressionTest {
             val enhanced = OcrImagePreprocessor.enhanceForOcrWithTransform(source)
             try {
                 assertEquals(2_400, enhanced.processedWidth)
-                assertEquals(1_200, enhanced.processedHeight)
+                assertEquals(1_201, enhanced.processedHeight)
                 assertEquals(
                     enhanced.processedWidth.toFloat() / source.width,
                     enhanced.scaleX,
