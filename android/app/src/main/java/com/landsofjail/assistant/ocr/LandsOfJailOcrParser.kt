@@ -43,6 +43,41 @@ internal fun mergeOcrPasses(vararg passes: String): String {
 internal fun shouldRethrowFatalOcrError(error: Throwable): Boolean =
     error is VirtualMachineError || error is ThreadDeath || error is LinkageError
 
+/** Owns the bitmap handed to one asynchronous ML Kit task. Cancellation closes
+ * the recognizer but deliberately keeps the bitmap alive until the task settles. */
+internal class OcrTaskBitmapResources(
+    private val bitmap: Bitmap,
+    private val close: () -> Unit
+) {
+    private val closed = AtomicBoolean(false)
+    private val released = AtomicBoolean(false)
+
+    fun cancel() = closeOnce()
+
+    fun finish() {
+        try {
+            closeOnce()
+        } finally {
+            releaseOnce()
+        }
+    }
+
+    fun abortBeforeStart() = finish()
+
+    private fun closeOnce() {
+        if (!closed.compareAndSet(false, true)) return
+        try {
+            close()
+        } catch (error: Throwable) {
+            if (shouldRethrowFatalOcrError(error)) throw error
+        }
+    }
+
+    private fun releaseOnce() {
+        if (released.compareAndSet(false, true) && !bitmap.isRecycled) bitmap.recycle()
+    }
+}
+
 internal suspend fun runPrimaryOcrPassSafely(recognize: suspend () -> String): String = try {
     recognize()
 } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -119,35 +154,24 @@ object LandsOfJailOcrParser {
                 cont.tryResumeWithException(error)?.let(cont::completeResume)
                 return@suspendCancellableCoroutine
             }
-            val closed = AtomicBoolean(false)
-            val bitmapReleased = AtomicBoolean(false)
-            fun closeRecognizer() { if (closed.compareAndSet(false, true)) recognizer.close() }
-            fun releaseTaskBitmap() {
-                if (bitmapReleased.compareAndSet(false, true) && !taskBitmap.isRecycled) {
-                    taskBitmap.recycle()
-                }
-            }
-            cont.invokeOnCancellation { closeRecognizer() }
+            val resources = OcrTaskBitmapResources(taskBitmap) { recognizer.close() }
+            cont.invokeOnCancellation { resources.cancel() }
             if (!cont.isActive) {
-                closeRecognizer()
-                releaseTaskBitmap()
+                resources.abortBeforeStart()
                 return@suspendCancellableCoroutine
             }
             try {
                 recognizer.process(InputImage.fromBitmap(taskBitmap, 0))
                     .addOnSuccessListener { result ->
-                        closeRecognizer()
-                        releaseTaskBitmap()
+                        resources.finish()
                         cont.tryResume(result.text)?.let(cont::completeResume)
                     }
                     .addOnFailureListener { error ->
-                        closeRecognizer()
-                        releaseTaskBitmap()
+                        resources.finish()
                         cont.tryResumeWithException(error)?.let(cont::completeResume)
                     }
             } catch (error: Throwable) {
-                closeRecognizer()
-                releaseTaskBitmap()
+                resources.finish()
                 if (shouldRethrowFatalOcrError(error)) throw error
                 cont.tryResumeWithException(error)?.let(cont::completeResume)
             }
