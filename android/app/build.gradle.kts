@@ -213,8 +213,13 @@ tasks.named("preBuild").configure {
     dependsOn(downloadRussianTessdata)
 }
 
-// Robolectric must use the canonical Maven Central endpoint. The repo1 hostname
-// was rate-limited (HTTP 429) during CI and caused unrelated unit tests to fail.
+// Robolectric downloads its instrumented Android runtime outside Gradle's normal
+// dependency resolver. Use Google's Maven Central mirror to avoid concentrating
+// every test worker on Maven Central's rate-limited public endpoint.
+val robolectricRuntimeRepository = providers.gradleProperty("ROBOLECTRIC_DEPENDENCY_REPO_URL")
+    .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+    .get()
+
 tasks.withType<Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    systemProperty("robolectric.dependency.repo.url", robolectricRuntimeRepository)
 }
