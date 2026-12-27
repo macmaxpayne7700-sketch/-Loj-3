@@ -12,6 +12,41 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class OcrImagePreprocessorRegressionTest {
+
+    @Test
+    fun enhancedOcrCarriesExactRoundedScaleForImagesAbove1600Pixels() {
+        val source = Bitmap.createBitmap(1_801, 901, Bitmap.Config.ARGB_8888)
+        try {
+            val enhanced = OcrImagePreprocessor.enhanceForOcrWithTransform(source)
+            try {
+                assertEquals(2_400, enhanced.processedWidth)
+                assertEquals(1_200, enhanced.processedHeight)
+                assertEquals(
+                    enhanced.processedWidth.toFloat() / source.width,
+                    enhanced.scaleX,
+                    0f
+                )
+                assertEquals(
+                    enhanced.processedHeight.toFloat() / source.height,
+                    enhanced.scaleY,
+                    0f
+                )
+                val mapped = OcrImagePreprocessor.mapBoxesToOriginal(
+                    listOf(OcrTextBox("anchor", 1_200, 600, 2_400, 1_200)),
+                    enhanced
+                )
+                assertEquals(
+                    listOf(OcrTextBox("anchor", 901, 450, 1_801, 901)),
+                    mapped
+                )
+            } finally {
+                enhanced.bitmap.recycle()
+            }
+        } finally {
+            source.recycle()
+        }
+    }
+
     @Test
     fun powerBadgeScanPixelCountRejectsOverflowAndOversizedAreas() {
         assertEquals(6, boundedPowerBadgeScanPixelCount(2, 3))

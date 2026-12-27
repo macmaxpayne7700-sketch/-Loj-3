@@ -17,6 +17,19 @@ import kotlin.math.roundToInt
  * bitmap is an OCR aid only: all returned coordinates are mapped back to the
  * original screenshot before they are merged with the primary OCR result.
  */
+data class EnhancedOcrBitmap(
+    val bitmap: Bitmap,
+    val sourceWidth: Int,
+    val sourceHeight: Int,
+    val processedWidth: Int,
+    val processedHeight: Int
+) {
+    // Derive the transform from the actual rounded bitmap dimensions. The
+    // nominal scale can differ slightly on each axis after ceil() rounding.
+    val scaleX: Float get() = processedWidth.toFloat() / sourceWidth
+    val scaleY: Float get() = processedHeight.toFloat() / sourceHeight
+}
+
 data class PowerBadgeOcrCrop(
     val bitmap: Bitmap,
     val sourceLeft: Int,
@@ -171,7 +184,9 @@ object OcrImagePreprocessor {
         }
     }
 
-    fun enhanceForOcr(source: Bitmap): Bitmap {
+    fun enhanceForOcr(source: Bitmap): Bitmap = enhanceForOcrWithTransform(source).bitmap
+
+    fun enhanceForOcrWithTransform(source: Bitmap): EnhancedOcrBitmap {
         require(source.width > 0 && source.height > 0)
         // Keep the helper bitmap bounded to at most 2400 px on its longest side.
         // The caller skips this second pass for larger screenshots, preserving their
@@ -204,12 +219,36 @@ object OcrImagePreprocessor {
                 Rect(0, 0, width, height),
                 paint
             )
-            return enhanced
+            return EnhancedOcrBitmap(
+                bitmap = enhanced,
+                sourceWidth = source.width,
+                sourceHeight = source.height,
+                processedWidth = width,
+                processedHeight = height
+            )
         } catch (failure: Throwable) {
             // If preprocessing fails before ownership reaches the caller, release
             // the allocation here instead of leaking a full-size native bitmap.
             if (!enhanced.isRecycled) enhanced.recycle()
             throw failure
+        }
+    }
+
+    /** Map geometry using the exact dimensions of the bitmap actually processed. */
+    fun mapBoxesToOriginal(
+        boxes: List<OcrTextBox>,
+        enhanced: EnhancedOcrBitmap
+    ): List<OcrTextBox> {
+        require(enhanced.sourceWidth > 0 && enhanced.sourceHeight > 0)
+        require(enhanced.processedWidth > 0 && enhanced.processedHeight > 0)
+        return boxes.map { box ->
+            OcrTextBox(
+                text = box.text,
+                left = (box.left / enhanced.scaleX).roundToInt(),
+                top = (box.top / enhanced.scaleY).roundToInt(),
+                right = (box.right / enhanced.scaleX).roundToInt(),
+                bottom = (box.bottom / enhanced.scaleY).roundToInt()
+            )
         }
     }
 
