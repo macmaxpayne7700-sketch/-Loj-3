@@ -1666,7 +1666,7 @@ class PlayerProfileBackupArchiveTest {
         }
 
         val failure = runCatching {
-            PlayerProfileBackupArchive.importFromInputLocked(context) { interrupted }
+            PlayerProfileBackupArchive.importFromInputLocked(context, openSource = { interrupted })
         }
 
         assertTrue("An interrupted source stream must fail the import", failure.exceptionOrNull() is IOException)
