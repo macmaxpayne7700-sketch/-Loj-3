@@ -4268,7 +4268,7 @@ class PlayerProfileBackupArchiveTest {
         override fun onCreate(): Boolean = true
 
         override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
-            if (method == DocumentsContract.METHOD_DELETE_DOCUMENT) {
+            if (method == "android:deleteDocument") {
                 documentsContractDeleteCalls += 1
                 if (rejectDocumentsContractDelete) {
                     throw UnsupportedOperationException("Simulated provider delete rejection")
