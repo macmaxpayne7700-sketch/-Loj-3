@@ -46,6 +46,55 @@ class OrphanedAnalysisCaptureCleanupTest {
     }
 
     @Test
+    fun expiresDoneAndSkippedQueueRowsWithoutDeletingOcrHistory() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val dir = File(context.filesDir, "analysis-captures").apply { mkdirs() }
+        val profiles = context.getSharedPreferences("capture_terminal_profiles_test", 0)
+        val queues = context.getSharedPreferences("capture_terminal_queues_test", 0)
+        val now = System.currentTimeMillis()
+        val doneFile = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(1)) }
+        val skippedFile = File(dir, "${UUID.randomUUID()}.jpg").apply { writeBytes(byteArrayOf(2)) }
+        val oldIso = java.time.Instant.ofEpochMilli(now - 49L * 60L * 60L * 1000L).toString()
+        val profilesJson = org.json.JSONArray().put(
+            org.json.JSONObject().put("id", "p1").put("analyses", org.json.JSONArray()
+                .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", doneFile.toURI().toString()).put("resumeCapture", "OCR done"))
+                .put(org.json.JSONObject().put("analyzedAtIso", oldIso)
+                    .put("imageUriString", skippedFile.toURI().toString()).put("resumeCapture", "OCR skipped"))
+            )
+        ).toString()
+        val queueJson = org.json.JSONArray()
+            .put(org.json.JSONObject().put("uri", doneFile.toURI().toString()).put("status", "done"))
+            .put(org.json.JSONObject().put("uri", skippedFile.toURI().toString()).put("status", "skipped"))
+            .toString()
+        try {
+            doneFile.setLastModified(now - 49L * 60L * 60L * 1000L)
+            skippedFile.setLastModified(now - 49L * 60L * 60L * 1000L)
+            profiles.edit().putString("player_profiles_v1", profilesJson).commit()
+            queues.edit().putString("queue_p1", queueJson).commit()
+
+            val deleted = OrphanedAnalysisCaptureCleanup.purgeExpiredAnalysisImages(
+                context, queues, profiles, now
+            )
+
+            assertEquals(2, deleted)
+            assertFalse(doneFile.exists())
+            assertFalse(skippedFile.exists())
+            val stored = org.json.JSONArray(profiles.getString("player_profiles_v1", "[]")!!)
+                .getJSONObject(0).getJSONArray("analyses")
+            assertEquals("", stored.getJSONObject(0).getString("imageUriString"))
+            assertEquals("", stored.getJSONObject(1).getString("imageUriString"))
+            assertEquals("OCR done", stored.getJSONObject(0).getString("resumeCapture"))
+            assertEquals("OCR skipped", stored.getJSONObject(1).getString("resumeCapture"))
+            assertEquals(0, org.json.JSONArray(queues.getString("queue_p1", "[]")!!).length())
+        } finally {
+            doneFile.delete(); skippedFile.delete(); dir.deleteRecursively()
+            profiles.edit().clear().commit()
+            queues.edit().clear().commit()
+        }
+    }
+
+    @Test
     fun deletesOnlyOldUnreferencedFilesCreatedByCaptureStaging() {
         val directory = createTempDir(prefix = "analysis-captures-test")
         try {
