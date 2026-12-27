@@ -429,7 +429,7 @@ class GameForegroundMonitorService : Service() {
         // Annulable explicitement au STOP/onDestroy : aucune capture tardive ne démarre.
         val delayedRunnable = Runnable {
             if (handled || !isCaptureOperationCurrent(operationToken, expectedUserId)) return@Runnable
-            val activeProjection = mediaProjection ?: return@postDelayed
+            val activeProjection = mediaProjection ?: return@Runnable
 
             val reader = try {
                 ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 3)
@@ -444,7 +444,7 @@ class GameForegroundMonitorService : Service() {
                     Toast.LENGTH_LONG
                 ).show()
                 finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
-                return@postDelayed
+                return@Runnable
             }
             imageReader = reader
 
@@ -470,7 +470,7 @@ class GameForegroundMonitorService : Service() {
                     Toast.LENGTH_LONG
                 ).show()
                 finishCaptureFlow(wasMonitoring, operationToken, expectedUserId)
-                return@postDelayed
+                return@Runnable
             }
 
             var attempts = 0
