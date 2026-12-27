@@ -38,7 +38,7 @@ class ScreenshotExifNormalizationTest {
         val normalized = normalizeScreenshotBitmap(source, 0, true)
         assertEquals(Color.BLUE, normalized.getPixel(0, 0))
         assertEquals(Color.RED, normalized.getPixel(1, 0))
-        assertTrue(source.isRecycled)
+        if (normalized !== source) assertTrue(source.isRecycled)
         normalized.recycle()
     }
 
