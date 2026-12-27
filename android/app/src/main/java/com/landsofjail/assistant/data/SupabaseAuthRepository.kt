@@ -50,6 +50,10 @@ private fun rethrowCancellationOrFatalSupabaseFailure(error: Throwable) {
     ) throw error
 }
 
+/** Normalize only explicit, supported alliance ranks; missing or malformed values stay unknown. */
+internal fun normalizeRequestedAllianceRank(value: String?): String? =
+    value?.trim()?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") }
+
 /** A lost HTTP response is safe to acknowledge only when the remote row is the exact payload we sent. */
 internal fun isCloudProfilePayloadAlreadyApplied(
     remoteProfileName: String?,
@@ -733,8 +737,7 @@ class SupabaseAuthRepository(context: Context) {
                         id = id,
                         allianceId = allianceId,
                         playerName = obj["player_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                        requestedRank = obj["requested_rank"]?.jsonPrimitive?.contentOrNull
-                            ?.uppercase()?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") },
+                        requestedRank = normalizeRequestedAllianceRank(obj["requested_rank"]?.jsonPrimitive?.contentOrNull),
                         status = obj["status"]?.jsonPrimitive?.contentOrNull
                             ?.lowercase()?.takeIf { it in setOf("pending", "approved", "rejected") } ?: "pending",
                         createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -809,10 +812,7 @@ class SupabaseAuthRepository(context: Context) {
                         AllianceJoinRequest(
                             id = obj["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                             playerName = obj["player_name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-                            requestedRank = obj["requested_rank"]?.jsonPrimitive?.contentOrNull
-                                ?.uppercase()
-                                ?.takeIf { it in setOf("R1", "R2", "R3", "R4", "R5") }
-                                ,
+                            requestedRank = normalizeRequestedAllianceRank(obj["requested_rank"]?.jsonPrimitive?.contentOrNull),
                             createdAt = obj["created_at"]?.jsonPrimitive?.contentOrNull.orEmpty()
                         )
                     }
