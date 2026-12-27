@@ -11,8 +11,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.serialization.json.Json
 
 class ScreenshotAnalysisSupplementTest {
+
+    @Test
+    fun screenshotAnalysisSerializationRoundTripPreservesSourceCaptureTimestamp() {
+        val original = ScreenshotAnalysis(
+            id = "capture-serialization",
+            analyzedAtIso = "2026-12-27T10:00:00Z",
+            sourceCapturedAtEpochMillis = 1_798_000_000_123L,
+            imageUriString = "file:///private/capture.jpg",
+            resumeCapture = "Données OCR conservées"
+        )
+
+        val encoded = Json.encodeToString(ScreenshotAnalysis.serializer(), original)
+        val restored = Json.decodeFromString(ScreenshotAnalysis.serializer(), encoded)
+
+        assertEquals(original.sourceCapturedAtEpochMillis, restored.sourceCapturedAtEpochMillis)
+        assertEquals(original.id, restored.id)
+        assertEquals(original.resumeCapture, restored.resumeCapture)
+    }
+
     @Test
     fun mergesStructuredBuildingLevelsWithoutPromotingOcrToConfirmed() {
         val remote = ScreenshotAnalysis()
