@@ -177,6 +177,8 @@ internal object OrphanedAnalysisCaptureCleanup {
         val canonicalDirectory = runCatching { directory.canonicalFile }.getOrElse { error ->
             rethrowFatalCaptureCleanupFailure(error); return 0
         }
+        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE else nowMillis - maxAgeMillis
+        if (cutoff == Long.MIN_VALUE) return 0
         val queued = linkedSetOf<String>()
         val queueEdits = linkedMapOf<String, String>()
         queueSnapshot.keys.filter { it.startsWith("queue_") && !it.startsWith("queue_corrupt_backup_") }
@@ -219,9 +221,6 @@ internal object OrphanedAnalysisCaptureCleanup {
         val filesToDelete = linkedSetOf<File>()
         val retainedPaths = linkedSetOf<String>()
         var changed = false
-        val cutoff = if (nowMillis < Long.MIN_VALUE + maxAgeMillis) Long.MIN_VALUE else nowMillis - maxAgeMillis
-        if (cutoff == Long.MIN_VALUE) return 0
-
         for (profileIndex in 0 until profiles.length()) {
             val profile = profiles.optJSONObject(profileIndex) ?: return 0
             val analyses = profile.opt("analyses") as? JSONArray ?: if (profile.has("analyses")) return 0 else continue
