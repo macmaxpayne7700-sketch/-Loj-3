@@ -71,6 +71,11 @@ internal fun publishBackupArchiveWithAtomicFile(
         "Répertoire de destination absent."
     }
     require(parent.isDirectory) { "Répertoire de destination indisponible." }
+    // AtomicFile can rename an existing base path to its backup name. Reject directories
+    // explicitly so a malformed file:// destination can never be displaced as a ZIP file.
+    require(!destination.exists() || destination.isFile) {
+        "La destination de sauvegarde existe mais n'est pas un fichier."
+    }
 
     val maximumBytes = 160L * 1024L * 1024L
     val expectedLength = staged.length()
