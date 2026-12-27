@@ -363,7 +363,7 @@ object LandsOfJailOcrParser {
             !hasExplicitProfileLabel
         val hasBagContext = hasBagLabel &&
             (screenCategory in setOf("items", "ressources") || inventoryResourceTie)
-        val origins = lineBoxes.associate { box ->
+        val origins = lineBoxes.map { box ->
             val isResource = Regex(
                 """(?:food|nourriture|vivres|comida|cibo|nahrung|еда|yiyecek|粮食|食物|wood|bois|lumber|madera|legno|holz|дерево|odun|木材|steel|acier|iron|acero|acciaio|stahl|сталь|çelik|钢材|fuel|essence|gasoline|benzina|benzin|бензин|汽油|diamonds?|diamants?|gems?|gemmes?|diamanti|diamanten|алмазы|elmas|钻石|gold|cash|oro|золото|altın|黄金)""",
                 RegexOption.IGNORE_CASE
