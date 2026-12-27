@@ -2462,17 +2462,20 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
             decodeScreenshotBitmap(context, stableImageUri)
         }.onFailure(::rethrowFatalAppStorageFailure).getOrNull()
         onProgress(65)
-        val ocrRaw = if (bitmap != null) {
+        val structuredOcr = if (bitmap != null) {
             try {
-                LandsOfJailOcrParser.recognizeBitmap(context, bitmap, currentLang.code)
+                LandsOfJailOcrParser.recognizeBitmapStructured(context, bitmap, currentLang.code)
             } finally {
                 // This bitmap is local to this analysis; release it after OCR.
                 if (!bitmap.isRecycled) bitmap.recycle()
             }
         } else {
-            ""
+            null
         }
+        val ocrRaw = structuredOcr?.text.orEmpty()
         onProgress(85)
+        // Keep the structured geometry available to the analysis flow; text parsing
+        // remains the compatibility layer until spatial zone routing is introduced.
         val localExtraction = LandsOfJailOcrParser.parseLocalOcrText(ocrRaw)
         val foundParts = buildList {
             localExtraction.power?.let { add("Puissance : ${it.puissanceTotaleTexte}") }
