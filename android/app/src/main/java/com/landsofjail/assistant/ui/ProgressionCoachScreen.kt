@@ -150,7 +150,6 @@ fun ProgressionCoachScreen(
     onRefreshCompleted: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val diagId = remember { Any().hashCode() }
     val screenScope = rememberCoroutineScope()
     var profile by remember(context, profileId) {
         mutableStateOf(ProgressionPlayerProfile(profileId = profileId))
@@ -224,9 +223,7 @@ fun ProgressionCoachScreen(
     }
 
     LaunchedEffect(context, profileId) {
-        println("COACH-DIAG load-start diagId=$diagId profileId=$profileId contextId=${System.identityHashCode(context)}")
-        try {
-            profileLoaded = false
+        profileLoaded = false
         statusMessage = ""
         try {
             profile = ProgressionProfileMigration.load(context, profileId)
@@ -235,9 +232,6 @@ fun ProgressionCoachScreen(
             throw cancelled
         } catch (error: Exception) {
             statusMessage = progressionLoadFailureMessage(language)
-        }
-        } finally {
-            println("COACH-DIAG load-end diagId=$diagId profileId=$profileId contextId=${System.identityHashCode(context)} profileLoaded=$profileLoaded")
         }
     }
 
@@ -248,7 +242,6 @@ fun ProgressionCoachScreen(
         val preferences = context.getSharedPreferences("loj_assistant", Context.MODE_PRIVATE)
         val restoredProfileKey = "progression_profile_$profileId"
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            println("COACH-DIAG prefs-listener diagId=$diagId profileId=$profileId key=$key contextId=${System.identityHashCode(context)}")
             if (key == restoredProfileKey) {
                 screenScope.launch {
                     try {
@@ -347,9 +340,9 @@ fun ProgressionCoachScreen(
 
     // Refresh only automatically generated objectives. OCR resource observations are
     // persisted by the approved-capture pipeline, never by opening or editing the Coach.
-    LaunchedEffect(profileId, profileLoaded) {
-        println("COACH-DIAG refresh-entry diagId=$diagId profileId=$profileId profileLoaded=$profileLoaded contextId=${System.identityHashCode(context)}")
-        if (!profileLoaded) return@LaunchedEffect
+    val loadedForRefresh = profileLoaded
+    LaunchedEffect(profileId, loadedForRefresh) {
+        if (!loadedForRefresh) return@LaunchedEffect
         try {
             val now = System.currentTimeMillis()
             var objectivesChanged = false
@@ -377,7 +370,6 @@ fun ProgressionCoachScreen(
                 )
             }
             // Notify observers only after the refresh transaction and UI state update succeed.
-            println("COACH-DIAG refresh-callback diagId=$diagId profileId=$profileId contextId=${System.identityHashCode(context)}")
             onRefreshCompleted?.invoke()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
