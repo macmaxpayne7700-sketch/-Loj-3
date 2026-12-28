@@ -3824,7 +3824,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                                         // Persist structured building observations to the Coach profile
                                         // only after the screenshot review and player-profile commit succeed.
                                         // Profile switching is blocked while this review is active.
-                                        val sourceCapturedAt = pendingReviewSourceCapturedAtEpochMillis
+                                        val sourceCapturedAt = confirmed.sourceCapturedAtEpochMillis
                                         val coachWrite = sourceCapturedAt?.let { capturedAt ->
                                             runCatching {
                                                 withContext(Dispatchers.IO) {

@@ -146,7 +146,8 @@ private fun progressionLabel(domain: ProgressionDomain, lang: AppLanguage): Stri
 fun ProgressionCoachScreen(
     profileId: String,
     language: AppLanguage,
-    resources: List<ResourceRecord>
+    resources: List<ResourceRecord>,
+    onRefreshCompleted: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val screenScope = rememberCoroutineScope()
@@ -337,57 +338,38 @@ fun ProgressionCoachScreen(
         else -> id
     }
 
-    // Keep the coach inventory synchronized with every new resource capture.
-    // Empty or uncertain OCR observations cannot erase confirmed quantities.
-    // Profile changes caused by this refresh must not restart it: observed OCR
-    // timestamps are generated once per resource batch, not once per profile render.
-    // The store transaction below always merges into the latest durable profile.
-    LaunchedEffect(profileId, resources, profileLoaded) {
+    // Refresh only automatically generated objectives. OCR resource observations are
+    // persisted by the approved-capture pipeline, never by opening or editing the Coach.
+    LaunchedEffect(profileId, profileLoaded) {
         if (!profileLoaded) return@LaunchedEffect
-        val now = System.currentTimeMillis()
-        val observedStocks = resources.mapNotNull { resource ->
-            val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
-            if (quantity == null) null else PlayerResourceStock(
-                canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
-            )
-        }
-        // Apply automatic resource/objective refresh to the latest durable profile,
-        // never to this effect's potentially stale Compose snapshot. This serializes
-        // OCR/resource refreshes with manual priority changes through the profile store.
         try {
+            val now = System.currentTimeMillis()
             var objectivesChanged = false
-            var inventoryChanged = false
             val persistedProfile = ProgressionProfileStore.update(context, profileId) { latest ->
-                val mergedStocks = mergeProgressionStocks(latest.resourceStocks, observedStocks)
                 val withAutomaticObjectives = addConfirmedBuildingObjectivesAutomatically(latest, now)
                 objectivesChanged = withAutomaticObjectives.objectives != latest.objectives
-                inventoryChanged = mergedStocks != latest.resourceStocks
-                if (!objectivesChanged && !inventoryChanged) {
+                if (!objectivesChanged) {
                     latest
                 } else {
                     withAutomaticObjectives.copy(
-                        resourceStocks = mergedStocks,
                         updatedAtEpochMillis = maxOf(now, latest.updatedAtEpochMillis)
                     )
                 }
             }
             profile = persistedProfile
-            if (objectivesChanged || inventoryChanged) {
-                statusMessage = if (objectivesChanged) {
-                    text(fr = "Objectifs confirmés ajoutés automatiquement.",
-                        en = "Confirmed objectives added automatically.",
-                        de = "Bestätigte Ziele automatisch hinzugefügt.",
-                        tr = "Onaylanan hedefler otomatik eklendi.",
-                        ru = "Подтверждённые цели добавлены автоматически.",
-                        zh = "已自动添加已确认的目标。",
-                        it = "Obiettivi confermati aggiunti automaticamente.")
-                } else {
-                    text(fr = "Inventaire du Coach enregistré.", en = "Coach inventory saved.",
-                        de = "Coach-Inventar gespeichert.", tr = "Koç envanteri kaydedildi.",
-                        ru = "Инвентарь помощника сохранён.", zh = "成长助手库存已保存。",
-                        it = "Inventario del Coach salvato.")
-                }
+            if (objectivesChanged) {
+                statusMessage = text(
+                    fr = "Objectifs confirmés ajoutés automatiquement.",
+                    en = "Confirmed objectives added automatically.",
+                    de = "Bestätigte Ziele automatisch hinzugefügt.",
+                    tr = "Onaylanan hedefler otomatik eklendi.",
+                    ru = "Подтверждённые цели добавлены автоматически.",
+                    zh = "已自动添加已确认的目标。",
+                    it = "Obiettivi confermati aggiunti automaticamente."
+                )
             }
+            // Notify observers only after the refresh transaction and UI state update succeed.
+            onRefreshCompleted?.invoke()
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -584,12 +566,6 @@ fun ProgressionCoachScreen(
                                 val id = "${selectedDomainAtSubmit.name.lowercase()}-${targetIdAtSubmit.lowercase()}-$target"
                                 val now = System.currentTimeMillis()
                                 screenScope.launch {
-                                    val observedStocks = resources.mapNotNull { resource ->
-                                        val quantity = resource.quantiteNumerique.toNonNegativeWholeLongOrNull()
-                                        if (quantity == null) null else PlayerResourceStock(
-                                            canonicalProgressionResourceId(resource.nom), quantity, !resource.incertain, now
-                                        )
-                                    }
                                     val saved = persistLatestProfileChange(
                                         transform = { latest ->
                                             val withLevel = latest.recordManualLevelValue(
@@ -603,9 +579,6 @@ fun ProgressionCoachScreen(
                                                         createdAtEpochMillis = now
                                                     )
                                                 ),
-                                                resourceStocks = mergeProgressionStocks(
-                                                    withLevel.resourceStocks, observedStocks
-                                                )
                                             )
                                         },
                                         successMessage = text(fr = "Objectif enregistré.", en = "Goal saved.", de = "Ziel gespeichert.",
@@ -936,30 +909,32 @@ fun ProgressionCoachScreen(
             Text(text(fr = "Ressources connues", en = "Known resources", de = "Bekannte Ressourcen",
                 tr = "Bilinen kaynaklar", ru = "Известные ресурсы", zh = "已知资源", it = "Risorse note"),
                 style = MaterialTheme.typography.titleMedium)
-            val confirmed = profile.resourceStocks.filter { it.confirmed }
-            val uncertain = profile.resourceStocks.filterNot { it.confirmed }
-            if (confirmed.isEmpty() && uncertain.isEmpty()) {
-                Text(text(fr = "Aucun stock confirmé. Les captures incertaines ne sont pas utilisées.",
-                    en = "No confirmed stock. Uncertain captures are not used.",
-                    de = "Kein bestätigter Bestand. Unsichere Erfassungen werden nicht verwendet.",
-                    tr = "Onaylanmış stok yok. Belirsiz ekran okumaları kullanılmaz.",
-                    ru = "Нет подтверждённых запасов. Неуверенные распознавания не учитываются.",
-                    zh = "没有已确认库存。不会使用不确定的截图识别结果。",
-                    it = "Nessuna scorta confermata. Le letture incerte non vengono utilizzate."),
+            val rows = progressionResourceDisplayRows(profile)
+            if (rows.isEmpty()) {
+                Text(text(fr = "Aucune quantité disponible. Les valeurs à vérifier restent séparées des données utilisées.",
+                    en = "No quantity available. Values needing review remain separate from active data.",
+                    de = "Keine Menge verfügbar. Zu prüfende Werte bleiben von aktiven Daten getrennt.",
+                    tr = "Kullanılabilir miktar yok. İncelenecek değerler etkin verilerden ayrı tutulur.",
+                    ru = "Нет доступных количеств. Требующие проверки значения отделены от активных данных.",
+                    zh = "暂无可用数量。待核实数值与有效数据分开保存。",
+                    it = "Nessuna quantità disponibile. I valori da verificare restano separati dai dati attivi."),
                     style = MaterialTheme.typography.bodySmall)
             } else {
-                confirmed.forEach { stock ->
-                    Text("${stock.resourceId}: ${stock.quantity}")
-                }
-                if (uncertain.isNotEmpty()) {
-                    Text(text(fr = "${uncertain.size} valeur(s) incertaine(s) ignorée(s).",
-                        en = "${uncertain.size} uncertain value(s) ignored.",
-                        de = "${uncertain.size} unsichere Werte ignoriert.",
-                        tr = "${uncertain.size} belirsiz değer yok sayıldı.",
-                        ru = "Не учтено неопределённых значений: ${uncertain.size}.",
-                        zh = "已忽略不确定数值：${uncertain.size} 项。",
-                        it = "Valori incerti ignorati: ${uncertain.size}."),
-                        style = MaterialTheme.typography.bodySmall)
+                rows.forEach { row ->
+                    val sourceLabel = when (row.source) {
+                        ProgressionResourceDisplaySource.MANUAL -> text(
+                            "Manuelle", "Manual", "Manuell", "Manuel", "Вручную", "手动", "Manuale"
+                        )
+                        ProgressionResourceDisplaySource.OCR -> text(
+                            "OCR validée", "Validated OCR", "Bestätigte OCR", "Doğrulanmış OCR",
+                            "Проверенное OCR", "已验证 OCR", "OCR convalidato"
+                        )
+                        ProgressionResourceDisplaySource.REVIEW -> text(
+                            "À vérifier", "Needs review", "Zu prüfen", "Kontrol edilmeli",
+                            "Требует проверки", "待核实", "Da verificare"
+                        )
+                    }
+                    Text("${row.resourceId}: ${row.quantity} · $sourceLabel")
                 }
             }
         }
