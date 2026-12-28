@@ -404,7 +404,8 @@ class ProgressionObjectiveSuggestionsTest {
             objectives = listOf(
                 ProgressionObjective("manual-hero", ProgressionDomain.HERO, "hero", 10),
                 ProgressionObjective("manual-troops", ProgressionDomain.TROOPS, "troops", 10),
-                ProgressionObjective("manual-power", ProgressionDomain.HERO, "player_power", 10)
+                ProgressionObjective("manual-power", ProgressionDomain.HERO, "player_power", 10),
+                ProgressionObjective("player-custom-building-goal", ProgressionDomain.BUILDING, "cell", 9)
             ),
             levels = listOf(
                 ProgressionLevelRecord("gate", 1, true, 2_200L),
@@ -418,7 +419,41 @@ class ProgressionObjectiveSuggestionsTest {
             "A manual objective must not consume the automatic-building quota",
             refreshed.objectives.any { it.id == "building-gate-2" }
         )
-        assertEquals(3, refreshed.objectives.count { !it.id.startsWith("building-") })
+        assertEquals(4, refreshed.objectives.count { !it.id.startsWith("building-") })
+        assertTrue(
+            "A player-created building objective must be preserved and must not consume the automatic quota",
+            refreshed.objectives.any { it.id == "player-custom-building-goal" }
+        )
+    }
+
+    @Test
+    fun automaticBuildingQuotaFillsOnlyRemainingSlotsAndPreservesExistingGoals() {
+        val existingAutomaticGoals = listOf(
+            ProgressionObjective("building-lab-3", ProgressionDomain.BUILDING, "lab", 3),
+            ProgressionObjective("building-warehouse-2", ProgressionDomain.BUILDING, "warehouse", 2)
+        )
+        val profile = ProgressionPlayerProfile(
+            profileId = "automatic-objective-remaining-slots",
+            objectives = existingAutomaticGoals + ProgressionObjective(
+                "player-custom-building-goal", ProgressionDomain.BUILDING, "cell", 9
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("gate", 1, true, 2_350L),
+                ProgressionLevelRecord("warden_office", 1, true, 2_350L)
+            )
+        )
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(profile, 2_400L)
+        val automaticGoals = refreshed.objectives.filter {
+            it.domain == ProgressionDomain.BUILDING &&
+                it.id == "building-${canonicalProgressionBuildingId(it.targetId)}-${it.targetLevel}"
+        }
+
+        assertEquals(3, automaticGoals.size)
+        assertTrue(existingAutomaticGoals.all { existing ->
+            refreshed.objectives.any { it.id == existing.id }
+        })
+        assertTrue(refreshed.objectives.any { it.id == "player-custom-building-goal" })
     }
 
     @Test

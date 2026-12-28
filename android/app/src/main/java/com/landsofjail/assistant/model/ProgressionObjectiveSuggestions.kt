@@ -90,7 +90,19 @@ fun addConfirmedBuildingObjectivesAutomatically(
     createdAtEpochMillis: Long
 ): ProgressionPlayerProfile {
     require(createdAtEpochMillis >= 0L)
-    val confirmed = suggestNextBuildingObjectives(profile).filter { it.levelConfirmed }.take(3)
+    // Count only objectives created by this automatic-building flow. Player-created
+    // building objectives have their own IDs and must not consume this quota.
+    // Existing automatic objectives are preserved; only the remaining slots may be filled.
+    val automaticBuildingGoalCount = profile.objectives.count { objective ->
+        objective.domain == ProgressionDomain.BUILDING &&
+            objective.id == "building-${canonicalProgressionBuildingId(objective.targetId)}-${objective.targetLevel}"
+    }
+    val remainingAutomaticSlots = (3 - automaticBuildingGoalCount).coerceAtLeast(0)
+    if (remainingAutomaticSlots == 0) return profile
+
+    val confirmed = suggestNextBuildingObjectives(profile)
+        .filter { it.levelConfirmed }
+        .take(remainingAutomaticSlots)
     if (confirmed.isEmpty()) return profile
 
     // Automatically generated goals must never become the player's primary
