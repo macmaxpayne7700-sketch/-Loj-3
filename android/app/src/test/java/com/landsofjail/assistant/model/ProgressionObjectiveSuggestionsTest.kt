@@ -485,4 +485,39 @@ class ProgressionObjectiveSuggestionsTest {
         )
     }
 
+    @Test
+    fun reachedAutomaticBuildingObjectivesDoNotConsumeGlobalQuota() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "reached-automatic-goals-free-quota",
+            objectives = listOf(
+                ProgressionObjective("building-lab-3", ProgressionDomain.BUILDING, "lab", 3),
+                ProgressionObjective("building-warehouse-2", ProgressionDomain.BUILDING, "warehouse", 2),
+                ProgressionObjective("building-warden_office-2", ProgressionDomain.BUILDING, "warden_office", 2)
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("lab", 3, true, 3_000L),
+                ProgressionLevelRecord("warehouse", 2, true, 3_000L),
+                ProgressionLevelRecord("warden_office", 2, true, 3_000L),
+                ProgressionLevelRecord("gate", 1, true, 3_000L)
+            )
+        )
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(profile, 3_100L)
+
+        assertTrue(
+            "Three reached automatic goals must not block a new eligible building objective",
+            refreshed.objectives.any {
+                it.id == "building-gate-2" &&
+                    it.domain == ProgressionDomain.BUILDING &&
+                    it.targetId == "gate" &&
+                    it.targetLevel == 2
+            }
+        )
+        assertTrue(
+            "Reached goals must remain visible as history",
+            listOf("building-lab-3", "building-warehouse-2", "building-warden_office-2")
+                .all { id -> refreshed.objectives.any { it.id == id } }
+        )
+    }
+
 }
