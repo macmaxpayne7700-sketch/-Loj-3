@@ -37,12 +37,6 @@ fun suggestNextBuildingObjectives(
     )
 
     return catalogs.mapNotNull { (buildingId, rows) ->
-        val alreadyHasObjective = profile.objectives.any {
-            it.domain == ProgressionDomain.BUILDING &&
-                canonicalProgressionBuildingId(it.targetId) == buildingId
-        }
-        if (alreadyHasObjective) return@mapNotNull null
-
         val confirmedLevel = profile.confirmedLevel(buildingId)
         val uncertainObservation = if (confirmedLevel == null) {
             profile.latestBuildingObservation(buildingId)
@@ -50,6 +44,15 @@ fun suggestNextBuildingObjectives(
         val currentLevel = confirmedLevel ?: uncertainObservation?.level
             ?: return@mapNotNull null
         val nextLevel = currentLevel + 1
+        val activeFutureGoal = profile.objectives.any {
+            it.domain == ProgressionDomain.BUILDING &&
+                canonicalProgressionBuildingId(it.targetId) == buildingId &&
+                it.targetLevel >= nextLevel
+        }
+        if (activeFutureGoal) return@mapNotNull null
+        if ("building:$buildingId:$nextLevel" in profile.dismissedAutomaticBuildingObjectiveKeys) {
+            return@mapNotNull null
+        }
         val nextStep = rows.firstOrNull {
             it.step.fromLevel == currentLevel &&
                 it.step.toLevel == nextLevel &&

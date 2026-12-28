@@ -52,7 +52,7 @@ import com.landsofjail.assistant.model.ResourceRecord
 import com.landsofjail.assistant.model.mergeProgressionStocks
 import com.landsofjail.assistant.model.toNonNegativeWholeLongOrNull
 import com.landsofjail.assistant.model.upsertProgressionObjective
-import com.landsofjail.assistant.model.removeProgressionObjective
+import com.landsofjail.assistant.model.dismissProgressionObjective
 import com.landsofjail.assistant.model.selectUnambiguousPrimaryOrSingleObjective
 import com.landsofjail.assistant.model.selectPrimaryProgressionObjective
 import kotlinx.coroutines.launch
@@ -662,9 +662,7 @@ fun ProgressionCoachScreen(
                                 screenScope.launch {
                                     persistLatestProfileChange(
                                         transform = { latest ->
-                                            latest.copy(
-                                                objectives = removeProgressionObjective(latest.objectives, goal.id)
-                                            )
+                                            dismissProgressionObjective(latest, goal.id)
                                         },
                                         successMessage = text(fr = "Objectif supprimé.", en = "Goal deleted.",
                                             de = "Ziel gelöscht.", tr = "Hedef silindi.",

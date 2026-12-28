@@ -91,7 +91,8 @@ data class ProgressionPlayerProfile(
     val forticladTargetLevel: Int = 1,
     val forticladCompletedStages: Int = 0,
     val calculatorDataMode: CalculatorDataMode = CalculatorDataMode.MIXED,
-    val calculatorObservations: List<CalculatorFieldObservation> = emptyList()
+    val calculatorObservations: List<CalculatorFieldObservation> = emptyList(),
+    val dismissedAutomaticBuildingObjectiveKeys: List<String> = emptyList()
 ) {
     init {
         require(profileId.isNotBlank())
@@ -658,6 +659,23 @@ fun removeProgressionObjective(
     val primaryId = remaining.firstOrNull { it.isPrimary }?.id
         ?: remaining.firstOrNull()?.id
     return remaining.map { it.copy(isPrimary = it.id == primaryId) }
+}
+
+fun dismissProgressionObjective(
+    profile: ProgressionPlayerProfile,
+    objectiveId: String
+): ProgressionPlayerProfile {
+    val objective = profile.objectives.firstOrNull { it.id == objectiveId }
+    val key = objective?.takeIf {
+        it.domain == ProgressionDomain.BUILDING &&
+            it.id == "building-${canonicalProgressionBuildingId(it.targetId)}-${it.targetLevel}"
+    }?.let { "building:${canonicalProgressionBuildingId(it.targetId)}:${it.targetLevel}" }
+    val dismissed = key?.let { (profile.dismissedAutomaticBuildingObjectiveKeys + it).distinct() }
+        ?: profile.dismissedAutomaticBuildingObjectiveKeys
+    return profile.copy(
+        objectives = removeProgressionObjective(profile.objectives, objectiveId),
+        dismissedAutomaticBuildingObjectiveKeys = dismissed
+    )
 }
 
 

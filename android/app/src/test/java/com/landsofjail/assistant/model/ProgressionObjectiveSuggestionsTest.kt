@@ -284,15 +284,8 @@ class ProgressionObjectiveSuggestionsTest {
                 it.targetId == "lab"
         }
 
-        // Regression-test placeholder: when dismissal is implemented, replace
-        // removeProgressionObjective with the future explicit refusal operation.
-        // Otherwise this test will remain red even after a correct production fix.
-        val dismissed = generated.copy(
-            objectives = removeProgressionObjective(
-                generated.objectives,
-                generatedObjective.id
-            )
-        )
+        val dismissed = dismissProgressionObjective(generated, generatedObjective.id)
+        assertTrue("Dismissal is persisted", "building:lab:3" in dismissed.dismissedAutomaticBuildingObjectiveKeys)
 
         val refreshed = addConfirmedBuildingObjectivesAutomatically(
             dismissed,
@@ -336,6 +329,27 @@ class ProgressionObjectiveSuggestionsTest {
         assertEquals(3, suggestion!!.currentLevel)
         assertEquals(4, suggestion.targetLevel)
         assertTrue(suggestion.levelConfirmed)
+    }
+
+    @Test
+    fun activeFutureBuildingObjectiveStillBlocksDuplicateSuggestion() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "future-building-objective",
+            objectives = listOf(ProgressionObjective("existing-lab-level-5", ProgressionDomain.BUILDING, "lab", 5)),
+            levels = listOf(ProgressionLevelRecord("lab", 3, true, 1_400L))
+        )
+        assertTrue(suggestNextBuildingObjectives(profile).none { it.buildingId == "lab" })
+    }
+
+    @Test
+    fun deletingManualObjectiveDoesNotCreateAutomaticDismissal() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "manual-delete",
+            objectives = listOf(ProgressionObjective("player-created-goal", ProgressionDomain.BUILDING, "lab", 3))
+        )
+        val deleted = dismissProgressionObjective(profile, "player-created-goal")
+        assertTrue(deleted.objectives.isEmpty())
+        assertTrue(deleted.dismissedAutomaticBuildingObjectiveKeys.isEmpty())
     }
 
 }

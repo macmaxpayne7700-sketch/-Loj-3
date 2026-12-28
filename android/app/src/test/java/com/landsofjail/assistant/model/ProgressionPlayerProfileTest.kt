@@ -278,7 +278,8 @@ class ProgressionPlayerProfileTest {
             forticladBuildingId = "shooter_barracks",
             forticladCurrentLevel = 4,
             forticladTargetLevel = 7,
-            forticladCompletedStages = 3
+            forticladCompletedStages = 3,
+            dismissedAutomaticBuildingObjectiveKeys = listOf("building:lab:3")
         )
 
         val restored = ProgressionProfileCodec.decodeOrDefault(
@@ -286,6 +287,7 @@ class ProgressionPlayerProfileTest {
         )
         // Decoding also migrates legacy level/stock records into provenance observations.
         assertEquals(profile.copy(calculatorObservations = restored.calculatorObservations), restored)
+        assertEquals(listOf("building:lab:3"), restored.dismissedAutomaticBuildingObjectiveKeys)
         assertTrue(restored.calculatorObservations.any {
             it.fieldKey == "progression:level:warden_office" && it.value == "16"
         })
