@@ -352,4 +352,102 @@ class ProgressionObjectiveSuggestionsTest {
         assertTrue(deleted.dismissedAutomaticBuildingObjectiveKeys.isEmpty())
     }
 
+
+    @Test
+    fun automaticBuildingObjectivesNeverExceedThreeAcrossRefreshes() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "automatic-objective-global-cap",
+            objectives = listOf(
+                ProgressionObjective(
+                    id = "building-lab-3",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "lab",
+                    targetLevel = 3
+                ),
+                ProgressionObjective(
+                    id = "building-warehouse-2",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "warehouse",
+                    targetLevel = 2
+                ),
+                ProgressionObjective(
+                    id = "building-warden_office-2",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "warden_office",
+                    targetLevel = 2
+                )
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("lab", 2, true, 2_000L),
+                ProgressionLevelRecord("warehouse", 1, true, 2_000L),
+                ProgressionLevelRecord("warden_office", 1, true, 2_000L),
+                ProgressionLevelRecord("gate", 1, true, 2_000L)
+            )
+        )
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(profile, 2_100L)
+        val automaticBuildingGoals = refreshed.objectives.filter {
+            it.domain == ProgressionDomain.BUILDING &&
+                it.id.startsWith("building-")
+        }
+
+        assertTrue(
+            "The global automatic-building-goal count must never exceed three",
+            automaticBuildingGoals.size <= 3
+        )
+    }
+
+    @Test
+    fun playerCreatedObjectivesDoNotConsumeAutomaticBuildingObjectiveLimit() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "manual-goals-do-not-consume-auto-quota",
+            objectives = listOf(
+                ProgressionObjective("manual-hero", ProgressionDomain.HERO, "hero", 10),
+                ProgressionObjective("manual-troops", ProgressionDomain.TROOPS, "troops", 10),
+                ProgressionObjective("manual-power", ProgressionDomain.HERO, "player_power", 10)
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("gate", 1, true, 2_200L),
+                ProgressionLevelRecord("warden_office", 1, true, 2_200L)
+            )
+        )
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(profile, 2_300L)
+
+        assertTrue(
+            "A manual objective must not consume the automatic-building quota",
+            refreshed.objectives.any { it.id == "building-gate-2" }
+        )
+        assertEquals(3, refreshed.objectives.count { !it.id.startsWith("building-") })
+    }
+
+    @Test
+    fun dismissingOneBuildingDoesNotBlockAutomaticSuggestionForAnotherBuilding() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "dismissal-is-isolated-per-building",
+            levels = listOf(
+                ProgressionLevelRecord("lab", 2, true, 2_400L),
+                ProgressionLevelRecord("warden_office", 1, true, 2_400L)
+            )
+        )
+        val withLabGoal = addConfirmedBuildingObjectivesAutomatically(profile, 2_500L)
+        val labGoal = withLabGoal.objectives.single { it.targetId == "lab" }
+        val dismissedLab = dismissProgressionObjective(withLabGoal, labGoal.id)
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(dismissedLab, 2_600L)
+
+        assertTrue(
+            "The dismissed lab goal must remain dismissed",
+            refreshed.objectives.none { it.targetId == "lab" }
+        )
+        assertTrue(
+            "A different eligible building must still receive its automatic objective",
+            refreshed.objectives.any {
+                it.domain == ProgressionDomain.BUILDING &&
+                    it.targetId == "warden_office" &&
+                    it.targetLevel == 2
+            }
+        )
+    }
+
 }
