@@ -2,6 +2,7 @@ package com.landsofjail.assistant.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -265,6 +266,76 @@ class ProgressionObjectiveSuggestionsTest {
         assertEquals(1, updated.objectives.size)
         assertFalse(updated.objectives.single().isPrimary)
         assertEquals(updated.objectives.single().id, updated.primaryObjective?.id)
+    }
+
+
+    @Test
+    fun dismissedAutomaticallyGeneratedObjectiveIsNotRecreated() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "dismissed-objective",
+            levels = listOf(
+                ProgressionLevelRecord("lab", 2, true, 1_000L)
+            )
+        )
+
+        val generated = addConfirmedBuildingObjectivesAutomatically(profile, 1_100L)
+        val generatedObjective = generated.objectives.single {
+            it.domain == ProgressionDomain.BUILDING &&
+                it.targetId == "lab"
+        }
+
+        // Regression-test placeholder: when dismissal is implemented, replace
+        // removeProgressionObjective with the future explicit refusal operation.
+        // Otherwise this test will remain red even after a correct production fix.
+        val dismissed = generated.copy(
+            objectives = removeProgressionObjective(
+                generated.objectives,
+                generatedObjective.id
+            )
+        )
+
+        val refreshed = addConfirmedBuildingObjectivesAutomatically(
+            dismissed,
+            1_200L
+        )
+
+        assertTrue(
+            "A dismissed building objective must not be recreated automatically",
+            refreshed.objectives.none {
+                it.domain == ProgressionDomain.BUILDING &&
+                    it.targetId == "lab"
+            }
+        )
+    }
+
+    @Test
+    fun reachedBuildingObjectiveDoesNotBlockSuggestionForNextCatalogLevel() {
+        val profile = ProgressionPlayerProfile(
+            profileId = "reached-building-objective",
+            objectives = listOf(
+                ProgressionObjective(
+                    id = "existing-lab-level-3",
+                    domain = ProgressionDomain.BUILDING,
+                    targetId = "lab",
+                    targetLevel = 3
+                )
+            ),
+            levels = listOf(
+                ProgressionLevelRecord("lab", 3, true, 1_300L)
+            )
+        )
+
+        val suggestion = suggestNextBuildingObjectives(profile).singleOrNull {
+            it.buildingId == "lab"
+        }
+
+        assertNotNull(
+            "A reached level-3 objective must not block the level-4 suggestion",
+            suggestion
+        )
+        assertEquals(3, suggestion!!.currentLevel)
+        assertEquals(4, suggestion.targetLevel)
+        assertTrue(suggestion.levelConfirmed)
     }
 
 }
