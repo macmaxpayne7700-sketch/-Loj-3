@@ -95,7 +95,10 @@ fun addConfirmedBuildingObjectivesAutomatically(
     // Existing automatic objectives are preserved; only the remaining slots may be filled.
     val automaticBuildingGoalCount = profile.objectives.count { objective ->
         objective.domain == ProgressionDomain.BUILDING &&
-            objective.id == "building-${canonicalProgressionBuildingId(objective.targetId)}-${objective.targetLevel}"
+            objective.id == "building-${canonicalProgressionBuildingId(objective.targetId)}-${objective.targetLevel}" &&
+            (profile.confirmedLevel(objective.targetId)?.let { currentLevel ->
+                currentLevel < objective.targetLevel
+            } ?: true)
     }
     val remainingAutomaticSlots = (3 - automaticBuildingGoalCount).coerceAtLeast(0)
     if (remainingAutomaticSlots == 0) return profile
