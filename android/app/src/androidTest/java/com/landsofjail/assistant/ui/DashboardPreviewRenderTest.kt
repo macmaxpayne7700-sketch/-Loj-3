@@ -143,7 +143,7 @@ class DashboardPreviewRenderTest {
 
         // Cibler directement l'élément dans le LazyColumn : les gestes
         // relatifs à la hauteur du viewport variaient après rotation.
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+        composeRule.onNode(hasScrollAction()).performScrollToNode(
             hasText("Événements et préparation Coach")
         )
         composeRule.waitForIdle()
@@ -165,7 +165,7 @@ class DashboardPreviewRenderTest {
         }
 
 
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Accès rapide"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Accès rapide"))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
@@ -178,7 +178,7 @@ class DashboardPreviewRenderTest {
 
         // Le conteneur LazyColumn est le seul pilote de défilement du test.
         // Éviter un geste sur la racine qui peut déplacer un parent hors du nœud tagué.
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Ressources"))
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Ressources"))
         composeRule.waitForIdle()
         val lowerDashboardBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
@@ -194,14 +194,14 @@ class DashboardPreviewRenderTest {
         }
 
         // Revenir au début avec le même conteneur avant la rotation.
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+        composeRule.onNode(hasScrollAction()).performScrollToNode(
             hasText("LAND OF JAIL")
         )
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
         // Le même ciblage sémantique fonctionne quel que soit le viewport.
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+        composeRule.onNode(hasScrollAction()).performScrollToNode(
             hasText("Événements et préparation Coach")
         )
         composeRule.waitForIdle()
