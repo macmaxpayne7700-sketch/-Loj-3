@@ -206,6 +206,12 @@ class DashboardPreviewRenderTest {
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
+        // Après rotation, le viewport est plus court : faire défiler vers le
+        // bas pour cadrer réellement les panneaux Ressources/Événements.
+        repeat(3) {
+            composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+            composeRule.waitForIdle()
+        }
         assertTrue(
             "Les panneaux Ressources et Événements doivent être visibles en largeur tablette",
             composeRule.onAllNodesWithText("Événements", substring = true, useUnmergedTree = true)
