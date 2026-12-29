@@ -5,7 +5,12 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -27,7 +32,40 @@ class DashboardPreviewRenderTest {
     @Test
     fun renderDashboardWithIsolatedFixtureAndSaveRealComposeCapture() {
         composeRule.setContent {
-            DashboardScreenExtracted(
+            var language by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppLanguage.FR) }
+            var selectedDestination by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AssistantTab.TABLEAU) }
+            androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
+                androidx.compose.material3.Scaffold(
+                    topBar = {
+                        AssistantTopBar(
+                            currentLang = language,
+                            onLanguageChange = { language = it },
+                            onAnalyzeScreen = {},
+                            onHome = { selectedDestination = AssistantTab.TABLEAU }
+                        )
+                    }
+                ) { scaffoldPadding ->
+                    androidx.compose.foundation.layout.Column(
+                        modifier = androidx.compose.ui.Modifier
+                            .fillMaxSize()
+                            .padding(scaffoldPadding)
+                            .padding(horizontal = 16.dp)
+                    ) {
+                        AssistantProfileSelectorRow(
+                            activeProfileName = "Profil de démonstration",
+                            profiles = listOf("preview" to "Profil de démonstration"),
+                            onSelectProfile = {},
+                            onAddProfile = {}
+                        )
+                        AssistantDestinationBar(
+                            currentTab = selectedDestination,
+                            currentLang = language,
+                            onSelectDestination = { selectedDestination = it }
+                        )
+                        androidx.compose.foundation.layout.Box(
+                            modifier = androidx.compose.ui.Modifier.weight(1f)
+                        ) {
+                            DashboardScreenExtracted(
                 profileId = "preview",
                 profileName = "Profil de démonstration",
                 playerName = "Joueur Démo",
@@ -63,9 +101,17 @@ class DashboardPreviewRenderTest {
                 onOpenAlliance = {},
                 onOpenSettings = {},
                 coachObjectivesLoader = { _, _ -> emptyList() }
-            )
+                            )
+                        }
+                    }
+                }
+            }
         }
 
+        composeRule.onNodeWithText("Lands of Jail").assertExists()
+        composeRule.onNodeWithText("FR").assertExists()
+        composeRule.onNodeWithTag("assistant-profile-selector").assertExists()
+        composeRule.onNodeWithTag("assistant-destination-menu-trigger").assertExists()
         composeRule.onNodeWithText("LAND OF JAIL").assertExists()
         composeRule.onNodeWithText("ASSISTANT").assertExists()
         composeRule.onNodeWithText("Alliance Démo • R4").assertExists()
