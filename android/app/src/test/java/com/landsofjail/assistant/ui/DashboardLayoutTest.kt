@@ -340,11 +340,12 @@ class DashboardLayoutTest {
             ?: error("Cannot locate DashboardScreen.kt")
         val identity = screen.substringAfter("// Game identity is sourced")
             .substringBefore("// Le rôle et les priorités")
-        assertTrue("Identity metadata row must use the available card width", identity.contains("modifier = Modifier.fillMaxWidth(),") && identity.contains("horizontalArrangement = Arrangement.spacedBy(6.dp)"))
-        assertTrue("Server label must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.9f)"))
-        assertTrue("Alliance name must receive the largest share of the row", identity.contains("modifier = Modifier.weight(1.4f)"))
-        assertTrue("Alliance rank must receive a bounded share of the row", identity.contains("modifier = Modifier.weight(0.5f)"))
-        assertTrue("All identity labels must truncate safely", identity.contains("maxLines = 1") && identity.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Server and rank must share a full-width metadata row", identity.contains("modifier = Modifier.fillMaxWidth(),") && identity.contains("horizontalArrangement = Arrangement.spacedBy(8.dp)"))
+        assertTrue("Server label must have a bounded flexible width", identity.contains("modifier = Modifier.weight(1.4f)"))
+        assertTrue("Rank label must remain independently visible beside the server", identity.contains("modifier = Modifier.weight(0.6f)"))
+        assertTrue("Alliance must receive its own full-width row", identity.contains("modifier = Modifier.fillMaxWidth(),") && identity.contains("allianceName.isNotBlank()"))
+        assertTrue("Alliance label must wrap to two lines instead of being squeezed", identity.contains("allianceName,") && identity.contains("maxLines = 2") && identity.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Server and rank labels must truncate safely", identity.contains("maxLines = 1") && identity.contains("overflow = TextOverflow.Ellipsis"))
     }
 
 
