@@ -160,7 +160,7 @@ jobs:
         run: |
           # Supprimer toute capture d'un éventuel passage précédent : seules les
           # images exportées par ce test pourront être récupérées ensuite.
-          adb shell rm -f /sdcard/Download/LandOfJailAssistant/dashboard-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png
+          adb shell rm -f /sdcard/Download/LandOfJailAssistant/dashboard-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
 
       - name: Récupérer les captures réelles du tableau de bord
@@ -170,7 +170,7 @@ jobs:
           mkdir -p dashboard-preview
           # Les PNG sont publiés par MediaStore dans Downloads : ils survivent
           # au nettoyage du package cible par Android Test Orchestrator.
-          for file in dashboard-preview.png dashboard-shortcuts-preview.png; do
+          for file in dashboard-preview.png dashboard-shortcuts-preview.png dashboard-resources-events-preview.png dashboard-tablet-resources-events-preview.png; do
             device_file="/sdcard/Download/LandOfJailAssistant/$file"
             ready=false
             for attempt in $(seq 1 30); do
@@ -188,10 +188,12 @@ jobs:
           done
           adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/dashboard-preview.png
           adb pull /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png dashboard-preview/dashboard-resources-events-preview.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/dashboard-tablet-resources-events-preview.png
           python3 - <<'PY'
           from pathlib import Path
           import struct
-          for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png"):
+          for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png", "dashboard-resources-events-preview.png", "dashboard-tablet-resources-events-preview.png"):
               path = Path("dashboard-preview") / name
               image = path.read_bytes()
               if len(image) < 24:
@@ -210,6 +212,8 @@ jobs:
           path: |
             dashboard-preview/dashboard-preview.png
             dashboard-preview/dashboard-shortcuts-preview.png
+            dashboard-preview/dashboard-resources-events-preview.png
+            dashboard-preview/dashboard-tablet-resources-events-preview.png
           if-no-files-found: error
           retention-days: 7
       - name: Collecter les journaux si le contrôle échoue
