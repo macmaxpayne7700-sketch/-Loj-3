@@ -573,9 +573,6 @@ internal fun DashboardScreenExtracted(
                         }
                     }
                 }
-        }
-
-
             }
 
             @Composable
@@ -614,9 +611,6 @@ internal fun DashboardScreenExtracted(
                         }
                     }
                 }
-        }
-
-
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
