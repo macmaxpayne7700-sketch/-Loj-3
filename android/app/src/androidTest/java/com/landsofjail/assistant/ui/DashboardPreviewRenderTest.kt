@@ -17,9 +17,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.test.swipeDown
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
@@ -155,7 +152,9 @@ class DashboardPreviewRenderTest {
             )
         }
 
-        composeRule.onRoot().performTouchInput { swipeUp() }
+        // Le conteneur LazyColumn est le seul pilote de défilement du test.
+        // Éviter un geste sur la racine qui peut déplacer un parent hors du nœud tagué.
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Ressources"))
         composeRule.waitForIdle()
         val lowerDashboardBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
