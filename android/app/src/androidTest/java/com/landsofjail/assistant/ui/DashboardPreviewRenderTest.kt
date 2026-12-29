@@ -198,8 +198,9 @@ class DashboardPreviewRenderTest {
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
-        // Le même ciblage sémantique fonctionne quel que soit le viewport.
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(3)
+        // Le LazyColumn tagué reste le conteneur de défilement ciblé en paysage.
+        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true)
+            .performScrollToNode(hasText("Événements", substring = true))
         composeRule.waitForIdle()
         assertTrue(
             "Les panneaux Ressources et Événements doivent être visibles en largeur tablette",
