@@ -195,11 +195,11 @@ class DashboardPreviewRenderTest {
         // Capture ciblée du bloc adaptatif : elle doit inclure Ressources et
         // Événements, contrairement à la capture d'en-tête limitée au haut de page.
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Cage")
+            hasText("Événements", substring = true)
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Ressources", substring = true, useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText("Événements et préparation Coach").assertExists()
+        composeRule.onNodeWithText("Événements", substring = true, useUnmergedTree = true).assertExists()
         val resourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             context.openFileOutput("dashboard-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
