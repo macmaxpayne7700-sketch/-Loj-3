@@ -115,6 +115,7 @@ class DashboardPreviewRenderTest {
                 }
                 }
             }
+            }
         )
 
         composeRule.onNodeWithText("Lands of Jail").assertExists()
