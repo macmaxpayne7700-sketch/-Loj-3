@@ -310,7 +310,7 @@ internal fun DashboardScreenExtracted(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .size(180.dp)
+                                .size(148.dp)
                                 .offset(x = 42.dp, y = (-58).dp)
                                 .clip(RoundedCornerShape(90.dp))
                                 .background(dashboardIce.copy(alpha = 0.07f))
@@ -318,13 +318,13 @@ internal fun DashboardScreenExtracted(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(92.dp)
+                                    .size(76.dp)
                                     .clip(RoundedCornerShape(22.dp))
                                     .background(
                                         Brush.linearGradient(
@@ -357,7 +357,7 @@ internal fun DashboardScreenExtracted(
                             }
                             Column(
                                 modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
                                 Text(
                                     dashboardText(
