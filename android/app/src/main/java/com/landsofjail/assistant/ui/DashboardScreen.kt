@@ -187,7 +187,7 @@ internal fun DashboardScreenExtracted(
     ) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)))), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("dashboard-content"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
