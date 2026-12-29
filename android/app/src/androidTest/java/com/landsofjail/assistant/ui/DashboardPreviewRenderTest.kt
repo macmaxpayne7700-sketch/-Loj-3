@@ -169,7 +169,7 @@ class DashboardPreviewRenderTest {
             initialFrame.recycle()
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Événements", substring = true))
+        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -191,7 +191,7 @@ class DashboardPreviewRenderTest {
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Événements", substring = true))
+        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Événements doit rester présent en largeur tablette",
