@@ -181,9 +181,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-compose-previews
+          # Les captures sont créées depuis working-directory: android.
           path: |
-            dashboard-preview/phone/*.png
-            dashboard-preview/tablet/*.png
+            android/dashboard-preview/phone/*.png
+            android/dashboard-preview/tablet/*.png
           if-no-files-found: error
           retention-days: 7
       - name: Collecter les journaux si le contrôle échoue
