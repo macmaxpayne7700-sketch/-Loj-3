@@ -141,6 +141,30 @@ class DashboardPreviewRenderTest {
             headerBitmap.recycle()
         }
 
+        // Cibler directement l'élément dans le LazyColumn : les gestes
+        // relatifs à la hauteur du viewport variaient après rotation.
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+            hasText("Événements et préparation Coach")
+        )
+        composeRule.waitForIdle()
+        assertTrue(
+            "Le panneau Ressources doit être rendu",
+            composeRule.onAllNodesWithText("Ressources", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
+        assertTrue(
+            "Le panneau Événements doit être rendu",
+            composeRule.onAllNodesWithText("Événements", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        )
+        val resourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            context.openFileOutput("dashboard-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture Ressources/Événements doit être écrite", resourceEventsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            resourceEventsBitmap.recycle()
+        }
+
+
         composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Accès rapide"))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
@@ -167,29 +191,6 @@ class DashboardPreviewRenderTest {
         } finally {
             lowerDashboardBitmap.recycle()
             initialFrame.recycle()
-        }
-
-        // Cibler directement l'élément dans le LazyColumn : les gestes
-        // relatifs à la hauteur du viewport variaient après rotation.
-        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
-            hasText("Événements et préparation Coach")
-        )
-        composeRule.waitForIdle()
-        assertTrue(
-            "Le panneau Ressources doit être rendu",
-            composeRule.onAllNodesWithText("Ressources", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        )
-        assertTrue(
-            "Le panneau Événements doit être rendu",
-            composeRule.onAllNodesWithText("Événements", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-        )
-        val resourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        try {
-            context.openFileOutput("dashboard-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture Ressources/Événements doit être écrite", resourceEventsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
-            }
-        } finally {
-            resourceEventsBitmap.recycle()
         }
 
         // Revenir au début avec le même conteneur avant la rotation.
