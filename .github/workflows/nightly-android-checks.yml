@@ -112,7 +112,7 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Créer et démarrer un émulateur Android
+      - name: Créer et démarrer un émulateur tablette Android
         shell: bash
         run: |
           set -euo pipefail
@@ -122,7 +122,7 @@ jobs:
           # location different from avdmanager's default while emulator uses HOME.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-preview --path "$ANDROID_AVD_HOME/dashboard-preview.avd" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-preview --path "$ANDROID_AVD_HOME/dashboard-preview.avd" --package "system-images;android-35;google_apis;x86_64" --device "pixel_tablet"
           echo "AVD directory: $ANDROID_AVD_HOME"
           "$AVDMANAGER" list avd
           test -s "$ANDROID_AVD_HOME/dashboard-preview.ini"
