@@ -195,7 +195,7 @@ class DashboardPreviewRenderTest {
         // Capture ciblée du bloc adaptatif : elle doit inclure Ressources et
         // Événements, contrairement à la capture d'en-tête limitée au haut de page.
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Événements et préparation Coach")
+            hasText("Cage")
         )
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Ressources", substring = true, useUnmergedTree = true).assertExists()
