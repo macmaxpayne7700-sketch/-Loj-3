@@ -37,7 +37,9 @@ class DashboardPreviewRenderTest {
 
     @Test
     fun renderDashboardWithIsolatedFixtureAndSaveRealComposeCapture() {
-        composeRule.setContent {
+        composeRule.activity.setContentView(
+            androidx.compose.ui.platform.ComposeView(composeRule.activity).apply {
+                setContent {
             var language by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppLanguage.FR) }
             var selectedDestination by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AssistantTab.TABLEAU) }
             androidx.compose.material3.MaterialTheme(colorScheme = androidx.compose.material3.darkColorScheme()) {
@@ -111,8 +113,9 @@ class DashboardPreviewRenderTest {
                         }
                     }
                 }
+                }
             }
-        }
+        )
 
         composeRule.onNodeWithText("Lands of Jail").assertExists()
         composeRule.onNodeWithText("FR").assertExists()
