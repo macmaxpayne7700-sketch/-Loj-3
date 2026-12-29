@@ -217,10 +217,10 @@ class DashboardPreviewRenderTest {
         }
         composeRule.waitForIdle()
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Événements et préparation Coach")
+            hasText("Cage")
         )
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Événements et préparation Coach").assertExists()
+        composeRule.onNodeWithText("Événements et préparation Coach", useUnmergedTree = true).assertExists()
         val wideResourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture paysage doit avoir une largeur tablette", wideResourceEventsBitmap.width >= 600)
