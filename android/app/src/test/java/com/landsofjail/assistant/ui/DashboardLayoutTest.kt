@@ -106,6 +106,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerIdentityCardUsesCompactMascotAndReducedVerticalSpacing() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        assertTrue("The player identity mascot should be compact at 76dp", identity.contains(".size(76.dp)"))
+        assertTrue("The identity card should use reduced vertical padding", identity.contains(".padding(horizontal = 14.dp, vertical = 11.dp)"))
+        assertTrue("The player identity metadata should remain grouped with tighter spacing", identity.contains("verticalArrangement = Arrangement.spacedBy(5.dp)"))
+    }
+
+    @Test
     fun partialPlayerIdentityDoesNotRenderAnEmptyPlayerName() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
