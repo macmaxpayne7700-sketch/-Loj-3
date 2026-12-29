@@ -37,7 +37,8 @@ class DashboardPreviewRenderTest {
 
     @Test
     fun renderDashboardWithIsolatedFixtureAndSaveRealComposeCapture() {
-        composeRule.activity.setContentView(
+        composeRule.activity.runOnUiThread {
+            composeRule.activity.setContentView(
             androidx.compose.ui.platform.ComposeView(composeRule.activity).apply {
                 setContent {
             var language by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppLanguage.FR) }
@@ -116,7 +117,9 @@ class DashboardPreviewRenderTest {
                 }
             }
             }
-        )
+            )
+        }
+        composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Lands of Jail").assertExists()
         composeRule.onNodeWithText("FR").assertExists()
