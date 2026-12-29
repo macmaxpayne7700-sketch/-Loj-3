@@ -610,6 +610,7 @@ internal fun DashboardScreenExtracted(
                             }
                         }
                     }
+                    }
                 }
             }
 
