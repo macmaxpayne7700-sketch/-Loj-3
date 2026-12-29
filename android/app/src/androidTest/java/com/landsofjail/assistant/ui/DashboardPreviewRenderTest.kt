@@ -144,7 +144,7 @@ class DashboardPreviewRenderTest {
             headerBitmap.recycle()
         }
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Accès rapide"))
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Accès rapide"))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
@@ -170,15 +170,11 @@ class DashboardPreviewRenderTest {
             initialFrame.recycle()
         }
 
-        // Revenir vers le haut puis avancer légèrement : la capture doit
-        // cadrer le panneau Ressources/Événements, pas la zone des raccourcis.
-        repeat(3) {
-            composeRule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
-            composeRule.waitForIdle()
-        }
-        composeRule.onNode(hasScrollAction()).performTouchInput {
-            swipeUp(startY = height * 0.78f, endY = height * 0.58f)
-        }
+        // Cibler directement l'élément dans le LazyColumn : les gestes
+        // relatifs à la hauteur du viewport variaient après rotation.
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+            hasText("Événements et préparation Coach")
+        )
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -197,21 +193,18 @@ class DashboardPreviewRenderTest {
             resourceEventsBitmap.recycle()
         }
 
-        // Replacer le LazyColumn en tête avant le rendu large : sinon la
-        // capture tablette ne montre que les raccourcis situés plus bas.
-        repeat(4) {
-            composeRule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
-            composeRule.waitForIdle()
-        }
+        // Revenir au début avec le même conteneur avant la rotation.
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+            hasText("LAND OF JAIL")
+        )
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
-        // Après rotation, le viewport est plus court : faire défiler vers le
-        // bas pour cadrer réellement les panneaux Ressources/Événements.
-        repeat(3) {
-            composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-        }
+        // Le même ciblage sémantique fonctionne quel que soit le viewport.
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
+            hasText("Événements et préparation Coach")
+        )
+        composeRule.waitForIdle()
         assertTrue(
             "Les panneaux Ressources et Événements doivent être visibles en largeur tablette",
             composeRule.onAllNodesWithText("Événements", substring = true, useUnmergedTree = true)
