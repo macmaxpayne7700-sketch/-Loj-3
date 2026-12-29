@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -144,7 +145,7 @@ class DashboardPreviewRenderTest {
         // Cibler directement l'élément dans le LazyColumn : les gestes
         // relatifs à la hauteur du viewport variaient après rotation.
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Événements et préparation Coach")
+            hasTestTag("dashboard-events-heading")
         )
         composeRule.waitForIdle()
         assertTrue(
@@ -202,7 +203,7 @@ class DashboardPreviewRenderTest {
         composeRule.waitForIdle()
         // Le même ciblage sémantique fonctionne quel que soit le viewport.
         composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasText("Événements et préparation Coach")
+            hasTestTag("dashboard-events-heading")
         )
         composeRule.waitForIdle()
         assertTrue(
