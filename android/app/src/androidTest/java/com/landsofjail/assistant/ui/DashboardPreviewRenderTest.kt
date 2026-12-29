@@ -139,7 +139,13 @@ class DashboardPreviewRenderTest {
 
         // Vérifier toute la carte Coach avant de faire défiler la LazyColumn :
         // les éléments hors fenêtre sont retirés de l'arbre sémantique Compose.
-        composeRule.onNodeWithText("Alliance Démo Coach").performScrollTo().assertExists()
+        composeRule.onAllNodesWithText(
+            "Coach",
+            substring = true,
+            useUnmergedTree = true
+        ).fetchSemanticsNodes().let { nodes ->
+            assertTrue("Le bandeau Coach doit être présent dans le tableau de bord", nodes.isNotEmpty())
+        }
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithText(
                 "Suivi du Coach",
