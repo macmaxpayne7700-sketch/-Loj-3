@@ -60,6 +60,7 @@ internal fun DashboardScreenExtracted(
     heroesCount: Int,
     robotsCount: Int,
     resourcesCount: Int,
+    resourceRecords: List<ResourceRecord>,
     pendingImportsCount: Int,
     onAnalyzeImportedImages: () -> Unit,
     onPickImage: () -> Unit,
@@ -68,6 +69,7 @@ internal fun DashboardScreenExtracted(
     onOpenResources: () -> Unit,
     onOpenCoachResources: () -> Unit,
     onOpenEvents: () -> Unit,
+    onOpenEventMode: (AdviceMode) -> Unit,
     onOpenCodes: () -> Unit,
     onOpenIdeas: () -> Unit,
     onOpenAlliance: () -> Unit,
@@ -367,6 +369,75 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        // Resource origins are explicit in OCR data: never merge bag quantities
+        // with the game's main-bar quantities or silently classify UNKNOWN rows.
+        item {
+            val bagResources = resourceRecords.filter { it.origin == ResourceOrigin.BAG }
+            val mainDisplayResources = resourceRecords.filter { it.origin == ResourceOrigin.MAIN_DISPLAY }
+            val unknownResources = resourceRecords.filter { it.origin == ResourceOrigin.UNKNOWN }
+            Card(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = dashboardPanel),
+                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.45f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text(
+                        dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = dashboardGold
+                    )
+                    @Composable
+                    fun ResourceGroup(title: String, records: List<ResourceRecord>, emptyLabel: String) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(title, color = dashboardIce, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            if (records.isEmpty()) {
+                                Text(emptyLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            } else {
+                                records.forEach { record ->
+                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(record.nom, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(record.quantiteTexte, fontWeight = FontWeight.Bold, color = dashboardWhite, style = MaterialTheme.typography.bodyMedium)
+                                        if (record.incertain) {
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
+                                                color = dashboardGold,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    ResourceGroup(
+                        dashboardText(currentLang, "Dans le Sac", "In the Bag", "Im Lager", "Çantada", "В сумке", "背包内", "Nello zaino"),
+                        bagResources,
+                        dashboardText(currentLang, "Aucune quantité du Sac capturée", "No bag quantities captured", "Keine Lagerwerte erfasst", "Çanta miktarı alınmadı", "Данные сумки не получены", "尚未读取背包数量", "Nessuna quantità dello zaino acquisita")
+                    )
+                    HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
+                    ResourceGroup(
+                        dashboardText(currentLang, "Barre du jeu / hors Sac", "Game bar / outside Bag", "Spielanzeige / außerhalb des Lagers", "Oyun çubuğu / çanta dışı", "Панель игры / вне сумки", "游戏栏 / 背包外", "Barra gioco / fuori zaino"),
+                        mainDisplayResources,
+                        dashboardText(currentLang, "Aucune quantité hors Sac capturée", "No outside-bag quantities captured", "Keine Werte außerhalb des Lagers erfasst", "Çanta dışı miktar alınmadı", "Данные вне сумки не получены", "尚未读取背包外数量", "Nessuna quantità fuori dallo zaino acquisita")
+                    )
+                    if (unknownResources.isNotEmpty()) {
+                        HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
+                        ResourceGroup(
+                            dashboardText(currentLang, "Origine à confirmer", "Source to confirm", "Quelle prüfen", "Kaynak doğrulanacak", "Источник уточняется", "来源待确认", "Origine da confermare"),
+                            unknownResources,
+                            ""
+                        )
+                    }
+                    TextButton(onClick = onOpenResources, modifier = Modifier.align(Alignment.End)) {
+                        Text(dashboardText(currentLang, "Ouvrir les ressources", "Open resources", "Ressourcen öffnen", "Kaynakları aç", "Открыть ресурсы", "打开资源", "Apri risorse"))
+                    }
+                }
+            }
+        }
+
         item {
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -619,6 +690,37 @@ internal fun DashboardScreenExtracted(
                                 }
                             }
                             repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = dashboardWhite
+                )
+                listOf(
+                    Triple(AdviceMode.GORILLA_LEGION, "🦍", dashboardText(currentLang, "Gorille", "Gorilla", "Gorilla", "Goril", "Горилла", "大猩猩", "Gorilla")),
+                    Triple(AdviceMode.TRIAL_CAGE, "🏆", dashboardText(currentLang, "Cage", "Cage", "Käfig", "Kafes", "Клетка", "牢笼", "Gabbia")),
+                    Triple(AdviceMode.TURMOIL_SURGE, "⚔️", dashboardText(currentLang, "Tumulte", "Turmoil", "Aufruhr", "Kargaşa", "Смятение", "动乱", "Tumulto"))
+                ).forEach { (mode, symbol, label) ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = dashboardPanelRaised),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.28f))
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(symbol, style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.width(10.dp))
+                            Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
                         }
                     }
                 }
