@@ -170,7 +170,15 @@ class DashboardPreviewRenderTest {
             initialFrame.recycle()
         }
 
-        composeRule.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        // Revenir vers le haut puis avancer légèrement : la capture doit
+        // cadrer le panneau Ressources/Événements, pas la zone des raccourcis.
+        repeat(3) {
+            composeRule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+            composeRule.waitForIdle()
+        }
+        composeRule.onNode(hasScrollAction()).performTouchInput {
+            swipeUp(startY = height * 0.78f, endY = height * 0.58f)
+        }
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -189,14 +197,20 @@ class DashboardPreviewRenderTest {
             resourceEventsBitmap.recycle()
         }
 
+        // Replacer le LazyColumn en tête avant le rendu large : sinon la
+        // capture tablette ne montre que les raccourcis situés plus bas.
+        repeat(4) {
+            composeRule.onNode(hasScrollAction()).performTouchInput { swipeDown() }
+            composeRule.waitForIdle()
+        }
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
-        // La présence du panneau Événements est vérifiée dans la capture
-        // dédiée ci-dessus. Après rotation, on valide ici la vraie largeur
-        // de rendu et on conserve une capture large sans dépendre de la
-        // présence sémantique d'un élément LazyColumn hors écran.
-        composeRule.waitForIdle()
+        assertTrue(
+            "Les panneaux Ressources et Événements doivent être visibles en largeur tablette",
+            composeRule.onAllNodesWithText("Événements", substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        )
         val wideResourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture paysage doit avoir une largeur tablette", wideResourceEventsBitmap.width >= 600)
