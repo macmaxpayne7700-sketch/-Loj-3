@@ -280,87 +280,178 @@ internal fun DashboardScreenExtracted(
 
         // Game identity is sourced from the active profile's alliance workspace,
         // never from a hard-coded alliance or the local profile nickname.
+        // Hero joueur : panneau d'identité plus illustré, sans inventer de portrait.
+        // Le loup est la mascotte de l'application ; les données affichées viennent du profil actif.
         if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
             item {
                 Card(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
-                        dashboardGold.copy(alpha = 0.38f)
+                        dashboardGold.copy(alpha = 0.62f)
                     )
                 ) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFF174D78),
+                                        Color(0xFF0D3154),
+                                        Color(0xFF091F3A)
+                                    )
+                                )
+                            )
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(180.dp)
+                                .offset(x = 42.dp, y = (-58).dp)
+                                .clip(RoundedCornerShape(90.dp))
+                                .background(dashboardIce.copy(alpha = 0.07f))
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                (displayedPlayerName.ifBlank { allianceName }.ifBlank { server })
-                                    .trim().firstOrNull()?.uppercaseChar()?.toString() ?: "•",
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        Column(
-                            Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Text(
-                                dashboardText(currentLang, "Fiche joueur", "Player profile", "Spielerprofil", "Oyuncu profili", "Профиль игрока", "玩家资料", "Profilo giocatore"),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (displayedPlayerName.isNotBlank()) {
-                                Text(
-                                    displayedPlayerName,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                            Box(
+                                modifier = Modifier
+                                    .size(92.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                dashboardGold.copy(alpha = 0.30f),
+                                                dashboardIce.copy(alpha = 0.14f)
+                                            )
+                                        )
+                                    )
+                                    .padding(7.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(
+                                        id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)
+                                    ),
+                                    contentDescription = dashboardText(
+                                        currentLang,
+                                        "Mascotte loup de l’application",
+                                        "App wolf mascot",
+                                        "Wolf-Maskottchen der App",
+                                        "Uygulama kurt maskotu",
+                                        "Талисман-волк приложения",
+                                        "应用狼吉祥物",
+                                        "Mascotte lupo dell’app"
+                                    ),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                if (server.isNotBlank()) {
+                                Text(
+                                    dashboardText(
+                                        currentLang,
+                                        "PROFIL JOUEUR",
+                                        "PLAYER PROFILE",
+                                        "SPIELERPROFIL",
+                                        "OYUNCU PROFİLİ",
+                                        "ПРОФИЛЬ ИГРОКА",
+                                        "玩家资料",
+                                        "PROFILO GIOCATORE"
+                                    ),
+                                    color = dashboardGold,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Black,
+                                    letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified
+                                )
+                                if (displayedPlayerName.isNotBlank()) {
                                     Text(
-                                        dashboardText(currentLang, "Serveur $server", "Server $server", "Server $server", "Sunucu $server", "Сервер $server", "服务器 $server", "Server $server"),
-                                        modifier = Modifier.weight(0.9f),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
+                                        displayedPlayerName,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (server.isNotBlank()) {
+                                        Surface(
+                                            color = Color.White.copy(alpha = 0.10f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text(
+                                                dashboardText(
+                                                    currentLang,
+                                                    "SERVEUR $server",
+                                                    "SERVER $server",
+                                                    "SERVER $server",
+                                                    "SUNUCU $server",
+                                                    "СЕРВЕР $server",
+                                                    "服务器 $server",
+                                                    "SERVER $server"
+                                                ),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                                color = Color(0xFFE5F2FF),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    if (allianceRank.isNotBlank()) {
+                                        Surface(
+                                            color = dashboardGold.copy(alpha = 0.18f),
+                                            shape = RoundedCornerShape(8.dp)
+                                        ) {
+                                            Text(
+                                                allianceRank,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                                color = dashboardGold,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
                                 }
                                 if (allianceName.isNotBlank()) {
-                                    Text(
-                                        allianceName,
-                                        modifier = Modifier.weight(1.4f),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                if (allianceRank.isNotBlank()) {
-                                    Text(
-                                        allianceRank,
-                                        modifier = Modifier.weight(0.5f),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Shield,
+                                            contentDescription = null,
+                                            tint = dashboardIce,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            allianceName,
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
