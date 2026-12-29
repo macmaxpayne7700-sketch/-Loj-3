@@ -491,15 +491,50 @@ internal fun DashboardScreenExtracted(
                                 Text(emptyLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                             } else {
                                 records.forEach { record ->
-                                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(record.nom, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(record.quantiteTexte, fontWeight = FontWeight.Bold, color = dashboardWhite, style = MaterialTheme.typography.bodyMedium)
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(
+                                                        dashboardIce.copy(alpha = 0.10f),
+                                                        dashboardPanelRaised.copy(alpha = 0.22f),
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
+                                            .padding(horizontal = 9.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            record.nom,
+                                            modifier = Modifier.weight(1f),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Surface(
+                                            color = dashboardIce.copy(alpha = 0.14f),
+                                            shape = RoundedCornerShape(7.dp)
+                                        ) {
+                                            Text(
+                                                record.quantiteTexte,
+                                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                                fontWeight = FontWeight.Bold,
+                                                color = dashboardWhite,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 1
+                                            )
+                                        }
                                         if (record.incertain) {
-                                            Spacer(Modifier.width(6.dp))
+                                            Spacer(Modifier.width(7.dp))
                                             Text(
                                                 dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
                                                 color = dashboardGold,
-                                                style = MaterialTheme.typography.labelSmall
+                                                style = MaterialTheme.typography.labelSmall,
+                                                maxLines = 1
                                             )
                                         }
                                     }
