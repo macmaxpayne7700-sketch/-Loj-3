@@ -587,7 +587,7 @@ internal fun DashboardScreenExtracted(
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.semantics { heading() }.testTag("dashboard-events-heading"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = dashboardWhite
