@@ -14,11 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
@@ -145,7 +143,7 @@ class DashboardPreviewRenderTest {
 
         // Cibler directement l'élément dans le LazyColumn : les gestes
         // relatifs à la hauteur du viewport variaient après rotation.
-        composeRule.onNode(hasScrollAction()).performScrollToIndex(3)
+        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Événements", substring = true))
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -165,7 +163,7 @@ class DashboardPreviewRenderTest {
         }
 
 
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Accès rapide"))
+        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Accès rapide"))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
@@ -178,7 +176,7 @@ class DashboardPreviewRenderTest {
 
         // Le conteneur LazyColumn est le seul pilote de défilement du test.
         // Éviter un geste sur la racine qui peut déplacer un parent hors du nœud tagué.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Ressources"))
+        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Ressources"))
         composeRule.waitForIdle()
         val lowerDashboardBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
@@ -194,7 +192,7 @@ class DashboardPreviewRenderTest {
         }
 
         // Revenir au début avec le même conteneur avant la rotation.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(
+        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(
             hasText("LAND OF JAIL")
         )
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
