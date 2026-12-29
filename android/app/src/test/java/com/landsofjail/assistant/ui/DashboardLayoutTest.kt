@@ -114,7 +114,7 @@ class DashboardLayoutTest {
             .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
         assertTrue("The identity card should remain available when any profile identity field exists", identity.contains("displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()"))
         assertTrue("A missing player name must not leave an empty title in the identity card", identity.contains("if (displayedPlayerName.isNotBlank())"))
-        assertTrue("The avatar initial should fall back to alliance name, then server", identity.contains("displayedPlayerName.ifBlank { allianceName }.ifBlank { server }"))
+        assertTrue("The player panel must use the seasonal app wolf mascot instead of a fabricated avatar", identity.contains("SeasonalLauncherIcon.drawableForMonth(currentMonth)"))
         assertTrue("Long player names must remain safely truncated", identity.contains("maxLines = 1") && identity.contains("overflow = TextOverflow.Ellipsis"))
     }
 
@@ -381,7 +381,7 @@ class DashboardLayoutTest {
             .substringBefore("// Le rôle et les priorités")
         assertTrue("Local profile name must be the fallback identity", screen.contains("val displayedPlayerName = playerName.ifBlank { profileName }"))
         assertTrue("Identity card must appear when only the local profile name is available", identity.contains("if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank())"))
-        assertTrue("Avatar initial must use the displayed fallback name", identity.contains("displayedPlayerName.ifBlank { allianceName }.ifBlank { server }"))
+        assertTrue("The player panel must use the seasonal app wolf mascot instead of a fabricated avatar", identity.contains("SeasonalLauncherIcon.drawableForMonth(currentMonth)"))
         assertTrue("Identity title must use the displayed fallback name", identity.contains("displayedPlayerName,"))
     }
 
