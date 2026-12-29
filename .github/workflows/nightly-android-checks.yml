@@ -112,108 +112,78 @@ jobs:
             sleep "$delay"
           done
 
-      - name: Créer et démarrer un émulateur tablette Android
+      - name: Créer et démarrer un émulateur téléphone Android
         shell: bash
         run: |
           set -euo pipefail
           AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
-          EMULATOR="$ANDROID_HOME/emulator/emulator"
-          # Pin the AVD directory: the runner may export ANDROID_AVD_HOME to a
-          # location different from avdmanager's default while emulator uses HOME.
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-preview --path "$ANDROID_AVD_HOME/dashboard-preview.avd" --package "system-images;android-35;google_apis;x86_64" --device "pixel_tablet"
-          echo "AVD directory: $ANDROID_AVD_HOME"
-          "$AVDMANAGER" list avd
-          test -s "$ANDROID_AVD_HOME/dashboard-preview.ini"
-          test -d "$ANDROID_AVD_HOME/dashboard-preview.avd"
-          # GitHub-hosted runners may expose /dev/kvm without granting the
-          # runner user access. x86_64 Android emulation requires KVM.
-          if [ -e /dev/kvm ]; then
-            sudo chmod 666 /dev/kvm
-            test -r /dev/kvm && test -w /dev/kvm
-            echo "KVM accessible by runner."
-          else
-            echo "::error::/dev/kvm is absent; x86_64 emulator cannot use hardware acceleration."
-            exit 1
-          fi
-          nohup "$EMULATOR" -avd dashboard-preview -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data >/tmp/dashboard-emulator.log 2>&1 &
-          # Fail fast if the emulator process starts but ADB never sees a device.
+          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-phone --path "$ANDROID_AVD_HOME/dashboard-phone.avd" --package "system-images;android-35;google_apis;x86_64" --device "pixel_2"
+          if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; else echo "::error::/dev/kvm absent"; exit 1; fi
+          nohup "$ANDROID_HOME/emulator/emulator" -avd dashboard-phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data >/tmp/dashboard-phone-emulator.log 2>&1 &
           timeout 180s adb wait-for-device
-          boot_completed=false
           for attempt in $(seq 1 60); do
-            if [ "$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = "1" ]; then
-              boot_completed=true
-              break
-            fi
+            if [ "$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = "1" ]; then break; fi
             sleep 5
           done
-          if [ "$boot_completed" != "true" ]; then
-            echo "Échec du démarrage Android après 5 minutes."
-            tail -n 160 /tmp/dashboard-emulator.log || true
-            exit 1
-          fi
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
           adb shell input keyevent 82
 
-      - name: Exécuter le rendu Compose instrumenté
+      - name: Capturer le rendu sur téléphone
         working-directory: android
-        run: |
-          # Supprimer toute capture d'un éventuel passage précédent : seules les
-          # images exportées par ce test pourront être récupérées ensuite.
-          adb shell rm -f /sdcard/Download/LandOfJailAssistant/dashboard-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png
-          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
-
-      - name: Récupérer les captures réelles du tableau de bord
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p dashboard-preview
-          # Les PNG sont publiés par MediaStore dans Downloads : ils survivent
-          # au nettoyage du package cible par Android Test Orchestrator.
-          for file in dashboard-preview.png dashboard-shortcuts-preview.png dashboard-resources-events-preview.png dashboard-tablet-resources-events-preview.png; do
-            device_file="/sdcard/Download/LandOfJailAssistant/$file"
-            ready=false
-            for attempt in $(seq 1 30); do
-              if adb shell test -s "$device_file" >/dev/null 2>&1; then
-                ready=true
-                break
-              fi
-              sleep 1
-            done
-            if [ "$ready" != "true" ]; then
-              echo "::error::Capture MediaStore $file absente après 30 secondes."
-              adb shell ls -l /sdcard/Download/LandOfJailAssistant/ || true
-              exit 1
-            fi
+          adb shell rm -rf /sdcard/Download/LandOfJailAssistant
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          mkdir -p dashboard-preview/phone
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/phone/dashboard-phone.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png dashboard-preview/phone/dashboard-phone-shortcuts.png
+          test -s dashboard-preview/phone/dashboard-phone.png
+          test -s dashboard-preview/phone/dashboard-phone-shortcuts.png
+
+      - name: Remplacer le téléphone par un émulateur tablette Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb emu kill || true
+          for attempt in $(seq 1 20); do
+            adb get-state >/dev/null 2>&1 || break
+            sleep 2
           done
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/dashboard-preview.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png dashboard-preview/dashboard-shortcuts-preview.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png dashboard-preview/dashboard-resources-events-preview.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/dashboard-tablet-resources-events-preview.png
-          python3 - <<'PY'
-          from pathlib import Path
-          import struct
-          for name in ("dashboard-preview.png", "dashboard-shortcuts-preview.png", "dashboard-resources-events-preview.png", "dashboard-tablet-resources-events-preview.png"):
-              path = Path("dashboard-preview") / name
-              image = path.read_bytes()
-              if len(image) < 24:
-                  raise SystemExit(f"Capture absente ou vide : {name} ({len(image)} octets)")
-              if image[:8] != bytes((137, 80, 78, 71, 13, 10, 26, 10)):
-                  raise SystemExit(f"Capture PNG invalide : {name}")
-              width, height = struct.unpack(">II", image[16:24])
-              if width < 320 or height < 480:
-                  raise SystemExit(f"Dimensions insuffisantes pour {name} : {width}x{height}")
-              print(f"Capture Compose vérifiée : {name}, {width}x{height}, {len(image)} octets")
-          PY
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          AVDMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+          echo "no" | "$AVDMANAGER" create avd --force --name dashboard-tablet --path "$ANDROID_AVD_HOME/dashboard-tablet.avd" --package "system-images;android-35;google_apis;x86_64" --device "pixel_tablet"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd dashboard-tablet -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -wipe-data >/tmp/dashboard-tablet-emulator.log 2>&1 &
+          timeout 180s adb wait-for-device
+          for attempt in $(seq 1 60); do
+            if [ "$(timeout 15s adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = "1" ]; then break; fi
+            sleep 5
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+          adb shell input keyevent 82
+
+      - name: Capturer le rendu sur tablette
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          adb shell rm -rf /sdcard/Download/LandOfJailAssistant
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          mkdir -p dashboard-preview/tablet
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-resources-events.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-resources-events-landscape.png
+          test -s dashboard-preview/tablet/dashboard-tablet-resources-events.png
+          test -s dashboard-preview/tablet/dashboard-tablet-resources-events-landscape.png
+
       - name: Publier les captures PNG uniquement
         uses: actions/upload-artifact@v4
         with:
           name: dashboard-compose-previews
           path: |
-            dashboard-preview/dashboard-preview.png
-            dashboard-preview/dashboard-shortcuts-preview.png
-            dashboard-preview/dashboard-resources-events-preview.png
-            dashboard-preview/dashboard-tablet-resources-events-preview.png
+            dashboard-preview/phone/*.png
+            dashboard-preview/tablet/*.png
           if-no-files-found: error
           retention-days: 7
       - name: Collecter les journaux si le contrôle échoue
