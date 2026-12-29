@@ -115,7 +115,7 @@ class DashboardLayoutTest {
         assertTrue("The identity card should remain available when any profile identity field exists", identity.contains("displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()"))
         assertTrue("A missing player name must not leave an empty title in the identity card", identity.contains("if (displayedPlayerName.isNotBlank())"))
         assertTrue("The player panel must use the seasonal app wolf mascot instead of a fabricated avatar", identity.contains("SeasonalLauncherIcon.drawableForMonth(currentMonth)"))
-        assertTrue("Long player names must remain safely truncated", identity.contains("maxLines = 1") && identity.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Long player names must remain safely truncated within the two-line identity title", identity.contains("maxLines = 2") && identity.contains("overflow = TextOverflow.Ellipsis"))
     }
 
     @Test
