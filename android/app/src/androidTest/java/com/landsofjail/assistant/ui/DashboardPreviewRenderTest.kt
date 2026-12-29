@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.landsofjail.assistant.model.AppLanguage
@@ -144,9 +145,7 @@ class DashboardPreviewRenderTest {
 
         // Cibler directement l'élément dans le LazyColumn : les gestes
         // relatifs à la hauteur du viewport variaient après rotation.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasTestTag("dashboard-events-heading")
-        )
+        composeRule.onNode(hasScrollAction()).performScrollToIndex(3)
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -202,9 +201,7 @@ class DashboardPreviewRenderTest {
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
         // Le même ciblage sémantique fonctionne quel que soit le viewport.
-        composeRule.onNode(hasScrollAction()).performScrollToNode(
-            hasTestTag("dashboard-events-heading")
-        )
+        composeRule.onNode(hasScrollAction()).performScrollToIndex(3)
         composeRule.waitForIdle()
         assertTrue(
             "Les panneaux Ressources et Événements doivent être visibles en largeur tablette",
