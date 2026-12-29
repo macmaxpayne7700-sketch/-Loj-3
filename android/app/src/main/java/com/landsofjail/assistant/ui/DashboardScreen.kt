@@ -385,76 +385,80 @@ internal fun DashboardScreenExtracted(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (server.isNotBlank()) {
-                                        Surface(
-                                            modifier = Modifier.weight(0.9f),
-                                            color = Color.White.copy(alpha = 0.10f),
-                                            shape = RoundedCornerShape(8.dp)
-                                        ) {
-                                            Text(
-                                                dashboardText(
-                                                    currentLang,
-                                                    "SERVEUR $server",
-                                                    "SERVER $server",
-                                                    "SERVER $server",
-                                                    "SUNUCU $server",
-                                                    "СЕРВЕР $server",
-                                                    "服务器 $server",
-                                                    "SERVER $server"
-                                                ),
-                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
-                                                color = Color(0xFFE5F2FF),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                // Two metadata rows avoid squeezing the active server,
+                                // alliance name and rank into a single narrow line.
+                                if (server.isNotBlank() || allianceRank.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (server.isNotBlank()) {
+                                            Surface(
+                                                modifier = Modifier.weight(1.4f),
+                                                color = Color.White.copy(alpha = 0.10f),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Text(
+                                                    dashboardText(
+                                                        currentLang,
+                                                        "SERVEUR $server",
+                                                        "SERVER $server",
+                                                        "SERVER $server",
+                                                        "SUNUCU $server",
+                                                        "СЕРВЕР $server",
+                                                        "服务器 $server",
+                                                        "SERVER $server"
+                                                    ),
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                                                    color = Color(0xFFE5F2FF),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        if (allianceRank.isNotBlank()) {
+                                            Surface(
+                                                modifier = Modifier.weight(0.6f),
+                                                color = dashboardGold.copy(alpha = 0.18f),
+                                                shape = RoundedCornerShape(8.dp)
+                                            ) {
+                                                Text(
+                                                    allianceRank,
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                                                    color = dashboardGold,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
                                     }
-                                    if (allianceName.isNotBlank()) {
-                                        Row(
-                                            modifier = Modifier.weight(1.4f),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                Icons.Outlined.Shield,
-                                                contentDescription = null,
-                                                tint = dashboardIce,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                allianceName,
-                                                modifier = Modifier.weight(1f),
-                                                color = Color.White,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    if (allianceRank.isNotBlank()) {
-                                        Surface(
-                                            modifier = Modifier.weight(0.5f),
-                                            color = dashboardGold.copy(alpha = 0.18f),
-                                            shape = RoundedCornerShape(8.dp)
-                                        ) {
-                                            Text(
-                                                allianceRank,
-                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
-                                                color = dashboardGold,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
+                                }
+                                if (allianceName.isNotBlank()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.Shield,
+                                            contentDescription = null,
+                                            tint = dashboardIce,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            allianceName,
+                                            modifier = Modifier.weight(1f),
+                                            color = Color.White,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
