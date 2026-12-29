@@ -184,8 +184,49 @@ class DashboardPreviewRenderTest {
         // L'Orchestrator désinstalle/nettoie le package cible après le scénario.
         // Copier les captures vers le stockage partagé AVANT cette phase permet
         // au workflow de les récupérer avec adb pull.
+        // Capture ciblée du bloc adaptatif : elle doit inclure Ressources et
+        // Événements, contrairement à la capture d'en-tête limitée au haut de page.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(
+            hasText("Événements et préparation Coach")
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Ressources", substring = true, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Événements et préparation Coach").assertExists()
+        val resourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            context.openFileOutput("dashboard-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture Ressources/Événements doit être écrite", resourceEventsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            resourceEventsBitmap.recycle()
+        }
+
+        // Passer l'émulateur en paysage pour vérifier le seuil tablette réel
+        // (>= 600 dp) sur le même écran et le même jeu de données isolé.
+        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        composeRule.waitUntil(15_000) {
+            composeRule.activity.resources.configuration.screenWidthDp >= 600
+        }
+        composeRule.waitForIdle()
+        composeRule.onNode(hasScrollAction()).performScrollToNode(
+            hasText("Événements et préparation Coach")
+        )
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Événements et préparation Coach").assertExists()
+        val wideResourceEventsBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            assertTrue("La capture paysage doit avoir une largeur tablette", wideResourceEventsBitmap.width >= 600)
+            context.openFileOutput("dashboard-tablet-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture tablette Ressources/Événements doit être écrite", wideResourceEventsBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            wideResourceEventsBitmap.recycle()
+        }
+
         exportCaptureForWorkflow(context, "dashboard-preview.png")
         exportCaptureForWorkflow(context, "dashboard-shortcuts-preview.png")
+        exportCaptureForWorkflow(context, "dashboard-resources-events-preview.png")
+        exportCaptureForWorkflow(context, "dashboard-tablet-resources-events-preview.png")
     }
 
     private fun exportCaptureForWorkflow(
