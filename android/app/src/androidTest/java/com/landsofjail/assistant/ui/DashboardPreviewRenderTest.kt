@@ -14,7 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -142,20 +144,11 @@ class DashboardPreviewRenderTest {
         // Le chargement Coach dépend du cycle de vie RESUMED et des données de profil ;
         // il sera validé dans un scénario dédié avec un profil persistant.
 
-        // Les huit raccourcis de l'accueil restent visibles en complément
-        // du menu déroulant de navigation du Scaffold.
-        // Les éléments hors écran d’une LazyColumn ne sont pas encore dans l’arbre sémantique.
-        var quickAccessVisible = false
-        for (attempt in 0 until 6) {
-            quickAccessVisible = composeRule.onAllNodesWithText(
-                "Accès rapide",
-                useUnmergedTree = true
-            ).fetchSemanticsNodes().isNotEmpty()
-            if (quickAccessVisible) break
-            composeRule.onRoot().performTouchInput { swipeUp() }
-            composeRule.waitForIdle()
-        }
-        assertTrue("La section des huit raccourcis doit apparaître après défilement", quickAccessVisible)
+        // Faire défiler explicitement la LazyColumn qui porte le contenu du dashboard.
+        // Un swipe sur la racine du Scaffold peut être intercepté par les barres
+        // supérieures ; l'action sémantique cible directement la liste scrollable.
+        composeRule.onNode(hasScrollAction()).performScrollToNode(hasText("Accès rapide"))
+        composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
             assertTrue(
