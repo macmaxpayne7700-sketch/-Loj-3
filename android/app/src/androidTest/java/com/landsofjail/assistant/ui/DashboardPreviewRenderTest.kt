@@ -45,57 +45,35 @@ class DashboardPreviewRenderTest {
         composeRule.onNodeWithText("ASSISTANT").assertExists()
         composeRule.onNodeWithText("Alliance Démo • R4").assertExists()
         composeRule.onNodeWithText("Joueur Démo").assertExists()
-        composeRule.waitForIdle()
 
+        // L'orientation est définie par le workflow AVANT le lancement du test.
+        // On ne tourne jamais l'activité ici : Android ne peut donc pas remplacer
+        // le contenu isolé par l'écran d'authentification pendant la capture.
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        // Le profil AVD tablette démarre en paysage : imposer explicitement le
-        // portrait avant la première capture pour obtenir deux vrais rendus distincts.
-        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        composeRule.waitUntil(15_000) {
-            composeRule.activity.resources.configuration.screenHeightDp >
-                composeRule.activity.resources.configuration.screenWidthDp
-        }
-        composeRule.waitForIdle()
-        // Orientation changes recreate MainActivity; restore the isolated fixture,
-        // never capture the real authentication gate as if it were the dashboard.
-        installPreviewContent()
-        composeRule.onNodeWithText("Joueur Démo").assertExists()
-        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        val initialFrame = headerBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-        try {
-            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
-            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
-            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
-            }
-        } finally {
-            headerBitmap.recycle()
-        }
-
-        // Capturer le dashboard tel qu'il apparaît à l'ouverture, sans dépendre
-        // d'une recherche de nœud dans l'arbre de défilement Compose.
-        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        composeRule.waitUntil(15_000) {
-            composeRule.activity.resources.configuration.screenWidthDp >= 600 &&
-                composeRule.activity.resources.configuration.screenWidthDp >
+        val isLandscape =
+            composeRule.activity.resources.configuration.screenWidthDp >
                 composeRule.activity.resources.configuration.screenHeightDp
+        val fileName = if (isLandscape) {
+            "dashboard-tablet-resources-events-preview.png"
+        } else {
+            "dashboard-preview.png"
         }
-        composeRule.waitForIdle()
-        installPreviewContent()
-        composeRule.onNodeWithText("Joueur Démo").assertExists()
-        val tabletFrame = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
-            assertTrue("La capture paysage doit avoir une largeur tablette", tabletFrame.width >= 600)
-            assertTrue("La capture paysage doit être plus large que haute", tabletFrame.width > tabletFrame.height)
-            context.openFileOutput("dashboard-tablet-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture paysage doit être écrite", tabletFrame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            assertTrue("La capture doit avoir une largeur exploitable", bitmap.width >= 320)
+            assertTrue("La capture doit avoir une hauteur exploitable", bitmap.height >= 480)
+            if (isLandscape) {
+                assertTrue("La capture paysage doit être plus large que haute", bitmap.width > bitmap.height)
+            } else {
+                assertTrue("La capture portrait doit être plus haute que large", bitmap.height > bitmap.width)
+            }
+            context.openFileOutput(fileName, android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture PNG doit être écrite", bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
         } finally {
-            tabletFrame.recycle()
+            bitmap.recycle()
         }
-
-        exportCaptureForWorkflow(context, "dashboard-preview.png")
-        exportCaptureForWorkflow(context, "dashboard-tablet-resources-events-preview.png")
+        exportCaptureForWorkflow(context, fileName)
     }
 
     private fun installPreviewContent() {
