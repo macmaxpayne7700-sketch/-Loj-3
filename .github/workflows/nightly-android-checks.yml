@@ -171,6 +171,7 @@ jobs:
           # Le test ne modifie pas l'orientation : chaque rendu démarre avec
           # une activité fraîche et le fixture est injecté avant la capture.
           adb shell settings put system accelerometer_rotation 0
+          # Pixel Tablet AVD: rotation 1 is portrait (width < height).
           adb shell settings put system user_rotation 1
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
