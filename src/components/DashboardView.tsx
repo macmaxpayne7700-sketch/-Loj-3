@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import '../styles/dashboard-f4-3d.css';
 import {
   AlertTriangle,
   Camera,
@@ -99,7 +100,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const showPermissionPanel = !hasUsagePermission || showCaptureSettings;
 
   return (
-    <div className="space-y-8">
+    <div className="dashboard-shell space-y-8">
       {/* En-tête synthétique + Sélecteur de langue */}
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
         <div className="space-y-2 max-w-2xl">
@@ -207,7 +208,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Bandeau KPI à 4 colonnes */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-2xl bg-[#121826] border border-slate-800/90">
+        <div className="dashboard-panel p-5 rounded-2xl bg-[#121826] border border-slate-800/90">
           <div className="text-xs text-slate-400">Puissance actuelle</div>
           <div className="mt-2 text-2xl font-semibold font-mono-tabular text-slate-50 truncate">
             {state.currentPower?.puissanceTotaleTexte || '—'}
@@ -223,7 +224,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('heros')}
-          className="text-left p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
+          className="text-left dashboard-panel p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
         >
           <div className="text-xs text-slate-400">Héros suivis</div>
           <div className="mt-2 text-2xl font-semibold font-mono-tabular text-slate-50">
@@ -239,7 +240,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('ressources')}
-          className="text-left p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
+          className="text-left dashboard-panel p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
         >
           <div className="text-xs text-slate-400">Ressources suivies</div>
           <div className="mt-2 text-2xl font-semibold font-mono-tabular text-slate-50">
@@ -255,7 +256,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('historique')}
-          className="text-left p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
+          className="text-left dashboard-panel p-5 rounded-2xl bg-[#121826] border border-slate-800/90 hover:border-slate-700 transition-colors"
         >
           <div className="text-xs text-slate-400">Informations incertaines</div>
           <div
@@ -276,7 +277,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       {/* Grille principale : Contrôle compact (ou autorisations si manquantes) + Rôle joueur */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Colonne gauche */}
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
+        <div className="lg:col-span-7 dashboard-panel p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-semibold text-slate-100">
@@ -432,7 +433,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
 
         {/* Colonne droite : Rôle du joueur */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
+        <div className="lg:col-span-5 dashboard-panel p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-100 flex items-center gap-2">
               <SlidersHorizontal className="w-4 h-4 text-amber-400" />
@@ -507,7 +508,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Aperçu Héros + Dernière capture */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
+        <div className="lg:col-span-7 dashboard-panel p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-100">Héros principaux visibles</h2>
             <button
@@ -550,7 +551,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
 
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
+        <div className="lg:col-span-5 dashboard-panel p-6 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-100">Dernière analyse</h2>
             <button
