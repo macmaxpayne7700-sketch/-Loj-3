@@ -218,7 +218,7 @@ internal fun DashboardScreenExtracted(
 
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.62f).dp
+                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.50f).dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -319,14 +319,14 @@ internal fun DashboardScreenExtracted(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(22.dp))
+                                    .size(48.dp)
+                                    .clip(RoundedCornerShape(18.dp))
                                     .background(
                                         Brush.linearGradient(
                                             listOf(
@@ -480,11 +480,11 @@ internal fun DashboardScreenExtracted(
                     border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)
+                        .Modifier.fillMaxWidth().padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
+                            Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
