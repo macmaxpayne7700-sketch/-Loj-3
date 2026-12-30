@@ -129,6 +129,14 @@ class DashboardPreviewRenderTest {
         composeRule.waitForIdle()
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Le profil AVD tablette démarre en paysage : imposer explicitement le
+        // portrait avant la première capture pour obtenir deux vrais rendus distincts.
+        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        composeRule.waitUntil(15_000) {
+            composeRule.activity.resources.configuration.screenHeightDp >
+                composeRule.activity.resources.configuration.screenWidthDp
+        }
+        composeRule.waitForIdle()
         val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         val initialFrame = headerBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
         try {
@@ -144,11 +152,16 @@ class DashboardPreviewRenderTest {
         // Capturer le dashboard tel qu'il apparaît à l'ouverture, sans dépendre
         // d'une recherche de nœud dans l'arbre de défilement Compose.
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
+        composeRule.waitUntil(15_000) {
+            composeRule.activity.resources.configuration.screenWidthDp >= 600 &&
+                composeRule.activity.resources.configuration.screenWidthDp >
+                composeRule.activity.resources.configuration.screenHeightDp
+        }
         composeRule.waitForIdle()
         val tabletFrame = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
             assertTrue("La capture paysage doit avoir une largeur tablette", tabletFrame.width >= 600)
+            assertTrue("La capture paysage doit être plus large que haute", tabletFrame.width > tabletFrame.height)
             context.openFileOutput("dashboard-tablet-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
                 assertTrue("La capture paysage doit être écrite", tabletFrame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
             }
