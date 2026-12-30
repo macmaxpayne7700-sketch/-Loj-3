@@ -1,15 +1,19 @@
-/* F4 — premium Nordic / 3D dashboard skin */
+/* F4 — premium Nordic / sculpted 3D dashboard skin */
 .dashboard-shell {
   position: relative;
   isolation: isolate;
   padding: clamp(.75rem, 2vw, 1.5rem);
-  border: 1px solid rgba(80, 174, 255, .26);
+  border: 1px solid rgba(80, 174, 255, .34);
   border-radius: 1.5rem;
   background:
-    radial-gradient(ellipse at 50% -12%, rgba(35, 145, 255, .25), transparent 48%),
-    radial-gradient(ellipse at 8% 38%, rgba(0, 87, 180, .17), transparent 36%),
+    radial-gradient(ellipse at 50% -12%, rgba(35, 145, 255, .32), transparent 48%),
+    radial-gradient(ellipse at 8% 38%, rgba(0, 87, 180, .2), transparent 36%),
+    radial-gradient(ellipse at 92% 78%, rgba(0, 119, 255, .13), transparent 32%),
     linear-gradient(145deg, #07182e 0%, #061326 52%, #091d37 100%);
-  box-shadow: inset 0 1px 0 rgba(206, 239, 255, .18), 0 22px 60px rgba(0, 0, 0, .42);
+  box-shadow:
+    inset 0 1px 0 rgba(206, 239, 255, .22),
+    inset 0 -24px 48px rgba(0, 0, 0, .2),
+    0 22px 60px rgba(0, 0, 0, .48);
 }
 .dashboard-shell::before {
   content: "";
@@ -18,39 +22,65 @@
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
-  background: repeating-linear-gradient(135deg, transparent 0 34px, rgba(91, 174, 255, .025) 35px 36px);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 34px, rgba(91, 174, 255, .025) 35px 36px),
+    linear-gradient(110deg, transparent 0 42%, rgba(125, 207, 255, .035) 50%, transparent 58%);
 }
 .dashboard-shell > section { position: relative; }
 .dashboard-shell .dashboard-panel {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  border: 1px solid rgba(224, 177, 82, .72) !important;
+  border: 1px solid rgba(235, 190, 101, .82) !important;
   border-radius: 1rem !important;
   background:
-    linear-gradient(145deg, rgba(15, 54, 91, .97), rgba(4, 20, 42, .98) 62%, rgba(8, 39, 70, .98)) !important;
+    radial-gradient(ellipse at 50% 0%, rgba(55, 158, 255, .19), transparent 55%),
+    linear-gradient(145deg, rgba(18, 67, 109, .98), rgba(4, 20, 42, .99) 62%, rgba(8, 39, 70, .98)) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 173, .35),
-    inset 0 -12px 24px rgba(0, 0, 0, .24),
-    0 5px 0 rgba(89, 55, 17, .72),
-    0 12px 24px rgba(0, 0, 0, .36),
-    0 0 18px rgba(23, 140, 255, .13);
+    inset 0 2px 0 rgba(255, 242, 202, .42),
+    inset 1px 0 0 rgba(255, 255, 255, .12),
+    inset 0 -14px 26px rgba(0, 0, 0, .34),
+    0 2px 0 rgba(255, 220, 145, .2),
+    0 5px 0 rgba(89, 55, 17, .78),
+    0 12px 24px rgba(0, 0, 0, .4),
+    0 0 22px rgba(23, 140, 255, .17);
+}
+.dashboard-shell .dashboard-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(125deg, rgba(255,255,255,.10), transparent 18% 72%, rgba(75,166,255,.07)),
+    radial-gradient(ellipse at 0% 0%, rgba(255, 220, 145, .12), transparent 34%);
 }
 .dashboard-shell .dashboard-panel::after {
   content: "";
   position: absolute;
   inset: 4px;
+  z-index: 2;
   pointer-events: none;
-  border: 1px solid rgba(123, 194, 255, .12);
+  border: 1px solid rgba(123, 194, 255, .2);
   border-radius: .7rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .08),
+    0 0 0 1px rgba(0, 0, 0, .22);
+}
+.dashboard-shell .dashboard-panel > * {
+  position: relative;
+  z-index: 1;
 }
 .dashboard-shell .dashboard-panel button,
 .dashboard-shell .dashboard-panel input,
 .dashboard-shell .dashboard-panel select {
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.13),
+    0 2px 5px rgba(0,0,0,.2);
 }
 .dashboard-shell h1,
 .dashboard-shell h2,
-.dashboard-shell h3 { text-shadow: 0 2px 8px rgba(0,0,0,.55); }
+.dashboard-shell h3 { text-shadow: 0 2px 8px rgba(0,0,0,.62); }
 .dashboard-shell button:focus-visible,
 .dashboard-shell input:focus-visible,
 .dashboard-shell select:focus-visible {
@@ -63,4 +93,20 @@
 @media (max-width: 640px) {
   .dashboard-shell { padding: .65rem; border-radius: 1rem; }
   .dashboard-shell .dashboard-panel { border-radius: .8rem !important; }
+  .dashboard-shell .dashboard-panel::after { inset: 3px; border-radius: .58rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dashboard-shell .dashboard-panel {
+    transition: box-shadow .22s ease, border-color .22s ease, filter .22s ease;
+  }
+  .dashboard-shell .dashboard-panel:hover {
+    border-color: rgba(255, 218, 139, .98) !important;
+    filter: brightness(1.055);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 242, 202, .48),
+      inset 0 -14px 26px rgba(0, 0, 0, .34),
+      0 6px 0 rgba(89, 55, 17, .78),
+      0 16px 30px rgba(0, 0, 0, .46),
+      0 0 28px rgba(23, 140, 255, .24);
+  }
 }
