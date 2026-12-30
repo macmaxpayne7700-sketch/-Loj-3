@@ -480,7 +480,7 @@ internal fun DashboardScreenExtracted(
                     border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))
                 ) {
                     Column(
-                        .Modifier.fillMaxWidth().padding(10.dp),
+                        Modifier.fillMaxWidth().padding(10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Row(
