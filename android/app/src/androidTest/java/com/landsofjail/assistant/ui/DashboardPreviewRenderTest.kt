@@ -143,7 +143,7 @@ class DashboardPreviewRenderTest {
 
         // Cibler directement l'élément dans le LazyColumn : les gestes
         // relatifs à la hauteur du viewport variaient après rotation.
-        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Événements", substring = true))
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Événements", substring = true))
         composeRule.waitForIdle()
         assertTrue(
             "Le panneau Ressources doit être rendu",
@@ -163,7 +163,7 @@ class DashboardPreviewRenderTest {
         }
 
 
-        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Accès rapide"))
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Accès rapide"))
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Accès rapide", useUnmergedTree = true).assertExists()
         listOf("Héros", "Robots", "Ressources", "Événements", "Codes", "Idées", "Alliance", "Paramètres").forEach { label ->
@@ -176,7 +176,7 @@ class DashboardPreviewRenderTest {
 
         // Le conteneur LazyColumn est le seul pilote de défilement du test.
         // Éviter un geste sur la racine qui peut déplacer un parent hors du nœud tagué.
-        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(hasText("Ressources"))
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(hasText("Ressources"))
         composeRule.waitForIdle()
         val lowerDashboardBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         try {
@@ -192,14 +192,14 @@ class DashboardPreviewRenderTest {
         }
 
         // Revenir au début avec le même conteneur avant la rotation.
-        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true).performScrollToNode(
+        composeRule.onNodeWithTag("dashboard-content").performScrollToNode(
             hasText("LAND OF JAIL")
         )
         composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         composeRule.waitUntil(15_000) { composeRule.activity.resources.configuration.screenWidthDp >= 600 }
         composeRule.waitForIdle()
         // Le LazyColumn tagué reste le conteneur de défilement ciblé en paysage.
-        composeRule.onNodeWithTag("dashboard-content", useUnmergedTree = true)
+        composeRule.onNodeWithTag("dashboard-content")
             .performScrollToNode(hasText("Événements", substring = true))
         composeRule.waitForIdle()
         assertTrue(
