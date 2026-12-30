@@ -34,9 +34,75 @@ class DashboardPreviewRenderTest {
 
     @Test
     fun renderDashboardWithIsolatedFixtureAndSaveRealComposeCapture() {
+        installPreviewContent()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Lands of Jail").assertExists()
+        composeRule.onNodeWithText("FR").assertExists()
+        composeRule.onNodeWithTag("assistant-profile-selector").assertExists()
+        composeRule.onNodeWithTag("assistant-destination-menu-trigger").assertExists()
+        composeRule.onNodeWithText("LAND OF JAIL").assertExists()
+        composeRule.onNodeWithText("ASSISTANT").assertExists()
+        composeRule.onNodeWithText("Alliance Démo • R4").assertExists()
+        composeRule.onNodeWithText("Joueur Démo").assertExists()
+        composeRule.waitForIdle()
+
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Le profil AVD tablette démarre en paysage : imposer explicitement le
+        // portrait avant la première capture pour obtenir deux vrais rendus distincts.
+        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        composeRule.waitUntil(15_000) {
+            composeRule.activity.resources.configuration.screenHeightDp >
+                composeRule.activity.resources.configuration.screenWidthDp
+        }
+        composeRule.waitForIdle()
+        // Orientation changes recreate MainActivity; restore the isolated fixture,
+        // never capture the real authentication gate as if it were the dashboard.
+        installPreviewContent()
+        composeRule.onNodeWithText("Joueur Démo").assertExists()
+        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        val initialFrame = headerBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+        try {
+            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
+            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
+            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            headerBitmap.recycle()
+        }
+
+        // Capturer le dashboard tel qu'il apparaît à l'ouverture, sans dépendre
+        // d'une recherche de nœud dans l'arbre de défilement Compose.
+        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        composeRule.waitUntil(15_000) {
+            composeRule.activity.resources.configuration.screenWidthDp >= 600 &&
+                composeRule.activity.resources.configuration.screenWidthDp >
+                composeRule.activity.resources.configuration.screenHeightDp
+        }
+        composeRule.waitForIdle()
+        installPreviewContent()
+        composeRule.onNodeWithText("Joueur Démo").assertExists()
+        val tabletFrame = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        try {
+            assertTrue("La capture paysage doit avoir une largeur tablette", tabletFrame.width >= 600)
+            assertTrue("La capture paysage doit être plus large que haute", tabletFrame.width > tabletFrame.height)
+            context.openFileOutput("dashboard-tablet-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
+                assertTrue("La capture paysage doit être écrite", tabletFrame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
+            }
+        } finally {
+            tabletFrame.recycle()
+        }
+
+        exportCaptureForWorkflow(context, "dashboard-preview.png")
+        exportCaptureForWorkflow(context, "dashboard-tablet-resources-events-preview.png")
+    }
+
+    private fun installPreviewContent() {
         composeRule.activity.runOnUiThread {
-            composeRule.activity.setContentView(
-                androidx.compose.ui.platform.ComposeView(composeRule.activity).apply {
+        activity.setContentView(
+            activity.setContentView(
+                androidx.compose.ui.platform.ComposeView(activity).apply {
                     setContent {
                         var language by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AppLanguage.FR) }
                         var selectedDestination by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(AssistantTab.TABLEAU) }
@@ -117,60 +183,6 @@ class DashboardPreviewRenderTest {
             )
         }
         composeRule.waitForIdle()
-
-        composeRule.onNodeWithText("Lands of Jail").assertExists()
-        composeRule.onNodeWithText("FR").assertExists()
-        composeRule.onNodeWithTag("assistant-profile-selector").assertExists()
-        composeRule.onNodeWithTag("assistant-destination-menu-trigger").assertExists()
-        composeRule.onNodeWithText("LAND OF JAIL").assertExists()
-        composeRule.onNodeWithText("ASSISTANT").assertExists()
-        composeRule.onNodeWithText("Alliance Démo • R4").assertExists()
-        composeRule.onNodeWithText("Joueur Démo").assertExists()
-        composeRule.waitForIdle()
-
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        // Le profil AVD tablette démarre en paysage : imposer explicitement le
-        // portrait avant la première capture pour obtenir deux vrais rendus distincts.
-        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        composeRule.waitUntil(15_000) {
-            composeRule.activity.resources.configuration.screenHeightDp >
-                composeRule.activity.resources.configuration.screenWidthDp
-        }
-        composeRule.waitForIdle()
-        val headerBitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        val initialFrame = headerBitmap.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
-        try {
-            assertTrue("La capture d'en-tête doit avoir une largeur exploitable", headerBitmap.width >= 320)
-            assertTrue("La capture d'en-tête doit avoir une hauteur exploitable", headerBitmap.height >= 480)
-            context.openFileOutput("dashboard-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture d'en-tête PNG doit être écrite", headerBitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
-            }
-        } finally {
-            headerBitmap.recycle()
-        }
-
-        // Capturer le dashboard tel qu'il apparaît à l'ouverture, sans dépendre
-        // d'une recherche de nœud dans l'arbre de défilement Compose.
-        composeRule.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-        composeRule.waitUntil(15_000) {
-            composeRule.activity.resources.configuration.screenWidthDp >= 600 &&
-                composeRule.activity.resources.configuration.screenWidthDp >
-                composeRule.activity.resources.configuration.screenHeightDp
-        }
-        composeRule.waitForIdle()
-        val tabletFrame = composeRule.onRoot().captureToImage().asAndroidBitmap()
-        try {
-            assertTrue("La capture paysage doit avoir une largeur tablette", tabletFrame.width >= 600)
-            assertTrue("La capture paysage doit être plus large que haute", tabletFrame.width > tabletFrame.height)
-            context.openFileOutput("dashboard-tablet-resources-events-preview.png", android.content.Context.MODE_PRIVATE).use { output ->
-                assertTrue("La capture paysage doit être écrite", tabletFrame.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output))
-            }
-        } finally {
-            tabletFrame.recycle()
-        }
-
-        exportCaptureForWorkflow(context, "dashboard-preview.png")
-        exportCaptureForWorkflow(context, "dashboard-tablet-resources-events-preview.png")
     }
 
     private fun exportCaptureForWorkflow(context: android.content.Context, fileName: String) {
