@@ -167,12 +167,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          mkdir -p dashboard-preview/tablet
+          # Le test ne modifie pas l'orientation : chaque rendu démarre avec
+          # une activité fraîche et le fixture est injecté avant la capture.
+          adb shell settings put system accelerometer_rotation 0
+          adb shell settings put system user_rotation 0
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
-          mkdir -p dashboard-preview/tablet
           adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/tablet/dashboard-tablet-portrait.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-landscape.png
           test -s dashboard-preview/tablet/dashboard-tablet-portrait.png
+          adb shell settings put system user_rotation 1
+          sleep 3
+          adb shell rm -rf /sdcard/Download/LandOfJailAssistant
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-landscape.png
           test -s dashboard-preview/tablet/dashboard-tablet-landscape.png
 
       - name: Publier les captures PNG uniquement
