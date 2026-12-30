@@ -469,32 +469,6 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-        item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            tonalElevation = 2.dp
-                        ) {
-                            Image(
-                                painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)),
-                                contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物", "Mascotte del Coach"),
-                                modifier = Modifier.padding(3.dp).size(34.dp)
-                            )
-                        }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text(dashboardCoachTitle(allianceName, dashboardText(currentLang, "Coach", "Coach", "Coach", "Koç", "Помощник", "教练", "Coach")), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(dashboardWelcomeLabel(currentLang, profileName), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！", "Insieme siamo più forti!"), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        }
-
-
         // Le rôle et les priorités appartiennent au même suivi Coach.
         // Le rôle reste dans le profil joueur existant et alimente déjà le Coach tactique.
         if (coachProfileLoaded) {
@@ -609,6 +583,32 @@ internal fun DashboardScreenExtracted(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = dashboardIce
                             )
+                        }
+                    }
+                }
+            }
+        }
+
+
+        item {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            tonalElevation = 2.dp
+                        ) {
+                            Image(
+                                painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)),
+                                contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物", "Mascotte del Coach"),
+                                modifier = Modifier.padding(3.dp).size(34.dp)
+                            )
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(dashboardCoachTitle(allianceName, dashboardText(currentLang, "Coach", "Coach", "Coach", "Koç", "Помощник", "教练", "Coach")), modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardWelcomeLabel(currentLang, profileName), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(dashboardText(currentLang, "Ensemble, plus forts !", "Stronger together!", "Gemeinsam stärker!", "Birlikte daha güçlüyüz!", "Вместе сильнее!", "并肩更强！", "Insieme siamo più forti!"), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
