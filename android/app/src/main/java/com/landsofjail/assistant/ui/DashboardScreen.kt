@@ -379,7 +379,7 @@ internal fun DashboardScreenExtracted(
                                 if (displayedPlayerName.isNotBlank()) {
                                     Text(
                                         displayedPlayerName,
-                                        style = MaterialTheme.typography.titleLarge,
+                                        style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = Color.White,
                                         maxLines = 2,
@@ -411,7 +411,7 @@ internal fun DashboardScreenExtracted(
                                                         "服务器 $server",
                                                         "SERVER $server"
                                                     ),
-                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp),
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
                                                     color = Color(0xFFE5F2FF),
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = FontWeight.Bold,
@@ -455,7 +455,7 @@ internal fun DashboardScreenExtracted(
                                             allianceName,
                                             modifier = Modifier.weight(1f),
                                             color = Color.White,
-                                            style = MaterialTheme.typography.bodyMedium,
+                                            style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
