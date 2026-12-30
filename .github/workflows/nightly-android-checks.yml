@@ -171,14 +171,14 @@ jobs:
           # Le test ne modifie pas l'orientation : chaque rendu démarre avec
           # une activité fraîche et le fixture est injecté avant la capture.
           adb shell settings put system accelerometer_rotation 0
-          adb shell settings put system user_rotation 0
+          adb shell settings put system user_rotation 1
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
           adb pull /sdcard/Download/LandOfJailAssistant/ dashboard-preview/tablet/portrait-run/
           portrait_capture="$(find dashboard-preview/tablet/portrait-run -maxdepth 1 -type f -name '*.png' -print -quit)"
           test -n "$portrait_capture" && test -s "$portrait_capture"
           cp "$portrait_capture" dashboard-preview/tablet/dashboard-tablet-portrait.png
-          adb shell settings put system user_rotation 1
+          adb shell settings put system user_rotation 0
           sleep 3
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
