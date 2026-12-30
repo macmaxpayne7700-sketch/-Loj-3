@@ -99,8 +99,8 @@ class DashboardPreviewRenderTest {
     }
 
     private fun installPreviewContent() {
-        composeRule.activity.runOnUiThread {
-        activity.setContentView(
+        val activity = composeRule.activity
+        activity.runOnUiThread {
             activity.setContentView(
                 androidx.compose.ui.platform.ComposeView(activity).apply {
                     setContent {
