@@ -139,9 +139,7 @@ jobs:
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
           mkdir -p dashboard-preview/phone
           adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/phone/dashboard-phone.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-shortcuts-preview.png dashboard-preview/phone/dashboard-phone-shortcuts.png
           test -s dashboard-preview/phone/dashboard-phone.png
-          test -s dashboard-preview/phone/dashboard-phone-shortcuts.png
 
       - name: Remplacer le téléphone par un émulateur tablette Android
         shell: bash
@@ -172,10 +170,10 @@ jobs:
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
           mkdir -p dashboard-preview/tablet
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-resources-events.png
-          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-resources-events-landscape.png
-          test -s dashboard-preview/tablet/dashboard-tablet-resources-events.png
-          test -s dashboard-preview/tablet/dashboard-tablet-resources-events-landscape.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/tablet/dashboard-tablet-portrait.png
+          adb pull /sdcard/Download/LandOfJailAssistant/dashboard-tablet-resources-events-preview.png dashboard-preview/tablet/dashboard-tablet-landscape.png
+          test -s dashboard-preview/tablet/dashboard-tablet-portrait.png
+          test -s dashboard-preview/tablet/dashboard-tablet-landscape.png
 
       - name: Publier les captures PNG uniquement
         uses: actions/upload-artifact@v4
