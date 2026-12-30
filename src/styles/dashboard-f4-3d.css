@@ -1,0 +1,66 @@
+/* F4 — premium Nordic / 3D dashboard skin */
+.dashboard-shell {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(.75rem, 2vw, 1.5rem);
+  border: 1px solid rgba(80, 174, 255, .26);
+  border-radius: 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(35, 145, 255, .25), transparent 48%),
+    radial-gradient(ellipse at 8% 38%, rgba(0, 87, 180, .17), transparent 36%),
+    linear-gradient(145deg, #07182e 0%, #061326 52%, #091d37 100%);
+  box-shadow: inset 0 1px 0 rgba(206, 239, 255, .18), 0 22px 60px rgba(0, 0, 0, .42);
+}
+.dashboard-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: repeating-linear-gradient(135deg, transparent 0 34px, rgba(91, 174, 255, .025) 35px 36px);
+}
+.dashboard-shell > section { position: relative; }
+.dashboard-shell .dashboard-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(224, 177, 82, .72) !important;
+  border-radius: 1rem !important;
+  background:
+    linear-gradient(145deg, rgba(15, 54, 91, .97), rgba(4, 20, 42, .98) 62%, rgba(8, 39, 70, .98)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 173, .35),
+    inset 0 -12px 24px rgba(0, 0, 0, .24),
+    0 5px 0 rgba(89, 55, 17, .72),
+    0 12px 24px rgba(0, 0, 0, .36),
+    0 0 18px rgba(23, 140, 255, .13);
+}
+.dashboard-shell .dashboard-panel::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  pointer-events: none;
+  border: 1px solid rgba(123, 194, 255, .12);
+  border-radius: .7rem;
+}
+.dashboard-shell .dashboard-panel button,
+.dashboard-shell .dashboard-panel input,
+.dashboard-shell .dashboard-panel select {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.09);
+}
+.dashboard-shell h1,
+.dashboard-shell h2,
+.dashboard-shell h3 { text-shadow: 0 2px 8px rgba(0,0,0,.55); }
+.dashboard-shell button:focus-visible,
+.dashboard-shell input:focus-visible,
+.dashboard-shell select:focus-visible {
+  outline: 2px solid #8bdcff;
+  outline-offset: 3px;
+}
+@media (min-width: 1280px) {
+  .dashboard-shell { padding: 1.5rem; }
+}
+@media (max-width: 640px) {
+  .dashboard-shell { padding: .65rem; border-radius: 1rem; }
+  .dashboard-shell .dashboard-panel { border-radius: .8rem !important; }
+}
