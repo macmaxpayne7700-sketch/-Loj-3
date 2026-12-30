@@ -112,8 +112,8 @@ class DashboardLayoutTest {
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
         val identity = screen.substringAfter("// Game identity is sourced")
             .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
-        assertTrue("The player identity mascot should be compact at 58dp", identity.contains(".size(58.dp)"))
-        assertTrue("The identity card should use compact horizontal and vertical padding", identity.contains(".padding(horizontal = 12.dp, vertical = 8.dp)"))
+        assertTrue("The player identity mascot should be compact at 48dp", identity.contains(".size(48.dp)"))
+        assertTrue("The identity card should use compact horizontal and vertical padding", identity.contains(".padding(horizontal = 10.dp, vertical = 6.dp)"))
         assertTrue("The player identity metadata should remain grouped with tighter spacing", identity.contains("verticalArrangement = Arrangement.spacedBy(5.dp)"))
     }
 
