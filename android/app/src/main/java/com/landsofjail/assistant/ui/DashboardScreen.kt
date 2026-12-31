@@ -2,6 +2,7 @@ package com.landsofjail.assistant.ui
 
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -16,6 +17,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -167,9 +169,9 @@ internal fun DashboardScreenExtracted(
 
     // Palette bleu nuit plus lumineuse : conserve le contraste tout en donnant
     // davantage de profondeur au tableau de bord moderne.
-    val dashboardNavy = Color(0xFF081E36)
-    val dashboardPanel = Color(0xFF103456)
-    val dashboardPanelRaised = Color(0xFF17466B)
+    val dashboardNavy = Color(0xFF06172B)
+    val dashboardPanel = Color(0xFF0D2B49)
+    val dashboardPanelRaised = Color(0xFF17466F)
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
     val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
     val dashboardIce = Color(seasonalSecondaryArgbForMonth(currentMonth))
@@ -186,7 +188,23 @@ internal fun DashboardScreenExtracted(
             secondaryContainer = dashboardPanelRaised, onSecondaryContainer = dashboardWhite
         )
     ) {
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)))), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF0A3156), dashboardNavy, Color(0xFF123F66)))), contentAlignment = Alignment.TopCenter) {
+        // Lumières d'ambiance glacées derrière les panneaux : elles renforcent le relief
+        // sans gêner les contrôles ni les zones tactiles.
+        Box(
+            Modifier.align(Alignment.TopStart).offset(x = (-150).dp, y = 170.dp).size(420.dp)
+                .background(
+                    Brush.radialGradient(listOf(Color(0x553DAEFF), Color(0x163DAEFF), Color.Transparent)),
+                    RoundedCornerShape(210.dp)
+                )
+        )
+        Box(
+            Modifier.align(Alignment.CenterEnd).offset(x = 190.dp, y = 80.dp).size(390.dp)
+                .background(
+                    Brush.radialGradient(listOf(Color(0x443B9EFF), Color(0x123B9EFF), Color.Transparent)),
+                    RoundedCornerShape(195.dp)
+                )
+        )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("dashboard-content"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -218,12 +236,14 @@ internal fun DashboardScreenExtracted(
 
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.50f).dp
+                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.72f).dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(bannerHeight)
+                        .shadow(12.dp, RoundedCornerShape(22.dp))
                         .clip(RoundedCornerShape(22.dp))
+                        .border(2.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)), RoundedCornerShape(22.dp))
                 ) {
                     Image(
                         painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)),
@@ -477,7 +497,7 @@ internal fun DashboardScreenExtracted(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.55f))
+                    border = androidx.compose.foundation.BorderStroke(2.dp, dashboardGold.copy(alpha = 0.78f))
                 ) {
                     Column(
                         Modifier.fillMaxWidth().padding(10.dp),
@@ -591,7 +611,7 @@ internal fun DashboardScreenExtracted(
 
 
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Surface(
@@ -629,7 +649,7 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.45f))
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardIce.copy(alpha = 0.72f))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(
@@ -729,7 +749,7 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -748,7 +768,7 @@ internal fun DashboardScreenExtracted(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = dashboardPanelRaised),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.28f))
+                            border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.58f))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(symbol, style = MaterialTheme.typography.titleLarge)
@@ -784,7 +804,7 @@ internal fun DashboardScreenExtracted(
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -870,7 +890,7 @@ internal fun DashboardScreenExtracted(
                                     shape = RoundedCornerShape(18.dp),
                                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
                                 ) {
                                     Column(
                                         Modifier.fillMaxWidth().padding(12.dp),
@@ -938,7 +958,7 @@ internal fun DashboardScreenExtracted(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.38f))
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -1283,8 +1303,8 @@ private fun DashboardShortcutCard(
             },
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.42f))
+        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, accentColor.copy(alpha = 0.72f))
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(10.dp),
