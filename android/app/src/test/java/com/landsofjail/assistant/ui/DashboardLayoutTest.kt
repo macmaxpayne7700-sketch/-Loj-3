@@ -200,7 +200,7 @@ class DashboardLayoutTest {
             "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
         ))
         assertEquals("Coach priorities", dashboardText(
-            AppLanguage.EN, "Priorités du Coach", "Coach priorities", "Koç öncelikleri",
+            AppLanguage.EN, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
             "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
         ))
         assertEquals("Coach-Prioritäten", dashboardText(
