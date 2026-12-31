@@ -200,7 +200,7 @@ class DashboardLayoutTest {
             "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
         ))
         assertEquals("Coach priorities", dashboardText(
-            AppLanguage.EN, "Priorités du Coach", "Coach priorities", "Coach-Prioritäten",
+            AppLanguage.EN, "Priorités du Coach", "Coach priorities", "Koç öncelikleri",
             "Koç öncelikleri", "Приоритеты помощника", "教练优先事项", "Priorità del Coach"
         ))
         assertEquals("Coach-Prioritäten", dashboardText(
@@ -474,7 +474,7 @@ class DashboardLayoutTest {
         assertTrue(screen.contains("Color(0xFF06172B)"))
         assertTrue(screen.contains("Color(0xFF0D2B49)"))
         assertTrue(screen.contains("Color(0xFF17466F)"))
-        assertTrue(screen.contains("Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)"))
+        assertTrue(screen.contains("Color(0xFF0A3156), dashboardNavy, Color(0xFF123F66)"))
         assertTrue("Seasonal accents must still drive the dashboard palette", screen.contains("seasonalAccentArgbForMonth") && screen.contains("seasonalSecondaryArgbForMonth"))
     }
 
