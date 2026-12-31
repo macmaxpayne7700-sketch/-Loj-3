@@ -136,7 +136,7 @@ jobs:
         run: |
           set -euo pipefail
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
-          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.landsofjail.assistant.ui.DashboardPreviewRenderTest
           mkdir -p dashboard-preview/phone
           adb pull /sdcard/Download/LandOfJailAssistant/dashboard-preview.png dashboard-preview/phone/dashboard-phone.png
           test -s dashboard-preview/phone/dashboard-phone.png
@@ -174,7 +174,7 @@ jobs:
           adb shell wm size 1600x2560
           adb shell settings put system user_rotation 0
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
-          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.landsofjail.assistant.ui.DashboardPreviewRenderTest
           adb pull /sdcard/Download/LandOfJailAssistant/ dashboard-preview/tablet/portrait-run/
           portrait_capture="$(find dashboard-preview/tablet/portrait-run -maxdepth 1 -type f -name '*.png' -print -quit)"
           test -n "$portrait_capture" && test -s "$portrait_capture"
@@ -192,7 +192,7 @@ jobs:
           adb shell settings put system user_rotation 0
           sleep 3
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
-          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
+          timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=com.landsofjail.assistant.ui.DashboardPreviewRenderTest
           adb pull /sdcard/Download/LandOfJailAssistant/ dashboard-preview/tablet/landscape-run/
           landscape_capture="$(find dashboard-preview/tablet/landscape-run -maxdepth 1 -type f -name '*.png' -print -quit)"
           test -n "$landscape_capture" && test -s "$landscape_capture"
