@@ -168,17 +168,27 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dashboard-preview/tablet
-          # Le test ne modifie pas l'orientation : chaque rendu démarre avec
-          # une activité fraîche et le fixture est injecté avant la capture.
+          # Force les dimensions logiques, pas seulement la rotation : certains AVD
+          # Pixel Tablet conservent le framebuffer paysage malgré user_rotation.
           adb shell settings put system accelerometer_rotation 0
-          # Pixel Tablet AVD: rotation 1 is portrait (width < height).
-          adb shell settings put system user_rotation 1
+          adb shell wm size 1600x2560
+          adb shell settings put system user_rotation 0
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
           timeout 15m gradle connectedDebugAndroidTest --no-daemon --stacktrace
           adb pull /sdcard/Download/LandOfJailAssistant/ dashboard-preview/tablet/portrait-run/
           portrait_capture="$(find dashboard-preview/tablet/portrait-run -maxdepth 1 -type f -name '*.png' -print -quit)"
           test -n "$portrait_capture" && test -s "$portrait_capture"
+          python3 - "$portrait_capture" <<'PY'
+          import struct, sys
+          with open(sys.argv[1], "rb") as image:
+              header = image.read(24)
+          width, height = struct.unpack(">II", header[16:24])
+          print(f"Capture tablette portrait : {width}x{height}")
+          if width >= height:
+              raise SystemExit("La capture dite portrait n'est pas en orientation portrait.")
+          PY
           cp "$portrait_capture" dashboard-preview/tablet/dashboard-tablet-portrait.png
+          adb shell wm size 2560x1600
           adb shell settings put system user_rotation 0
           sleep 3
           adb shell rm -rf /sdcard/Download/LandOfJailAssistant
@@ -186,6 +196,15 @@ jobs:
           adb pull /sdcard/Download/LandOfJailAssistant/ dashboard-preview/tablet/landscape-run/
           landscape_capture="$(find dashboard-preview/tablet/landscape-run -maxdepth 1 -type f -name '*.png' -print -quit)"
           test -n "$landscape_capture" && test -s "$landscape_capture"
+          python3 - "$landscape_capture" <<'PY'
+          import struct, sys
+          with open(sys.argv[1], "rb") as image:
+              header = image.read(24)
+          width, height = struct.unpack(">II", header[16:24])
+          print(f"Capture tablette paysage : {width}x{height}")
+          if width <= height:
+              raise SystemExit("La capture dite paysage n'est pas en orientation paysage.")
+          PY
           cp "$landscape_capture" dashboard-preview/tablet/dashboard-tablet-landscape.png
 
       - name: Publier les captures PNG uniquement
