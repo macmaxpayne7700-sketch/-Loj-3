@@ -471,9 +471,9 @@ class DashboardLayoutTest {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
-        assertTrue(screen.contains("Color(0xFF081E36)"))
-        assertTrue(screen.contains("Color(0xFF103456)"))
-        assertTrue(screen.contains("Color(0xFF17466B)"))
+        assertTrue(screen.contains("Color(0xFF06172B)"))
+        assertTrue(screen.contains("Color(0xFF0D2B49)"))
+        assertTrue(screen.contains("Color(0xFF17466F)"))
         assertTrue(screen.contains("Color(0xFF0A2948), dashboardNavy, Color(0xFF12395B)"))
         assertTrue("Seasonal accents must still drive the dashboard palette", screen.contains("seasonalAccentArgbForMonth") && screen.contains("seasonalSecondaryArgbForMonth"))
     }
