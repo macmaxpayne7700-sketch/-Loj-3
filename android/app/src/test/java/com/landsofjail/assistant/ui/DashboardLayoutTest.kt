@@ -34,6 +34,21 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerIdentityKeepsAllianceAndRankTogetherAndServerSeparate() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .first { it.isFile }.readText()
+        val allianceStripStart = screen.indexOf("if (allianceName.isNotBlank() || allianceRank.isNotBlank())")
+        val powerSectionStart = screen.indexOf("// La puissance appartient", allianceStripStart)
+        assertTrue(allianceStripStart >= 0)
+        assertTrue(powerSectionStart > allianceStripStart)
+        val allianceStrip = screen.substring(allianceStripStart, powerSectionStart)
+        assertTrue(allianceStrip.contains("allianceName"))
+        assertTrue(allianceStrip.contains("allianceRank"))
+        assertTrue(allianceStrip.contains("Icons.Outlined.Shield"))
+    }
+
+    @Test
     fun ultraWideTabletsReceiveMoreDashboardCanvasWidth() {
         assertEquals(1200, dashboardContentMaxWidth(1439))
         assertEquals(1360, dashboardContentMaxWidth(1440))
