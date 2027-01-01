@@ -110,6 +110,13 @@ internal fun DashboardScreenExtracted(
     val displayedPlayerName = playerName.ifBlank { profileName }
     // Le médaillon du profil se resserre avant que les métadonnées ne soient comprimées sur téléphone.
     val compactIdentity = LocalConfiguration.current.screenWidthDp < 456
+    // Les tablettes ont besoin d'une marge de composition plus généreuse que les téléphones.
+    val dashboardHorizontalGutter = when (LocalConfiguration.current.screenWidthDp) {
+        in 0..389 -> 12.dp
+        in 390..719 -> 16.dp
+        in 720..1079 -> 24.dp
+        else -> 32.dp
+    }
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardShortcuts = listOf(
@@ -224,7 +231,7 @@ internal fun DashboardScreenExtracted(
                 )
         )
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = 18.dp, vertical = 16.dp).testTag("dashboard-content"),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = dashboardHorizontalGutter, vertical = 16.dp).testTag("dashboard-content"),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
