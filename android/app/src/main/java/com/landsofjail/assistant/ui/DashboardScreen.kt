@@ -962,13 +962,20 @@ internal fun DashboardScreenExtracted(
         // compact de navigation constitue un second accès aux mêmes destinations.
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"),
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = dashboardWhite
-                )
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.width(4.dp).height(25.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = dashboardGold
+                    )
+                }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1000,9 +1007,11 @@ internal fun DashboardScreenExtracted(
         // réintroduisait une surface grisâtre qui cassait le thème bleu du tableau de bord.
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
+                modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(22.dp)),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)))
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
