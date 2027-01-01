@@ -231,7 +231,7 @@ internal fun DashboardScreenExtracted(
                 )
         )
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = dashboardHorizontalGutter, vertical = 16.dp).testTag("dashboard-content"),
+            modifier = Modifier.fillMaxWidth().widthIn(max = dashboardContentMaxWidth(LocalConfiguration.current.screenWidthDp).dp).padding(horizontal = dashboardHorizontalGutter, vertical = 16.dp).testTag("dashboard-content"),
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -1981,6 +1981,8 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
     PlayerRole.SOUTIEN_CONTROLE -> dashboardText(language, "Soins, réductions de dégâts et effets de contrôle.", "Healing, damage reduction and control effects.", "Heilung, Schadensreduzierung und Kontrolleffekte.", "İyileştirme, hasar azaltma ve kontrol etkileri.", "Лечение, снижение урона и эффекты контроля.", "治疗、减伤与控制效果。", "Cure, riduzione dei danni ed effetti di controllo.")
     PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Progression équilibrée et gestion stricte des ressources.", "Balanced progression and careful resource management.", "Ausgewogene Entwicklung und sorgfältige Ressourcenverwaltung.", "Dengeli ilerleme ve dikkatli kaynak yönetimi.", "Сбалансированное развитие и бережное управление ресурсами.", "均衡发展并谨慎管理资源。", "Progressione equilibrata e gestione attenta delle risorse.")
 }
+
+internal fun dashboardContentMaxWidth(screenWidthDp: Int): Int = if (screenWidthDp >= 1440) 1360 else 1200
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
     // Quatre plaques restent lisibles dès 960 dp ; cela évite une troisième rangée sur tablette paysage.
