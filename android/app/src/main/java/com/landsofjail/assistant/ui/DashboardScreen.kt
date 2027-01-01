@@ -1345,6 +1345,7 @@ internal fun DashboardScreenExtracted(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Column(
+                                                modifier = Modifier.widthIn(min = 72.dp, max = 116.dp),
                                                 horizontalAlignment = Alignment.End,
                                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
@@ -1359,7 +1360,8 @@ internal fun DashboardScreenExtracted(
                                                         fontWeight = FontWeight.Black,
                                                         color = Color(0xFFFFE6A3),
                                                         style = MaterialTheme.typography.bodyMedium,
-                                                        maxLines = 1
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
                                                 if (record.incertain) {
@@ -1374,7 +1376,8 @@ internal fun DashboardScreenExtracted(
                                                             color = dashboardGold,
                                                             fontWeight = FontWeight.Bold,
                                                             style = MaterialTheme.typography.labelSmall,
-                                                            maxLines = 1
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
                                                 }
