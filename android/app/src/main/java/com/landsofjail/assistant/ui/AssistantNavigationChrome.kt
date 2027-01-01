@@ -254,73 +254,110 @@ internal fun AssistantProfileSelectorRow(
         tonalElevation = 6.dp,
         border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFF67D8FF), Color(0xFFFFD978), Color(0xFF67D8FF))))
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                when (currentLang) {
-                    AppLanguage.FR -> "Compte : $activeProfileName"
-                    AppLanguage.EN -> "Account: $activeProfileName"
-                    AppLanguage.DE -> "Konto: $activeProfileName"
-                    AppLanguage.TR -> "Hesap: $activeProfileName"
-                    AppLanguage.RU -> "Аккаунт: $activeProfileName"
-                    AppLanguage.ZH -> "账号：$activeProfileName"
-                    AppLanguage.IT -> "Account: $activeProfileName"
-                },
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelLarge,
-                color = Color(0xFFEAF5FF),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Box {
-                TextButton(
-                    onClick = { showProfilesMenu = true },
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
-                    modifier = Modifier.testTag("assistant-profile-change")
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 390.dp
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 0.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(when (currentLang) {
-                        AppLanguage.FR -> "Changer"
-                        AppLanguage.EN -> "Switch"
-                        AppLanguage.DE -> "Wechseln"
-                        AppLanguage.TR -> "Değiştir"
-                        AppLanguage.RU -> "Сменить"
-                        AppLanguage.ZH -> "切换"
-                        AppLanguage.IT -> "Cambia"
-                    })
+                    Text(
+                        when (currentLang) {
+                            AppLanguage.FR -> "Compte : $activeProfileName"
+                            AppLanguage.EN -> "Account: $activeProfileName"
+                            AppLanguage.DE -> "Konto: $activeProfileName"
+                            AppLanguage.TR -> "Hesap: $activeProfileName"
+                            AppLanguage.RU -> "Аккаунт: $activeProfileName"
+                            AppLanguage.ZH -> "账号：$activeProfileName"
+                            AppLanguage.IT -> "Account: $activeProfileName"
+                        },
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFFEAF5FF),
+                        maxLines = if (compact) 2 else 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!compact) {
+                        profileChangeAction(showProfilesMenu, { showProfilesMenu = true }, currentLang, profiles, {
+                            showProfilesMenu = false
+                            onSelectProfile(it)
+                        })
+                        profileAddAction(currentLang, onAddProfile)
+                    }
                 }
-                DropdownMenu(
-                    expanded = showProfilesMenu,
-                    onDismissRequest = { showProfilesMenu = false }
-                ) {
-                    profiles.forEach { (profileId, profileName) ->
-                        DropdownMenuItem(
-                            text = { Text(profileName) },
-                            onClick = {
-                                showProfilesMenu = false
-                                onSelectProfile(profileId)
-                            }
-                        )
+                if (compact) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        profileChangeAction(showProfilesMenu, { showProfilesMenu = true }, currentLang, profiles, {
+                            showProfilesMenu = false
+                            onSelectProfile(it)
+                        })
+                        profileAddAction(currentLang, onAddProfile)
                     }
                 }
             }
-            TextButton(
-                onClick = onAddProfile,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
-                modifier = Modifier.testTag("assistant-profile-add")
-            ) {
-                Text(when (currentLang) {
-                    AppLanguage.FR -> "+ Profil"
-                    AppLanguage.EN -> "+ Profile"
-                    AppLanguage.DE -> "+ Profil"
-                    AppLanguage.TR -> "+ Profil"
-                    AppLanguage.RU -> "+ Профиль"
-                    AppLanguage.ZH -> "+ 添加账号"
-                    AppLanguage.IT -> "+ Profilo"
-                })
+        }
+    }
+}
+
+ 
+@Composable
+private fun profileChangeAction(
+    showProfilesMenu: Boolean,
+    onOpenMenu: () -> Unit,
+    currentLang: AppLanguage,
+    profiles: List<Pair<String, String>>,
+    onSelectProfile: (String) -> Unit
+) {
+    Box {
+        TextButton(
+            onClick = onOpenMenu,
+            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
+            modifier = Modifier.testTag("assistant-profile-change")
+        ) {
+            Text(when (currentLang) {
+                AppLanguage.FR -> "Changer"
+                AppLanguage.EN -> "Switch"
+                AppLanguage.DE -> "Wechseln"
+                AppLanguage.TR -> "Değiştir"
+                AppLanguage.RU -> "Сменить"
+                AppLanguage.ZH -> "切换"
+                AppLanguage.IT -> "Cambia"
+            })
+        }
+        DropdownMenu(expanded = showProfilesMenu, onDismissRequest = { }) {
+            profiles.forEach { (profileId, profileName) ->
+                DropdownMenuItem(
+                    text = { Text(profileName) },
+                    onClick = { onSelectProfile(profileId) }
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun profileAddAction(currentLang: AppLanguage, onAddProfile: () -> Unit) {
+    TextButton(
+        onClick = onAddProfile,
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
+        modifier = Modifier.testTag("assistant-profile-add")
+    ) {
+        Text(when (currentLang) {
+            AppLanguage.FR -> "+ Profil"
+            AppLanguage.EN -> "+ Profile"
+            AppLanguage.DE -> "+ Profil"
+            AppLanguage.TR -> "+ Profil"
+            AppLanguage.RU -> "+ Профиль"
+            AppLanguage.ZH -> "+ 添加账号"
+            AppLanguage.IT -> "+ Profilo"
+        })
     }
 }
