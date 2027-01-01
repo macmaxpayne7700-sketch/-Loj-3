@@ -730,7 +730,11 @@ internal fun DashboardScreenExtracted(
                                     border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.62f))
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(Brush.linearGradient(listOf(Color(0xFF246B79), Color(0xFF123F52), Color(0xFF0A2B40))))
+                                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), dashboardIce.copy(alpha = 0.46f), Color(0xFF174B5C))), RoundedCornerShape(11.dp))
+                                            .padding(horizontal = 9.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {
@@ -760,7 +764,11 @@ internal fun DashboardScreenExtracted(
                                     border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.68f))
                                 ) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                            .clip(RoundedCornerShape(11.dp))
+                                            .background(Brush.linearGradient(listOf(Color(0xFF705022), Color(0xFF493B22), Color(0xFF2C2B2A))))
+                                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x99FFFFFF), dashboardGold.copy(alpha = 0.52f), Color(0xFF5A4526))), RoundedCornerShape(11.dp))
+                                            .padding(horizontal = 9.dp, vertical = 9.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {

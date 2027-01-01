@@ -684,6 +684,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun coachObjectiveCountersUseDistinctLayeredIceAndGoldSurfaces() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("Confirmed objectives should use a layered ice-blue surface", coach.contains("Color(0xFF246B79), Color(0xFF123F52), Color(0xFF0A2B40)"))
+        assertTrue("Review-needed objectives should use a separate bronze-gold surface", coach.contains("Color(0xFF705022), Color(0xFF493B22), Color(0xFF2C2B2A)"))
+        assertTrue("Both counters should retain inset light-catching borders", coach.contains("dashboardIce.copy(alpha = 0.46f)") && coach.contains("dashboardGold.copy(alpha = 0.52f)"))
+        assertTrue("Counts must still come from the loaded Coach suggestions", coach.contains("coachSuggestions.count { it.levelConfirmed }") && coach.contains("coachSuggestions.size - confirmedObjectives"))
+    }
+
+    @Test
     fun coachTrackingSummarizesConfirmedAndUnconfirmedObjectivesWithoutInventingProgress() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
