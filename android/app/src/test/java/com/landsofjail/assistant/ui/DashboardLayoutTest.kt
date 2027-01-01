@@ -1260,4 +1260,16 @@ class DashboardLayoutTest {
         assertTrue("All three event cards must remain in the same vertical list", panel.contains("AdviceMode.GORILLA_LEGION") && panel.contains("AdviceMode.TRIAL_CAGE") && panel.contains("AdviceMode.TURMOIL_SURGE"))
     }
 
+
+    @Test
+    fun playerIdentityRemainsVisibleWhenOnlyRankOrPowerIsAvailable() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue(
+            "Player identity card must not disappear when only alliance rank or power has been captured",
+            screen.contains("if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank() || allianceRank.isNotBlank() || currentPower != null)")
+        )
+    }
+
 }
