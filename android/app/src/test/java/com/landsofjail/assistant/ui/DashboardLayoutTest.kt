@@ -1162,4 +1162,17 @@ class DashboardLayoutTest {
         assertTrue("Priority numbering and the three-item limit must remain", screen.contains("coachSuggestions.take(3).forEachIndexed") && priorities.contains("(priorityIndex + 1).toString()"))
     }
 
+
+    @Test
+    fun resourceRowsKeepNamesAndQuantitiesReadableWithSeparateReviewStatus() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resourceGroup = screen.substringAfter("fun ResourceGroup(").substringBefore("fun EventPanel(")
+        assertTrue("Resource rows should keep the name in a flexible two-line text area", resourceGroup.contains("record.nom") && resourceGroup.contains("maxLines = 2"))
+        assertTrue("Quantity should have its own emphasized trailing surface", resourceGroup.contains("record.quantiteTexte") && resourceGroup.contains("fontWeight = FontWeight.Black"))
+        assertTrue("Uncertain status should sit below the quantity, not compete with the name", resourceGroup.contains("Column(\n                                                horizontalAlignment = Alignment.End") && resourceGroup.contains("if (record.incertain)"))
+        assertTrue("Bag, HUD and unknown origins must keep distinct accent colors", resourceGroup.contains("\"SAC\" -> Color(0xFF73DFFF)") && resourceGroup.contains("\"HUD\" -> Color(0xFFFFC857)") && resourceGroup.contains("else -> Color(0xFFB7A5FF)"))
+    }
+
 }
