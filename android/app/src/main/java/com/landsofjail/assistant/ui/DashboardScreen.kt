@@ -1956,6 +1956,7 @@ private data class DashboardShortcut(
 )
 
 @Composable
+@Composable
 private fun DashboardShortcutCard(
     title: String,
     description: String,
@@ -1966,70 +1967,98 @@ private fun DashboardShortcutCard(
 ) {
     Card(
         modifier = modifier
-            .heightIn(min = 104.dp)
-            .shadow(4.dp, RoundedCornerShape(20.dp))
+            .heightIn(min = 112.dp)
+            .shadow(8.dp, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF08213A)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
         border = androidx.compose.foundation.BorderStroke(
             2.dp,
-            Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.95f), dashboardGold.copy(alpha = 0.85f), dashboardIce.copy(alpha = 0.8f)))
+            Brush.horizontalGradient(
+                listOf(Color(0xFFFFE7AA), accentColor, dashboardGold, dashboardIce, Color(0xFFFFD978))
+            )
         )
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
                 .background(
-                    Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0D3154), Color(0xFF071B30))),
+                    Brush.linearGradient(
+                        listOf(Color(0xFF245B86), Color(0xFF123B60), Color(0xFF071A2E))
+                    ),
                     RoundedCornerShape(18.dp)
                 )
                 .border(
                     1.dp,
-                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), accentColor.copy(alpha = 0.28f), Color(0x553D83B0))),
+                    Brush.verticalGradient(
+                        listOf(Color(0x99FFFFFF), accentColor.copy(alpha = 0.42f), Color(0x663B83B0))
+                    ),
                     RoundedCornerShape(18.dp)
                 )
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-            horizontalAlignment = Alignment.Start
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .shadow(5.dp, CircleShape)
-                    .clip(CircleShape)
-                    .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.72f), Color(0xFF17466F), Color(0xFF071B30))))
-                    .border(
-                        1.5.dp,
-                        Brush.sweepGradient(listOf(accentColor, dashboardGold, dashboardIce, accentColor)),
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalAlignment = Alignment.Start
             ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(21.dp)
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .shadow(7.dp, CircleShape)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                listOf(Color(0xFFFFF0C2), accentColor.copy(alpha = 0.78f), Color(0xFF17466F), Color(0xFF06172B))
+                            )
+                        )
+                        .border(
+                            2.dp,
+                            Brush.sweepGradient(listOf(Color(0xFFFFF0C2), accentColor, dashboardGold, dashboardIce, accentColor)),
+                            CircleShape
+                        )
+                        .padding(1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize()
+                            .background(Color(0xFF0B2B49), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Text(
+                    title,
+                    color = Color(0xFFFFE2A0),
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFD8E9F8),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                title,
-                fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+            // Liseré supérieur et reflet inférieur : la carte paraît sertie,
+            // sans ajouter de couche interactive ni modifier la cible tactile.
+            Box(
+                Modifier.align(Alignment.TopStart).padding(horizontal = 12.dp, vertical = 1.dp)
+                    .fillMaxWidth(0.42f).height(2.dp)
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFF0C2), accentColor, Color.Transparent)), RoundedCornerShape(2.dp))
             )
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                // German, Russian and Turkish labels need extra room on narrow phones.
-                // Keep the full label available to TalkBack via the merged card semantics.
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(horizontal = 12.dp, vertical = 1.dp)
+                    .fillMaxWidth(0.28f).height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, dashboardIce.copy(alpha = 0.7f))), RoundedCornerShape(2.dp))
             )
         }
     }
