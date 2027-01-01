@@ -1457,7 +1457,11 @@ internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
     else -> 2
 }
 
-internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
+internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = when {
+    maxWidthDp >= 1080 -> 4
+    maxWidthDp >= 720 -> 3
+    else -> 2
+}
 
 internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
