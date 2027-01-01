@@ -1277,7 +1277,15 @@ internal fun DashboardScreenExtracted(
                                     ) {
                                         Text(sourceMark, color = originAccent, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                     }
-                                    Text(title, modifier = Modifier.weight(1f), color = originAccent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        title,
+                                        modifier = Modifier.weight(1f).semantics { heading() },
+                                        color = originAccent,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Surface(
                                         color = Color(0xFF071B30),
                                         shape = RoundedCornerShape(8.dp),
