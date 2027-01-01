@@ -867,26 +867,35 @@ internal fun DashboardScreenExtracted(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Surface(
-                                                color = dashboardIce.copy(alpha = 0.14f),
-                                                shape = RoundedCornerShape(7.dp)
+                                                color = Color(0xFF0A2947),
+                                                shape = RoundedCornerShape(8.dp),
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.62f))
                                             ) {
                                                 Text(
                                                     record.quantiteTexte,
-                                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = dashboardWhite,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                    fontWeight = FontWeight.Black,
+                                                    color = Color(0xFFFFE6A3),
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     maxLines = 1
                                                 )
                                             }
                                             if (record.incertain) {
-                                                Spacer(Modifier.width(7.dp))
-                                                Text(
-                                                    dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
-                                                    color = dashboardGold,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    maxLines = 1
-                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Surface(
+                                                    color = Color(0xFF493B22),
+                                                    shape = RoundedCornerShape(7.dp),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.58f))
+                                                ) {
+                                                    Text(
+                                                        dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                                        color = dashboardGold,
+                                                        fontWeight = FontWeight.Bold,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1
+                                                    )
+                                                }
                                             }
                                         }
                                     }
