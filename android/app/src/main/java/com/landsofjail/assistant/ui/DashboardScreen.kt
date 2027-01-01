@@ -494,6 +494,70 @@ internal fun DashboardScreenExtracted(
                                         )
                                     }
                                 }
+
+                                // La puissance appartient à l'identité du joueur : elle reste
+                                // liée au profil actif et ne se perd pas dans les sections suivantes.
+                                currentPower?.let { power ->
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFF493B22),
+                                        tonalElevation = 4.dp,
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold))
+                                        )
+                                    ) {
+                                        Row(
+                                            Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.MilitaryTech,
+                                                contentDescription = null,
+                                                tint = dashboardGold,
+                                                modifier = Modifier.size(22.dp)
+                                            )
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                                Text(
+                                                    dashboardText(currentLang, "PUISSANCE", "POWER", "KAMPFKRAFT", "GÜÇ", "МОЩЬ", "战力", "POTENZA"),
+                                                    color = dashboardGold,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Black
+                                                )
+                                                Text(
+                                                    power.puissanceTotaleTexte,
+                                                    color = Color.White,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    fontWeight = FontWeight.Black,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                power.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let { level ->
+                                                    Text(
+                                                        dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level", "Prigione / QG: $level"),
+                                                        color = dashboardIce,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                            if (power.incertain) {
+                                                Text(
+                                                    dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
+                                                    color = dashboardGold,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1
+                                                )
+                                            } else {
+                                                Icon(Icons.Outlined.Verified, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(20.dp))
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -844,65 +908,6 @@ internal fun DashboardScreenExtracted(
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         ResourcePanel(Modifier.fillMaxWidth())
                         EventPanel(Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        }
-
-        // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
-        if (currentPower != null) {
-            item {
-                Card(Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(24.dp)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10395F)), elevation = CardDefaults.cardElevation(defaultElevation = 10.dp), border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text(
-                                dashboardText(currentLang, "Puissance du compte", "Account power", "Kontostärke", "Hesap gücü", "Мощь аккаунта", "账号战力", "Potenza dell’account"),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                currentPower.puissanceTotaleTexte,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            currentPower.niveauPrisonOuQG?.takeIf { it.isNotBlank() }?.let { level ->
-                                Text(
-                                    dashboardText(currentLang, "Prison / QG : $level", "Prison / HQ: $level", "Gefängnis / HQ: $level", "Hapishane / Karargâh: $level", "Тюрьма / Штаб: $level", "监狱 / 总部：$level", "Prigione / QG: $level"),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        if (currentPower.incertain) {
-                            AssistChip(
-                                onClick = {},
-                                enabled = false,
-                                label = {
-                                    Text(dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol et", "Проверить", "待核实", "Da verificare"))
-                                },
-                                leadingIcon = {
-                                    Icon(Icons.Outlined.WarningAmber, contentDescription = null)
-                                }
-                            )
-                        } else {
-                            Icon(
-                                Icons.Outlined.MilitaryTech,
-                                contentDescription = dashboardText(currentLang, "Puissance du profil", "Profile power", "Profilstärke", "Profil gücü", "Мощь профиля", "个人战力", "Potenza del profilo"),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
                     }
                 }
             }
