@@ -210,8 +210,9 @@ internal fun DashboardScreenExtracted(
                 )
         )
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("dashboard-content"),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = 18.dp, vertical = 16.dp).testTag("dashboard-content"),
+            contentPadding = PaddingValues(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
         item {
             Card(
