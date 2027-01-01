@@ -483,6 +483,13 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun wideTabletPanelGapIsResponsive() {
+        val screen = java.io.File("src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt").readText()
+        assertTrue("The panel gap should expand on wide tablet layouts", screen.contains("val panelGap = if (maxWidth >= 1080.dp) 18.dp else 12.dp"))
+        assertTrue("Both panels should use the same adaptive gap", screen.contains("horizontalArrangement = Arrangement.spacedBy(panelGap)"))
+    }
+
+    @Test
     fun resourceAndEventPanelsStackUntilThereIsEnoughTabletWidth() {
         assertEquals(false, dashboardResourceEventSideBySide(600))
         assertEquals(false, dashboardResourceEventSideBySide(839))
