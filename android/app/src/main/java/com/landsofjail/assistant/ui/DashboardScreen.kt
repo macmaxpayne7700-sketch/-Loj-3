@@ -965,12 +965,24 @@ internal fun DashboardScreenExtracted(
                             Row(Modifier.fillMaxWidth()
                                 .background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.10f), Color.Transparent)))
                                 .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = dashboardIce.copy(alpha = 0.12f),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.38f))
+                                Box(
+                                    modifier = Modifier
+                                        .size(46.dp)
+                                        .shadow(5.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.radialGradient(
+                                                listOf(Color(0xFF3B6383), Color(0xFF153D61), Color(0xFF09233D))
+                                            )
+                                        )
+                                        .border(
+                                            1.5.dp,
+                                            Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                            CircleShape
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Text(symbol, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp), style = MaterialTheme.typography.titleLarge)
+                                    Text(symbol, style = MaterialTheme.typography.titleLarge)
                                 }
                                 Spacer(Modifier.width(11.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
