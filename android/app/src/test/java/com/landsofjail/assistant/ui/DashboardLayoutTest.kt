@@ -24,6 +24,7 @@ class DashboardLayoutTest {
     fun dashboardHeaderUsesTheSeasonalWolfMedallionWithoutChangingSettingsAction() {
         val screen = java.io.File("src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt").readText()
         assertTrue("Header should show a circular wolf medallion", screen.contains(".size(50.dp)") && screen.contains("Brush.sweepGradient") && screen.contains("SeasonalLauncherIcon.drawableForMonth(java.util.Calendar.getInstance()"))
+        assertTrue("Coach identity should use a larger wolf medallion", screen.contains(".size(58.dp)") && screen.contains("Coach wolf mascot"))
         assertTrue("Settings must remain directly accessible", screen.contains("IconButton(onClick = onOpenSettings)"))
     }
 
