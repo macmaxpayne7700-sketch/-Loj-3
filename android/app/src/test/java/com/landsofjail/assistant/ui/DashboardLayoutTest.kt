@@ -598,4 +598,17 @@ class DashboardLayoutTest {
         assertTrue("The summary must not invent a percentage or progress bar", !coach.contains("confirmedObjectives.toFloat()") && !coach.contains("progress ="))
     }
 
+    @Test
+    fun coachCardHighlightsTheCurrentlySelectedPlayerRole() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("The active role needs a dedicated visual surface", coach.contains("RÔLE ACTIF") && coach.contains("ACTIVE ROLE"))
+        assertTrue("The highlighted role must reflect the selected role dynamically", coach.contains("dashboardRoleLabel(playerRole, currentLang)"))
+        assertTrue("The existing role selection callbacks must remain available", coach.contains("onSelectRole(role)"))
+        assertTrue("The active role treatment must retain Nordic blue and gold framing", coach.contains("Color(0xFF12395C)") && coach.contains("dashboardGold"))
+    }
+
 }
