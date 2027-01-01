@@ -1091,7 +1091,7 @@ class DashboardLayoutTest {
         assertTrue("Server, alliance and rank should share one outer metadata surface", metadata.contains("if (server.isNotBlank() || allianceName.isNotBlank() || allianceRank.isNotBlank())") && metadata.contains("color = Color(0xFF0A2946)") && metadata.contains("shape = RoundedCornerShape(11.dp)"))
         assertTrue("Server remains a separate row inside the shared identity frame", metadata.contains("SERVEUR $server") && metadata.contains("Icons.Outlined.Dns"))
         assertTrue("Alliance name and rank remain distinct and data-driven", metadata.contains("allianceName") && metadata.contains("allianceRank") && metadata.contains("Icons.Outlined.Shield"))
-        assertTrue("The metadata group should retain a single outer frame and the rank badge", metadata.countOccurrences("Surface(") == 2)
+        assertTrue("The metadata group should retain a single outer frame and the rank badge", metadata.split("Surface(").size - 1 == 2)
         assertTrue("Power remains a separate highlighted metric after identity metadata", identity.contains("currentPower?.let"))
     }
 
