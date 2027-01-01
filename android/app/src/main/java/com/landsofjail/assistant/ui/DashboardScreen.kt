@@ -669,8 +669,21 @@ internal fun DashboardScreenExtracted(
                         )
                         @Composable
                         fun ResourceGroup(title: String, records: List<ResourceRecord>, emptyLabel: String) {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(title, color = dashboardIce, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge)
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Brush.linearGradient(listOf(Color(0xFF123D64), Color(0xFF0A2947), Color(0xFF102F50))))
+                                    .border(1.dp, Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.62f), dashboardGold.copy(alpha = 0.42f), dashboardIce.copy(alpha = 0.25f))), RoundedCornerShape(14.dp))
+                                    .padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardIce, dashboardGold))))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(title, color = dashboardIce, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                    Spacer(Modifier.weight(1f))
+                                    Text(records.size.toString(), color = dashboardGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                }
                                 if (records.isEmpty()) {
                                     Text(emptyLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                                 } else {
