@@ -245,6 +245,27 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                     }
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .shadow(7.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFF47799D), Color(0xFF173F63), Color(0xFF09233D))))
+                            .border(
+                                1.5.dp,
+                                Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                CircleShape
+                            )
+                            .padding(5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
                     }
