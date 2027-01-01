@@ -154,16 +154,37 @@ internal fun AssistantDestinationBar(
 ) {
     var showDestinations by remember { mutableStateOf(false) }
     Surface(
+        modifier = Modifier.shadow(10.dp, RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFF10385B),
+        color = Color(0xFF071D34),
         contentColor = Color(0xFFEAF5FF),
-        tonalElevation = 8.dp,
-        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFFFFD978), Color(0xFF67D8FF), Color(0xFFFFD978))))
+        tonalElevation = 10.dp,
+        border = BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A0), Color(0xFF67D8FF), Color(0xFFFFD978))))
     ) {
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth()
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFF245A82), Color(0xFF123B60), Color(0xFF071A2E))),
+                    RoundedCornerShape(13.dp)
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x6658BDEB), Color(0x663B6384))),
+                    RoundedCornerShape(13.dp)
+                )
+                .padding(horizontal = 12.dp, vertical = 4.dp)
                 .testTag("assistant-destination-list")
         ) {
+            // Le chanfrein intérieur donne au sélecteur la même profondeur
+            // métallique que les plaques du tableau de bord, sans changer le menu.
+            Box(
+                Modifier.matchParentSize().padding(3.dp)
+                    .border(
+                        0.75.dp,
+                        Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x554CA7D0), Color.Transparent)),
+                        RoundedCornerShape(10.dp)
+                    )
+            )
             TextButton(
                 onClick = { showDestinations = true },
                 colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
