@@ -3203,6 +3203,8 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
             )
         }
         Scaffold(
+            containerColor = Color(0xFF071B30),
+            contentColor = Color(0xFFEAF5FF),
             snackbarHost = { SnackbarHost(snackbarHostState) },
             topBar = {
                 AssistantTopBar(
