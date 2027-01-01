@@ -1201,4 +1201,17 @@ class DashboardLayoutTest {
         assertTrue("The event heading remains a semantic heading", heading.contains("semantics { heading() }"))
     }
 
+
+    @Test
+    fun resourceProvenanceHeadingsWrapAndRemainAccessible() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val group = screen.substringAfter("fun ResourceGroup(").substringBefore("fun EventPanel(")
+        assertTrue("Resource provenance headings should be visually stronger than row labels", group.contains("style = MaterialTheme.typography.titleSmall") && group.contains("fontWeight = FontWeight.ExtraBold"))
+        assertTrue("Long bag and outside-bag headings should wrap instead of forcing the count off-screen", group.contains("maxLines = 2") && group.contains("TextOverflow.Ellipsis"))
+        assertTrue("Each provenance group title should be exposed as a semantic heading", group.contains("Modifier.weight(1f).semantics { heading() }"))
+        assertTrue("Bag, outside-bag and unknown provenance remain separate groups", screen.contains("Ressource dans le sac") && screen.contains("Ressource hors sac") && screen.contains("Origine à confirmer"))
+    }
+
 }
