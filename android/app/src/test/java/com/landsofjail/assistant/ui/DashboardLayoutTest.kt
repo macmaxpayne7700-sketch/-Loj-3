@@ -1312,4 +1312,16 @@ class DashboardLayoutTest {
         assertTrue(dashboard.contains("fontSize = if (compactIdentity) 23.sp else 28.sp"))
     }
 
+
+    @Test
+    fun quickAccessDestinationsAreGroupedWithoutRemovingAnyNavigationTarget() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Gameplay destinations should have their own localized group heading", screen.contains("ÉQUIPEMENT & JEU") && screen.contains("GAMEPLAY"))
+        assertTrue("Alliance and utility destinations should have their own localized group heading", screen.contains("ALLIANCE & OUTILS") && screen.contains("ALLIANCE & TOOLS"))
+        assertTrue("All eight destinations must remain registered", listOf("onOpenHeroes", "onOpenRobots", "onOpenResources", "onOpenEvents", "onOpenCodes", "onOpenIdeas", "onOpenAlliance", "onOpenSettings").all { screen.contains(it) })
+        assertTrue("Each group must retain the adaptive phone/tablet column count", screen.contains("group.chunked(columns)"))
+    }
+
 }
