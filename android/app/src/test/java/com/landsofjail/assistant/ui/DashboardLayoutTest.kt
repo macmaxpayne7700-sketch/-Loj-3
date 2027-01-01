@@ -851,6 +851,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun coachPanelHasAnInsetMetallicBevelAndKeepsItsTrackingContent() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent")
+            .substringBefore("// Resource origins stay distinct")
+        assertTrue("Coach card retains its raised outer frame", coach.contains("defaultElevation = 18.dp"))
+        assertTrue("Coach card receives an inset metallic bevel", coach.contains("Chanfrein intérieur or/glace") && coach.contains("dashboardIce.copy(alpha = 0.72f)") && coach.contains(".padding(2.dp)"))
+        assertTrue("Coach title action and data-driven objective counters remain", coach.contains("onOpenCoachResources") && coach.contains("coachSuggestions.count { it.levelConfirmed }"))
+    }
+
+    @Test
     fun dashboardBackdropKeepsAThreePointIceBlueAmbientLight() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }

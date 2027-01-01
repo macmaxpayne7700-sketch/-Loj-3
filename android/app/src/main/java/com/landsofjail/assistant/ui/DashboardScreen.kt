@@ -749,7 +749,14 @@ internal fun DashboardScreenExtracted(
                                 RoundedCornerShape(22.dp)
                             )
                             .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x223DAEFF), Color(0x665B9CC6))), RoundedCornerShape(22.dp))
-                            .padding(15.dp),
+                            // Chanfrein intérieur or/glace : la carte Coach gagne une seconde arête en relief.
+                            .border(
+                                1.5.dp,
+                                Brush.linearGradient(listOf(Color(0xFFFFF0C2), dashboardIce.copy(alpha = 0.72f), dashboardGold.copy(alpha = 0.78f), Color(0xFF315C7C))),
+                                RoundedCornerShape(20.dp)
+                            )
+                            .padding(2.dp)
+                            .padding(13.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Box(
