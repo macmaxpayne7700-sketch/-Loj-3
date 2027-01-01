@@ -1349,30 +1349,37 @@ private fun DashboardShortcutCard(
 ) {
     Card(
         modifier = modifier
-            .heightIn(min = 92.dp)
+            .heightIn(min = 104.dp)
+            .shadow(4.dp, RoundedCornerShape(20.dp))
             .clickable(onClick = onClick, role = Role.Button)
             .semantics(mergeDescendants = true) {
                 contentDescription = dashboardShortcutAccessibilityLabel(title, description)
             },
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, accentColor.copy(alpha = 0.72f))
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            2.dp,
+            Brush.horizontalGradient(listOf(accentColor.copy(alpha = 0.95f), dashboardGold.copy(alpha = 0.85f), dashboardIce.copy(alpha = 0.8f)))
+        )
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.16f), Color(0xFF0D3154), Color(0xFF092541))))
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = accentColor.copy(alpha = 0.18f)
+                shape = RoundedCornerShape(12.dp),
+                color = accentColor.copy(alpha = 0.20f),
+                border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.72f))
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.padding(7.dp).size(18.dp)
+                    modifier = Modifier.padding(8.dp).size(20.dp)
                 )
             }
             Text(
