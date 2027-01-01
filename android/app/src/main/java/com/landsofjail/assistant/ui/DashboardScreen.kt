@@ -1548,19 +1548,44 @@ internal fun DashboardScreenExtracted(
         // compact de navigation constitue un second accès aux mêmes destinations.
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    modifier = Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(15.dp)),
+                    shape = RoundedCornerShape(15.dp),
+                    color = Color.Transparent,
+                    border = androidx.compose.foundation.BorderStroke(
+                        1.8.dp,
+                        Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
+                    ),
+                    tonalElevation = 4.dp
                 ) {
-                    Box(Modifier.width(4.dp).height(25.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"),
-                        modifier = Modifier.weight(1f).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = dashboardGold
-                    )
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D62), Color(0xFF09233D))),
+                                RoundedCornerShape(13.dp)
+                            )
+                            .border(
+                                1.dp,
+                                Brush.verticalGradient(listOf(Color(0x99FFFFFF), dashboardIce.copy(alpha = 0.32f), dashboardGold.copy(alpha = 0.42f))),
+                                RoundedCornerShape(13.dp)
+                            )
+                            .padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            Modifier.width(4.dp).height(27.dp).clip(RoundedCornerShape(3.dp))
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce)))
+                        )
+                        Text(
+                            dashboardText(currentLang, "Accès rapide", "Quick access", "Schnellzugriff", "Hızlı erişim", "Быстрый доступ", "快捷入口", "Accesso rapido"),
+                            modifier = Modifier.weight(1f).semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = dashboardGold
+                        )
+                        Icon(Icons.Outlined.Apps, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(22.dp))
+                    }
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
