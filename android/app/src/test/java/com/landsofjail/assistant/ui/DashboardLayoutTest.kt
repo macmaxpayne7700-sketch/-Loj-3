@@ -7,6 +7,13 @@ import org.junit.Test
 
 class DashboardLayoutTest {
     @Test
+    fun ultraWideTabletsReceiveMoreDashboardCanvasWidth() {
+        assertEquals(1200, dashboardContentMaxWidth(1439))
+        assertEquals(1360, dashboardContentMaxWidth(1440))
+        assertEquals(1360, dashboardContentMaxWidth(1600))
+    }
+
+    @Test
     fun overviewUsesOnlyAsManyColumnsAsThereAreStatCards() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
