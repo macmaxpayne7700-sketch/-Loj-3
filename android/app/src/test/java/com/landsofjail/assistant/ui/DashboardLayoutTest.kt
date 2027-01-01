@@ -1293,4 +1293,14 @@ class DashboardLayoutTest {
         assertTrue("The compact French scan label must remain localized", chrome.contains("AppLanguage.FR -> \"Analyser\""))
     }
 
+
+    @Test
+    fun activeProfileSelectorShowsIdentityLabelAndAccountIcon() {
+        val chrome = java.io.File("src/main/java/com/landsofjail/assistant/ui/AssistantNavigationChrome.kt").readText()
+        assertTrue(chrome.contains("Icons.Outlined.AccountCircle"))
+        assertTrue(chrome.contains("COMPTE ACTIF"))
+        assertTrue(chrome.contains("ACTIVE ACCOUNT"))
+        assertTrue(chrome.contains("activeProfileName"))
+    }
+
 }
