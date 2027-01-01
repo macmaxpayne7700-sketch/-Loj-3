@@ -715,6 +715,40 @@ internal fun DashboardScreenExtracted(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFF12395C),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.72f), dashboardGold, dashboardIce.copy(alpha = 0.72f)))
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                Icon(Icons.Outlined.MilitaryTech, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(21.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        dashboardText(currentLang, "RÔLE ACTIF", "ACTIVE ROLE", "AKTIVE ROLLE", "ETKİN ROL", "ТЕКУЩАЯ РОЛЬ", "当前定位", "RUOLO ATTIVO"),
+                                        color = dashboardIce,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        dashboardRoleLabel(playerRole, currentLang),
+                                        color = dashboardGold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(19.dp))
+                            }
+                        }
                         PlayerRole.entries.chunked(2).forEach { roleRow ->
                             Row(
                                 Modifier.fillMaxWidth(),
