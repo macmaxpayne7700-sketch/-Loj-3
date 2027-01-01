@@ -244,36 +244,6 @@ internal fun DashboardScreenExtracted(
                         Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                         Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (allianceName.isNotBlank()) {
-                            Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFF0A2946),
-                                tonalElevation = 3.dp,
-                                border = androidx.compose.foundation.BorderStroke(
-                                    1.dp,
-                                    Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.88f), dashboardGold.copy(alpha = 0.78f)))
-                                )
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(15.dp))
-                                    Text(
-                                        buildString {
-                                            append(allianceName.trim())
-                                            if (allianceRank.isNotBlank()) append(" • ").append(allianceRank.trim())
-                                        },
-                                        color = dashboardIce,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
                     }
                     Box(
                         modifier = Modifier

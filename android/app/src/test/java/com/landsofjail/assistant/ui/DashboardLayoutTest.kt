@@ -7,6 +7,17 @@ import org.junit.Test
 
 class DashboardLayoutTest {
     @Test
+    fun dashboardHeaderDoesNotDuplicateAllianceAlreadyShownInPlayerIdentity() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val header = screen.substringAfter("LazyColumn(").substringBefore("// Game identity is sourced")
+        val identity = screen.substringAfter("// Game identity is sourced").substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        assertTrue("The compact brand header should not repeat alliance metadata", !header.contains("allianceName.trim()"))
+        assertTrue("The player identity remains the single source of visible alliance and rank", identity.contains("allianceName.isNotBlank()") && identity.contains("allianceRank.isNotBlank()"))
+    }
+
+    @Test
     fun phoneAndCompactWidthsUseTwoShortcutColumns() {
         assertEquals(2, dashboardShortcutColumnCount(360))
         assertEquals(2, dashboardShortcutColumnCount(600))
