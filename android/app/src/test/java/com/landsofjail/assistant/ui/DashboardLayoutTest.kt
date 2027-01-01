@@ -1237,4 +1237,16 @@ class DashboardLayoutTest {
         assertTrue("Gorilla, Cage and Turmoil cards remain actionable", panel.contains("AdviceMode.GORILLA_LEGION") && panel.contains("AdviceMode.TRIAL_CAGE") && panel.contains("AdviceMode.TURMOIL_SURGE") && panel.contains("clickable(onClick = { onOpenEventMode(mode) }"))
     }
 
+
+    @Test
+    fun eventNamesAreSingleLineAccessibleHeadings() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val panel = screen.substringAfter("fun EventPanel(").substringBefore("BoxWithConstraints(Modifier.fillMaxWidth()) {\n                val sideBySide")
+        assertTrue("Each event title should be exposed as an accessible heading", panel.contains("modifier = Modifier.semantics { heading() }"))
+        assertTrue("Event titles should stay on one line in compact cards", panel.contains("maxLines = 1") && panel.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("The three event labels remain localized", panel.contains("dashboardText(currentLang, \"Gorille\"") && panel.contains("dashboardText(currentLang, \"Cage\"") && panel.contains("dashboardText(currentLang, \"Tumulte\""))
+    }
+
 }
