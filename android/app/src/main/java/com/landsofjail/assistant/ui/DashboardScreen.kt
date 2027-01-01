@@ -940,7 +940,33 @@ internal fun DashboardScreenExtracted(
                                 color = dashboardIce
                             )
                         }
-                        if (coachSuggestions.isEmpty()) {
+                        if (!coachProfileLoaded) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = dashboardIce
+                                )
+                                Text(
+                                    dashboardText(
+                                        currentLang,
+                                        "Analyse des objectifs en cours…",
+                                        "Checking objectives…",
+                                        "Ziele werden geprüft…",
+                                        "Hedefler kontrol ediliyor…",
+                                        "Проверка целей…",
+                                        "正在检查目标…",
+                                        "Verifica degli obiettivi…"
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFD8E9F8)
+                                )
+                            }
+                        } else if (coachSuggestions.isEmpty()) {
                             Text(
                                 dashboardText(
                                     currentLang,
