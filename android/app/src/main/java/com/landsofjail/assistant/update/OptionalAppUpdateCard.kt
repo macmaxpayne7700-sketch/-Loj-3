@@ -1,7 +1,12 @@
 package com.landsofjail.assistant.update
 
+import android.app.DownloadManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Environment
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -23,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.BuildConfig
 import com.landsofjail.assistant.model.AppLanguage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -30,6 +37,7 @@ import okhttp3.Request
 import java.util.concurrent.TimeUnit
 
 private const val LATEST_RELEASE_API = "https://api.github.com/repos/macmaxpayne7700-sketch/-Loj-3/releases/latest"
+private const val APK_MIME_TYPE = "application/vnd.android.package-archive"
 
 @Composable
 internal fun OptionalAppUpdateCard(language: AppLanguage) {
@@ -50,6 +58,52 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
     var checked by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var release by remember { mutableStateOf<AvailableAppRelease?>(null) }
+    var downloadId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var downloadProgress by rememberSaveable { mutableStateOf(0) }
+    var downloadedUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var downloadError by rememberSaveable { mutableStateOf(false) }
+    var installPermissionRequired by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(downloadId, downloadedUri) {
+        val id = downloadId ?: return@LaunchedEffect
+        if (downloadedUri != null) return@LaunchedEffect
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+            ?: run {
+                downloadError = true
+                return@LaunchedEffect
+            }
+        while (true) {
+            val snapshot = withContext(Dispatchers.IO) {
+                val query = DownloadManager.Query().setFilterById(id)
+                manager.query(query)?.use { cursor ->
+                    if (!cursor.moveToFirst()) null else {
+                        val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                        val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                        val soFar = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                        Triple(status, total, soFar)
+                    }
+                }
+            }
+            if (snapshot == null) {
+                downloadError = true
+                break
+            }
+            val (status, total, soFar) = snapshot
+            if (total > 0L) downloadProgress = ((soFar * 100L) / total).toInt().coerceIn(0, 100)
+            when (status) {
+                DownloadManager.STATUS_SUCCESSFUL -> {
+                    downloadedUri = manager.getUriForDownloadedFile(id)?.toString()
+                    if (downloadedUri == null) downloadError = true
+                    break
+                }
+                DownloadManager.STATUS_FAILED -> {
+                    downloadError = true
+                    break
+                }
+                else -> delay(500)
+            }
+        }
+    }
 
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -69,10 +123,11 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
                 ),
                 style = MaterialTheme.typography.bodySmall
             )
+
             if (checking) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     CircularProgressIndicator()
-                    Text(t("Vérification de GitHub Releases…", "Checking GitHub Releases…", "GitHub Releases werden geprüft…", "GitHub Releases kontrol ediliyor…", "Проверка GitHub Releases…", "正在检查 GitHub Releases…", "Controllo GitHub Releases…"))
+                    Text(t("Vérification des versions…", "Checking versions…", "Versionen werden geprüft…", "Sürümler kontrol ediliyor…", "Проверка версий…", "正在检查版本…", "Controllo versioni…"))
                 }
             }
             if (checked && !checking) {
@@ -87,11 +142,47 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
                             Text(t("Publication : " + date, "Published: " + date, "Veröffentlicht: " + date, "Yayın tarihi: " + date, "Опубликовано: " + date, "发布日期：" + date, "Pubblicata: " + date), style = MaterialTheme.typography.bodySmall)
                         }
                         if (available.releaseNotes.isNotBlank()) Text(available.releaseNotes, style = MaterialTheme.typography.bodySmall, maxLines = 8)
-                        Text(t("Le téléchargement de l’APK s’ouvrira directement. Après le téléchargement, touche le fichier APK et confirme l’installation Android.", "The APK download will open directly. After downloading, tap the APK file and confirm Android installation.", "Der APK-Download wird direkt geöffnet. Tippe nach dem Download auf die APK-Datei und bestätige die Android-Installation.", "APK indirmesi doğrudan açılır. İndirdikten sonra APK dosyasına dokun ve Android kurulumunu onayla.", "Откроется прямая загрузка APK. После загрузки нажмите файл APK и подтвердите установку Android.", "将直接打开 APK 下载。下载后点击 APK 文件并确认 Android 安装。", "Si aprirà direttamente il download dell’APK. Dopo il download, tocca il file APK e conferma l’installazione Android."), style = MaterialTheme.typography.bodySmall)
-                        Button(onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(available.apkDownloadUrl)))
-                        }, modifier = Modifier.fillMaxWidth()) {
-                            Text(t("Télécharger l’APK", "Download APK", "APK herunterladen", "APK indir", "Скачать APK", "下载 APK", "Scarica APK"))
+
+                        when {
+                            downloadId != null && downloadedUri == null && !downloadError -> {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    CircularProgressIndicator(progress = { downloadProgress / 100f })
+                                    Text(t("Téléchargement de l’APK : $downloadProgress %", "Downloading APK: $downloadProgress%", "APK-Download: $downloadProgress %", "APK indiriliyor: %$downloadProgress", "Загрузка APK: $downloadProgress %", "正在下载 APK：$downloadProgress%", "Download APK: $downloadProgress%"))
+                                }
+                            }
+                            downloadError -> {
+                                Text(t("Le téléchargement a échoué. Vérifie ta connexion puis réessaie.", "Download failed. Check your connection and try again.", "Download fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.", "İndirme başarısız. Bağlantını kontrol edip tekrar dene.", "Не удалось загрузить файл. Проверьте подключение и повторите попытку.", "下载失败。请检查网络后重试。", "Download non riuscito. Controlla la connessione e riprova."))
+                                Button(onClick = {
+                                    downloadId = null
+                                    downloadedUri = null
+                                    downloadProgress = 0
+                                    downloadError = false
+                                    enqueueApkDownload(context, available)?.let { downloadId = it } ?: run { downloadError = true }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(t("Réessayer le téléchargement", "Retry download", "Download wiederholen", "İndirmeyi yeniden dene", "Повторить загрузку", "重新下载", "Riprova il download"))
+                                }
+                            }
+                            downloadedUri != null -> {
+                                Text(t("APK téléchargé et prêt à installer.", "APK downloaded and ready to install.", "APK heruntergeladen und bereit zur Installation.", "APK indirildi ve kuruluma hazır.", "APK загружен и готов к установке.", "APK 已下载，可以安装。", "APK scaricato e pronto per l’installazione."))
+                                if (installPermissionRequired) {
+                                    Text(t("Autorise d’abord l’installation de cette application dans les paramètres Android, puis reviens ici.", "First allow this app to install unknown apps in Android settings, then return here.", "Erlaube zuerst in den Android-Einstellungen die Installation unbekannter Apps und kehre dann hierher zurück.", "Önce Android ayarlarında bu uygulamanın bilinmeyen uygulamaları yüklemesine izin ver, sonra buraya dön.", "Сначала разрешите этому приложению устанавливать неизвестные приложения в настройках Android, затем вернитесь сюда.", "请先在 Android 设置中允许此应用安装未知应用，然后返回此处。", "Consenti prima a questa app di installare app sconosciute nelle impostazioni Android, poi torna qui."))
+                                }
+                                Button(onClick = { installDownloadedApk(context, downloadedUri!!) }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (installPermissionRequired) t("Ouvrir l’autorisation Android", "Open Android permission", "Android-Berechtigung öffnen", "Android iznini aç", "Открыть разрешение Android", "打开 Android 权限", "Apri autorizzazione Android") else t("Installer la mise à jour", "Install update", "Update installieren", "Güncellemeyi yükle", "Установить обновление", "安装更新", "Installa aggiornamento"))
+                                }
+                            }
+                            else -> {
+                                Text(t("Le téléchargement se fera dans l’application. Android demandera ensuite de confirmer l’installation.", "The download will run in the app. Android will then ask you to confirm installation.", "Der Download erfolgt in der App. Android bittet anschließend um die Installationsbestätigung.", "İndirme uygulama içinde yapılır. Ardından Android kurulumu onaylamanı ister.", "Загрузка выполняется в приложении. Затем Android попросит подтвердить установку.", "下载将在应用内进行，随后 Android 会要求确认安装。", "Il download avverrà nell’app. Android chiederà poi di confermare l’installazione."), style = MaterialTheme.typography.bodySmall)
+                                Button(onClick = {
+                                    downloadError = false
+                                    downloadProgress = 0
+                                    downloadedUri = null
+                                    downloadId = enqueueApkDownload(context, available)
+                                    if (downloadId == null) downloadError = true
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(t("Télécharger la mise à jour", "Download update", "Update herunterladen", "Güncellemeyi indir", "Скачать обновление", "下载更新", "Scarica aggiornamento"))
+                                }
+                            }
                         }
                     }
                 }
@@ -134,6 +225,40 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
             }
         }
     }
+}
+
+private fun enqueueApkDownload(context: Context, release: AvailableAppRelease): Long? =
+    runCatching {
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val request = DownloadManager.Request(Uri.parse(release.apkDownloadUrl))
+            .setTitle("Lands of Jail Assistant ${release.version}")
+            .setDescription("Téléchargement de la mise à jour")
+            .setMimeType(APK_MIME_TYPE)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(false)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(
+                context,
+                Environment.DIRECTORY_DOWNLOADS,
+                "LandsOfJailAssistant-${release.version}.apk"
+            )
+        manager.enqueue(request)
+    }.getOrNull()
+
+private fun installDownloadedApk(context: Context, uriString: String) {
+    if (!context.packageManager.canRequestPackageInstalls()) {
+        val settingsIntent = Intent(
+            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:${context.packageName}")
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(settingsIntent)
+        return
+    }
+    val installerIntent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(Uri.parse(uriString), APK_MIME_TYPE)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    context.startActivity(installerIntent)
 }
 
 private fun formatApkSize(bytes: Long): String =
