@@ -1790,23 +1790,43 @@ internal fun DashboardScreenExtracted(
                 }
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        dashboardShortcuts.chunked(columns).forEach { line ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                line.forEach { shortcut ->
-                                    DashboardShortcutCard(
-                                        title = shortcut.title,
-                                        description = shortcut.description,
-                                        icon = shortcut.icon,
-                                        accentColor = shortcut.accentColor,
-                                        onClick = shortcut.onClick,
-                                        modifier = Modifier.weight(1f).fillMaxHeight()
-                                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        dashboardShortcuts.chunked(4).forEachIndexed { groupIndex, group ->
+                            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text(
+                                    if (groupIndex == 0) {
+                                        dashboardText(currentLang, "ÉQUIPEMENT & JEU", "GAMEPLAY", "SPIEL & TEAM", "OYUN", "ИГРА", "游戏", "GIOCO")
+                                    } else {
+                                        dashboardText(currentLang, "ALLIANCE & OUTILS", "ALLIANCE & TOOLS", "ALLIANZ & TOOLS", "İTTİFAK & ARAÇLAR", "АЛЬЯНС И ИНСТРУМЕНТЫ", "联盟与工具", "ALLEANZA & STRUMENTI")
+                                    },
+                                    modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+                                    color = dashboardIce.copy(alpha = 0.9f),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.15.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    group.chunked(columns).forEach { line ->
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            line.forEach { shortcut ->
+                                                DashboardShortcutCard(
+                                                    title = shortcut.title,
+                                                    description = shortcut.description,
+                                                    icon = shortcut.icon,
+                                                    accentColor = shortcut.accentColor,
+                                                    onClick = shortcut.onClick,
+                                                    modifier = Modifier.weight(1f).fillMaxHeight()
+                                                )
+                                            }
+                                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                                        }
+                                    }
                                 }
-                                repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
