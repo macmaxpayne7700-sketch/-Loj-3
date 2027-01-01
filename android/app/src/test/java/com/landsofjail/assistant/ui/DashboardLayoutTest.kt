@@ -1335,6 +1335,8 @@ class DashboardLayoutTest {
         assertTrue("Narrow resource rows should stack the name and quantity", group.contains("if (stackedResourceRow)") && group.contains("resourceQuantity()"))
         assertTrue("Wider resource rows should retain the side-by-side layout", group.contains("else {\n                                                Row("))
         assertTrue("Uncertainty remains tied to the existing record flag", group.contains("if (record.incertain)"))
+
+        assertTrue("The local ResourceGroup composable must close before the first group is invoked", group.contains("                                }\n                            }\n                        }\n                    }\n                        ResourceGroup(") || group.contains("                        }\n                    }\n                        ResourceGroup("))
     }
 
 }
