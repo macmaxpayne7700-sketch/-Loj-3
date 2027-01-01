@@ -1410,6 +1410,18 @@ internal fun DashboardScreenExtracted(
                             elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
                             border = androidx.compose.foundation.BorderStroke(2.5.dp, Brush.horizontalGradient(listOf(Color(0xFFFFF0C4), eventAccent, dashboardGold, eventAccent)))
                         ) {
+                            // Chanfrein intérieur coloré : chaque événement garde
+                            // son accent propre tout en gagnant une vraie épaisseur de plaque.
+                            Box(
+                                Modifier.fillMaxSize().padding(4.dp)
+                                    .border(
+                                        1.dp,
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xAAFFFFFF), eventAccent.copy(alpha = 0.68f), Color(0x664A83AA))
+                                        ),
+                                        RoundedCornerShape(11.dp)
+                                    )
+                            )
                             Row(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))

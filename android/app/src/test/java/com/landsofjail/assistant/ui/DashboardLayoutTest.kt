@@ -907,4 +907,15 @@ class DashboardLayoutTest {
         assertTrue("The inset bevel must remain decorative while the full card keeps its click action", shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)") && shortcuts.contains("dashboardShortcutAccessibilityLabel(title, description)"))
     }
 
+    @Test
+    fun eventCardsUseModeTintedInsetBevelsAndKeepTheirActions() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val events = screen.substringAfter("listOf(\n                        Triple(AdviceMode.GORILLA_LEGION")
+            .substringBefore("BoxWithConstraints(Modifier.fillMaxWidth())")
+        assertTrue("Event plaques need a mode-tinted inset metallic bevel", events.contains("Chanfrein intérieur coloré") && events.contains("eventAccent.copy(alpha = 0.68f)") && events.contains("Modifier.fillMaxSize().padding(4.dp)"))
+        assertTrue("Gorilla, Cage and Turmoil actions must remain connected", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE") && events.contains("onOpenEventMode(mode)"))
+    }
+
 }
