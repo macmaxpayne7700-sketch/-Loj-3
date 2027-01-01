@@ -1008,7 +1008,7 @@ internal fun DashboardScreenExtracted(
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (maxWidth >= 600.dp) {
+                if (dashboardResourceEventSideBySide(maxWidth.value.toInt())) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1462,6 +1462,8 @@ internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = when {
     maxWidthDp >= 720 -> 3
     else -> 2
 }
+
+internal fun dashboardResourceEventSideBySide(maxWidthDp: Int): Boolean = maxWidthDp >= 840
 
 internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
