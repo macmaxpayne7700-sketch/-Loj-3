@@ -651,12 +651,12 @@ internal fun DashboardScreenExtracted(
             fun ResourcePanel(modifier: Modifier) {
                 Card(
                     modifier,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, dashboardIce)))
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFB8F0FF), dashboardIce, dashboardGold, dashboardIce)))
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
                         Text(
                             dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
                             style = MaterialTheme.typography.titleMedium,
@@ -684,7 +684,7 @@ internal fun DashboardScreenExtracted(
                                                         )
                                                     )
                                                 )
-                                                .padding(horizontal = 9.dp, vertical = 7.dp),
+                                                .padding(horizontal = 11.dp, vertical = 9.dp),
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
                                             Text(
@@ -752,10 +752,10 @@ internal fun DashboardScreenExtracted(
             fun EventPanel(modifier: Modifier) {
                 Card(
                     modifier,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
