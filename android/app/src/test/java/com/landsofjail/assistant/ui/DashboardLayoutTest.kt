@@ -1030,4 +1030,21 @@ class DashboardLayoutTest {
     }
 
 
+
+    @Test
+    fun quickAccessTilesSwitchCompositionWithoutDroppingDestinations() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val card = screen.substringAfter("private fun DashboardShortcutCard(")
+            .substringBefore("\nprivate fun ")
+        assertTrue("Quick-access cards should switch to a horizontal composition when the cell has room", card.contains("val horizontalLayout = maxWidth >= 240.dp"))
+        assertTrue("Wide cards should place the medallion beside the text", card.contains("if (horizontalLayout)") && card.contains("Row("))
+        assertTrue("Narrow phone cards should retain the vertical composition", card.contains("} else {") && card.contains("Column("))
+        assertTrue("Both compositions must retain the full title and description", card.contains("title,") && card.contains("description,"))
+        assertTrue("All eight destinations must remain registered", screen.contains("onOpenHeroes") && screen.contains("onOpenRobots") && screen.contains("onOpenResources") && screen.contains("onOpenEvents") && screen.contains("onOpenCodes") && screen.contains("onOpenIdeas") && screen.contains("onOpenAlliance") && screen.contains("onOpenSettings"))
+    }
 }
