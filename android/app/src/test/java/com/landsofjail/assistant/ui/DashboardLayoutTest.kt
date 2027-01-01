@@ -37,7 +37,9 @@ class DashboardLayoutTest {
     fun tabletWidthsUseThreeOrFourShortcutColumnsByAvailableSpace() {
         assertEquals(3, dashboardShortcutColumnCount(720))
         assertEquals(3, dashboardShortcutColumnCount(900))
-        assertEquals(3, dashboardShortcutColumnCount(1079))
+        assertEquals(3, dashboardShortcutColumnCount(959))
+        assertEquals(4, dashboardShortcutColumnCount(960))
+        assertEquals(4, dashboardShortcutColumnCount(1079))
         assertEquals(4, dashboardShortcutColumnCount(1080))
         assertEquals(4, dashboardShortcutColumnCount(1200))
     }

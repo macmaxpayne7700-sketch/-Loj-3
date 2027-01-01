@@ -1976,7 +1976,8 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 }
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
-    maxWidthDp >= 1080 -> 4
+    // Quatre plaques restent lisibles dès 960 dp ; cela évite une troisième rangée sur tablette paysage.
+    maxWidthDp >= 960 -> 4
     maxWidthDp >= 720 -> 3
     else -> 2
 }
