@@ -965,4 +965,18 @@ class DashboardLayoutTest {
     }
 
 
+
+    @Test
+    fun playerIdentityReducesWolfMedallionAndSpacingOnCompactPhones() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        assertTrue("Compact phones should reduce the app wolf medallion before squeezing player metadata", screen.contains("LocalConfiguration.current.screenWidthDp < 456") && identity.contains(".size(if (compactIdentity) 66.dp else 86.dp)"))
+        assertTrue("Compact profile content should use tighter horizontal padding and spacing", identity.contains("if (compactIdentity) 10.dp else 14.dp") && identity.contains("if (compactIdentity) 8.dp else 12.dp"))
+        assertTrue("Player name, server, alliance, rank and power remain in the identity card", identity.contains("displayedPlayerName") && identity.contains("SERVEUR $server") && identity.contains("allianceName") && identity.contains("allianceRank") && identity.contains("currentPower?.let"))
+    }
+
+
 }

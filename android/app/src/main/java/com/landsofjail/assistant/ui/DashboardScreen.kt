@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -107,6 +108,8 @@ internal fun DashboardScreenExtracted(
         }
     }
     val displayedPlayerName = playerName.ifBlank { profileName }
+    // Le médaillon du profil se resserre avant que les métadonnées ne soient comprimées sur téléphone.
+    val compactIdentity = LocalConfiguration.current.screenWidthDp < 456
     val allPermissionsGranted = hasUsagePermission
 
     val dashboardShortcuts = listOf(
@@ -424,13 +427,13 @@ internal fun DashboardScreenExtracted(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                .padding(horizontal = if (compactIdentity) 10.dp else 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (compactIdentity) 8.dp else 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(86.dp)
+                                    .size(if (compactIdentity) 66.dp else 86.dp)
                                     .shadow(12.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(
