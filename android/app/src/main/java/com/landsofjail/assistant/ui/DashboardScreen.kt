@@ -371,7 +371,7 @@ internal fun DashboardScreenExtracted(
         // never from a hard-coded alliance or the local profile nickname.
         // Hero joueur : panneau d'identité plus illustré, sans inventer de portrait.
         // Le loup est la mascotte de l'application ; les données affichées viennent du profil actif.
-        if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
+        if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank() || allianceRank.isNotBlank() || currentPower != null) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(22.dp)),
