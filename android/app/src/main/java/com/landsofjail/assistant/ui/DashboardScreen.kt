@@ -246,7 +246,7 @@ internal fun DashboardScreenExtracted(
                         .border(2.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)), RoundedCornerShape(22.dp))
                 ) {
                     Image(
-                        painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)),
+                        painter = painterResource(id = com.landsofjail.assistant.R.drawable.wolf_dashboard_1200),
                         // The banner title already identifies this decorative prison artwork.
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
