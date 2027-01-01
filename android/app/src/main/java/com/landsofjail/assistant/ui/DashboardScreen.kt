@@ -850,17 +850,6 @@ internal fun DashboardScreenExtracted(
                                 }
                             }
                         }
-                        Text(
-                            dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家定位", "Ruolo del giocatore"),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = dashboardIce
-                        )
-                        Text(
-                            dashboardRoleDescription(playerRole, currentLang),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color(0xFFD8E9F8)
-                        )
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -889,6 +878,13 @@ internal fun DashboardScreenExtracted(
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        dashboardRoleDescription(playerRole, currentLang),
+                                        color = Color(0xFFD8E9F8),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
