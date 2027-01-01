@@ -1525,9 +1525,10 @@ internal fun DashboardScreenExtracted(
                         ) {
                             line.forEach { stat ->
                                 Card(
-                                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
-                                        contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
-                                    },
+                                    modifier = (if (line.size == 1) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
+                                        },
                                     shape = RoundedCornerShape(20.dp),
                                     colors = CardDefaults.cardColors(containerColor = Color(0xFF10395F)),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
@@ -1593,7 +1594,7 @@ internal fun DashboardScreenExtracted(
                                     }
                                 }
                             }
-                            repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                            if (line.size > 1) repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }

@@ -951,4 +951,18 @@ class DashboardLayoutTest {
         assertTrue("Stat values and merged accessibility labels remain data-driven", overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)") && overview.contains("stat.value") && overview.contains("heroesCount.toString()") && overview.contains("robotsCount.toString()") && overview.contains("resourcesCount.toString()"))
     }
 
+
+    @Test
+    fun finalOverviewStatUsesFullWidthOnTwoColumnPhoneLayout() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("// Les raccourcis restent visibles")
+        assertTrue("A lone final stat on a phone should expand across the row", overview.contains("if (line.size == 1) Modifier.fillMaxWidth() else Modifier.weight(1f)"))
+        assertTrue("The spacer must not reserve half the row beside a full-width stat", overview.contains("if (line.size > 1) repeat(columns - line.size)"))
+        assertTrue("The three data-backed stats remain in the overview", overview.contains("heroesCount.toString()") && overview.contains("robotsCount.toString()") && overview.contains("resourcesCount.toString()"))
+    }
+
+
 }
