@@ -648,12 +648,15 @@ internal fun DashboardScreenExtracted(
                                                 )
                                         ) {
                                         Row(
-                                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                            Modifier.fillMaxWidth().padding(
+                                                horizontal = if (compactIdentity) 9.dp else 12.dp,
+                                                vertical = if (compactIdentity) 8.dp else 10.dp
+                                            ),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(if (compactIdentity) 7.dp else 9.dp)
                                         ) {
                                             Box(
-                                                Modifier.size(42.dp)
+                                                Modifier.size(if (compactIdentity) 36.dp else 42.dp)
                                                     .shadow(5.dp, CircleShape)
                                                     .clip(CircleShape)
                                                     .background(Brush.radialGradient(listOf(Color(0xFF8A6B32), Color(0xFF493B22), Color(0xFF172F45))))
@@ -678,6 +681,7 @@ internal fun DashboardScreenExtracted(
                                                     power.puissanceTotaleTexte,
                                                     color = Color.White,
                                                     style = MaterialTheme.typography.headlineMedium,
+                                                    fontSize = if (compactIdentity) 23.sp else 28.sp,
                                                     fontWeight = FontWeight.Black,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
