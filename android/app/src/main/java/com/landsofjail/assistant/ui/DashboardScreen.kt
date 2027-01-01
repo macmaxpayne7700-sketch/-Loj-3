@@ -894,7 +894,21 @@ internal fun DashboardScreenExtracted(
                                     Text(records.size.toString(), color = dashboardGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
                                 }
                                 if (records.isEmpty()) {
-                                    Text(emptyLabel, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Color(0xFF071B30).copy(alpha = 0.72f),
+                                        shape = RoundedCornerShape(9.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.24f))
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Icon(Icons.Outlined.Info, contentDescription = null, tint = dashboardIce.copy(alpha = 0.82f), modifier = Modifier.size(16.dp))
+                                            Text(emptyLabel, color = dashboardIce.copy(alpha = 0.88f), style = MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
                                 } else {
                                     records.forEach { record ->
                                         Row(
@@ -1034,9 +1048,18 @@ internal fun DashboardScreenExtracted(
                             elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
                             border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
                         ) {
-                            Row(Modifier.fillMaxWidth()
-                                .background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.10f), Color.Transparent)))
-                                .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(Brush.linearGradient(listOf(Color(0xFF245F8B).copy(alpha = 0.62f), Color(0xFF123D64), Color(0xFF092541))))
+                                    .border(
+                                        1.dp,
+                                        Brush.verticalGradient(listOf(Color(0x77FFFFFF), dashboardIce.copy(alpha = 0.30f), dashboardGold.copy(alpha = 0.24f))),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(46.dp)
