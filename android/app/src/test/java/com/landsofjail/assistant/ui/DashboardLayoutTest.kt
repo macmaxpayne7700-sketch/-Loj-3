@@ -622,6 +622,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun resourceOriginsHaveSeparateSourceMedallionsAndRaisedCountPills() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resources = screen.substringAfter("fun ResourcePanel(").substringBefore("fun EventPanel(")
+        assertTrue("Resource groups must receive a visible source marker", resources.contains("fun ResourceGroup(title: String, sourceMark: String"))
+        assertTrue("Bag and HUD groups must keep different source marks", resources.contains("\"SAC\"") && resources.contains("\"HUD\""))
+        assertTrue("Unclassified resources must keep their own question-mark marker", resources.contains("\"?\",") && resources.contains("unknownResources"))
+        assertTrue("Each origin header should use a raised medallion and outlined count pill", resources.contains(".size(30.dp).shadow(3.dp, CircleShape)") && resources.contains("RoundedCornerShape(8.dp)") && resources.contains("dashboardGold.copy(alpha = 0.62f)"))
+        assertTrue("The actual resource origins must remain filtered independently", resources.contains("it.origin == ResourceOrigin.BAG") && resources.contains("it.origin == ResourceOrigin.MAIN_DISPLAY") && resources.contains("it.origin == ResourceOrigin.UNKNOWN"))
+    }
+
+    @Test
     fun eventShortcutsHaveStrongerRaisedNordicHierarchyWithoutChangingActions() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }

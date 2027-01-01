@@ -1030,7 +1030,7 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                         @Composable
-                        fun ResourceGroup(title: String, records: List<ResourceRecord>, emptyLabel: String) {
+                        fun ResourceGroup(title: String, sourceMark: String, records: List<ResourceRecord>, emptyLabel: String) {
                             Column(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
@@ -1039,12 +1039,23 @@ internal fun DashboardScreenExtracted(
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.width(4.dp).height(18.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardIce, dashboardGold))))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(title, color = dashboardIce, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-                                    Spacer(Modifier.weight(1f))
-                                    Text(records.size.toString(), color = dashboardGold, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(
+                                        Modifier.size(30.dp).shadow(3.dp, CircleShape).clip(CircleShape)
+                                            .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
+                                            .border(1.dp, Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)), CircleShape),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(sourceMark, color = dashboardGold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                    }
+                                    Text(title, modifier = Modifier.weight(1f), color = dashboardIce, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                    Surface(
+                                        color = Color(0xFF071B30),
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.62f))
+                                    ) {
+                                        Text(records.size.toString(), modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), color = Color(0xFFFFE6A3), fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelMedium)
+                                    }
                                 }
                                 if (records.isEmpty()) {
                                     Surface(
@@ -1128,12 +1139,14 @@ internal fun DashboardScreenExtracted(
                         }
                         ResourceGroup(
                             dashboardText(currentLang, "Dans le Sac", "In the Bag", "Im Lager", "Çantada", "В сумке", "背包内", "Nello zaino"),
+                            "SAC",
                             bagResources,
                             dashboardText(currentLang, "Aucune quantité du Sac capturée", "No bag quantities captured", "Keine Lagerwerte erfasst", "Çanta miktarı alınmadı", "Данные сумки не получены", "尚未读取背包数量", "Nessuna quantità dello zaino acquisita")
                         )
                         HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
                         ResourceGroup(
                             dashboardText(currentLang, "Barre du jeu / hors Sac", "Game bar / outside Bag", "Spielanzeige / außerhalb des Lagers", "Oyun çubuğu / çanta dışı", "Панель игры / вне сумки", "游戏栏 / 背包外", "Barra gioco / fuori zaino"),
+                            "HUD",
                             mainDisplayResources,
                             dashboardText(currentLang, "Aucune quantité hors Sac capturée", "No outside-bag quantities captured", "Keine Werte außerhalb des Lagers erfasst", "Çanta dışı miktar alınmadı", "Данные вне сумки не получены", "尚未读取背包外数量", "Nessuna quantità fuori dallo zaino acquisita")
                         )
@@ -1141,6 +1154,7 @@ internal fun DashboardScreenExtracted(
                             HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
                             ResourceGroup(
                                 dashboardText(currentLang, "Origine à confirmer", "Source to confirm", "Quelle prüfen", "Kaynak doğrulanacak", "Источник уточняется", "来源待确认", "Origine da confermare"),
+                                "?",
                                 unknownResources,
                                 ""
                             )
