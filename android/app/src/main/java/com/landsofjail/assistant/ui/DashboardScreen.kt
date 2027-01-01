@@ -1063,51 +1063,61 @@ internal fun DashboardScreenExtracted(
                                         }
                                     }
                                     Spacer(Modifier.width(9.dp))
-                                    Text(
-                                        building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel,
+                                    Column(
                                         modifier = Modifier.weight(1f),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFF4F8FF),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (!suggestion.levelConfirmed) {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFF493B22),
-                                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.72f))
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Text(
+                                            building + " · " + suggestion.currentLevel + " → " + suggestion.targetLevel,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFF4F8FF),
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.End
                                         ) {
-                                            Text(
-                                                dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"),
-                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp).widthIn(max = 66.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = dashboardGold,
-                                                fontWeight = FontWeight.Bold,
-                                                textAlign = TextAlign.Center,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    } else {
-                                        Surface(
-                                            shape = RoundedCornerShape(8.dp),
-                                            color = Color(0xFF123F48),
-                                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.58f))
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                                            ) {
-                                                Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(13.dp))
-                                                Text(
-                                                    dashboardText(currentLang, "Confirmé", "Confirmed", "Bestätigt", "Onaylı", "Подтверждено", "已确认", "Confermato"),
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = dashboardIce,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1
-                                                )
+                                            if (!suggestion.levelConfirmed) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFF493B22),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.72f))
+                                                ) {
+                                                    Text(
+                                                        dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Da verificare"),
+                                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 5.dp).widthIn(max = 90.dp),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = dashboardGold,
+                                                        fontWeight = FontWeight.Bold,
+                                                        textAlign = TextAlign.Center,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            } else {
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = Color(0xFF123F48),
+                                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.58f))
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                                    ) {
+                                                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(13.dp))
+                                                        Text(
+                                                            dashboardText(currentLang, "Confirmé", "Confirmed", "Bestätigt", "Onaylı", "Подтверждено", "已确认", "Confermato"),
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = dashboardIce,
+                                                            fontWeight = FontWeight.Bold,
+                                                            maxLines = 1
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
