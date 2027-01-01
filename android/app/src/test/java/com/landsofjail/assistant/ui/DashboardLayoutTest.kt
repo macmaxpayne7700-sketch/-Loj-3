@@ -86,13 +86,14 @@ class DashboardLayoutTest {
     }
 
     @Test
-    fun dashboardStatsUseTwoColumnsOnPhonesAndThreeOnTablets() {
+    fun dashboardStatsUseAdaptiveColumnsAcrossPhoneAndTabletWidths() {
         assertEquals(2, dashboardStatColumnCount(360))
         assertEquals(2, dashboardStatColumnCount(600))
         assertEquals(2, dashboardStatColumnCount(719))
         assertEquals(3, dashboardStatColumnCount(720))
-        assertEquals(3, dashboardStatColumnCount(900))
-        assertEquals(3, dashboardStatColumnCount(1200))
+        assertEquals(3, dashboardStatColumnCount(1079))
+        assertEquals(4, dashboardStatColumnCount(1080))
+        assertEquals(4, dashboardStatColumnCount(1200))
     }
 
     @Test
