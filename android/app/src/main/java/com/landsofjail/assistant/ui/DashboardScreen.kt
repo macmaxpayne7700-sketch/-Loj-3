@@ -537,79 +537,86 @@ internal fun DashboardScreenExtracted(
                                         )
                                     }
                                 }
-                                // Server remains a standalone identifier; alliance and rank form one guild identity line.
-                                if (server.isNotBlank()) {
+                                // Server and alliance form one shared identity group; the values stay distinct.
+                                if (server.isNotBlank() || allianceName.isNotBlank() || allianceRank.isNotBlank()) {
                                     Surface(
                                         modifier = Modifier.fillMaxWidth(),
-                                        color = Color(0xFF17466F),
-                                        shape = RoundedCornerShape(9.dp),
+                                        color = Color(0xFF0A2946),
+                                        shape = RoundedCornerShape(11.dp),
                                         tonalElevation = 3.dp,
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.55f))
-                                    ) {
-                                        Text(
-                                            dashboardText(
-                                                currentLang,
-                                                "SERVEUR $server",
-                                                "SERVER $server",
-                                                "SERVER $server",
-                                                "SUNUCU $server",
-                                                "СЕРВЕР $server",
-                                                "服务器 $server",
-                                                "SERVER $server"
-                                            ),
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 6.dp),
-                                            color = Color(0xFFE5F2FF),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.dp,
+                                            Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.62f), dashboardGold.copy(alpha = 0.58f), dashboardIce.copy(alpha = 0.34f)))
                                         )
-                                    }
-                                }
-                                if (allianceName.isNotBlank() || allianceRank.isNotBlank()) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth()
-                                            .clip(RoundedCornerShape(10.dp))
-                                            .background(Brush.horizontalGradient(listOf(Color(0xFF123B5E), Color(0xFF0A2946))))
-                                            .border(1.dp, dashboardIce.copy(alpha = 0.34f), RoundedCornerShape(10.dp))
-                                            .padding(horizontal = 9.dp, vertical = 7.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                                     ) {
-                                        Icon(
-                                            Icons.Outlined.Shield,
-                                            contentDescription = null,
-                                            tint = dashboardIce,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                        if (allianceName.isNotBlank()) {
-                                            Text(
-                                                allianceName,
-                                                modifier = Modifier.weight(1f),
-                                                color = Color.White,
-                                                style = MaterialTheme.typography.bodySmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        } else {
-                                            Spacer(Modifier.weight(1f))
-                                        }
-                                        if (allianceRank.isNotBlank()) {
-                                            Surface(
-                                                color = Color(0xFF493B22),
-                                                shape = RoundedCornerShape(8.dp),
-                                                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.72f))
-                                            ) {
-                                                Text(
-                                                    allianceRank,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                                                    color = dashboardGold,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    fontWeight = FontWeight.Bold,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            if (server.isNotBlank()) {
+                                                Row(
+                                                    Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Icon(Icons.Outlined.Dns, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(16.dp))
+                                                    Text(
+                                                        dashboardText(
+                                                            currentLang,
+                                                            "SERVEUR $server",
+                                                            "SERVER $server",
+                                                            "SERVER $server",
+                                                            "SUNUCU $server",
+                                                            "СЕРВЕР $server",
+                                                            "服务器 $server",
+                                                            "SERVER $server"
+                                                        ),
+                                                        color = Color(0xFFE5F2FF),
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                }
+                                            }
+                                            if (allianceName.isNotBlank() || allianceRank.isNotBlank()) {
+                                                Row(
+                                                    Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(17.dp))
+                                                    if (allianceName.isNotBlank()) {
+                                                        Text(
+                                                            allianceName,
+                                                            modifier = Modifier.weight(1f),
+                                                            color = Color.White,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    } else {
+                                                        Spacer(Modifier.weight(1f))
+                                                    }
+                                                    if (allianceRank.isNotBlank()) {
+                                                        Surface(
+                                                            color = Color(0xFF493B22),
+                                                            shape = RoundedCornerShape(8.dp),
+                                                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.72f))
+                                                        ) {
+                                                            Text(
+                                                                allianceRank,
+                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                                                color = dashboardGold,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = FontWeight.Bold,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
