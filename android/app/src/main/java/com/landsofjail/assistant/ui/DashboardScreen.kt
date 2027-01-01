@@ -443,7 +443,7 @@ internal fun DashboardScreenExtracted(
                                         )
                                     )
                                     .border(
-                                        .2.dp,
+                                        2.5.dp,
                                         Brush.sweepGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))),
                                         CircleShape
                                     )

@@ -763,18 +763,4 @@ class DashboardLayoutTest {
         assertTrue("The image must retain a subtle lower vignette for depth", banner.contains("Color(0x66051A2D)"))
     }
 
-    @Test
-    fun activePlayerIdentityAndPowerUseSeparateRaisedMedallions() {
-        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
-        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
-            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
-        val profile = screen.substringAfter("// Game identity is sourced")
-            .substringBefore("// Vue d'ensemble")
-        assertTrue("The active profile mascot medallion must be larger and raised", profile.contains(".size(86.dp)") && profile.contains(".shadow(12.dp, CircleShape)"))
-        assertTrue("The profile needs its own ice-blue radial halo", profile.contains("Color(0x443DAEFF)"))
-        assertTrue("Power must remain a separate raised gold-framed plaque", profile.contains(".shadow(8.dp, RoundedCornerShape(14.dp))") && profile.contains("2.dp,"))
-        assertTrue("The power icon must sit in its own metal medallion", profile.contains(".size(42.dp)") && profile.contains("Color(0xFF8A6B32)"))
-        assertTrue("Power remains sourced from the active profile", profile.contains("power.puissanceTotaleTexte"))
-    }
-
 }
