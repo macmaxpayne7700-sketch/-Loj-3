@@ -1001,10 +1001,19 @@ internal fun DashboardScreenExtracted(
                                         ) {
                                             Icon(stat.icon, contentDescription = null, tint = dashboardIce, modifier = Modifier.padding(7.dp).size(21.dp))
                                         }
-                                        Text(stat.value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            stat.value,
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            fontWeight = FontWeight.Black,
+                                            color = Color(0xFFFFE6A3),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                         Text(
                                             stat.title,
                                             style = MaterialTheme.typography.labelSmall,
+                                            color = dashboardIce,
+                                            fontWeight = FontWeight.Bold,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
