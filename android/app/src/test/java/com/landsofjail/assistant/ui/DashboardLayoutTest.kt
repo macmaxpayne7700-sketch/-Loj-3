@@ -1303,4 +1303,13 @@ class DashboardLayoutTest {
         assertTrue(chrome.contains("activeProfileName"))
     }
 
+
+    @Test
+    fun powerPlaqueCompactsItsIconPaddingAndValueOnPhones() {
+        val dashboard = java.io.File("src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt").readText()
+        assertTrue(dashboard.contains("if (compactIdentity) 9.dp else 12.dp"))
+        assertTrue(dashboard.contains("if (compactIdentity) 36.dp else 42.dp"))
+        assertTrue(dashboard.contains("fontSize = if (compactIdentity) 23.sp else 28.sp"))
+    }
+
 }
