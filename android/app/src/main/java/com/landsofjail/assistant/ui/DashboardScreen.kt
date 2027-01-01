@@ -342,18 +342,23 @@ internal fun DashboardScreenExtracted(
                     elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(
                         2.dp,
-                        Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
+                        Brush.sweepGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, Color(0xFF8C672C), dashboardGold))
                     )
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .border(
+                                1.dp,
+                                Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x223DAEFF), Color(0x665B9CC6))),
+                                RoundedCornerShape(20.dp)
+                            )
                             .background(
                                 Brush.linearGradient(
                                     colors = listOf(
-                                        Color(0xFF174D78),
-                                        Color(0xFF0D3154),
-                                        Color(0xFF091F3A)
+                                        Color(0xFF225D88),
+                                        Color(0xFF10395F),
+                                        Color(0xFF071B30)
                                     )
                                 )
                             )
@@ -599,14 +604,20 @@ internal fun DashboardScreenExtracted(
         if (coachProfileLoaded) {
             item {
                 Card(
-                    Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(24.dp)),
+                    Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(24.dp)),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 15.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.sweepGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, Color(0xFF8C672C), dashboardGold)))
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().padding(15.dp),
+                        Modifier.fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(listOf(Color(0xFF225D88), Color(0xFF10395F), Color(0xFF071B30))),
+                                RoundedCornerShape(22.dp)
+                            )
+                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x223DAEFF), Color(0x665B9CC6))), RoundedCornerShape(22.dp))
+                            .padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Row(
