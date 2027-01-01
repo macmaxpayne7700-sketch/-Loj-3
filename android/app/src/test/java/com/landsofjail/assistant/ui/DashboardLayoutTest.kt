@@ -520,4 +520,15 @@ class DashboardLayoutTest {
         assertTrue("The event panel must retain the existing navigation callback", panels.contains("onOpenEventMode(mode)"))
     }
 
+
+    @Test
+    fun playerAndCoachPanelsUseLayeredNordicFrames() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Player panel should use a sculpted sweep-gradient gold and ice frame", screen.contains("Brush.sweepGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce"))
+        assertTrue("Player and Coach surfaces should include an inner light-catching frame", screen.contains("Color(0x66FFFFFF), Color(0x223DAEFF), Color(0x665B9CC6)"))
+        assertTrue("Coach card should use a layered blue gradient", screen.contains("Brush.linearGradient(listOf(Color(0xFF225D88), Color(0xFF10395F), Color(0xFF071B30)))"))
+    }
+
 }
