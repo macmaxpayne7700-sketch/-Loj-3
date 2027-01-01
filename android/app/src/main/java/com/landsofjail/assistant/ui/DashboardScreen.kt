@@ -900,6 +900,14 @@ internal fun DashboardScreenExtracted(
                                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(19.dp))
                             }
                         }
+                        Text(
+                            dashboardText(currentLang, "CHOISIR UN RÔLE", "CHOOSE A ROLE", "ROLLE WÄHLEN", "ROL SEÇ", "ВЫБРАТЬ РОЛЬ", "选择定位", "SCEGLI UN RUOLO"),
+                            modifier = Modifier.padding(top = 2.dp),
+                            color = dashboardIce,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.8.sp
+                        )
                         PlayerRole.entries.chunked(2).forEach { roleRow ->
                             Row(
                                 Modifier.fillMaxWidth(),
