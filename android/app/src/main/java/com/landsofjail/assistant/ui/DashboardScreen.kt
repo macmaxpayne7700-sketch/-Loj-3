@@ -1316,8 +1316,9 @@ internal fun DashboardScreenExtracted(
                                     }
                                 } else {
                                     records.forEach { record ->
-                                        Row(
-                                            Modifier
+                                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                            val stackedResourceRow = maxWidth < 340.dp
+                                            val rowModifier = Modifier
                                                 .fillMaxWidth()
                                                 .shadow(2.dp, RoundedCornerShape(10.dp))
                                                 .clip(RoundedCornerShape(10.dp))
@@ -1331,64 +1332,98 @@ internal fun DashboardScreenExtracted(
                                                     Brush.horizontalGradient(listOf(originAccent.copy(alpha = 0.46f), dashboardGold.copy(alpha = 0.24f), dashboardIce.copy(alpha = 0.18f))),
                                                     RoundedCornerShape(10.dp)
                                                 )
-                                                .padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(9.dp)
-                                        ) {
-                                            Box(
-                                                Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp))
-                                                    .background(Brush.verticalGradient(listOf(originAccent, originAccent.copy(alpha = 0.35f))))
-                                            )
-                                            Text(
-                                                record.nom,
-                                                modifier = Modifier.weight(1f),
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = Color(0xFFF4F8FF),
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Column(
-                                                modifier = Modifier.widthIn(min = 72.dp, max = 116.dp),
-                                                horizontalAlignment = Alignment.End,
-                                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Surface(
-                                                    color = Color(0xFF0A2947),
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    border = androidx.compose.foundation.BorderStroke(1.dp, originAccent.copy(alpha = 0.72f))
+                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                            val resourceName: @Composable (Modifier) -> Unit = { nameModifier ->
+                                                Text(
+                                                    record.nom,
+                                                    modifier = nameModifier,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = Color(0xFFF4F8FF),
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                            val resourceQuantity: @Composable () -> Unit = {
+                                                Column(
+                                                    horizontalAlignment = Alignment.End,
+                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                                 ) {
-                                                    Text(
-                                                        record.quantiteTexte,
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                                        fontWeight = FontWeight.Black,
-                                                        color = Color(0xFFFFE6A3),
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        maxLines = 1,
-                                                        overflow = TextOverflow.Ellipsis
-                                                    )
-                                                }
-                                                if (record.incertain) {
                                                     Surface(
-                                                        color = Color(0xFF493B22),
-                                                        shape = RoundedCornerShape(7.dp),
-                                                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.58f))
+                                                        color = Color(0xFF0A2947),
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        border = androidx.compose.foundation.BorderStroke(1.dp, originAccent.copy(alpha = 0.72f))
                                                     ) {
                                                         Text(
-                                                            dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
-                                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-                                                            color = dashboardGold,
-                                                            fontWeight = FontWeight.Bold,
-                                                            style = MaterialTheme.typography.labelSmall,
+                                                            record.quantiteTexte,
+                                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                                            fontWeight = FontWeight.Black,
+                                                            color = Color(0xFFFFE6A3),
+                                                            style = MaterialTheme.typography.bodyMedium,
                                                             maxLines = 1,
                                                             overflow = TextOverflow.Ellipsis
                                                         )
+                                                    }
+                                                    if (record.incertain) {
+                                                        Surface(
+                                                            color = Color(0xFF493B22),
+                                                            shape = RoundedCornerShape(7.dp),
+                                                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.58f))
+                                                        ) {
+                                                            Text(
+                                                                dashboardText(currentLang, "À vérifier", "Review", "Prüfen", "Kontrol", "Проверить", "待核实", "Verificare"),
+                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+                                                                color = dashboardGold,
+                                                                fontWeight = FontWeight.Bold,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                            if (stackedResourceRow) {
+                                                Column(
+                                                    modifier = rowModifier,
+                                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Box(
+                                                            Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp))
+                                                                .background(Brush.verticalGradient(listOf(originAccent, originAccent.copy(alpha = 0.35f))))
+                                                        )
+                                                        resourceName(Modifier.weight(1f))
+                                                    }
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.End
+                                                    ) {
+                                                        resourceQuantity()
+                                                    }
+                                                }
+                                            } else {
+                                                Row(
+                                                    modifier = rowModifier,
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                                ) {
+                                                    Box(
+                                                        Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp))
+                                                            .background(Brush.verticalGradient(listOf(originAccent, originAccent.copy(alpha = 0.35f))))
+                                                    )
+                                                    resourceName(Modifier.weight(1f))
+                                                    Box(Modifier.widthIn(min = 72.dp, max = 116.dp)) {
+                                                        resourceQuantity()
                                                     }
                                                 }
                                             }
                                         }
                                     }
-                                }
                             }
                         }
                         ResourceGroup(
