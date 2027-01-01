@@ -2060,6 +2060,22 @@ private fun DashboardShortcutCard(
                     .fillMaxWidth(0.28f).height(1.dp)
                     .background(Brush.horizontalGradient(listOf(Color.Transparent, dashboardIce.copy(alpha = 0.7f))), RoundedCornerShape(2.dp))
             )
+            // Rivets métalliques aux quatre angles : détail de plaque forgée,
+            // purement décoratif et hors de la zone de contenu/interaction.
+            listOf(
+                Alignment.TopEnd,
+                Alignment.BottomStart
+            ).forEach { corner ->
+                Box(
+                    Modifier.align(corner).padding(7.dp).size(5.dp)
+                        .shadow(2.dp, CircleShape)
+                        .background(
+                            Brush.radialGradient(listOf(Color(0xFFFFF0C2), dashboardGold, Color(0xFF8A5B20))),
+                            CircleShape
+                        )
+                        .border(0.5.dp, Color(0xFF071A2E), CircleShape)
+                )
+            }
         }
     }
 }

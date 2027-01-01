@@ -813,6 +813,17 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun quickAccessCardsUseMetalCornerRivetsWithoutChangingAccessibility() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val shortcuts = screen.substringAfter("private fun DashboardShortcutCard(")
+            .substringBefore("\\nprivate fun ")
+        assertTrue("The forged shortcut plaque needs decorative corner rivets", shortcuts.contains("Rivets métalliques aux quatre angles") && shortcuts.contains("Color(0xFFFFF0C2)") && shortcuts.contains("size(5.dp)"))
+        assertTrue("Corner details must not replace the accessible click target", shortcuts.contains("dashboardShortcutAccessibilityLabel(title, description)") && shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)"))
+    }
+
+    @Test
     fun quickAccessCardsUseSculptedNordicFramesAndPreserveShortcutActions() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
