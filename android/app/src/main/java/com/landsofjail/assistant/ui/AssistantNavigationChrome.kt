@@ -282,7 +282,7 @@ internal fun AssistantProfileSelectorRow(
                         overflow = TextOverflow.Ellipsis
                     )
                     if (!compact) {
-                        profileChangeAction(showProfilesMenu, { showProfilesMenu = true }, currentLang, profiles, {
+                        profileChangeAction(showProfilesMenu, { showProfilesMenu = true }, { showProfilesMenu = false }, currentLang, profiles, {
                             showProfilesMenu = false
                             onSelectProfile(it)
                         })
@@ -312,6 +312,7 @@ internal fun AssistantProfileSelectorRow(
 private fun profileChangeAction(
     showProfilesMenu: Boolean,
     onOpenMenu: () -> Unit,
+    onDismissMenu: () -> Unit,
     currentLang: AppLanguage,
     profiles: List<Pair<String, String>>,
     onSelectProfile: (String) -> Unit
@@ -332,7 +333,7 @@ private fun profileChangeAction(
                 AppLanguage.IT -> "Cambia"
             })
         }
-        DropdownMenu(expanded = showProfilesMenu, onDismissRequest = { }) {
+        DropdownMenu(expanded = showProfilesMenu, onDismissRequest = onDismissMenu) {
             profiles.forEach { (profileId, profileName) ->
                 DropdownMenuItem(
                     text = { Text(profileName) },
