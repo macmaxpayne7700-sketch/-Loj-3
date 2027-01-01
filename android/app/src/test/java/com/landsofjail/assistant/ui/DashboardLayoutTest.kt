@@ -23,6 +23,17 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun heroBannerHeightUsesClearPhoneAndTabletSteps() {
+        assertEquals(148, dashboardHeroBannerHeightDp(359))
+        assertEquals(156, dashboardHeroBannerHeightDp(390))
+        assertEquals(176, dashboardHeroBannerHeightDp(500))
+        assertEquals(190, dashboardHeroBannerHeightDp(700))
+        assertEquals(210, dashboardHeroBannerHeightDp(900))
+        assertEquals(230, dashboardHeroBannerHeightDp(1100))
+        assertEquals(250, dashboardHeroBannerHeightDp(1360))
+    }
+
+    @Test
     fun ultraWideTabletsReceiveMoreDashboardCanvasWidth() {
         assertEquals(1200, dashboardContentMaxWidth(1439))
         assertEquals(1360, dashboardContentMaxWidth(1440))
