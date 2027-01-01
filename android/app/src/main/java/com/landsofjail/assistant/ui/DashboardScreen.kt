@@ -1578,21 +1578,37 @@ private fun DashboardShortcutCard(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(accentColor.copy(alpha = 0.16f), Color(0xFF0D3154), Color(0xFF092541))))
+                .background(
+                    Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0D3154), Color(0xFF071B30))),
+                    RoundedCornerShape(18.dp)
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color(0x66FFFFFF), accentColor.copy(alpha = 0.28f), Color(0x553D83B0))),
+                    RoundedCornerShape(18.dp)
+                )
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = accentColor.copy(alpha = 0.20f),
-                border = androidx.compose.foundation.BorderStroke(1.dp, accentColor.copy(alpha = 0.72f))
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .shadow(5.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Brush.radialGradient(listOf(accentColor.copy(alpha = 0.72f), Color(0xFF17466F), Color(0xFF071B30))))
+                    .border(
+                        1.5.dp,
+                        Brush.sweepGradient(listOf(accentColor, dashboardGold, dashboardIce, accentColor)),
+                        CircleShape
+                    ),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
                     icon,
                     contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.padding(8.dp).size(20.dp)
+                    tint = Color.White,
+                    modifier = Modifier.size(21.dp)
                 )
             }
             Text(
