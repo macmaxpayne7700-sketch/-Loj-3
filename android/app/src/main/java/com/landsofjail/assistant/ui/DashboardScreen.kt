@@ -1070,11 +1070,34 @@ internal fun DashboardScreenExtracted(
                         }
                         @Composable
                         fun ResourceGroup(title: String, sourceMark: String, records: List<ResourceRecord>, emptyLabel: String) {
+                            // Chaque provenance possède sa propre teinte de métal et son relief :
+                            // le Sac, le HUD et les données non classées ne se confondent jamais.
+                            val originAccent = when (sourceMark) {
+                                "SAC" -> Color(0xFF73DFFF)
+                                "HUD" -> Color(0xFFFFC857)
+                                else -> Color(0xFFB7A5FF)
+                            }
                             Column(
                                 Modifier.fillMaxWidth()
+                                    .shadow(5.dp, RoundedCornerShape(14.dp))
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Brush.linearGradient(listOf(Color(0xFF123D64), Color(0xFF0A2947), Color(0xFF102F50))))
-                                    .border(1.dp, Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.62f), dashboardGold.copy(alpha = 0.42f), dashboardIce.copy(alpha = 0.25f))), RoundedCornerShape(14.dp))
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                originAccent.copy(alpha = 0.20f),
+                                                Color(0xFF0A2947),
+                                                Color(0xFF071B30),
+                                                originAccent.copy(alpha = 0.09f)
+                                            )
+                                        )
+                                    )
+                                    .border(
+                                        1.5.dp,
+                                        Brush.horizontalGradient(
+                                            listOf(originAccent.copy(alpha = 0.90f), dashboardGold.copy(alpha = 0.58f), originAccent.copy(alpha = 0.42f))
+                                        ),
+                                        RoundedCornerShape(14.dp)
+                                    )
                                     .padding(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
@@ -1082,12 +1105,12 @@ internal fun DashboardScreenExtracted(
                                     Box(
                                         Modifier.size(30.dp).shadow(3.dp, CircleShape).clip(CircleShape)
                                             .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
-                                            .border(1.dp, Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)), CircleShape),
+                                            .border(1.5.dp, Brush.sweepGradient(listOf(Color(0xFFFFE6A3), originAccent, dashboardGold, originAccent)), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(sourceMark, color = dashboardGold, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                                        Text(sourceMark, color = originAccent, fontWeight = FontWeight.Black, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                                     }
-                                    Text(title, modifier = Modifier.weight(1f), color = dashboardIce, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                                    Text(title, modifier = Modifier.weight(1f), color = originAccent, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
                                     Surface(
                                         color = Color(0xFF071B30),
                                         shape = RoundedCornerShape(8.dp),

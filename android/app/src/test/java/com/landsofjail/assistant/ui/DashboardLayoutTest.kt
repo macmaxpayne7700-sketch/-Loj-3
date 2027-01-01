@@ -723,4 +723,18 @@ class DashboardLayoutTest {
         assertTrue("The active role treatment must retain Nordic blue and gold framing", coach.contains("Color(0xFF12395C)") && coach.contains("dashboardGold"))
     }
 
+    @Test
+    fun resourceOriginsUseDistinctRaisedColorTreatmentsWithoutMergingRecords() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val group = screen.substringAfter("fun ResourceGroup(title: String")
+            .substringBefore("ResourceGroup(\n                            dashboardText")
+        assertTrue("Bag resources need their own ice-blue accent", group.contains("\"SAC\" -> Color(0xFF73DFFF)"))
+        assertTrue("HUD resources need a separate gold accent", group.contains("\"HUD\" -> Color(0xFFFFC857)"))
+        assertTrue("Unclassified resources need a visibly distinct accent", group.contains("else -> Color(0xFFB7A5FF)"))
+        assertTrue("Every provenance panel should be raised and outlined", group.contains(".shadow(5.dp") && group.contains("originAccent.copy(alpha = 0.90f)"))
+        assertTrue("The provenance-specific group rendering must not alter record filtering", screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.BAG }") && screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.MAIN_DISPLAY }") && screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.UNKNOWN }"))
+    }
+
 }
