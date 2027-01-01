@@ -553,7 +553,7 @@ internal fun DashboardScreenExtracted(
                                                     maxLines = 1
                                                 )
                                             } else {
-                                                Icon(Icons.Outlined.Verified, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(20.dp))
+                                                Icon(Icons.Outlined.MilitaryTech, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(20.dp))
                                             }
                                         }
                                     }
