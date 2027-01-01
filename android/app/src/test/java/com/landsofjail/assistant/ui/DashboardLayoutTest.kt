@@ -737,4 +737,17 @@ class DashboardLayoutTest {
         assertTrue("The provenance-specific group rendering must not alter record filtering", screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.BAG }") && screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.MAIN_DISPLAY }") && screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.UNKNOWN }"))
     }
 
+    @Test
+    fun eventShortcutsHaveModeSpecificNordicMedallionsAndKeepTheirActions() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val events = screen.substringAfter("fun EventPanel(modifier: Modifier)")
+            .substringBefore("ResourcePanel(")
+        assertTrue("Gorilla, Cage and Turmoil need distinct accent colors", events.contains("AdviceMode.GORILLA_LEGION -> Color(0xFF73DFFF)") && events.contains("AdviceMode.TRIAL_CAGE -> Color(0xFFFFC857)") && events.contains("AdviceMode.TURMOIL_SURGE -> Color(0xFFFF987A)"))
+        assertTrue("Event plaques must use their accent in the raised border and inner frame", events.contains("eventAccent, dashboardGold, eventAccent") && events.contains("eventAccent.copy(alpha = 0.54f)"))
+        assertTrue("The original event navigation callback must remain intact", events.contains("onOpenEventMode(mode)"))
+        assertTrue("All three event modes must remain present", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE"))
+    }
+
 }

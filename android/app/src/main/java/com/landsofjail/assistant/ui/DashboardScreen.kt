@@ -1268,6 +1268,12 @@ internal fun DashboardScreenExtracted(
                         Triple(AdviceMode.TRIAL_CAGE, "🏆", dashboardText(currentLang, "Cage", "Cage", "Käfig", "Kafes", "Клетка", "牢笼", "Gabbia")),
                         Triple(AdviceMode.TURMOIL_SURGE, "⚔️", dashboardText(currentLang, "Tumulte", "Turmoil", "Aufruhr", "Kargaşa", "Смятение", "动乱", "Tumulto"))
                     ).forEach { (mode, symbol, label) ->
+                        val eventAccent = when (mode) {
+                            AdviceMode.GORILLA_LEGION -> Color(0xFF73DFFF)
+                            AdviceMode.TRIAL_CAGE -> Color(0xFFFFC857)
+                            AdviceMode.TURMOIL_SURGE -> Color(0xFFFF987A)
+                            else -> dashboardIce
+                        }
                         Card(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
                                 .shadow(6.dp, RoundedCornerShape(16.dp))
@@ -1275,15 +1281,15 @@ internal fun DashboardScreenExtracted(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF123D64)),
                             elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
-                            border = androidx.compose.foundation.BorderStroke(2.5.dp, Brush.horizontalGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, dashboardGold)))
+                            border = androidx.compose.foundation.BorderStroke(2.5.dp, Brush.horizontalGradient(listOf(Color(0xFFFFF0C4), eventAccent, dashboardGold, eventAccent)))
                         ) {
                             Row(
                                 Modifier.fillMaxWidth()
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(Brush.linearGradient(listOf(Color(0xFF245F8B).copy(alpha = 0.62f), Color(0xFF123D64), Color(0xFF092541))))
+                                    .background(Brush.linearGradient(listOf(eventAccent.copy(alpha = 0.24f), Color(0xFF123D64), Color(0xFF092541), eventAccent.copy(alpha = 0.10f))))
                                     .border(
                                         1.dp,
-                                        Brush.verticalGradient(listOf(Color(0x77FFFFFF), dashboardIce.copy(alpha = 0.30f), dashboardGold.copy(alpha = 0.24f))),
+                                        Brush.verticalGradient(listOf(Color(0x99FFFFFF), eventAccent.copy(alpha = 0.54f), dashboardGold.copy(alpha = 0.30f))),
                                         RoundedCornerShape(14.dp)
                                     )
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1301,7 +1307,7 @@ internal fun DashboardScreenExtracted(
                                         )
                                         .border(
                                             1.5.dp,
-                                            Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                            Brush.sweepGradient(listOf(Color(0xFFFFE6A3), eventAccent, dashboardGold, eventAccent)),
                                             CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
@@ -1310,7 +1316,7 @@ internal fun DashboardScreenExtracted(
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                    Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = eventAccent)
                                     Text(
                                         when (mode) {
                                             AdviceMode.GORILLA_LEGION -> dashboardText(currentLang, "Rally héros · robot · ratio de troupes", "Hero rally · robot · troop ratio", "Helden-Rallye · Roboter · Truppenverhältnis", "Kahraman rallisi · robot · birlik oranı", "Сбор героев · робот · состав войск", "英雄集结 · 机器人 · 配兵比例", "Raduno eroi · robot · rapporto truppe")
