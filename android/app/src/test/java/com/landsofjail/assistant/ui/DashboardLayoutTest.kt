@@ -1092,6 +1092,7 @@ class DashboardLayoutTest {
         assertTrue("The Coach should distinguish loading from an empty result", coach.contains("if (!coachProfileLoaded)") && coach.contains("else if (coachSuggestions.isEmpty())"))
         assertTrue("Loading should be visibly indicated without inventing objective data", coach.contains("CircularProgressIndicator") && coach.contains("Analyse des objectifs en cours…"))
         assertTrue("The empty state should only appear after the profile has loaded", coach.indexOf("if (!coachProfileLoaded)") < coach.indexOf("else if (coachSuggestions.isEmpty())"))
+        assertTrue("The Coach should expose confirmation progress using only loaded suggestion data", screen.contains("val confirmationProgress = confirmedObjectives.toFloat() / coachSuggestions.size.toFloat()") && screen.contains("LinearProgressIndicator(") && screen.contains("Progression confirmée"))
     }
 
     @Test
