@@ -750,4 +750,17 @@ class DashboardLayoutTest {
         assertTrue("All three event modes must remain present", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE"))
     }
 
+    @Test
+    fun heroArtworkUsesFourMetalCornerClipsAndKeepsItsResponsiveFrame() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val banner = screen.substringAfter("val bannerHeight = when")
+            .substringBefore("// Game identity is sourced")
+        assertTrue("The hero artwork must keep its responsive bounded height", banner.contains("bannerHeight.coerceIn(148.dp, 270.dp)"))
+        assertTrue("The illustration must keep its existing wolf asset", banner.contains("R.drawable.wolf_dashboard_1200"))
+        assertTrue("The Nordic frame needs four corner clips", banner.contains("Alignment.TopStart to true") && banner.contains("Alignment.TopEnd to true") && banner.contains("Alignment.BottomStart to false") && banner.contains("Alignment.BottomEnd to false"))
+        assertTrue("The image must retain a subtle lower vignette for depth", banner.contains("Color(0x66051A2D)"))
+    }
+
 }

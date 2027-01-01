@@ -343,6 +343,26 @@ internal fun DashboardScreenExtracted(
                                 )
                             )
                     )
+                    // Quatre agrafes métalliques encadrent l'illustration sans masquer le loup.
+                    listOf(
+                        Alignment.TopStart to true,
+                        Alignment.TopEnd to true,
+                        Alignment.BottomStart to false,
+                        Alignment.BottomEnd to false
+                    ).forEach { (corner, topEdge) ->
+                        Box(
+                            Modifier.align(corner).padding(7.dp).width(34.dp).height(3.dp)
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce)))
+                        )
+                        Box(
+                            Modifier.align(corner).padding(7.dp).width(3.dp).height(24.dp)
+                                .background(Brush.verticalGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce)))
+                        )
+                    }
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(22.dp)
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66051A2D))))
+                    )
                 }
             }
         }
