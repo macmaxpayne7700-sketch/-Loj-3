@@ -1136,4 +1136,16 @@ class DashboardLayoutTest {
         assertTrue("The side-by-side layout should keep the same calculated gap", panels.contains("horizontalArrangement = Arrangement.spacedBy(panelGap)"))
     }
 
+    @Test
+    fun overviewStatTilesUseCompactHorizontalIconAndValueComposition() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("// Les raccourcis restent visibles")
+        assertTrue("Overview stat tiles should place their icon beside the numeric value and label", overview.contains("horizontalArrangement = Arrangement.spacedBy(11.dp)") && overview.contains("Column(\n                                                Modifier.weight(1f)"))
+        assertTrue("The stat tile should keep its raised blue surface and inset metallic edge", overview.contains("Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D64), Color(0xFF092744)))") && overview.contains("dashboardIce.copy(alpha = 0.58f)"))
+        assertTrue("Stat values and accessible labels remain data-driven", overview.contains("stat.value") && overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)"))
+    }
+
 }
