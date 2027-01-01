@@ -811,4 +811,19 @@ class DashboardLayoutTest {
         assertTrue("Coach navigation callback must remain intact", coach.contains("onClick = onOpenCoachResources"))
     }
 
+
+    @Test
+    fun quickAccessCardsUseSculptedNordicFramesAndPreserveShortcutActions() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val shortcuts = screen.substringAfter("private fun DashboardShortcutCard(")
+            .substringBefore("\nprivate fun ")
+        assertTrue("Shortcut cards need a stronger outer shadow and raised surface", shortcuts.contains(".shadow(8.dp") && shortcuts.contains("defaultElevation = 12.dp"))
+        assertTrue("Shortcut cards need layered blue bevels and metallic edging", shortcuts.contains("Color(0xFF245B86)") && shortcuts.contains("Color(0xFFFFE7AA)") && shortcuts.contains("Color(0xFF071A2E)"))
+        assertTrue("Shortcut medallions need a brighter inset metallic ring", shortcuts.contains("Brush.sweepGradient") && shortcuts.contains("Color(0xFFFFF0C2)"))
+        assertTrue("The luminous top and lower rails must remain decorative", shortcuts.contains("fillMaxWidth(0.42f)") && shortcuts.contains("fillMaxWidth(0.28f)"))
+        assertTrue("The complete accessible shortcut description and click action must remain", shortcuts.contains("dashboardShortcutAccessibilityLabel(title, description)") && shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)"))
+    }
+
 }
