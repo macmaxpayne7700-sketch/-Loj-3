@@ -29,6 +29,14 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun quickAccessHeadingUsesTheRaisedNordicPlaqueLanguage() {
+        val screen = java.io.File("src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt").readText()
+        assertTrue("Quick access heading should use a raised gold/ice plaque", screen.contains("Quick access") && screen.contains("Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold"))
+        assertTrue("Quick access plaque should retain its blue layered surface", screen.contains("Color(0xFF245F8B), Color(0xFF123D62), Color(0xFF09233D)"))
+        assertTrue("All shortcut cards remain rendered", screen.contains("dashboardShortcuts.chunked(columns)"))
+    }
+
+    @Test
     fun dashboardKeepsEightQuickAccessShortcutsAlongsideDropdownNavigation() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
