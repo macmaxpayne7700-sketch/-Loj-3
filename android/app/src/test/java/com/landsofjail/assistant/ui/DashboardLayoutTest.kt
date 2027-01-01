@@ -1175,4 +1175,17 @@ class DashboardLayoutTest {
         assertTrue("Bag, HUD and unknown origins must keep distinct accent colors", resourceGroup.contains("\"SAC\" -> Color(0xFF73DFFF)") && resourceGroup.contains("\"HUD\" -> Color(0xFFFFC857)") && resourceGroup.contains("else -> Color(0xFFB7A5FF)"))
     }
 
+    @Test
+    fun eventCardsCompactTheirMedallionsAndSpacingInNarrowPanels() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val events = screen.substringAfter("val compactEventCards = maxWidth < 390.dp")
+            .substringBefore("val sideBySide = dashboardResourceEventSideBySide")
+        assertTrue("Event cards should detect narrow resource/event panels", events.contains("val compactEventCards = maxWidth < 390.dp"))
+        assertTrue("Narrow event cards should reduce the medallion while preserving the larger tablet size", events.contains(".size(if (compactEventCards) 44.dp else 52.dp)"))
+        assertTrue("Narrow event cards should reclaim horizontal space for their descriptions", events.contains("if (compactEventCards) 10.dp else 14.dp") && events.contains("if (compactEventCards) 9.dp else 12.dp"))
+        assertTrue("Gorilla, Cage and Turmoil actions must remain available", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE") && events.contains("onOpenEventMode(mode)"))
+    }
+
 }
