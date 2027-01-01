@@ -655,7 +655,27 @@ internal fun DashboardScreenExtracted(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .shadow(7.dp, CircleShape)
+                                    .clip(CircleShape)
+                                    .background(Brush.radialGradient(listOf(Color(0xFF47799D), Color(0xFF173F63), Color(0xFF09233D))))
+                                    .border(
+                                        1.5.dp,
+                                        Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                        CircleShape
+                                    )
+                                    .padding(5.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(currentMonth)),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
                             Text(
                                 dashboardText(currentLang, "Suivi du Coach", "Coach tracking", "Coach-Fortschritt", "Koç takibi", "Отслеживание помощника", "教练跟踪", "Monitoraggio Coach"),
                                 modifier = Modifier.weight(1f).semantics { heading() },
@@ -743,7 +763,7 @@ internal fun DashboardScreenExtracted(
                         Text(
                             dashboardRoleDescription(playerRole, currentLang),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = Color(0xFFD8E9F8)
                         )
                         Surface(
                             modifier = Modifier.fillMaxWidth(),

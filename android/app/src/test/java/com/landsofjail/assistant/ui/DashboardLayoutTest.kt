@@ -79,6 +79,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun coachHeaderUsesTheWolfMedallionAndRoleDescriptionHasReadableContrast() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("The Coach heading should use the seasonal wolf medallion", coach.contains(".size(44.dp)") && coach.contains("SeasonalLauncherIcon.drawableForMonth(currentMonth)") && coach.contains("Brush.sweepGradient"))
+        assertTrue("The selected role description must use explicit high-contrast text", coach.contains("dashboardRoleDescription(playerRole, currentLang)") && coach.contains("Color(0xFFD8E9F8)"))
+        assertTrue("Coach heading must remain a direct action to Coach resources", coach.contains("clickable(onClick = onOpenCoachResources"))
+    }
+
+    @Test
     fun shortcutAccentsMeetWcagAaForIconsAgainstDashboardPanels() {
         val panel = 0xFF103456.toInt()
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
