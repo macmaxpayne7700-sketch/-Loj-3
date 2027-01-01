@@ -777,6 +777,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun eventPanelUsesTheSameRaisedMetalHeaderLanguageAsResources() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val events = screen.substringAfter("fun EventPanel(modifier: Modifier)")
+            .substringBefore("listOf(\n                        Triple(AdviceMode.GORILLA_LEGION")
+        assertTrue("The event panel needs its own illuminated top rail", events.contains("height(3.dp)") && events.contains("Color(0xFFFFE6A3)"))
+        assertTrue("The event heading must use a separate raised metallic plaque", events.contains("shadow(4.dp, RoundedCornerShape(13.dp))") && events.contains("Color(0xFF092541)"))
+        assertTrue("The heading semantics and event icon must be preserved", events.contains("dashboard-events-heading") && events.contains("Icons.Outlined.Event"))
+        assertTrue("The localized heading must remain unchanged", events.contains("Événements et préparation Coach"))
+    }
+
+    @Test
     fun coachTrackingCardUsesADeeperNordicFrameAndLargerWolfMedallion() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
