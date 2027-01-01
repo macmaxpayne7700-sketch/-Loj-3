@@ -635,6 +635,75 @@ internal fun DashboardScreenExtracted(
                             )
                             Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
                         }
+                        if (coachSuggestions.isNotEmpty()) {
+                            val confirmedObjectives = coachSuggestions.count { it.levelConfirmed }
+                            val reviewObjectives = coachSuggestions.size - confirmedObjectives
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = Color(0xFF123F48),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.62f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                dashboardText(currentLang, "CONFIRMÉS", "CONFIRMED", "BESTÄTIGT", "ONAYLI", "ПОДТВЕРЖДЕНО", "已确认", "CONFERMATI"),
+                                                color = dashboardIce,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                confirmedObjectives.toString(),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                        }
+                                    }
+                                }
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(11.dp),
+                                    color = Color(0xFF493B22),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.68f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                    ) {
+                                        Icon(Icons.Outlined.Info, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(18.dp))
+                                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                dashboardText(currentLang, "À VÉRIFIER", "TO REVIEW", "ZU PRÜFEN", "KONTROL", "ПРОВЕРИТЬ", "待核实", "DA VERIFICARE"),
+                                                color = dashboardGold,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                reviewObjectives.toString(),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         Text(
                             dashboardText(currentLang, "Rôle du joueur", "Player role", "Spielerrolle", "Oyuncu rolü", "Роль игрока", "玩家定位", "Ruolo del giocatore"),
                             style = MaterialTheme.typography.labelLarge,
