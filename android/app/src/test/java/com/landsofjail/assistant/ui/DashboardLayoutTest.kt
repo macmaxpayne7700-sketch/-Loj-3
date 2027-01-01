@@ -7,6 +7,15 @@ import org.junit.Test
 
 class DashboardLayoutTest {
     @Test
+    fun overviewUsesOnlyAsManyColumnsAsThereAreStatCards() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("val stats = listOf(").substringBefore("Column(verticalArrangement = Arrangement.spacedBy(8.dp))")
+        assertTrue("The stat grid must cap its column count at the number of visible cards", overview.contains("minOf(dashboardStatColumnCount(maxWidth.value.toInt()), stats.size)"))
+    }
+
+    @Test
     fun dashboardHeaderDoesNotDuplicateAllianceAlreadyShownInPlayerIdentity() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
