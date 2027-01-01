@@ -518,13 +518,15 @@ internal fun DashboardScreenExtracted(
                     ) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
+                            Box(Modifier.width(4.dp).height(24.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
                             Text(
                                 dashboardText(currentLang, "Suivi du Coach", "Coach tracking", "Coach-Fortschritt", "Koç takibi", "Отслеживание помощника", "教练跟踪", "Monitoraggio Coach"),
                                 modifier = Modifier.weight(1f).semantics { heading() },
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = dashboardGold
                             )
                             Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
@@ -563,12 +565,15 @@ internal fun DashboardScreenExtracted(
                             }
                         }
                         HorizontalDivider(color = dashboardGold.copy(alpha = 0.28f))
-                        Text(
-                            dashboardText(currentLang, "Objectifs et priorités", "Goals and priorities", "Ziele und Prioritäten", "Hedefler ve öncelikler", "Цели и приоритеты", "目标与优先事项", "Obiettivi e priorità"),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = dashboardIce
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.width(3.dp).height(17.dp).clip(RoundedCornerShape(2.dp)).background(dashboardIce))
+                            Text(
+                                dashboardText(currentLang, "Objectifs et priorités", "Goals and priorities", "Ziele und Prioritäten", "Hedefler ve öncelikler", "Цели и приоритеты", "目标与优先事项", "Obiettivi e priorità"),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = dashboardIce
+                            )
+                        }
                         if (coachSuggestions.isEmpty()) {
                             Text(
                                 dashboardText(
