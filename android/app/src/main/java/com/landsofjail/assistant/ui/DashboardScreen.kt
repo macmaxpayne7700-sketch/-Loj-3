@@ -1627,52 +1627,58 @@ internal fun DashboardScreenExtracted(
                                                     RoundedCornerShape(15.dp)
                                                 )
                                         )
-                                        Column(
-                                        Modifier.fillMaxWidth()
-                                            .background(
-                                                Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D64), Color(0xFF092744))),
-                                                RoundedCornerShape(18.dp)
-                                            )
-                                            .border(
-                                                1.dp,
-                                                Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x223DAEFF), Color(0x55B8F0FF))),
-                                                RoundedCornerShape(18.dp)
-                                            )
-                                            .padding(horizontal = 14.dp, vertical = 13.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(42.dp)
-                                                .shadow(5.dp, CircleShape)
-                                                .clip(CircleShape)
-                                                .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
+                                        Row(
+                                            Modifier.fillMaxWidth()
+                                                .background(
+                                                    Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D64), Color(0xFF092744))),
+                                                    RoundedCornerShape(18.dp)
+                                                )
                                                 .border(
-                                                    1.5.dp,
-                                                    Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
-                                                    CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
+                                                    1.dp,
+                                                    Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x223DAEFF), Color(0x55B8F0FF))),
+                                                    RoundedCornerShape(18.dp)
+                                                )
+                                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(11.dp)
                                         ) {
-                                            Icon(stat.icon, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(21.dp))
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(42.dp)
+                                                    .shadow(5.dp, CircleShape)
+                                                    .clip(CircleShape)
+                                                    .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
+                                                    .border(
+                                                        1.5.dp,
+                                                        Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                                        CircleShape
+                                                    ),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(stat.icon, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(21.dp))
+                                            }
+                                            Column(
+                                                Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    stat.value,
+                                                    style = MaterialTheme.typography.headlineSmall,
+                                                    fontWeight = FontWeight.Black,
+                                                    color = Color(0xFFFFE6A3),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    stat.title,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = dashboardIce,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
                                         }
-                                        Text(
-                                            stat.value,
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontWeight = FontWeight.Black,
-                                            color = Color(0xFFFFE6A3),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            stat.title,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = dashboardIce,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        )
                                     }
                                 }
                             }
