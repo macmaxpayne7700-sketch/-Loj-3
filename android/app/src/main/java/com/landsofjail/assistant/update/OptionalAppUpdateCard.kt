@@ -3,7 +3,6 @@ package com.landsofjail.assistant.update
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
@@ -146,7 +145,7 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
                         when {
                             downloadId != null && downloadedUri == null && !downloadError -> {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    CircularProgressIndicator(progress = { downloadProgress / 100f })
+                                    CircularProgressIndicator()
                                     Text(t("Téléchargement de l’APK : $downloadProgress %", "Downloading APK: $downloadProgress%", "APK-Download: $downloadProgress %", "APK indiriliyor: %$downloadProgress", "Загрузка APK: $downloadProgress %", "正在下载 APK：$downloadProgress%", "Download APK: $downloadProgress%"))
                                 }
                             }
@@ -243,7 +242,7 @@ private fun enqueueApkDownload(context: Context, release: AvailableAppRelease): 
             .setDestinationInExternalFilesDir(
                 context,
                 Environment.DIRECTORY_DOWNLOADS,
-                "LandsOfJailAssistant-${release.version}.apk"
+                "LandsOfJailAssistant-${release.version}-${System.currentTimeMillis()}.apk"
             )
         manager.enqueue(request)
     }.getOrNull()
