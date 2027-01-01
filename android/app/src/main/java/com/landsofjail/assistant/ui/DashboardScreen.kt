@@ -213,27 +213,40 @@ internal fun DashboardScreenExtracted(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (allianceName.isNotBlank()) {
-                        Text(
-                            buildString {
-                                append(allianceName.trim())
-                                if (allianceRank.isNotBlank()) append(" • ").append(allianceRank.trim())
-                            },
-                            color = dashboardIce,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(Brush.linearGradient(listOf(Color(0xFF174D78), Color(0xFF0B2A49), Color(0xFF071B30))))
+                        .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (allianceName.isNotBlank()) {
+                            Text(
+                                buildString {
+                                    append(allianceName.trim())
+                                    if (allianceRank.isNotBlank()) append(" • ").append(allianceRank.trim())
+                                },
+                                color = dashboardIce,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
+                    }
                 }
             }
         }
@@ -299,7 +312,7 @@ internal fun DashboardScreenExtracted(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                     border = androidx.compose.foundation.BorderStroke(
                         1.dp,
                         dashboardGold.copy(alpha = 0.62f)
@@ -335,7 +348,7 @@ internal fun DashboardScreenExtracted(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(48.dp)
+                                    .size(58.dp)
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(
                                         Brush.linearGradient(
