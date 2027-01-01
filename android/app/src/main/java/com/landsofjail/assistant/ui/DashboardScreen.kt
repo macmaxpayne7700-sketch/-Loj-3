@@ -2036,6 +2036,18 @@ private fun DashboardShortcutCard(
                     RoundedCornerShape(18.dp)
                 )
         ) {
+            // Chanfrein intérieur : une seconde arête claire donne à la plaque
+            // une épaisseur lisible, sans modifier la zone tactile ni le contenu.
+            Box(
+                Modifier.fillMaxSize().padding(5.dp)
+                    .border(
+                        1.dp,
+                        Brush.verticalGradient(
+                            listOf(Color(0xAAFFFFFF), accentColor.copy(alpha = 0.62f), Color(0x664A83AA))
+                        ),
+                        RoundedCornerShape(15.dp)
+                    )
+            )
             Column(
                 modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

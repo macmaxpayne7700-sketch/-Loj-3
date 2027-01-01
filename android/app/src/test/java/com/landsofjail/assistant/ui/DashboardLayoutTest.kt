@@ -896,4 +896,15 @@ class DashboardLayoutTest {
         assertTrue("The complete accessible shortcut description and click action must remain", shortcuts.contains("dashboardShortcutAccessibilityLabel(title, description)") && shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)"))
     }
 
+    @Test
+    fun quickAccessCardsHaveASecondInsetBevelAndKeepTheirTouchSurface() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val shortcuts = screen.substringAfter("private fun DashboardShortcutCard(")
+            .substringBefore("\\nprivate fun ")
+        assertTrue("Shortcut plaques need a distinct inset metallic bevel", shortcuts.contains("Chanfrein intérieur") && shortcuts.contains("Modifier.fillMaxSize().padding(5.dp)") && shortcuts.contains("accentColor.copy(alpha = 0.62f)"))
+        assertTrue("The inset bevel must remain decorative while the full card keeps its click action", shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)") && shortcuts.contains("dashboardShortcutAccessibilityLabel(title, description)"))
+    }
+
 }
