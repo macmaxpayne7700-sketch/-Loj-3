@@ -1476,6 +1476,7 @@ internal fun DashboardScreenExtracted(
                     }
                     BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val compactEventCards = maxWidth < 390.dp
+                    Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     listOf(
                         Triple(AdviceMode.GORILLA_LEGION, "🦍", dashboardText(currentLang, "Gorille", "Gorilla", "Gorilla", "Goril", "Горилла", "大猩猩", "Gorilla")),
                         Triple(AdviceMode.TRIAL_CAGE, "🏆", dashboardText(currentLang, "Cage", "Cage", "Käfig", "Kafes", "Клетка", "牢笼", "Gabbia")),
@@ -1571,6 +1572,7 @@ internal fun DashboardScreenExtracted(
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
                             }
                         }
+                    }
                     }
                     }
                     }
