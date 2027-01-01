@@ -1424,6 +1424,7 @@ internal fun DashboardScreenExtracted(
                                             }
                                         }
                                     }
+                                }
                             }
                         }
                         ResourceGroup(
