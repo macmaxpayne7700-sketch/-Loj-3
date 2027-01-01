@@ -1125,4 +1125,15 @@ class DashboardLayoutTest {
         assertTrue("Power remains a separate highlighted metric after identity metadata", identity.contains("currentPower?.let"))
     }
 
+    @Test
+    fun stackedResourceAndEventPanelsUseTheSameAdaptiveGapAsWideLayouts() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val panels = screen.substringAfter("val sideBySide = dashboardResourceEventSideBySide")
+            .substringBefore("// Vue d'ensemble")
+        assertTrue("The stacked phone/tablet layout should use its calculated adaptive panel gap", panels.contains("Column(verticalArrangement = Arrangement.spacedBy(panelGap))"))
+        assertTrue("The side-by-side layout should keep the same calculated gap", panels.contains("horizontalArrangement = Arrangement.spacedBy(panelGap)"))
+    }
+
 }
