@@ -1063,6 +1063,8 @@ class DashboardLayoutTest {
         assertTrue("The role explanation should be limited to two lines inside its summary panel", coach.contains("maxLines = 2") && coach.contains("overflow = TextOverflow.Ellipsis"))
         assertTrue("The role should not be repeated in a separate heading outside the active role panel", !coach.contains("Rôle du joueur"))
         assertTrue("Role selection chips must remain available", coach.contains("PlayerRole.entries.chunked(2)") && coach.contains("onSelectRole(role)"))
+        assertTrue("Role chips should have an explicit localized selection label", coach.contains("CHOISIR UN RÔLE") && coach.contains("CHOOSE A ROLE") && coach.contains("SCEGLI UN RUOLO"))
+        assertTrue("The role-selection label should remain visually subordinate to the active-role summary", coach.contains("MaterialTheme.typography.labelSmall") && coach.contains("letterSpacing = 0.8.sp"))
     }
 
     @Test
