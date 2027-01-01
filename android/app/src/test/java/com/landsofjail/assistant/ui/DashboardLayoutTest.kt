@@ -571,4 +571,17 @@ class DashboardLayoutTest {
         assertTrue("Bag and main-display resource provenance must stay separate", resources.contains("Dans le Sac") && resources.contains("Barre du jeu / hors Sac"))
     }
 
+
+    @Test
+    fun resourceEmptyStatesAreExplicitAndEventRowsHaveInsetSurfaces() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resources = screen.substringAfter("fun ResourcePanel(").substringBefore("fun EventPanel(")
+        val events = screen.substringAfter("fun EventPanel(").substringBefore("BoxWithConstraints(Modifier.fillMaxWidth())")
+        assertTrue("Empty resource state should remain explicit rather than imply zero", resources.contains("Aucune quantité du Sac capturée") && resources.contains("Icons.Outlined.Info"))
+        assertTrue("Empty resource state should have a distinct inset surface", resources.contains("Color(0xFF071B30).copy(alpha = 0.72f)"))
+        assertTrue("Event shortcuts should use a raised inner gradient surface", events.contains("Color(0xFF245F8B).copy(alpha = 0.62f)") && events.contains("RoundedCornerShape(14.dp)"))
+    }
+
 }
