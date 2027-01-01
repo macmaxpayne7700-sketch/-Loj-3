@@ -544,4 +544,16 @@ class DashboardLayoutTest {
         assertTrue("Gold and ice trim should remain visible", overview.contains("Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))"))
     }
 
+
+    @Test
+    fun quickAccessCardsUseCircularMedallionsAndInsetBlueFrames() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val shortcuts = screen.substringAfter("private fun DashboardShortcutCard(")
+        assertTrue("Quick-access icons should use circular medallions", shortcuts.contains(".size(42.dp)") && shortcuts.contains("Brush.radialGradient(listOf(accentColor.copy(alpha = 0.72f)"))
+        assertTrue("Quick-access cards should use a layered blue surface", shortcuts.contains("Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0D3154), Color(0xFF071B30)))"))
+        assertTrue("Quick-access destinations must remain clickable", shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)"))
+    }
+
 }
