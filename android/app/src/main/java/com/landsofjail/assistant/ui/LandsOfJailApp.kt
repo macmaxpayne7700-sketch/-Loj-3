@@ -3229,7 +3229,15 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                     .padding(horizontal = 16.dp)
             ) {
                 AssistantProfileSelectorRow(
-                    activeProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
+                    activeProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: when (currentLang) {
+                        AppLanguage.FR -> "Compte principal"
+                        AppLanguage.EN -> "Main account"
+                        AppLanguage.DE -> "Hauptkonto"
+                        AppLanguage.TR -> "Ana hesap"
+                        AppLanguage.RU -> "Основной аккаунт"
+                        AppLanguage.ZH -> "主账号"
+                        AppLanguage.IT -> "Account principale"
+                    },
                     currentLang = currentLang,
                     profiles = savedProfiles.map { it.id to it.name },
                     onSelectProfile = { selectedProfileId ->
