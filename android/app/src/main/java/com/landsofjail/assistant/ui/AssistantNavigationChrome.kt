@@ -218,6 +218,7 @@ internal fun AssistantDestinationBar(
 @Composable
 internal fun AssistantProfileSelectorRow(
     activeProfileName: String,
+    currentLang: AppLanguage,
     profiles: List<Pair<String, String>>,
     onSelectProfile: (String) -> Unit,
     onAddProfile: () -> Unit
@@ -238,7 +239,15 @@ internal fun AssistantProfileSelectorRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "Compte : $activeProfileName",
+                when (currentLang) {
+                    AppLanguage.FR -> "Compte : $activeProfileName"
+                    AppLanguage.EN -> "Account: $activeProfileName"
+                    AppLanguage.DE -> "Konto: $activeProfileName"
+                    AppLanguage.TR -> "Hesap: $activeProfileName"
+                    AppLanguage.RU -> "Аккаунт: $activeProfileName"
+                    AppLanguage.ZH -> "账号：$activeProfileName"
+                    AppLanguage.IT -> "Account: $activeProfileName"
+                },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color(0xFFEAF5FF),
@@ -250,7 +259,17 @@ internal fun AssistantProfileSelectorRow(
                     onClick = { showProfilesMenu = true },
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
                     modifier = Modifier.testTag("assistant-profile-change")
-                ) { Text("Changer") }
+                ) {
+                    Text(when (currentLang) {
+                        AppLanguage.FR -> "Changer"
+                        AppLanguage.EN -> "Switch"
+                        AppLanguage.DE -> "Wechseln"
+                        AppLanguage.TR -> "Değiştir"
+                        AppLanguage.RU -> "Сменить"
+                        AppLanguage.ZH -> "切换"
+                        AppLanguage.IT -> "Cambia"
+                    })
+                }
                 DropdownMenu(
                     expanded = showProfilesMenu,
                     onDismissRequest = { showProfilesMenu = false }
@@ -270,7 +289,17 @@ internal fun AssistantProfileSelectorRow(
                 onClick = onAddProfile,
                 colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
                 modifier = Modifier.testTag("assistant-profile-add")
-            ) { Text("+ Profil") }
+            ) {
+                Text(when (currentLang) {
+                    AppLanguage.FR -> "+ Profil"
+                    AppLanguage.EN -> "+ Profile"
+                    AppLanguage.DE -> "+ Profil"
+                    AppLanguage.TR -> "+ Profil"
+                    AppLanguage.RU -> "+ Профиль"
+                    AppLanguage.ZH -> "+ 添加账号"
+                    AppLanguage.IT -> "+ Profilo"
+                })
+            }
         }
     }
 }
