@@ -249,13 +249,9 @@ internal fun DashboardScreenExtracted(
                         .background(Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF10395F), Color(0xFF071B30))))
                         .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), dashboardIce.copy(alpha = 0.32f), dashboardGold.copy(alpha = 0.38f))), RoundedCornerShape(16.dp))
                         .padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
                     Box(
                         modifier = Modifier
                             .size(58.dp)
@@ -276,6 +272,12 @@ internal fun DashboardScreenExtracted(
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.fillMaxSize()
                         )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = dashboardText(currentLang, "Paramètres", "Settings", "Einstellungen", "Ayarlar", "Настройки", "设置", "Impostazioni"), tint = dashboardGold)
