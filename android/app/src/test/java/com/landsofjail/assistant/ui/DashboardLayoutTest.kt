@@ -918,4 +918,15 @@ class DashboardLayoutTest {
         assertTrue("Gorilla, Cage and Turmoil actions must remain connected", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE") && events.contains("onOpenEventMode(mode)"))
     }
 
+    @Test
+    fun overviewStatCardsUseAnInsetNordicBevelAndKeepAccessibleValues() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("// Les raccourcis restent visibles")
+        assertTrue("Overview stat tiles need a subtle inset metallic bevel", overview.contains("Fine arête intérieure or/glace") && overview.contains("Modifier.matchParentSize().padding(4.dp)") && overview.contains("dashboardIce.copy(alpha = 0.58f)"))
+        assertTrue("Stat values and merged accessibility labels remain data-driven", overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)") && overview.contains("stat.value") && overview.contains("heroesCount.toString()") && overview.contains("robotsCount.toString()") && overview.contains("resourcesCount.toString()"))
+    }
+
 }

@@ -1537,7 +1537,18 @@ internal fun DashboardScreenExtracted(
                                     elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
                                     border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, dashboardIce)))
                                 ) {
-                                    Column(
+                                    Box {
+                                        // Fine arête intérieure or/glace commune aux trois
+                                        // compteurs, sans recouvrir leurs valeurs ni leur sémantique.
+                                        Box(
+                                            Modifier.matchParentSize().padding(4.dp)
+                                                .border(
+                                                    1.dp,
+                                                    Brush.verticalGradient(listOf(Color(0x99FFFFFF), dashboardIce.copy(alpha = 0.58f), dashboardGold.copy(alpha = 0.34f))),
+                                                    RoundedCornerShape(15.dp)
+                                                )
+                                        )
+                                        Column(
                                         Modifier.fillMaxWidth()
                                             .background(
                                                 Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D64), Color(0xFF092744))),
@@ -1581,6 +1592,7 @@ internal fun DashboardScreenExtracted(
                                             fontWeight = FontWeight.Bold,
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
+                                        )
                                         )
                                     }
                                 }
