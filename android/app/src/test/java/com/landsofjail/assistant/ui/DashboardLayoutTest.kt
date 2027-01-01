@@ -565,7 +565,9 @@ class DashboardLayoutTest {
     fun resourceAndEventPanelsStackUntilThereIsEnoughTabletWidth() {
         assertEquals(false, dashboardResourceEventSideBySide(600))
         assertEquals(false, dashboardResourceEventSideBySide(839))
-        assertEquals(true, dashboardResourceEventSideBySide(840))
+        assertEquals(false, dashboardResourceEventSideBySide(840))
+        assertEquals(false, dashboardResourceEventSideBySide(959))
+        assertEquals(true, dashboardResourceEventSideBySide(960))
         assertEquals(true, dashboardResourceEventSideBySide(1200))
     }
 

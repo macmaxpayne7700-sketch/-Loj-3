@@ -1983,7 +1983,8 @@ internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = when {
     else -> 2
 }
 
-internal fun dashboardResourceEventSideBySide(maxWidthDp: Int): Boolean = maxWidthDp >= 840
+// Keep the three event actions readable beside the longer resource inventory.
+internal fun dashboardResourceEventSideBySide(maxWidthDp: Int): Boolean = maxWidthDp >= 960
 
 internal fun dashboardPendingImportsUseStackedLayout(maxWidthDp: Int): Boolean = maxWidthDp < 420
 
