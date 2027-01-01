@@ -584,4 +584,18 @@ class DashboardLayoutTest {
         assertTrue("Event shortcuts should use a raised inner gradient surface", events.contains("Color(0xFF245F8B).copy(alpha = 0.62f)") && events.contains("RoundedCornerShape(14.dp)"))
     }
 
+    @Test
+    fun coachTrackingSummarizesConfirmedAndUnconfirmedObjectivesWithoutInventingProgress() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        assertTrue("The summary must only appear when real suggestions exist", coach.contains("if (coachSuggestions.isNotEmpty())"))
+        assertTrue("Confirmed count must derive from the existing confirmation flag", coach.contains("coachSuggestions.count { it.levelConfirmed }"))
+        assertTrue("Review count must be the remaining suggestions", coach.contains("coachSuggestions.size - confirmedObjectives"))
+        assertTrue("The summary must distinguish confirmed from review-needed objectives", coach.contains("CONFIRMÉS") && coach.contains("À VÉRIFIER"))
+        assertTrue("The summary must not invent a percentage or progress bar", !coach.contains("confirmedObjectives.toFloat()") && !coach.contains("progress ="))
+    }
+
 }
