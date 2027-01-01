@@ -215,6 +215,7 @@ internal fun DashboardScreenExtracted(
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text("LAND OF JAIL", color = Color(0xFFFFD978), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("ASSISTANT", color = Color(0xFFE7F2FF), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                    Text(dashboardBannerTitle(currentLang), color = Color(0xFFFFE6A3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (allianceName.isNotBlank()) {
                         Text(
                             buildString {
@@ -265,37 +266,6 @@ internal fun DashboardScreenExtracted(
                                 )
                             )
                     )
-                    // Bandeau-titre intégré à l'illustration : rapproche l'emblème du modèle
-                    // sans remplacer ni recadrer l'asset du loup déjà validé.
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            .height(42.dp)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.Transparent, Color(0xE605172B))
-                                )
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(Modifier.width(28.dp).height(1.dp).background(dashboardGold.copy(alpha = 0.9f)))
-                            Text(
-                                dashboardBannerTitle(currentLang),
-                                color = Color(0xFFFFE6A3),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Black,
-                                letterSpacing = 1.2.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Box(Modifier.width(28.dp).height(1.dp).background(dashboardGold.copy(alpha = 0.9f)))
-                        }
-                    }
                     // Liseré saisonnier discret : reprend l'accent du thème
                     // sans masquer l'illustration de la prison ni réduire le contraste du titre.
                     Box(
