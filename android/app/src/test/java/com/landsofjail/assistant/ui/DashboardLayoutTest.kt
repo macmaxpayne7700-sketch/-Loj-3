@@ -556,4 +556,19 @@ class DashboardLayoutTest {
         assertTrue("Quick-access destinations must remain clickable", shortcuts.contains(".clickable(onClick = onClick, role = Role.Button)"))
     }
 
+
+    @Test
+    fun resourceAndEventPanelsUseInsetFramesAndDistinctMedallionHeaders() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resources = screen.substringAfter("fun ResourcePanel(").substringBefore("fun EventPanel(")
+        val events = screen.substringAfter("fun EventPanel(").substringBefore("BoxWithConstraints(Modifier.fillMaxWidth())")
+        assertTrue("Resource panel should have an inset layered blue frame", resources.contains("Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30)"))
+        assertTrue("Resource panel should have its own inventory medallion", resources.contains("Icons.Outlined.Inventory2") && resources.contains(".size(38.dp)"))
+        assertTrue("Event panel should have an inset layered blue frame", events.contains("Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30)"))
+        assertTrue("Event panel should have a distinct event medallion", events.contains("Icons.Outlined.Event") && events.contains(".size(38.dp)"))
+        assertTrue("Bag and main-display resource provenance must stay separate", resources.contains("Dans le Sac") && resources.contains("Barre du jeu / hors Sac"))
+    }
+
 }
