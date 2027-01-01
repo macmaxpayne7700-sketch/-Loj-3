@@ -1081,6 +1081,19 @@ class DashboardLayoutTest {
         assertTrue("Priority numbering must not replace the real confirmation state", objectives.contains("if (!suggestion.levelConfirmed)") && objectives.contains("dashboardText(currentLang, \"Confirmé\""))
     }
 
+
+    @Test
+    fun coachShowsLoadingBeforeTheNoObjectivesEmptyState() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("val confirmedObjectives =")
+            .substringBefore("coachSuggestions.take(3).forEachIndexed")
+        assertTrue("The Coach should distinguish loading from an empty result", coach.contains("if (!coachProfileLoaded)") && coach.contains("else if (coachSuggestions.isEmpty())"))
+        assertTrue("Loading should be visibly indicated without inventing objective data", coach.contains("CircularProgressIndicator") && coach.contains("Analyse des objectifs en cours…"))
+        assertTrue("The empty state should only appear after the profile has loaded", coach.indexOf("if (!coachProfileLoaded)") < coach.indexOf("else if (coachSuggestions.isEmpty())"))
+    }
+
     @Test
     fun dashboardHeaderPlacesWolfMedallionBeforeBrandTitleAndKeepsSettingsAction() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
