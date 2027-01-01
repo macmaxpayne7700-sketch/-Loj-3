@@ -287,11 +287,7 @@ internal fun DashboardScreenExtracted(
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val availableWidth = maxWidth.value.toInt()
-                val bannerHeight = when {
-                    availableWidth < 420 -> (dashboardBannerHeightDp(availableWidth) * 0.90f).dp
-                    availableWidth < 720 -> (dashboardBannerHeightDp(availableWidth) * 0.86f).dp
-                    else -> (dashboardBannerHeightDp(availableWidth) * 0.82f).dp
-                }
+                val bannerHeight = dashboardHeroBannerHeightDp(availableWidth).dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1985,6 +1981,16 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 }
 
 internal fun dashboardContentMaxWidth(screenWidthDp: Int): Int = if (screenWidthDp >= 1440) 1360 else 1200
+
+internal fun dashboardHeroBannerHeightDp(contentWidthDp: Int): Int = when {
+    contentWidthDp < 360 -> 148
+    contentWidthDp < 420 -> 156
+    contentWidthDp < 600 -> 176
+    contentWidthDp < 720 -> 190
+    contentWidthDp < 960 -> 210
+    contentWidthDp < 1200 -> 230
+    else -> 250
+}
 
 internal fun dashboardSectionSpacing(screenWidthDp: Int): Int = when {
     screenWidthDp >= 1440 -> 24
