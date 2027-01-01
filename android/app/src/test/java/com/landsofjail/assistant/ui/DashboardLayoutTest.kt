@@ -1214,4 +1214,16 @@ class DashboardLayoutTest {
         assertTrue("Bag, outside-bag and unknown provenance remain separate groups", screen.contains("Ressource dans le sac") && screen.contains("Ressource hors sac") && screen.contains("Origine à confirmer"))
     }
 
+
+    @Test
+    fun resourceQuantityColumnIsBoundedAndTruncatesLongValuesOnCompactScreens() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val group = screen.substringAfter("fun ResourceGroup(").substringBefore("fun EventPanel(")
+        assertTrue("Quantity and review status should share a bounded trailing column", group.contains("Modifier.widthIn(min = 72.dp, max = 116.dp)"))
+        assertTrue("Long OCR quantities should not force resource names off-screen", group.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("Review state remains independently readable", group.contains("\"À vérifier\"") && group.contains("record.incertain"))
+    }
+
 }
