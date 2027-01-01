@@ -1541,7 +1541,7 @@ internal fun DashboardScreenExtracted(
                         EventPanel(Modifier.weight(panelWeights.second))
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(panelGap)) {
                         ResourcePanel(Modifier.fillMaxWidth())
                         EventPanel(Modifier.fillMaxWidth())
                     }
