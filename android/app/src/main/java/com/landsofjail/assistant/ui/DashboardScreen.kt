@@ -409,6 +409,18 @@ internal fun DashboardScreenExtracted(
                                 .clip(RoundedCornerShape(90.dp))
                                 .background(dashboardIce.copy(alpha = 0.07f))
                         )
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .offset(x = (-42).dp)
+                                .size(168.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(Color(0x443DAEFF), Color(0x1B3DAEFF), Color.Transparent)
+                                    )
+                                )
+                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -418,8 +430,8 @@ internal fun DashboardScreenExtracted(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(78.dp)
-                                    .shadow(8.dp, CircleShape)
+                                    .size(86.dp)
+                                    .shadow(12.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(
                                         Brush.radialGradient(
@@ -431,11 +443,11 @@ internal fun DashboardScreenExtracted(
                                         )
                                     )
                                     .border(
-                                        2.dp,
-                                        Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))),
+                                        .2.dp,
+                                        Brush.sweepGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))),
                                         CircleShape
                                     )
-                                    .padding(8.dp),
+                                    .padding(7.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
@@ -601,13 +613,13 @@ internal fun DashboardScreenExtracted(
                                 // liée au profil actif et ne se perd pas dans les sections suivantes.
                                 currentPower?.let { power ->
                                     Surface(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        shape = RoundedCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(14.dp)),
+                                        shape = RoundedCornerShape(14.dp),
                                         color = Color.Transparent,
-                                        tonalElevation = 4.dp,
+                                        tonalElevation = 6.dp,
                                         border = androidx.compose.foundation.BorderStroke(
-                                            1.5.dp,
-                                            Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
+                                            2.dp,
+                                            Brush.horizontalGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3)))
                                         )
                                     ) {
                                         Box(
@@ -627,12 +639,21 @@ internal fun DashboardScreenExtracted(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                                         ) {
-                                            Icon(
-                                                Icons.Outlined.MilitaryTech,
-                                                contentDescription = null,
-                                                tint = dashboardGold,
-                                                modifier = Modifier.size(26.dp)
-                                            )
+                                            Box(
+                                                Modifier.size(42.dp)
+                                                    .shadow(5.dp, CircleShape)
+                                                    .clip(CircleShape)
+                                                    .background(Brush.radialGradient(listOf(Color(0xFF8A6B32), Color(0xFF493B22), Color(0xFF172F45))))
+                                                    .border(1.5.dp, Brush.sweepGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold)), CircleShape),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Outlined.MilitaryTech,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFFFFE6A3),
+                                                    modifier = Modifier.size(25.dp)
+                                                )
+                                            }
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                                 Text(
                                                     dashboardText(currentLang, "PUISSANCE", "POWER", "KAMPFKRAFT", "GÜÇ", "МОЩЬ", "战力", "POTENZA"),
