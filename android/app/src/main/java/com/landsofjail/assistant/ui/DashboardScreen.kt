@@ -1789,7 +1789,7 @@ internal fun DashboardScreenExtracted(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         dashboardShortcuts.chunked(columns).forEach { line ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 line.forEach { shortcut ->
@@ -1799,7 +1799,7 @@ internal fun DashboardScreenExtracted(
                                         icon = shortcut.icon,
                                         accentColor = shortcut.accentColor,
                                         onClick = shortcut.onClick,
-                                        modifier = Modifier.weight(1f)
+                                        modifier = Modifier.weight(1f).fillMaxHeight()
                                     )
                                 }
                                 repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
