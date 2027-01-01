@@ -253,14 +253,19 @@ internal fun DashboardScreenExtracted(
 
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.82f).dp
+                val availableWidth = maxWidth.value.toInt()
+                val bannerHeight = when {
+                    availableWidth < 420 -> (dashboardBannerHeightDp(availableWidth) * 0.90f).dp
+                    availableWidth < 720 -> (dashboardBannerHeightDp(availableWidth) * 0.86f).dp
+                    else -> (dashboardBannerHeightDp(availableWidth) * 0.82f).dp
+                }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(bannerHeight)
-                        .shadow(18.dp, RoundedCornerShape(22.dp))
-                        .clip(RoundedCornerShape(22.dp))
-                        .border(3.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)), RoundedCornerShape(22.dp))
+                        .height(bannerHeight.coerceIn(148.dp, 270.dp))
+                        .shadow(22.dp, RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(3.dp, Brush.horizontalGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))), RoundedCornerShape(24.dp))
                 ) {
                     Image(
                         painter = painterResource(id = com.landsofjail.assistant.R.drawable.wolf_dashboard_1200),
