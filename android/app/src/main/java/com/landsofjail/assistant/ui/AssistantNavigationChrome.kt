@@ -198,45 +198,52 @@ internal fun AssistantProfileSelectorRow(
     onAddProfile: () -> Unit
 ) {
     var showProfilesMenu by remember { mutableStateOf(false) }
-    Row(
+    Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)
             .testTag("assistant-profile-selector"),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        color = Color(0xFF0D2B49),
+        contentColor = Color(0xFFEAF5FF),
+        tonalElevation = 4.dp
     ) {
-        Text(
-            "Compte : $activeProfileName",
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color(0xFFEAF5FF),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Box {
-            TextButton(
-                onClick = { showProfilesMenu = true },
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
-                modifier = Modifier.testTag("assistant-profile-change")
-            ) { Text("Changer") }
-            DropdownMenu(
-                expanded = showProfilesMenu,
-                onDismissRequest = { showProfilesMenu = false }
-            ) {
-                profiles.forEach { (profileId, profileName) ->
-                    DropdownMenuItem(
-                        text = { Text(profileName) },
-                        onClick = {
-                            showProfilesMenu = false
-                            onSelectProfile(profileId)
-                        }
-                    )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Compte : $activeProfileName",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge,
+                color = Color(0xFFEAF5FF),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Box {
+                TextButton(
+                    onClick = { showProfilesMenu = true },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
+                    modifier = Modifier.testTag("assistant-profile-change")
+                ) { Text("Changer") }
+                DropdownMenu(
+                    expanded = showProfilesMenu,
+                    onDismissRequest = { showProfilesMenu = false }
+                ) {
+                    profiles.forEach { (profileId, profileName) ->
+                        DropdownMenuItem(
+                            text = { Text(profileName) },
+                            onClick = {
+                                showProfilesMenu = false
+                                onSelectProfile(profileId)
+                            }
+                        )
+                    }
                 }
             }
+            TextButton(
+                onClick = onAddProfile,
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
+                modifier = Modifier.testTag("assistant-profile-add")
+            ) { Text("+ Profil") }
         }
-        TextButton(
-            onClick = onAddProfile,
-            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
-            modifier = Modifier.testTag("assistant-profile-add")
-        ) { Text("+ Profil") }
     }
 }
