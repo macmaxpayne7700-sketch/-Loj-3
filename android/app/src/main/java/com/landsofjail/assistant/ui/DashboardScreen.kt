@@ -581,7 +581,7 @@ internal fun DashboardScreenExtracted(
                                                 Icons.Outlined.MilitaryTech,
                                                 contentDescription = null,
                                                 tint = dashboardGold,
-                                                modifier = Modifier.size(22.dp)
+                                                modifier = Modifier.size(26.dp)
                                             )
                                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                                                 Text(
@@ -593,7 +593,7 @@ internal fun DashboardScreenExtracted(
                                                 Text(
                                                     power.puissanceTotaleTexte,
                                                     color = Color.White,
-                                                    style = MaterialTheme.typography.titleLarge,
+                                                    style = MaterialTheme.typography.headlineMedium,
                                                     fontWeight = FontWeight.Black,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis

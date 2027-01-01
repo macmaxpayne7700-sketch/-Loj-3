@@ -66,6 +66,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerPowerIsThePrimaryNumericValueInTheIdentityCard() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        val power = identity.substringAfter("currentPower?.let")
+        assertTrue("Power should have a larger dedicated military medallion", power.contains("modifier = Modifier.size(26.dp)"))
+        assertTrue("The active profile power value should dominate its label", power.contains("typography.headlineMedium") && power.contains("power.puissanceTotaleTexte"))
+        assertTrue("Power uncertainty must remain explicitly visible", power.contains("if (power.incertain)"))
+    }
+
+    @Test
     fun shortcutAccentsMeetWcagAaForIconsAgainstDashboardPanels() {
         val panel = 0xFF103456.toInt()
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
