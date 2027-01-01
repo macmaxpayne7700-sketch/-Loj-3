@@ -1499,20 +1499,44 @@ internal fun DashboardScreenExtracted(
 
         // Vue d'ensemble : deux colonnes sur téléphone, trois sur tablette.
         item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.width(4.dp).height(25.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = dashboardGold
+            Surface(
+                modifier = Modifier.fillMaxWidth().shadow(9.dp, RoundedCornerShape(14.dp)),
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFF0A2946),
+                tonalElevation = 6.dp,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.5.dp,
+                    Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
                 )
-                Box(Modifier.width(38.dp).height(1.dp).background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.8f), Color.Transparent))))
+            ) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFF245A82), Color(0xFF123B60), Color(0xFF071A2E))),
+                            RoundedCornerShape(13.dp)
+                        )
+                        .border(
+                            1.dp,
+                            Brush.verticalGradient(listOf(Color(0x99FFFFFF), dashboardIce.copy(alpha = 0.38f), Color(0x663B6384))),
+                            RoundedCornerShape(13.dp)
+                        )
+                        .padding(horizontal = 13.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.width(5.dp).height(27.dp).clip(RoundedCornerShape(3.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
+                    )
+                    Spacer(Modifier.width(11.dp))
+                    Text(
+                        dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
+                        modifier = Modifier.weight(1f).semantics { heading() },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFFFE6A3)
+                    )
+                    Box(Modifier.width(46.dp).height(2.dp).background(Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, Color.Transparent))))
+                }
             }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardStatColumnCount(maxWidth.value.toInt())
