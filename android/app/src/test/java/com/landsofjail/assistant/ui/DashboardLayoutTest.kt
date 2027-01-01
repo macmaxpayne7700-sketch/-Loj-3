@@ -605,7 +605,7 @@ class DashboardLayoutTest {
         assertTrue("Resource panel should have its own inventory medallion", resources.contains("Icons.Outlined.Inventory2") && resources.contains(".size(38.dp)"))
         assertTrue("Event panel should have an inset layered blue frame", events.contains("Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30)"))
         assertTrue("Event panel should have a distinct event medallion", events.contains("Icons.Outlined.Event") && events.contains(".size(38.dp)"))
-        assertTrue("Bag and main-display resource provenance must stay separate", resources.contains("Dans le Sac") && resources.contains("Barre du jeu / hors Sac"))
+        assertTrue("Bag and main-display resource provenance must stay separate", resources.contains("Ressource dans le sac") && resources.contains("Ressource hors sac"))
     }
 
 
@@ -619,6 +619,17 @@ class DashboardLayoutTest {
         assertTrue("Empty resource state should remain explicit rather than imply zero", resources.contains("Aucune quantité du Sac capturée") && resources.contains("Icons.Outlined.Info"))
         assertTrue("Empty resource state should have a distinct inset surface", resources.contains("Color(0xFF071B30).copy(alpha = 0.72f)"))
         assertTrue("Event shortcuts should use a raised inner gradient surface", events.contains("Color(0xFF245F8B).copy(alpha = 0.62f)") && events.contains("RoundedCornerShape(14.dp)"))
+    }
+
+    @Test
+    fun resourceOriginLabelsUseClearResourceWording() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resources = screen.substringAfter("fun ResourcePanel(").substringBefore("fun EventPanel(")
+        assertTrue("Bag resources should be named explicitly as resources in the bag", resources.contains("Ressource dans le sac"))
+        assertTrue("HUD resources should be named explicitly as resources outside the bag", resources.contains("Ressource hors sac"))
+        assertTrue("The three provenance filters must remain independent", resources.contains("ResourceOrigin.BAG") && resources.contains("ResourceOrigin.MAIN_DISPLAY") && resources.contains("ResourceOrigin.UNKNOWN"))
     }
 
     @Test

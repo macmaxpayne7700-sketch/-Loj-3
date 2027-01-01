@@ -1138,17 +1138,17 @@ internal fun DashboardScreenExtracted(
                             }
                         }
                         ResourceGroup(
-                            dashboardText(currentLang, "Dans le Sac", "In the Bag", "Im Lager", "Çantada", "В сумке", "背包内", "Nello zaino"),
+                            dashboardText(currentLang, "Ressource dans le sac", "Resource in bag", "Ressource im Lager", "Çantadaki kaynak", "Ресурс в сумке", "背包内资源", "Risorsa nello zaino"),
                             "SAC",
                             bagResources,
-                            dashboardText(currentLang, "Aucune quantité du Sac capturée", "No bag quantities captured", "Keine Lagerwerte erfasst", "Çanta miktarı alınmadı", "Данные сумки не получены", "尚未读取背包数量", "Nessuna quantità dello zaino acquisita")
+                            dashboardText(currentLang, "Aucune ressource du sac capturée", "No bag resource captured", "Keine Lagerressource erfasst", "Çanta kaynağı alınmadı", "Ресурсы сумки не получены", "尚未读取背包资源", "Nessuna risorsa dello zaino acquisita")
                         )
                         HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
                         ResourceGroup(
-                            dashboardText(currentLang, "Barre du jeu / hors Sac", "Game bar / outside Bag", "Spielanzeige / außerhalb des Lagers", "Oyun çubuğu / çanta dışı", "Панель игры / вне сумки", "游戏栏 / 背包外", "Barra gioco / fuori zaino"),
+                            dashboardText(currentLang, "Ressource hors sac", "Resource outside bag", "Ressource außerhalb des Lagers", "Çanta dışındaki kaynak", "Ресурс вне сумки", "背包外资源", "Risorsa fuori dallo zaino"),
                             "HUD",
                             mainDisplayResources,
-                            dashboardText(currentLang, "Aucune quantité hors Sac capturée", "No outside-bag quantities captured", "Keine Werte außerhalb des Lagers erfasst", "Çanta dışı miktar alınmadı", "Данные вне сумки не получены", "尚未读取背包外数量", "Nessuna quantità fuori dallo zaino acquisita")
+                            dashboardText(currentLang, "Aucune ressource hors sac capturée", "No outside-bag resource captured", "Keine Ressource außerhalb des Lagers erfasst", "Çanta dışı kaynak alınmadı", "Ресурсы вне сумки не получены", "尚未读取背包外资源", "Nessuna risorsa fuori dallo zaino acquisita")
                         )
                         if (unknownResources.isNotEmpty()) {
                             HorizontalDivider(color = dashboardIce.copy(alpha = 0.25f))
