@@ -1461,6 +1461,8 @@ internal fun DashboardScreenExtracted(
                             )
                         }
                     }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val compactEventCards = maxWidth < 390.dp
                     listOf(
                         Triple(AdviceMode.GORILLA_LEGION, "🦍", dashboardText(currentLang, "Gorille", "Gorilla", "Gorilla", "Goril", "Горилла", "大猩猩", "Gorilla")),
                         Triple(AdviceMode.TRIAL_CAGE, "🏆", dashboardText(currentLang, "Cage", "Cage", "Käfig", "Kafes", "Клетка", "牢笼", "Gabbia")),
@@ -1502,12 +1504,12 @@ internal fun DashboardScreenExtracted(
                                         Brush.verticalGradient(listOf(Color(0x99FFFFFF), eventAccent.copy(alpha = 0.54f), dashboardGold.copy(alpha = 0.30f))),
                                         RoundedCornerShape(14.dp)
                                     )
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    .padding(horizontal = if (compactEventCards) 10.dp else 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(52.dp)
+                                        .size(if (compactEventCards) 44.dp else 52.dp)
                                         .shadow(7.dp, CircleShape)
                                         .clip(CircleShape)
                                         .background(
@@ -1524,7 +1526,7 @@ internal fun DashboardScreenExtracted(
                                 ) {
                                     Text(symbol, style = MaterialTheme.typography.headlineSmall)
                                 }
-                                Spacer(Modifier.width(12.dp))
+                                Spacer(Modifier.width(if (compactEventCards) 9.dp else 12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = eventAccent)
                                     Text(
@@ -1542,6 +1544,7 @@ internal fun DashboardScreenExtracted(
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
                             }
                         }
+                    }
                     }
                     }
                 }
