@@ -1512,7 +1512,7 @@ internal fun DashboardScreenExtracted(
                 val stats = listOf(
                     DashboardStat(dashboardText(currentLang, "Héros", "Heroes", "Helden", "Kahramanlar", "Герои", "英雄", "Eroi"), heroesCount.toString(), Icons.Outlined.Groups),
                     DashboardStat(dashboardText(currentLang, "Robots", "Robots", "Roboter", "Robotlar", "Роботы", "机器人", "Robot"), robotsCount.toString(), Icons.Outlined.SmartToy),
-                    DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Kaynaklar", "资源", "Risorse"), resourcesCount.toString(), Icons.Outlined.Inventory2),
+                    DashboardStat(dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"), resourcesCount.toString(), Icons.Outlined.Inventory2),
                 )
                 // Trois indicateurs : même sur une tablette très large, ils
                 // occupent toute la rangée au lieu de laisser une quatrième case vide.
