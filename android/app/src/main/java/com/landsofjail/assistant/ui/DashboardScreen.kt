@@ -2040,7 +2040,6 @@ private data class DashboardShortcut(
 )
 
 @Composable
-@Composable
 private fun DashboardShortcutCard(
     title: String,
     description: String,
