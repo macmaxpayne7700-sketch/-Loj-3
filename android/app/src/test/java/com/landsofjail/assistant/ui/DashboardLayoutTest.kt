@@ -483,13 +483,21 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun resourceAndEventPanelsStackUntilThereIsEnoughTabletWidth() {
+        assertEquals(false, dashboardResourceEventSideBySide(600))
+        assertEquals(false, dashboardResourceEventSideBySide(839))
+        assertEquals(true, dashboardResourceEventSideBySide(840))
+        assertEquals(true, dashboardResourceEventSideBySide(1200))
+    }
+
+    @Test
     fun resourcesAndEventsShareAdaptivePanelWithoutMergingResourceOrigins() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
         val panels = screen.substringAfter("// Resource origins stay distinct")
             .substringBefore("// Les raccourcis restent visibles")
-        assertTrue("Wide layouts must place resource and event panels side by side", panels.contains("if (maxWidth >= 600.dp)") && panels.contains("ResourcePanel(Modifier.weight(1.15f))") && panels.contains("EventPanel(Modifier.weight(0.85f))"))
+        assertTrue("Wide layouts must place resource and event panels side by side only when they have enough room", panels.contains("dashboardResourceEventSideBySide(maxWidth.value.toInt())") && panels.contains("ResourcePanel(Modifier.weight(1.15f))") && panels.contains("EventPanel(Modifier.weight(0.85f))"))
         assertTrue("Narrow layouts must stack both panels without horizontal compression", panels.contains("ResourcePanel(Modifier.fillMaxWidth())") && panels.contains("EventPanel(Modifier.fillMaxWidth())"))
         assertTrue("Bag, game-bar and unknown resources must remain separate", panels.contains("it.origin == ResourceOrigin.BAG") && panels.contains("it.origin == ResourceOrigin.MAIN_DISPLAY") && panels.contains("it.origin == ResourceOrigin.UNKNOWN"))
         listOf("GORILLA_LEGION", "TRIAL_CAGE", "TURMOIL_SURGE").forEach { mode ->
