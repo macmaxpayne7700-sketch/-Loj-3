@@ -111,6 +111,7 @@ internal fun DashboardScreenExtracted(
     // Le médaillon du profil se resserre avant que les métadonnées ne soient comprimées sur téléphone.
     val compactIdentity = LocalConfiguration.current.screenWidthDp < 456
     // Les tablettes ont besoin d'une marge de composition plus généreuse que les téléphones.
+    val dashboardSectionSpacing = dashboardSectionSpacing(LocalConfiguration.current.screenWidthDp).dp
     val dashboardHorizontalGutter = when (LocalConfiguration.current.screenWidthDp) {
         in 0..389 -> 12.dp
         in 390..719 -> 16.dp
@@ -233,7 +234,7 @@ internal fun DashboardScreenExtracted(
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = dashboardContentMaxWidth(LocalConfiguration.current.screenWidthDp).dp).padding(horizontal = dashboardHorizontalGutter, vertical = 16.dp).testTag("dashboard-content"),
             contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(dashboardSectionSpacing)
         ) {
         item {
             Card(
@@ -1458,15 +1459,16 @@ internal fun DashboardScreenExtracted(
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val sideBySide = dashboardResourceEventSideBySide(maxWidth.value.toInt())
-                val panelGap = if (maxWidth >= 1080.dp) 18.dp else 12.dp
+                val panelGap = dashboardResourceEventGap(maxWidth.value.toInt()).dp
+                val panelWeights = dashboardResourceEventWeights(maxWidth.value.toInt())
                 if (sideBySide) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(panelGap),
                         verticalAlignment = Alignment.Top
                     ) {
-                        ResourcePanel(Modifier.weight(1.15f))
-                        EventPanel(Modifier.weight(0.85f))
+                        ResourcePanel(Modifier.weight(panelWeights.first))
+                        EventPanel(Modifier.weight(panelWeights.second))
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1983,6 +1985,21 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
 }
 
 internal fun dashboardContentMaxWidth(screenWidthDp: Int): Int = if (screenWidthDp >= 1440) 1360 else 1200
+
+internal fun dashboardSectionSpacing(screenWidthDp: Int): Int = when {
+    screenWidthDp >= 1440 -> 24
+    screenWidthDp >= 720 -> 20
+    else -> 16
+}
+
+internal fun dashboardResourceEventGap(contentWidthDp: Int): Int = when {
+    contentWidthDp >= 1440 -> 24
+    contentWidthDp >= 1080 -> 18
+    else -> 12
+}
+
+internal fun dashboardResourceEventWeights(contentWidthDp: Int): Pair<Float, Float> =
+    if (contentWidthDp >= 1200) 1.1f to 0.9f else 1.15f to 0.85f
 
 internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
     // Quatre plaques restent lisibles dès 960 dp ; cela évite une troisième rangée sur tablette paysage.
