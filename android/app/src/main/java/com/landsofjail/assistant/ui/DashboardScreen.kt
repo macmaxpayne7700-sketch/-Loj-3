@@ -441,12 +441,42 @@ internal fun DashboardScreenExtracted(
                                 if (displayedPlayerName.isNotBlank()) {
                                     Text(
                                         displayedPlayerName,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        fontWeight = FontWeight.Black,
                                         color = Color.White,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = Color(0xFF0A2946),
+                                    tonalElevation = 3.dp,
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        1.dp,
+                                        Brush.horizontalGradient(listOf(dashboardGold, dashboardIce))
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Outlined.MilitaryTech,
+                                            contentDescription = null,
+                                            tint = dashboardGold,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            dashboardRoleLabel(playerRole, currentLang),
+                                            color = Color(0xFFFFE6A3),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                                 // Two metadata rows avoid squeezing the active server,
                                 // alliance name and rank into a single narrow line.

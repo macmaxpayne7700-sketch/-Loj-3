@@ -54,6 +54,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerIdentityHighlightsTheActiveRoleUsingTheCurrentLanguage() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("// Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        assertTrue("The player name should have a stronger visual hierarchy", identity.contains("typography.headlineSmall") && identity.contains("FontWeight.Black"))
+        assertTrue("The player card should show the selected role as a Nordic gold/ice chip", identity.contains("dashboardRoleLabel(playerRole, currentLang)") && identity.contains("Brush.horizontalGradient(listOf(dashboardGold, dashboardIce))"))
+        assertTrue("The active role chip must retain its military icon", identity.contains("Icons.Outlined.MilitaryTech"))
+    }
+
+    @Test
     fun shortcutAccentsMeetWcagAaForIconsAgainstDashboardPanels() {
         val panel = 0xFF103456.toInt()
         val accents = (0..7).map(::dashboardShortcutAccentArgb)
