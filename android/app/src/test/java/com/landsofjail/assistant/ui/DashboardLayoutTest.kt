@@ -531,4 +531,17 @@ class DashboardLayoutTest {
         assertTrue("Coach card should use a layered blue gradient", screen.contains("Brush.linearGradient(listOf(Color(0xFF225D88), Color(0xFF10395F), Color(0xFF071B30)))"))
     }
 
+
+    @Test
+    fun overviewStatsUseRaisedBlueTilesAndCircularIceGoldMedallions() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val overview = screen.substringAfter("// Vue d'ensemble")
+            .substringBefore("// Les raccourcis restent visibles")
+        assertTrue("Stat tiles should use a layered blue surface", overview.contains("Brush.linearGradient(listOf(Color(0xFF245F8B), Color(0xFF123D64), Color(0xFF092744)))"))
+        assertTrue("Stat icons should sit in raised circular medallions", overview.contains(".size(42.dp)") && overview.contains("Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30)))"))
+        assertTrue("Gold and ice trim should remain visible", overview.contains("Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))"))
+    }
+
 }
