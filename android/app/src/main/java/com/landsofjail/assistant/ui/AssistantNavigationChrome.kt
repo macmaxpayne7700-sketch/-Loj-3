@@ -145,9 +145,11 @@ internal fun AssistantDestinationBar(
 ) {
     var showDestinations by remember { mutableStateOf(false) }
     Surface(
+        shape = RoundedCornerShape(14.dp),
         color = Color(0xFF10385B),
         contentColor = Color(0xFFEAF5FF),
-        tonalElevation = 8.dp
+        tonalElevation = 8.dp,
+        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFFFFD978), Color(0xFF67D8FF), Color(0xFFFFD978))))
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
@@ -215,9 +217,11 @@ internal fun AssistantProfileSelectorRow(
     Surface(
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp)
             .testTag("assistant-profile-selector"),
+        shape = RoundedCornerShape(14.dp),
         color = Color(0xFF0D2B49),
         contentColor = Color(0xFFEAF5FF),
-        tonalElevation = 4.dp
+        tonalElevation = 6.dp,
+        border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFF67D8FF), Color(0xFFFFD978), Color(0xFF67D8FF))))
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
