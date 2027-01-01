@@ -1064,4 +1064,18 @@ class DashboardLayoutTest {
         assertTrue("The role should not be repeated in a separate heading outside the active role panel", !coach.contains("Rôle du joueur"))
         assertTrue("Role selection chips must remain available", coach.contains("PlayerRole.entries.chunked(2)") && coach.contains("onSelectRole(role)"))
     }
+
+    @Test
+    fun dashboardHeaderPlacesWolfMedallionBeforeBrandTitleAndKeepsSettingsAction() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val header = screen.substringAfter("item {\n            Card(").substringBefore("item {\n            BoxWithConstraints")
+        val wolf = header.indexOf(".size(58.dp)")
+        val brand = header.indexOf("Text(\"LAND OF JAIL\"")
+        assertTrue("The wolf medallion should lead the dashboard brand header", wolf >= 0 && brand > wolf)
+        assertTrue("The settings action must remain visible in the header", header.contains("IconButton(onClick = onOpenSettings)"))
+        assertTrue("The medallion and title need a deliberate breathing gap", header.contains("Spacer(Modifier.width(10.dp))"))
+    }
+
 }
