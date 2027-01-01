@@ -422,6 +422,15 @@ internal fun DashboardScreenExtracted(
                                 )
                             )
                     ) {
+                        // Chanfrein intérieur : donne de la profondeur au panneau profil sans couvrir ses données.
+                        Box(
+                            Modifier.align(Alignment.Center).fillMaxSize().padding(5.dp)
+                                .border(
+                                    1.5.dp,
+                                    Brush.linearGradient(listOf(Color(0xFFFFF0C2), dashboardIce.copy(alpha = 0.78f), dashboardGold.copy(alpha = 0.76f), Color(0xFF5C91B5))),
+                                    RoundedCornerShape(17.dp)
+                                )
+                        )
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)

@@ -839,6 +839,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerProfilePanelHasAnInsetBevelAndKeepsDynamicIdentity() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val profile = screen.substringAfter("Game identity is sourced")
+            .substringBefore("// Le rôle et les priorités appartiennent")
+        assertTrue("Player identity panel receives a second inset metallic edge", profile.contains("Chanfrein intérieur") && profile.contains(".padding(5.dp)") && profile.contains("dashboardIce.copy(alpha = 0.78f)"))
+        assertTrue("Dynamic player, server and alliance values remain data-driven", profile.contains("displayedPlayerName") && profile.contains("SERVEUR $server") && profile.contains("allianceName"))
+        assertTrue("Power remains sourced from the active profile", profile.contains("currentPower?.let"))
+    }
+
+    @Test
     fun dashboardBackdropKeepsAThreePointIceBlueAmbientLight() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
