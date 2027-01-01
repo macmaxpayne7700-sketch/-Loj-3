@@ -1978,7 +1978,7 @@ internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
 }
 
 internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = when {
-    maxWidthDp >= 1080 -> 4
+    // La Vue d’ensemble contient trois indicateurs : ne jamais réserver une quatrième colonne.
     maxWidthDp >= 720 -> 3
     else -> 2
 }

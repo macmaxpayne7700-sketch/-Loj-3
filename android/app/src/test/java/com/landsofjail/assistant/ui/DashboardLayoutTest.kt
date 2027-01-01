@@ -164,8 +164,8 @@ class DashboardLayoutTest {
         assertEquals(2, dashboardStatColumnCount(719))
         assertEquals(3, dashboardStatColumnCount(720))
         assertEquals(3, dashboardStatColumnCount(1079))
-        assertEquals(4, dashboardStatColumnCount(1080))
-        assertEquals(4, dashboardStatColumnCount(1200))
+        assertEquals(3, dashboardStatColumnCount(1080))
+        assertEquals(3, dashboardStatColumnCount(1200))
     }
 
     @Test
