@@ -258,8 +258,8 @@ internal fun DashboardScreenExtracted(
                             .background(
                                 Brush.verticalGradient(
                                     colors = listOf(
-                                        Color.Black.copy(alpha = 0.18f),
-                                        Color.Black.copy(alpha = 0.68f)
+                                        Color.Black.copy(alpha = 0.06f),
+                                        Color.Black.copy(alpha = 0.18f)
                                     )
                                 )
                             )
@@ -280,20 +280,6 @@ internal fun DashboardScreenExtracted(
                                     )
                                 )
                             )
-                    )
-                    Text(
-                        dashboardBannerTitle(currentLang),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.Center)
-                            .padding(horizontal = 16.dp)
-                            .semantics { heading() },
-                        color = Color.White,
-                        fontWeight = FontWeight.ExtraBold,
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
