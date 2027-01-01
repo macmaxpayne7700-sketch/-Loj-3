@@ -24,6 +24,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import com.landsofjail.assistant.BuildConfig
 import com.landsofjail.assistant.model.AppLanguage
@@ -52,6 +55,7 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
         }
 
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf(false) }
@@ -62,6 +66,16 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
     var downloadedUri by rememberSaveable { mutableStateOf<String?>(null) }
     var downloadError by rememberSaveable { mutableStateOf(false) }
     var installPermissionRequired by rememberSaveable { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner, downloadedUri) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && downloadedUri != null) {
+                installPermissionRequired = !context.packageManager.canRequestPackageInstalls()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(downloadId, downloadedUri) {
         val id = downloadId ?: return@LaunchedEffect
