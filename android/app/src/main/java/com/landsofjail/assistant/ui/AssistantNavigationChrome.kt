@@ -287,22 +287,41 @@ internal fun AssistantProfileSelectorRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        when (currentLang) {
-                            AppLanguage.FR -> "Compte : $activeProfileName"
-                            AppLanguage.EN -> "Account: $activeProfileName"
-                            AppLanguage.DE -> "Konto: $activeProfileName"
-                            AppLanguage.TR -> "Hesap: $activeProfileName"
-                            AppLanguage.RU -> "Аккаунт: $activeProfileName"
-                            AppLanguage.ZH -> "账号：$activeProfileName"
-                            AppLanguage.IT -> "Account: $activeProfileName"
-                        },
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFFEAF5FF),
-                        maxLines = if (compact) 2 else 1,
-                        overflow = TextOverflow.Ellipsis
+                    Icon(
+                        imageVector = Icons.Outlined.AccountCircle,
+                        contentDescription = null,
+                        tint = Color(0xFF8FDFFF),
+                        modifier = Modifier.size(22.dp)
                     )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                    ) {
+                        Text(
+                            when (currentLang) {
+                                AppLanguage.FR -> "COMPTE ACTIF"
+                                AppLanguage.EN -> "ACTIVE ACCOUNT"
+                                AppLanguage.DE -> "AKTIVES KONTO"
+                                AppLanguage.TR -> "ETKİN HESAP"
+                                AppLanguage.RU -> "АКТИВНЫЙ АККАУНТ"
+                                AppLanguage.ZH -> "当前账号"
+                                AppLanguage.IT -> "ACCOUNT ATTIVO"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFFFD978),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            activeProfileName,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFEAF5FF),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     if (!compact) {
                         profileChangeAction(showProfilesMenu, { showProfilesMenu = true }, { showProfilesMenu = false }, currentLang, profiles, {
                             showProfilesMenu = false
