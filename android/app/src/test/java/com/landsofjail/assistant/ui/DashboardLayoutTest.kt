@@ -1067,6 +1067,20 @@ class DashboardLayoutTest {
         assertTrue("The role-selection label should remain visually subordinate to the active-role summary", coach.contains("MaterialTheme.typography.labelSmall") && coach.contains("letterSpacing = 0.8.sp"))
     }
 
+
+    @Test
+    fun coachObjectivesExposeTheirPriorityOrderWithoutChangingConfirmationState() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val objectives = screen.substringAfter("coachSuggestions.take(3).forEachIndexed")
+            .substringBefore("HorizontalDivider(color = dashboardGold.copy(alpha = 0.28f))")
+        assertTrue("Coach should preserve its three highest-ranked suggestions in order", objectives.contains("coachSuggestions.take(3).forEachIndexed { priorityIndex, suggestion ->"))
+        assertTrue("Each objective should show a visible numbered priority marker", objectives.contains("(priorityIndex + 1).toString()") && objectives.contains("modifier = Modifier.size(28.dp)"))
+        assertTrue("The first priority should receive the gold emphasis", objectives.contains("if (priorityIndex == 0) dashboardGold"))
+        assertTrue("Priority numbering must not replace the real confirmation state", objectives.contains("if (!suggestion.levelConfirmed)") && objectives.contains("dashboardText(currentLang, \"Confirmé\""))
+    }
+
     @Test
     fun dashboardHeaderPlacesWolfMedallionBeforeBrandTitleAndKeepsSettingsAction() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
