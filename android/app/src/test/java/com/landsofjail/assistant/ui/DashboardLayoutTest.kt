@@ -1188,4 +1188,17 @@ class DashboardLayoutTest {
         assertTrue("Gorilla, Cage and Turmoil actions must remain available", events.contains("AdviceMode.GORILLA_LEGION") && events.contains("AdviceMode.TRIAL_CAGE") && events.contains("AdviceMode.TURMOIL_SURGE") && events.contains("onOpenEventMode(mode)"))
     }
 
+
+    @Test
+    fun eventPanelHeadingCanWrapWithoutOverflowingItsCompactCard() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val heading = screen.substringAfter('testTag("dashboard-events-heading")')
+            .substringBefore("BoxWithConstraints(Modifier.fillMaxWidth())")
+        assertTrue("The event heading should use a compact title style", heading.contains("MaterialTheme.typography.titleSmall"))
+        assertTrue("The heading may wrap to two lines on narrow panels", heading.contains("maxLines = 2") && heading.contains("TextOverflow.Ellipsis"))
+        assertTrue("The event heading remains a semantic heading", heading.contains("semantics { heading() }"))
+    }
+
 }
