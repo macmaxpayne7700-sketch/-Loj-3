@@ -889,9 +889,28 @@ internal fun DashboardScreenExtracted(
                             Row(Modifier.fillMaxWidth()
                                 .background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.10f), Color.Transparent)))
                                 .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(symbol, style = MaterialTheme.typography.headlineSmall)
-                                Spacer(Modifier.width(10.dp))
-                                Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = dashboardIce.copy(alpha = 0.12f),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.38f))
+                                ) {
+                                    Text(symbol, modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp), style = MaterialTheme.typography.titleLarge)
+                                }
+                                Spacer(Modifier.width(11.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = Color.White)
+                                    Text(
+                                        when (mode) {
+                                            AdviceMode.GORILLA_LEGION -> dashboardText(currentLang, "Rally héros · robot · ratio de troupes", "Hero rally · robot · troop ratio", "Helden-Rallye · Roboter · Truppenverhältnis", "Kahraman rallisi · robot · birlik oranı", "Сбор героев · робот · состав войск", "英雄集结 · 机器人 · 配兵比例", "Raduno eroi · robot · rapporto truppe")
+                                            AdviceMode.TRIAL_CAGE -> dashboardText(currentLang, "Préparer l’équipe et vérifier les consignes", "Prepare the team and review requirements", "Team vorbereiten und Vorgaben prüfen", "Ekibi hazırla ve gereklilikleri kontrol et", "Подготовить команду и проверить условия", "准备队伍并核对要求", "Prepara la squadra e verifica i requisiti")
+                                            AdviceMode.TURMOIL_SURGE -> dashboardText(currentLang, "Composition · timing · suivi des résultats", "Composition · timing · result tracking", "Aufstellung · Timing · Ergebnisverfolgung", "Dizilim · zamanlama · sonuç takibi", "Состав · время · отслеживание результата", "阵容 · 时机 · 结果跟踪", "Composizione · tempi · monitoraggio risultati")
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = dashboardIce,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
                             }
                         }
