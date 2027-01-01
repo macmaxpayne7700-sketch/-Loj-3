@@ -764,6 +764,19 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun resourcePanelUsesASeparateMetalHeaderPlaqueAndIlluminatedTopRail() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resources = screen.substringAfter("fun ResourcePanel(modifier: Modifier)")
+            .substringBefore("fun ResourceGroup(title: String")
+        assertTrue("The resource panel needs a dedicated illuminated metal top rail", resources.contains("height(3.dp)") && resources.contains("Color(0xFFFFE6A3)"))
+        assertTrue("The section heading must sit on its own raised plaque", resources.contains("shadow(4.dp, RoundedCornerShape(13.dp))") && resources.contains("RoundedCornerShape(13.dp)"))
+        assertTrue("The existing resource heading and inventory icon must remain visible", resources.contains("dashboardText(currentLang, \"Ressources\"") && resources.contains("Icons.Outlined.Inventory2"))
+        assertTrue("The provenance groups must remain independently rendered", screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.BAG }") && screen.contains("resourceRecords.filter { it.origin == ResourceOrigin.MAIN_DISPLAY }"))
+    }
+
+    @Test
     fun coachTrackingCardUsesADeeperNordicFrameAndLargerWolfMedallion() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }

@@ -1097,7 +1097,29 @@ internal fun DashboardScreenExtracted(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        // L'arête supérieure capte la lumière comme une plaque métallique sculptée.
+                        Box(
+                            Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(3.dp)
+                                .shadow(4.dp, RoundedCornerShape(2.dp))
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold, Color.Transparent)))
+                        )
+                        Surface(
+                            modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(13.dp)),
+                            color = Color(0xFF092541),
+                            shape = RoundedCornerShape(13.dp),
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.62f), dashboardGold.copy(alpha = 0.78f), dashboardIce.copy(alpha = 0.42f)))
+                            )
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .background(Brush.horizontalGradient(listOf(Color(0xFF1A527B), Color(0xFF0A2947), Color(0xFF12385C))))
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
                             Box(
                                 Modifier.size(38.dp).shadow(5.dp, CircleShape).clip(CircleShape)
                                     .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
@@ -1113,6 +1135,7 @@ internal fun DashboardScreenExtracted(
                                 fontWeight = FontWeight.ExtraBold,
                                 color = dashboardGold
                             )
+                            }
                         }
                         @Composable
                         fun ResourceGroup(title: String, sourceMark: String, records: List<ResourceRecord>, emptyLabel: String) {
