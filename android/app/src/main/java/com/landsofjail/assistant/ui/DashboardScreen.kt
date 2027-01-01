@@ -2102,53 +2102,91 @@ private fun DashboardShortcutCard(
                         RoundedCornerShape(15.dp)
                     )
             )
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                horizontalAlignment = Alignment.Start
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .shadow(7.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(Color(0xFFFFF0C2), accentColor.copy(alpha = 0.78f), Color(0xFF17466F), Color(0xFF06172B))
-                            )
-                        )
-                        .border(
-                            2.dp,
-                            Brush.sweepGradient(listOf(Color(0xFFFFF0C2), accentColor, dashboardGold, dashboardIce, accentColor)),
-                            CircleShape
-                        )
-                        .padding(1.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+                val horizontalLayout = maxWidth >= 240.dp
+                val medallion: @Composable () -> Unit = {
                     Box(
-                        modifier = Modifier.fillMaxSize()
-                            .background(Color(0xFF0B2B49), CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                        modifier = Modifier
+                            .size(if (horizontalLayout) 42.dp else 46.dp)
+                            .shadow(7.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFFFFF0C2), accentColor.copy(alpha = 0.78f), Color(0xFF17466F), Color(0xFF06172B))
+                                )
+                            )
+                            .border(
+                                2.dp,
+                                Brush.sweepGradient(listOf(Color(0xFFFFF0C2), accentColor, dashboardGold, dashboardIce, accentColor)),
+                                CircleShape
+                            )
+                            .padding(1.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        Box(
+                            modifier = Modifier.fillMaxSize()
+                                .background(Color(0xFF0B2B49), CircleShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
                     }
                 }
-                Text(
-                    title,
-                    color = Color(0xFFFFE2A0),
-                    fontWeight = FontWeight.ExtraBold,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFFD8E9F8),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (horizontalLayout) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        medallion()
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                title,
+                                color = Color(0xFFFFE2A0),
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFD8E9F8),
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.Start
+                    ) {
+                        medallion()
+                        Text(
+                            title,
+                            color = Color(0xFFFFE2A0),
+                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFD8E9F8),
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
             // Liseré supérieur et reflet inférieur : la carte paraît sertie,
             // sans ajouter de couche interactive ni modifier la cible tactile.
