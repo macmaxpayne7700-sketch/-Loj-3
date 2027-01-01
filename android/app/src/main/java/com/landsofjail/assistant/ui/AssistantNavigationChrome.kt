@@ -94,8 +94,7 @@ internal fun AssistantTopBar(
                         onClick = { showLanguageMenu = true },
                         colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFBDEEFF)),
                         modifier = Modifier.heightIn(min = 40.dp),
-                        modifier = Modifier.heightIn(min = 40.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(currentLang.label, fontWeight = FontWeight.ExtraBold)
                     }
@@ -124,7 +123,8 @@ internal fun AssistantTopBar(
                 TextButton(
                     onClick = onAnalyzeScreen,
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFE6A3)),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                    modifier = Modifier.heightIn(min = 40.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
                     Text(
                         when (currentLang) {
