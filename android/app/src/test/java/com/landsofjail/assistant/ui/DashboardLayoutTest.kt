@@ -1226,4 +1226,15 @@ class DashboardLayoutTest {
         assertTrue("Review state remains independently readable", group.contains("\"À vérifier\"") && group.contains("record.incertain"))
     }
 
+
+    @Test
+    fun eventShortcutCardsUseAccentRailBetweenTitleAndGuidance() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val panel = screen.substringAfter("fun EventPanel(").substringBefore("BoxWithConstraints(Modifier.fillMaxWidth()) {\n                val sideBySide")
+        assertTrue("Event titles should have a dedicated illuminated divider before Coach guidance", panel.contains("Modifier.width(34.dp).height(2.dp)") && panel.contains("Brush.horizontalGradient(listOf(eventAccent, dashboardGold.copy(alpha = 0.72f), Color.Transparent))"))
+        assertTrue("Gorilla, Cage and Turmoil cards remain actionable", panel.contains("AdviceMode.GORILLA_LEGION") && panel.contains("AdviceMode.TRIAL_CAGE") && panel.contains("AdviceMode.TURMOIL_SURGE") && panel.contains("clickable(onClick = { onOpenEventMode(mode) }"))
+    }
+
 }
