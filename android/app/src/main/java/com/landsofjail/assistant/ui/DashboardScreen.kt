@@ -353,17 +353,24 @@ internal fun DashboardScreenExtracted(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(66.dp)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .size(78.dp)
+                                    .shadow(8.dp, CircleShape)
+                                    .clip(CircleShape)
                                     .background(
-                                        Brush.linearGradient(
+                                        Brush.radialGradient(
                                             listOf(
-                                                dashboardGold.copy(alpha = 0.30f),
-                                                dashboardIce.copy(alpha = 0.14f)
+                                                Color(0xFF3B6383),
+                                                Color(0xFF153D61),
+                                                Color(0xFF09233D)
                                             )
                                         )
                                     )
-                                    .padding(7.dp),
+                                    .border(
+                                        2.dp,
+                                        Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))),
+                                        CircleShape
+                                    )
+                                    .padding(8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
