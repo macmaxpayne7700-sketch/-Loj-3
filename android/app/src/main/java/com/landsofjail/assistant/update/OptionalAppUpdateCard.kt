@@ -167,7 +167,10 @@ internal fun OptionalAppUpdateCard(language: AppLanguage) {
                                 if (installPermissionRequired) {
                                     Text(t("Autorise d’abord l’installation de cette application dans les paramètres Android, puis reviens ici.", "First allow this app to install unknown apps in Android settings, then return here.", "Erlaube zuerst in den Android-Einstellungen die Installation unbekannter Apps und kehre dann hierher zurück.", "Önce Android ayarlarında bu uygulamanın bilinmeyen uygulamaları yüklemesine izin ver, sonra buraya dön.", "Сначала разрешите этому приложению устанавливать неизвестные приложения в настройках Android, затем вернитесь сюда.", "请先在 Android 设置中允许此应用安装未知应用，然后返回此处。", "Consenti prima a questa app di installare app sconosciute nelle impostazioni Android, poi torna qui."))
                                 }
-                                Button(onClick = { installDownloadedApk(context, downloadedUri!!) }, modifier = Modifier.fillMaxWidth()) {
+                                Button(onClick = {
+                                    installPermissionRequired = !context.packageManager.canRequestPackageInstalls()
+                                    installDownloadedApk(context, downloadedUri!!)
+                                }, modifier = Modifier.fillMaxWidth()) {
                                     Text(if (installPermissionRequired) t("Ouvrir l’autorisation Android", "Open Android permission", "Android-Berechtigung öffnen", "Android iznini aç", "Открыть разрешение Android", "打开 Android 权限", "Apri autorizzazione Android") else t("Installer la mise à jour", "Install update", "Update installieren", "Güncellemeyi yükle", "Установить обновление", "安装更新", "Installa aggiornamento"))
                                 }
                             }
