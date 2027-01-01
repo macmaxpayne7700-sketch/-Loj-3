@@ -497,15 +497,15 @@ internal fun DashboardScreenExtracted(
         if (coachProfileLoaded) {
             item {
                 Card(
-                    Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+                    Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(24.dp)),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
                     Column(
-                        Modifier.fillMaxWidth().padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Modifier.fillMaxWidth().padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
                         Row(
                             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
@@ -593,7 +593,11 @@ internal fun DashboardScreenExtracted(
                                     else -> dashboardText(currentLang, "Bâtiment", "Building", "Gebäude", "Bina", "Здание", "建筑", "Edificio")
                                 }
                                 Row(
-                                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                                    Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.12f), dashboardPanelRaised.copy(alpha = 0.34f), Color.Transparent)))
+                                        .padding(horizontal = 10.dp, vertical = 9.dp)
+                                        .semantics(mergeDescendants = true) {},
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(Icons.Outlined.Flag, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(18.dp))
