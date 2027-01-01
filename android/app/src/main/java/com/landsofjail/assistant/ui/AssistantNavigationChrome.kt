@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,18 +131,32 @@ internal fun AssistantTopBar(
                     modifier = Modifier.heightIn(min = 40.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                 ) {
+                    val compactTopBar = LocalConfiguration.current.screenWidthDp < 400
                     Text(
-                        when (currentLang) {
-                            AppLanguage.FR -> "Analyser l’écran"
-                            AppLanguage.TR -> "Ekranı Tara"
-                            AppLanguage.RU -> "Сканировать"
-                            AppLanguage.ZH -> "扫描屏幕"
-                            AppLanguage.DE -> "Scannen"
-                            AppLanguage.IT -> "Analizza schermata"
-                            AppLanguage.EN -> "Scan screen"
+                        if (compactTopBar) {
+                            when (currentLang) {
+                                AppLanguage.FR -> "Analyser"
+                                AppLanguage.TR -> "Tara"
+                                AppLanguage.RU -> "Скан"
+                                AppLanguage.ZH -> "扫描"
+                                AppLanguage.DE -> "Scannen"
+                                AppLanguage.IT -> "Scansiona"
+                                AppLanguage.EN -> "Scan"
+                            }
+                        } else {
+                            when (currentLang) {
+                                AppLanguage.FR -> "Analyser l’écran"
+                                AppLanguage.TR -> "Ekranı Tara"
+                                AppLanguage.RU -> "Сканировать"
+                                AppLanguage.ZH -> "扫描屏幕"
+                                AppLanguage.DE -> "Scannen"
+                                AppLanguage.IT -> "Analizza schermata"
+                                AppLanguage.EN -> "Scan screen"
+                            }
                         },
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
