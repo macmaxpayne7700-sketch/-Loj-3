@@ -1008,10 +1008,12 @@ internal fun DashboardScreenExtracted(
             }
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                if (dashboardResourceEventSideBySide(maxWidth.value.toInt())) {
+                val sideBySide = dashboardResourceEventSideBySide(maxWidth.value.toInt())
+                val panelGap = if (maxWidth >= 1080.dp) 18.dp else 12.dp
+                if (sideBySide) {
                     Row(
                         Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(panelGap),
                         verticalAlignment = Alignment.Top
                     ) {
                         ResourcePanel(Modifier.weight(1.15f))
