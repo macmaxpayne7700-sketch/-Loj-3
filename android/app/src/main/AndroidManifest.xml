@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- User-approved APK updates are handed to Android's package installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Accès aux statistiques d'utilisation (accordé manuellement dans Paramètres > Accès aux données d'utilisation) -->
     <uses-permission
