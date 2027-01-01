@@ -1193,13 +1193,13 @@ internal fun DashboardScreenExtracted(
                         Triple(AdviceMode.TURMOIL_SURGE, "⚔️", dashboardText(currentLang, "Tumulte", "Turmoil", "Aufruhr", "Kargaşa", "Смятение", "动乱", "Tumulto"))
                     ).forEach { (mode, symbol, label) ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                                .shadow(3.dp, RoundedCornerShape(16.dp))
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                                .shadow(6.dp, RoundedCornerShape(16.dp))
                                 .clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = Color(0xFF123D64)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
-                            border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
+                            elevation = CardDefaults.cardElevation(defaultElevation = 9.dp),
+                            border = androidx.compose.foundation.BorderStroke(2.5.dp, Brush.horizontalGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, dashboardGold)))
                         ) {
                             Row(
                                 Modifier.fillMaxWidth()
@@ -1215,8 +1215,8 @@ internal fun DashboardScreenExtracted(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(46.dp)
-                                        .shadow(5.dp, CircleShape)
+                                        .size(52.dp)
+                                        .shadow(7.dp, CircleShape)
                                         .clip(CircleShape)
                                         .background(
                                             Brush.radialGradient(
@@ -1230,9 +1230,9 @@ internal fun DashboardScreenExtracted(
                                         ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(symbol, style = MaterialTheme.typography.titleLarge)
+                                    Text(symbol, style = MaterialTheme.typography.headlineSmall)
                                 }
-                                Spacer(Modifier.width(11.dp))
+                                Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = Color.White)
                                     Text(

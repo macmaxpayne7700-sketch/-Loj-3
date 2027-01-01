@@ -622,6 +622,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun eventShortcutsHaveStrongerRaisedNordicHierarchyWithoutChangingActions() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val events = screen.substringAfter("fun EventPanel(").substringBefore("BoxWithConstraints(Modifier.fillMaxWidth())")
+        assertTrue("Event shortcuts should have a taller tactile surface", events.contains("heightIn(min = 72.dp)") && events.contains("shadow(6.dp, RoundedCornerShape(16.dp))"))
+        assertTrue("Event medallions should be larger and more raised", events.contains(".size(52.dp)") && events.contains("shadow(7.dp, CircleShape)"))
+        assertTrue("Event frames should retain the brighter Nordic gold and ice trim", events.contains("Color(0xFFFFF0C4)") && events.contains("dashboardGold, dashboardIce, dashboardGold"))
+        assertTrue("All three event actions must remain connected", events.contains("onOpenEventMode(mode)") && events.contains("GORILLA_LEGION") && events.contains("TRIAL_CAGE") && events.contains("TURMOIL_SURGE"))
+    }
+
+    @Test
     fun coachTrackingSummarizesConfirmedAndUnconfirmedObjectivesWithoutInventingProgress() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
