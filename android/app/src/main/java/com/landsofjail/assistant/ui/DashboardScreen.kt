@@ -851,8 +851,23 @@ internal fun DashboardScreenExtracted(
                     elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFB8F0FF), dashboardIce, dashboardGold, dashboardIce)))
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30))))
+                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), dashboardIce.copy(alpha = 0.30f), dashboardGold.copy(alpha = 0.32f))), RoundedCornerShape(18.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Box(
+                                Modifier.size(38.dp).shadow(5.dp, CircleShape).clip(CircleShape)
+                                    .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
+                                    .border(1.5.dp, Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(19.dp))
+                            }
                             Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardIce, dashboardGold))))
                             Text(
                                 dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
@@ -979,8 +994,23 @@ internal fun DashboardScreenExtracted(
                     elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30))))
+                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), dashboardGold.copy(alpha = 0.34f), dashboardIce.copy(alpha = 0.30f))), RoundedCornerShape(18.dp))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Box(
+                            Modifier.size(38.dp).shadow(5.dp, CircleShape).clip(CircleShape)
+                                .background(Brush.radialGradient(listOf(Color(0xFF568DB4), Color(0xFF17466F), Color(0xFF071B30))))
+                                .border(1.5.dp, Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Event, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(19.dp))
+                        }
                         Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
                         Text(
                             dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
