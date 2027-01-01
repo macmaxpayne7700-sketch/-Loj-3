@@ -1542,6 +1542,12 @@ internal fun DashboardScreenExtracted(
                                 Spacer(Modifier.width(if (compactEventCards) 9.dp else 12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = eventAccent)
+                                    Box(
+                                        Modifier.width(34.dp).height(2.dp)
+                                            .shadow(2.dp, RoundedCornerShape(1.dp))
+                                            .clip(RoundedCornerShape(1.dp))
+                                            .background(Brush.horizontalGradient(listOf(eventAccent, dashboardGold.copy(alpha = 0.72f), Color.Transparent)))
+                                    )
                                     Text(
                                         when (mode) {
                                             AdviceMode.GORILLA_LEGION -> dashboardText(currentLang, "Rally héros · robot · ratio de troupes", "Hero rally · robot · troop ratio", "Helden-Rallye · Roboter · Truppenverhältnis", "Kahraman rallisi · robot · birlik oranı", "Сбор героев · робот · состав войск", "英雄集结 · 机器人 · 配兵比例", "Raduno eroi · robot · rapporto truppe")
