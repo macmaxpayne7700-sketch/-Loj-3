@@ -646,6 +646,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun topBrandAndAllianceIdentityUseLayeredNordicFrames() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val header = screen.substringAfter("Text(\"LAND OF JAIL\"").substringBefore("item {\n            BoxWithConstraints")
+        assertTrue("The top brand header should have an inset ice and gold highlight", header.contains("dashboardIce.copy(alpha = 0.32f)") && header.contains("dashboardGold.copy(alpha = 0.38f)"))
+        assertTrue("The wolf emblem should be more prominent in the brand header", header.contains(".size(58.dp)") && header.contains("shadow(9.dp, CircleShape)"))
+        assertTrue("Alliance and rank should remain dynamic and use a raised shield pill", header.contains("allianceName.trim()") && header.contains("allianceRank.trim()") && header.contains("Icons.Outlined.Shield") && header.contains("RoundedCornerShape(10.dp)"))
+        assertTrue("Settings access must remain present", header.contains("onOpenSettings"))
+    }
+
+    @Test
     fun eventShortcutsHaveStrongerRaisedNordicHierarchyWithoutChangingActions() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
