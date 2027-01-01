@@ -956,7 +956,7 @@ internal fun DashboardScreenExtracted(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         } else {
-                            coachSuggestions.take(3).forEach { suggestion ->
+                            coachSuggestions.take(3).forEachIndexed { priorityIndex, suggestion ->
                                 val building = when (suggestion.buildingId) {
                                     "warden_office" -> dashboardText(currentLang, "Bureau du directeur", "Warden's Office", "Direktorenbüro", "Müdür Ofisi", "Офис директора", "典狱长办公室", "Ufficio del Direttore")
                                     "lab" -> dashboardText(currentLang, "Laboratoire", "Laboratory", "Labor", "Laboratuvar", "Лаборатория", "实验室", "Laboratorio")
@@ -987,16 +987,24 @@ internal fun DashboardScreenExtracted(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(9.dp),
-                                        color = dashboardIce.copy(alpha = 0.12f),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.42f))
-                                    ) {
-                                        Icon(
-                                            Icons.Outlined.Flag,
-                                            contentDescription = null,
-                                            tint = dashboardIce,
-                                            modifier = Modifier.padding(6.dp).size(18.dp)
+                                        shape = CircleShape,
+                                        color = if (priorityIndex == 0) Color(0xFF76531F) else dashboardIce.copy(alpha = 0.13f),
+                                        border = androidx.compose.foundation.BorderStroke(
+                                            1.5.dp,
+                                            if (priorityIndex == 0) dashboardGold else dashboardIce.copy(alpha = 0.55f)
                                         )
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.size(28.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                (priorityIndex + 1).toString(),
+                                                color = if (priorityIndex == 0) Color(0xFFFFE6A3) else dashboardIce,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Black
+                                            )
+                                        }
                                     }
                                     Spacer(Modifier.width(9.dp))
                                     Text(
