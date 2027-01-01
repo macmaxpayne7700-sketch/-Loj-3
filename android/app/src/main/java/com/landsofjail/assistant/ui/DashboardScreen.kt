@@ -1541,7 +1541,15 @@ internal fun DashboardScreenExtracted(
                                 }
                                 Spacer(Modifier.width(if (compactEventCards) 9.dp else 12.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(label, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleSmall, color = eventAccent)
+                                    Text(
+                                        label,
+                                        modifier = Modifier.semantics { heading() },
+                                        fontWeight = FontWeight.ExtraBold,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = eventAccent,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Box(
                                         Modifier.width(34.dp).height(2.dp)
                                             .shadow(2.dp, RoundedCornerShape(1.dp))
