@@ -22,6 +22,14 @@ class DashboardLayoutTest {
         assertEquals(4, dashboardShortcutColumnCount(1200))
     }
     @Test
+    fun dashboardHeaderUsesTheSeasonalWolfMedallionWithoutChangingSettingsAction() {
+        val screen = java.io.File("src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt").readText()
+        val header = screen.substringBefore("// Game identity is sourced")
+        assertTrue("Header should show a circular wolf medallion", header.contains(".size(50.dp)") && header.contains("Brush.sweepGradient") && header.contains("SeasonalLauncherIcon.drawableForMonth(currentMonth)"))
+        assertTrue("Settings must remain directly accessible", header.contains("IconButton(onClick = onOpenSettings)"))
+    }
+
+    @Test
     fun dashboardKeepsEightQuickAccessShortcutsAlongsideDropdownNavigation() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
