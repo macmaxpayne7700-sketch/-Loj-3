@@ -3230,6 +3230,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
             ) {
                 AssistantProfileSelectorRow(
                     activeProfileName = savedProfiles.firstOrNull { it.id == activeProfileId }?.name ?: "Compte principal",
+                    currentLang = currentLang,
                     profiles = savedProfiles.map { it.id to it.name },
                     onSelectProfile = { selectedProfileId ->
                         savedProfiles.firstOrNull { it.id == selectedProfileId }?.let { profile ->
