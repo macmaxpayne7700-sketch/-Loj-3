@@ -3225,6 +3225,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                 modifier = Modifier
                     .padding(innerPadding)
                     .fillMaxSize()
+                    .background(Color(0xFF071B30))
                     .padding(horizontal = 16.dp)
             ) {
                 AssistantProfileSelectorRow(
