@@ -761,13 +761,13 @@ internal fun DashboardScreenExtracted(
                     elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
                         modifier = Modifier.semantics { heading() }.testTag("dashboard-events-heading"),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = dashboardWhite
+                        color = dashboardGold
                     )
                     listOf(
                         Triple(AdviceMode.GORILLA_LEGION, "🦍", dashboardText(currentLang, "Gorille", "Gorilla", "Gorilla", "Goril", "Горилла", "大猩猩", "Gorilla")),
@@ -775,14 +775,18 @@ internal fun DashboardScreenExtracted(
                         Triple(AdviceMode.TURMOIL_SURGE, "⚔️", dashboardText(currentLang, "Tumulte", "Turmoil", "Aufruhr", "Kargaşa", "Смятение", "动乱", "Tumulto"))
                     ).forEach { (mode, symbol, label) ->
                         Card(
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = dashboardPanelRaised),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)))
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                                .shadow(3.dp, RoundedCornerShape(16.dp))
+                                .clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = Color(0xFF123D64)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
                         ) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(symbol, style = MaterialTheme.typography.titleLarge)
+                            Row(Modifier.fillMaxWidth()
+                                .background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.10f), Color.Transparent)))
+                                .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(symbol, style = MaterialTheme.typography.headlineSmall)
                                 Spacer(Modifier.width(10.dp))
                                 Text(label, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
                                 Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = dashboardIce)
