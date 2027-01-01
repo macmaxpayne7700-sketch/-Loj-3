@@ -1047,4 +1047,21 @@ class DashboardLayoutTest {
         assertTrue("Both compositions must retain the full title and description", card.contains("title,") && card.contains("description,"))
         assertTrue("All eight destinations must remain registered", screen.contains("onOpenHeroes") && screen.contains("onOpenRobots") && screen.contains("onOpenResources") && screen.contains("onOpenEvents") && screen.contains("onOpenCodes") && screen.contains("onOpenIdeas") && screen.contains("onOpenAlliance") && screen.contains("onOpenSettings"))
     }
+
+    @Test
+    fun coachRoleDescriptionLivesInsideTheActiveRolePanel() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }
+            .take(6)
+        val screen = roots.map {
+            java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt")
+        }.firstOrNull { it.isFile }?.readText()
+            ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("// Résumé du profil")
+        val roleDescription = "dashboardRoleDescription(playerRole, currentLang)"
+        assertTrue("The active role panel should contain the role explanation", coach.contains(roleDescription))
+        assertTrue("The role explanation should be limited to two lines inside its summary panel", coach.contains("maxLines = 2") && coach.contains("overflow = TextOverflow.Ellipsis"))
+        assertTrue("The role should not be repeated in a separate heading outside the active role panel", !coach.contains("Rôle du joueur"))
+        assertTrue("Role selection chips must remain available", coach.contains("PlayerRole.entries.chunked(2)") && coach.contains("onSelectRole(role)"))
+    }
 }
