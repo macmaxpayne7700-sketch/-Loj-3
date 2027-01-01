@@ -646,6 +646,20 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun playerPowerIsPresentedAsASeparateLayeredBlueGoldMedallionPanel() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val power = screen.substringAfter("// La puissance appartient à l'identité du joueur")
+            .substringBefore("// Le rôle et les priorités appartiennent au même suivi Coach.")
+        assertTrue("Power must remain tied to the active profile and be absent when no metric exists", power.contains("currentPower?.let { power }"))
+        assertTrue("Power needs a distinct blue-to-bronze layered surface", power.contains("Color(0xFF705022), Color(0xFF254D68), Color(0xFF0B2A46)"))
+        assertTrue("Power frame should keep a raised ice and gold outline", power.contains("1.5.dp") && power.contains("Color(0xFFFFE6A3)") && power.contains("dashboardIce"))
+        assertTrue("The real power value and uncertainty warning must remain unchanged", power.contains("power.puissanceTotaleTexte") && power.contains("power.incertain") && power.contains("À vérifier"))
+        assertTrue("Optional prison or HQ level must remain sourced from the metric", power.contains("power.niveauPrisonOuQG"))
+    }
+
+    @Test
     fun topBrandAndAllianceIdentityUseLayeredNordicFrames() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }

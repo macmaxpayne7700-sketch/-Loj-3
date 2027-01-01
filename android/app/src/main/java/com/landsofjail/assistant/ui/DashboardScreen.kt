@@ -583,15 +583,27 @@ internal fun DashboardScreenExtracted(
                                     Surface(
                                         modifier = Modifier.fillMaxWidth(),
                                         shape = RoundedCornerShape(12.dp),
-                                        color = Color(0xFF493B22),
+                                        color = Color.Transparent,
                                         tonalElevation = 4.dp,
                                         border = androidx.compose.foundation.BorderStroke(
-                                            1.dp,
-                                            Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold))
+                                            1.5.dp,
+                                            Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
                                         )
                                     ) {
+                                        Box(
+                                            Modifier.fillMaxWidth()
+                                                .background(
+                                                    Brush.linearGradient(listOf(Color(0xFF705022), Color(0xFF254D68), Color(0xFF0B2A46))),
+                                                    RoundedCornerShape(12.dp)
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x22FFFFFF), dashboardGold.copy(alpha = 0.42f))),
+                                                    RoundedCornerShape(12.dp)
+                                                )
+                                        ) {
                                         Row(
-                                            Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 8.dp),
+                                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                                         ) {
@@ -637,6 +649,7 @@ internal fun DashboardScreenExtracted(
                                             } else {
                                                 Icon(Icons.Outlined.MilitaryTech, contentDescription = null, tint = dashboardIce, modifier = Modifier.size(20.dp))
                                             }
+                                        }
                                         }
                                     }
                                 }
