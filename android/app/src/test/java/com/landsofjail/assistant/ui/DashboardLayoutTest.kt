@@ -1148,4 +1148,18 @@ class DashboardLayoutTest {
         assertTrue("Stat values and accessible labels remain data-driven", overview.contains("stat.value") && overview.contains("dashboardStatAccessibilityLabel(stat.title, stat.value)"))
     }
 
+
+    @Test
+    fun coachPriorityCardsSeparateObjectiveTextFromConfirmationStatus() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val priorities = screen.substringAfter("coachSuggestions.take(3).forEachIndexed")
+            .substringBefore("dashboardText(currentLang, \"Ouvrir le Coach")
+        assertTrue("Priority text and confirmation status should form a vertical content group", priorities.contains("Column(") && priorities.contains("verticalArrangement = Arrangement.spacedBy(5.dp)"))
+        assertTrue("The confirmation badge should sit on its own aligned row", priorities.contains("horizontalArrangement = Arrangement.End"))
+        assertTrue("Confirmed and review states must remain data-driven", priorities.contains("if (!suggestion.levelConfirmed)") && priorities.contains("Confirmé"))
+        assertTrue("Priority numbering and the three-item limit must remain", screen.contains("coachSuggestions.take(3).forEachIndexed") && priorities.contains("(priorityIndex + 1).toString()"))
+    }
+
 }
