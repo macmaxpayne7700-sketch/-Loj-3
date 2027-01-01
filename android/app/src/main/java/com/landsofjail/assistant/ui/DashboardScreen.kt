@@ -706,11 +706,11 @@ internal fun DashboardScreenExtracted(
         if (coachProfileLoaded) {
             item {
                 Card(
-                    Modifier.fillMaxWidth().shadow(7.dp, RoundedCornerShape(24.dp)),
+                    Modifier.fillMaxWidth().shadow(11.dp, RoundedCornerShape(24.dp)),
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 15.dp),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.sweepGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, Color(0xFF8C672C), dashboardGold)))
+                    elevation = CardDefaults.cardElevation(defaultElevation = 18.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.5.dp, Brush.sweepGradient(listOf(Color(0xFFFFF0C4), dashboardGold, dashboardIce, Color(0xFF8C672C), dashboardGold)))
                 ) {
                     Column(
                         Modifier.fillMaxWidth()
@@ -722,23 +722,28 @@ internal fun DashboardScreenExtracted(
                             .padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
+                        Box(
+                            Modifier.fillMaxWidth().height(3.dp)
+                                .shadow(3.dp, RoundedCornerShape(2.dp))
+                                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFFFFF0C4), dashboardGold, dashboardIce, dashboardGold, Color.Transparent)))
+                        )
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = onOpenCoachResources, role = Role.Button),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .shadow(7.dp, CircleShape)
+                                    .size(52.dp)
+                                    .shadow(10.dp, CircleShape)
                                     .clip(CircleShape)
                                     .background(Brush.radialGradient(listOf(Color(0xFF47799D), Color(0xFF173F63), Color(0xFF09233D))))
                                     .border(
-                                        1.5.dp,
-                                        Brush.sweepGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)),
+                                        2.dp,
+                                        Brush.sweepGradient(listOf(Color(0xFFFFF0C2), dashboardGold, dashboardIce, dashboardGold, Color(0xFFFFE6A3))),
                                         CircleShape
                                     )
-                                    .padding(5.dp),
+                                    .padding(6.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(

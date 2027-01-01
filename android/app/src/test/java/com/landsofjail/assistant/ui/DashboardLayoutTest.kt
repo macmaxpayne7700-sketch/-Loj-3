@@ -763,4 +763,18 @@ class DashboardLayoutTest {
         assertTrue("The image must retain a subtle lower vignette for depth", banner.contains("Color(0x66051A2D)"))
     }
 
+    @Test
+    fun coachTrackingCardUsesADeeperNordicFrameAndLargerWolfMedallion() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val coach = screen.substringAfter("// Le rôle et les priorités appartiennent au même suivi Coach.")
+            .substringBefore("item {\n            Card(Modifier.fillMaxWidth().shadow(4.dp")
+        assertTrue("Coach card should have a deeper outer shadow", coach.contains(".shadow(11.dp, RoundedCornerShape(24.dp))") && coach.contains("defaultElevation = 18.dp"))
+        assertTrue("Coach frame should use a thicker Nordic metal border", coach.contains("BorderStroke(2.5.dp"))
+        assertTrue("Coach header should have its own illuminated top rail", coach.contains("Color(0xFFFFF0C2)") && coach.contains("height(3.dp)"))
+        assertTrue("Coach wolf medallion should be larger and more raised", coach.contains(".size(52.dp)") && coach.contains(".shadow(10.dp, CircleShape)"))
+        assertTrue("Coach navigation callback must remain intact", coach.contains("onClick = onOpenCoachResources"))
+    }
+
 }
