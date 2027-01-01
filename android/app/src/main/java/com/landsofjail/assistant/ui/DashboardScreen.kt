@@ -615,8 +615,8 @@ internal fun DashboardScreenExtracted(
 
 
         item {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp), border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Card(Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(22.dp)), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10395F)), elevation = CardDefaults.cardElevation(defaultElevation = 10.dp), border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -626,7 +626,7 @@ internal fun DashboardScreenExtracted(
                             Image(
                                 painter = painterResource(id = com.landsofjail.assistant.SeasonalLauncherIcon.drawableForMonth(java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1)),
                                 contentDescription = dashboardText(currentLang, "Mascotte loup du Coach", "Coach wolf mascot", "Wolf-Maskottchen des Coaches", "Koç kurt maskotu", "Талисман-волк помощника", "教练狼吉祥物", "Mascotte del Coach"),
-                                modifier = Modifier.padding(3.dp).size(34.dp)
+                                modifier = Modifier.padding(4.dp).size(42.dp)
                             )
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
