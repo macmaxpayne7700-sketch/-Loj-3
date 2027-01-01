@@ -811,7 +811,7 @@ internal fun DashboardScreenExtracted(
         // Résumé du profil : la puissance importée reste visible sans ouvrir les captures.
         if (currentPower != null) {
             item {
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = dashboardPanel), elevation = CardDefaults.cardElevation(defaultElevation = 3.dp), border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))) {
+                Card(Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(24.dp)), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF10395F)), elevation = CardDefaults.cardElevation(defaultElevation = 10.dp), border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -894,10 +894,10 @@ internal fun DashboardScreenExtracted(
                                     modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {
                                         contentDescription = dashboardStatAccessibilityLabel(stat.title, stat.value)
                                     },
-                                    shape = RoundedCornerShape(18.dp),
-                                    colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
+                                    shape = RoundedCornerShape(20.dp),
+                                    colors = CardDefaults.cardColors(containerColor = Color(0xFF10395F)),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 7.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, dashboardIce)))
                                 ) {
                                     Column(
                                         Modifier.fillMaxWidth().padding(12.dp),
