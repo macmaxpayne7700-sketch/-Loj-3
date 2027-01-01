@@ -210,7 +210,7 @@ internal fun DashboardScreenExtracted(
                 )
         )
         LazyColumn(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 1000.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("dashboard-content"),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag("dashboard-content"),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
         item {
@@ -1451,7 +1451,11 @@ private fun dashboardRoleDescription(role: PlayerRole, language: AppLanguage): S
     PlayerRole.POLYVALENT_F2P -> dashboardText(language, "Progression équilibrée et gestion stricte des ressources.", "Balanced progression and careful resource management.", "Ausgewogene Entwicklung und sorgfältige Ressourcenverwaltung.", "Dengeli ilerleme ve dikkatli kaynak yönetimi.", "Сбалансированное развитие и бережное управление ресурсами.", "均衡发展并谨慎管理资源。", "Progressione equilibrata e gestione attenta delle risorse.")
 }
 
-internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
+internal fun dashboardShortcutColumnCount(maxWidthDp: Int): Int = when {
+    maxWidthDp >= 1080 -> 4
+    maxWidthDp >= 720 -> 3
+    else -> 2
+}
 
 internal fun dashboardStatColumnCount(maxWidthDp: Int): Int = if (maxWidthDp >= 720) 3 else 2
 
