@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -77,11 +80,22 @@ internal fun AssistantTopBar(
                 )
             }
             Box {
-                TextButton(
-                    onClick = { showLanguageMenu = true },
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF8FDFFF))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFF12395C),
+                    tonalElevation = 4.dp,
+                    border = BorderStroke(
+                        1.dp,
+                        Brush.horizontalGradient(listOf(Color(0xFFFFD978), Color(0xFF67D8FF), Color(0xFFFFD978)))
+                    )
                 ) {
-                    Text(currentLang.label)
+                    TextButton(
+                        onClick = { showLanguageMenu = true },
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFBDEEFF)),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp)
+                    ) {
+                        Text(currentLang.label, fontWeight = FontWeight.ExtraBold)
+                    }
                 }
                 DropdownMenu(
                     expanded = showLanguageMenu,
