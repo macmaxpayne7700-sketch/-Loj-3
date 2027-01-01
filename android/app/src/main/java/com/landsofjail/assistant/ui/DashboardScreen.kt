@@ -890,13 +890,21 @@ internal fun DashboardScreenExtracted(
 
         // Vue d'ensemble : deux colonnes sur téléphone, trois sur tablette.
         item {
-            Text(
-                dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.width(4.dp).height(25.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    dashboardText(currentLang, "Vue d'ensemble", "Overview", "Übersicht", "Genel Bakış", "Обзор", "概览", "Panoramica"),
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = dashboardGold
+                )
+                Box(Modifier.width(38.dp).height(1.dp).background(Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.8f), Color.Transparent))))
+            }
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val columns = dashboardStatColumnCount(maxWidth.value.toInt())
                 val stats = listOf(
@@ -921,10 +929,18 @@ internal fun DashboardScreenExtracted(
                                     border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, dashboardIce)))
                                 ) {
                                     Column(
-                                        Modifier.fillMaxWidth().padding(12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        Modifier.fillMaxWidth()
+                                            .background(Brush.verticalGradient(listOf(Color(0xFF17466F).copy(alpha = 0.48f), Color.Transparent)))
+                                            .padding(horizontal = 14.dp, vertical = 13.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Icon(stat.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Surface(
+                                            shape = RoundedCornerShape(11.dp),
+                                            color = dashboardIce.copy(alpha = 0.14f),
+                                            border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.42f))
+                                        ) {
+                                            Icon(stat.icon, contentDescription = null, tint = dashboardIce, modifier = Modifier.padding(7.dp).size(21.dp))
+                                        }
                                         Text(stat.value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                                         Text(
                                             stat.title,
