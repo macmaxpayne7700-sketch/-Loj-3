@@ -1282,4 +1282,15 @@ class DashboardLayoutTest {
         assertTrue("Every quick-access tile must fill the row's shared height", screen.contains("modifier = Modifier.weight(1f).fillMaxHeight()"))
     }
 
+
+    @Test
+    fun topBarUsesCompactLocalizedScanLabelOnNarrowPhones() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val chrome = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/AssistantNavigationChrome.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate AssistantNavigationChrome.kt")
+        assertTrue("The top bar should switch to a short localized scan label below 400dp", chrome.contains("LocalConfiguration.current.screenWidthDp < 400"))
+        assertTrue("The full scan label must remain available on wider screens", chrome.contains("AppLanguage.FR -> \"Analyser l’écran\""))
+        assertTrue("The compact French scan label must remain localized", chrome.contains("AppLanguage.FR -> \"Analyser\""))
+    }
+
 }
