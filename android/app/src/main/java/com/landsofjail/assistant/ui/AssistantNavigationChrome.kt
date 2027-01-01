@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +48,11 @@ internal fun AssistantTopBar(
 ) {
     var showLanguageMenu by remember { mutableStateOf(false) }
     TopAppBar(
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = Color(0xFF0A2744),
+            titleContentColor = Color(0xFFF4F7FC),
+            actionIconContentColor = Color(0xFF8FDFFF)
+        ),
         title = {
             Text(
                 "Lands of Jail",
@@ -71,7 +77,10 @@ internal fun AssistantTopBar(
                 )
             }
             Box {
-                TextButton(onClick = { showLanguageMenu = true }) {
+                TextButton(
+                    onClick = { showLanguageMenu = true },
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF8FDFFF))
+                ) {
                     Text(currentLang.label)
                 }
                 DropdownMenu(
@@ -89,7 +98,10 @@ internal fun AssistantTopBar(
                     }
                 }
             }
-            TextButton(onClick = onAnalyzeScreen) {
+            TextButton(
+                onClick = onAnalyzeScreen,
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978))
+            ) {
                 Text(
                     when (currentLang) {
                         AppLanguage.FR -> "Analyser l’écran"
@@ -119,8 +131,9 @@ internal fun AssistantDestinationBar(
 ) {
     var showDestinations by remember { mutableStateOf(false) }
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp
+        color = Color(0xFF10385B),
+        contentColor = Color(0xFFEAF5FF),
+        tonalElevation = 8.dp
     ) {
         Box(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
@@ -128,6 +141,7 @@ internal fun AssistantDestinationBar(
         ) {
             TextButton(
                 onClick = { showDestinations = true },
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
                 modifier = Modifier.fillMaxWidth().testTag("assistant-destination-menu-trigger")
             ) {
                 Text(
@@ -194,12 +208,14 @@ internal fun AssistantProfileSelectorRow(
             "Compte : $activeProfileName",
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.labelLarge,
+            color = Color(0xFFEAF5FF),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Box {
             TextButton(
                 onClick = { showProfilesMenu = true },
+                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFF9ADFFF)),
                 modifier = Modifier.testTag("assistant-profile-change")
             ) { Text("Changer") }
             DropdownMenu(
@@ -219,6 +235,7 @@ internal fun AssistantProfileSelectorRow(
         }
         TextButton(
             onClick = onAddProfile,
+            colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978)),
             modifier = Modifier.testTag("assistant-profile-add")
         ) { Text("+ Profil") }
     }
