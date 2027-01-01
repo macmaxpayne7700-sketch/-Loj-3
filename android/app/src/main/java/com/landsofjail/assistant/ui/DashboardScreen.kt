@@ -174,8 +174,10 @@ internal fun DashboardScreenExtracted(
     val dashboardPanel = Color(0xFF0D2B49)
     val dashboardPanelRaised = Color(0xFF17466F)
     val currentMonth = java.util.Calendar.getInstance().get(java.util.Calendar.MONTH) + 1
-    val dashboardGold = Color(seasonalAccentArgbForMonth(currentMonth))
-    val dashboardIce = Color(seasonalSecondaryArgbForMonth(currentMonth))
+    // Palette nordique stable : l'or doit rester visible toute l'année,
+    // sans basculer vers un accent saisonnier bleu qui efface les cadres dorés.
+    val dashboardGold = Color(0xFFFFC857)
+    val dashboardIce = Color(0xFF67D8FF)
     val dashboardWhite = Color(0xFFF4F7FC)
     MaterialTheme(
         colorScheme = darkColorScheme(
