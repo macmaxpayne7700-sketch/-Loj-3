@@ -209,6 +209,17 @@ internal fun DashboardScreenExtracted(
                     RoundedCornerShape(195.dp)
                 )
         )
+        // Contre-lumière basse bleu glacier : équilibre les halos latéraux
+        // et évite que le bas du tableau ne retombe visuellement dans le noir.
+        Box(
+            Modifier.align(Alignment.BottomStart).offset(x = 95.dp, y = 125.dp).size(480.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0x333CBAFF), Color(0x163CBAFF), Color.Transparent)
+                    ),
+                    RoundedCornerShape(240.dp)
+                )
+        )
         LazyColumn(
             modifier = Modifier.fillMaxWidth().widthIn(max = 1200.dp).padding(horizontal = 18.dp, vertical = 16.dp).testTag("dashboard-content"),
             contentPadding = PaddingValues(bottom = 24.dp),

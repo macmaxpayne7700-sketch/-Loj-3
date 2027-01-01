@@ -813,6 +813,15 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun dashboardBackdropKeepsAThreePointIceBlueAmbientLight() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("The dashboard backdrop should retain a lower ice-blue counter-light", screen.contains("Contre-lumière basse bleu glacier") && screen.contains("Alignment.BottomStart") && screen.contains("Color(0x333CBAFF)"))
+        assertTrue("Ambient light remains behind the dashboard content", screen.indexOf("Contre-lumière basse bleu glacier") < screen.indexOf("LazyColumn("))
+    }
+
+    @Test
     fun quickAccessCardsUseMetalCornerRivetsWithoutChangingAccessibility() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
