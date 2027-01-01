@@ -240,14 +240,14 @@ internal fun DashboardScreenExtracted(
 
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.72f).dp
+                val bannerHeight = (dashboardBannerHeightDp(maxWidth.value.toInt()) * 0.82f).dp
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(bannerHeight)
-                        .shadow(12.dp, RoundedCornerShape(22.dp))
+                        .shadow(18.dp, RoundedCornerShape(22.dp))
                         .clip(RoundedCornerShape(22.dp))
-                        .border(2.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)), RoundedCornerShape(22.dp))
+                        .border(3.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)), RoundedCornerShape(22.dp))
                 ) {
                     Image(
                         painter = painterResource(id = com.landsofjail.assistant.R.drawable.wolf_dashboard_1200),
@@ -487,7 +487,8 @@ internal fun DashboardScreenExtracted(
                     Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(2.dp, dashboardGold.copy(alpha = 0.78f))
+                    elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
                     Column(
                         Modifier.fillMaxWidth().padding(10.dp),
@@ -639,7 +640,8 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardIce.copy(alpha = 0.72f))
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(dashboardIce, dashboardGold, dashboardIce)))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text(
@@ -739,7 +741,8 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = dashboardPanel),
-                    border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.72f))
+                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+                    border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce)))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -758,7 +761,8 @@ internal fun DashboardScreenExtracted(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(onClick = { onOpenEventMode(mode) }, role = Role.Button),
                             shape = RoundedCornerShape(14.dp),
                             colors = CardDefaults.cardColors(containerColor = dashboardPanelRaised),
-                            border = androidx.compose.foundation.BorderStroke(1.5.dp, dashboardGold.copy(alpha = 0.58f))
+                            elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.5.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold)))
                         ) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(symbol, style = MaterialTheme.typography.titleLarge)
