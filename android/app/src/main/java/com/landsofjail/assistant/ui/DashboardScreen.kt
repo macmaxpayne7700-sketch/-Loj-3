@@ -1098,7 +1098,7 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFB8F0FF), dashboardIce, dashboardGold, dashboardIce)))
                 ) {
                     Column(
@@ -1106,7 +1106,7 @@ internal fun DashboardScreenExtracted(
                             .clip(RoundedCornerShape(18.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30))))
                             .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), dashboardIce.copy(alpha = 0.30f), dashboardGold.copy(alpha = 0.32f))), RoundedCornerShape(18.dp))
-                            .padding(12.dp),
+                            .padding(13.dp),
                         verticalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
                         // L'arête supérieure capte la lumière comme une plaque métallique sculptée.
@@ -1315,7 +1315,7 @@ internal fun DashboardScreenExtracted(
                     modifier,
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF0D3154)),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 11.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
                     Column(
@@ -1323,7 +1323,7 @@ internal fun DashboardScreenExtracted(
                             .clip(RoundedCornerShape(18.dp))
                             .background(Brush.linearGradient(listOf(Color(0xFF17466F), Color(0xFF0B2B49), Color(0xFF071B30))))
                             .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), dashboardGold.copy(alpha = 0.34f), dashboardIce.copy(alpha = 0.30f))), RoundedCornerShape(18.dp))
-                            .padding(12.dp),
+                            .padding(13.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                     Box(

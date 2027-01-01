@@ -813,6 +813,20 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun resourceAndEventPanelsShareADeeperOuterFrameAndInsetBevel() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val resourcePanel = screen.substringAfter("fun ResourcePanel(modifier: Modifier)")
+            .substringBefore("fun EventPanel(modifier: Modifier)")
+        val eventPanel = screen.substringAfter("fun EventPanel(modifier: Modifier)")
+            .substringBefore("val dashboardWidth")
+        assertTrue("Resource panel must use the deeper raised outer frame", resourcePanel.contains("defaultElevation = 14.dp") && resourcePanel.contains(".padding(13.dp)"))
+        assertTrue("Event panel must share the same deeper raised outer frame", eventPanel.contains("defaultElevation = 14.dp") && eventPanel.contains(".padding(13.dp)"))
+        assertTrue("Both panels retain their independent metallic borders", resourcePanel.contains("dashboardIce") && eventPanel.contains("dashboardGold"))
+    }
+
+    @Test
     fun dashboardBackdropKeepsAThreePointIceBlueAmbientLight() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
