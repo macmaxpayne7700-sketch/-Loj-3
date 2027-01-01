@@ -309,13 +309,13 @@ internal fun DashboardScreenExtracted(
         if (displayedPlayerName.isNotBlank() || server.isNotBlank() || allianceName.isNotBlank()) {
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().shadow(5.dp, RoundedCornerShape(22.dp)),
+                    shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 14.dp),
                     border = androidx.compose.foundation.BorderStroke(
-                        1.dp,
-                        dashboardGold.copy(alpha = 0.62f)
+                        2.dp,
+                        Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold))
                     )
                 ) {
                     Box(
@@ -342,14 +342,14 @@ internal fun DashboardScreenExtracted(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(58.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .size(66.dp)
+                                    .clip(RoundedCornerShape(20.dp))
                                     .background(
                                         Brush.linearGradient(
                                             listOf(
