@@ -778,15 +778,17 @@ internal fun DashboardScreenExtracted(
                                         Row(
                                             Modifier
                                                 .fillMaxWidth()
+                                                .shadow(2.dp, RoundedCornerShape(10.dp))
                                                 .clip(RoundedCornerShape(10.dp))
                                                 .background(
-                                                    Brush.horizontalGradient(
-                                                        listOf(
-                                                            dashboardIce.copy(alpha = 0.10f),
-                                                            dashboardPanelRaised.copy(alpha = 0.22f),
-                                                            Color.Transparent
-                                                        )
+                                                    Brush.linearGradient(
+                                                        listOf(Color(0xFF17466F), Color(0xFF0A2947), Color(0xFF12385C))
                                                     )
+                                                )
+                                                .border(
+                                                    1.dp,
+                                                    Brush.horizontalGradient(listOf(dashboardIce.copy(alpha = 0.48f), dashboardGold.copy(alpha = 0.24f), dashboardIce.copy(alpha = 0.18f))),
+                                                    RoundedCornerShape(10.dp)
                                                 )
                                                 .padding(horizontal = 11.dp, vertical = 9.dp),
                                             verticalAlignment = Alignment.CenterVertically
