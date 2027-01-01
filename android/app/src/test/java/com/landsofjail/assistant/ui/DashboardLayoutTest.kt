@@ -827,6 +827,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun heroBannerUsesAnInsetMetallicBevelWithoutReplacingArtwork() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val banner = screen.substringAfter("wolf_dashboard_1200")
+            .substringBefore("// Game identity is sourced")
+        assertTrue("Hero artwork remains the banner background", banner.contains("ContentScale.Crop"))
+        assertTrue("Banner receives a separate inset metallic bevel", banner.contains(".padding(5.dp)") && banner.contains("dashboardIce.copy(alpha = 0.88f)"))
+        assertTrue("Corner metal clips remain present", banner.contains("Quatre agrafes métalliques"))
+    }
+
+    @Test
     fun dashboardBackdropKeepsAThreePointIceBlueAmbientLight() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
