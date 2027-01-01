@@ -858,6 +858,36 @@ internal fun DashboardScreenExtracted(
                                     }
                                 }
                             }
+                            val confirmationProgress = confirmedObjectives.toFloat() / coachSuggestions.size.toFloat()
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        dashboardText(currentLang, "Progression confirmée", "Confirmed progress", "Bestätigter Fortschritt", "Onaylanan ilerleme", "Подтверждённый прогресс", "已确认进度", "Progressi confermati"),
+                                        color = Color(0xFFD8E9F8),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        "$confirmedObjectives / ${coachSuggestions.size}",
+                                        color = dashboardGold,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                                LinearProgressIndicator(
+                                    progress = { confirmationProgress },
+                                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)),
+                                    color = dashboardIce,
+                                    trackColor = Color(0xFF071A2E)
+                                )
+                            }
                         }
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
