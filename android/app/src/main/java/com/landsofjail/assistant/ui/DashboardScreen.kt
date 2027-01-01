@@ -425,8 +425,10 @@ internal fun DashboardScreenExtracted(
                                         if (server.isNotBlank()) {
                                             Surface(
                                                 modifier = Modifier.weight(1.4f),
-                                                color = Color.White.copy(alpha = 0.10f),
-                                                shape = RoundedCornerShape(8.dp)
+                                                color = Color(0xFF17466F),
+                                                shape = RoundedCornerShape(9.dp),
+                                                tonalElevation = 3.dp,
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardIce.copy(alpha = 0.55f))
                                             ) {
                                                 Text(
                                                     dashboardText(
@@ -451,8 +453,10 @@ internal fun DashboardScreenExtracted(
                                         if (allianceRank.isNotBlank()) {
                                             Surface(
                                                 modifier = Modifier.weight(0.6f),
-                                                color = dashboardGold.copy(alpha = 0.18f),
-                                                shape = RoundedCornerShape(8.dp)
+                                                color = Color(0xFF493B22),
+                                                shape = RoundedCornerShape(9.dp),
+                                                tonalElevation = 3.dp,
+                                                border = androidx.compose.foundation.BorderStroke(1.dp, dashboardGold.copy(alpha = 0.72f))
                                             ) {
                                                 Text(
                                                     allianceRank,
