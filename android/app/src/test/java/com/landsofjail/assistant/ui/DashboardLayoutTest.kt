@@ -7,6 +7,22 @@ import org.junit.Test
 
 class DashboardLayoutTest {
     @Test
+    fun dashboardSectionRhythmScalesFromPhoneToTablet() {
+        assertEquals(16, dashboardSectionSpacing(390))
+        assertEquals(20, dashboardSectionSpacing(720))
+        assertEquals(24, dashboardSectionSpacing(1440))
+    }
+
+    @Test
+    fun resourceAndEventPanelsGainSpaceOnWideTablets() {
+        assertEquals(12, dashboardResourceEventGap(959))
+        assertEquals(18, dashboardResourceEventGap(1080))
+        assertEquals(24, dashboardResourceEventGap(1440))
+        assertEquals(1.15f to 0.85f, dashboardResourceEventWeights(1080))
+        assertEquals(1.1f to 0.9f, dashboardResourceEventWeights(1200))
+    }
+
+    @Test
     fun ultraWideTabletsReceiveMoreDashboardCanvasWidth() {
         assertEquals(1200, dashboardContentMaxWidth(1439))
         assertEquals(1360, dashboardContentMaxWidth(1440))
