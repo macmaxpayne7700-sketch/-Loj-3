@@ -666,12 +666,15 @@ internal fun DashboardScreenExtracted(
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFB8F0FF), dashboardIce, dashboardGold, dashboardIce)))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-                        Text(
-                            dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = dashboardGold
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardIce, dashboardGold))))
+                            Text(
+                                dashboardText(currentLang, "Ressources", "Resources", "Ressourcen", "Kaynaklar", "Ресурсы", "资源", "Risorse"),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = dashboardGold
+                            )
+                        }
                         @Composable
                         fun ResourceGroup(title: String, records: List<ResourceRecord>, emptyLabel: String) {
                             Column(
@@ -780,13 +783,16 @@ internal fun DashboardScreenExtracted(
                     border = androidx.compose.foundation.BorderStroke(2.dp, Brush.horizontalGradient(listOf(Color(0xFFFFE6A3), dashboardGold, dashboardIce, dashboardGold)))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
-                        modifier = Modifier.semantics { heading() }.testTag("dashboard-events-heading"),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = dashboardGold
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Box(Modifier.width(4.dp).height(22.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(dashboardGold, dashboardIce))))
+                        Text(
+                            dashboardText(currentLang, "Événements et préparation Coach", "Events and Coach preparation", "Events und Coach-Vorbereitung", "Etkinlikler ve Koç hazırlığı", "События и подготовка помощника", "活动与教练准备", "Eventi e preparazione Coach"),
+                            modifier = Modifier.weight(1f).semantics { heading() }.testTag("dashboard-events-heading"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = dashboardGold
+                        )
+                    }
                     listOf(
                         Triple(AdviceMode.GORILLA_LEGION, "🦍", dashboardText(currentLang, "Gorille", "Gorilla", "Gorilla", "Goril", "Горилла", "大猩猩", "Gorilla")),
                         Triple(AdviceMode.TRIAL_CAGE, "🏆", dashboardText(currentLang, "Cage", "Cage", "Käfig", "Kafes", "Клетка", "牢笼", "Gabbia")),
