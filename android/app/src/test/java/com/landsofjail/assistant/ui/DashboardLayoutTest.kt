@@ -1324,4 +1324,17 @@ class DashboardLayoutTest {
         assertTrue("Each group must retain the adaptive phone/tablet column count", screen.contains("group.chunked(columns)"))
     }
 
+
+    @Test
+    fun resourceRowsStackNamesAndQuantitiesInVeryNarrowPanels() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val group = screen.substringAfter("fun ResourceGroup(").substringBefore("ResourceGroup(\n                            dashboardText(currentLang, \"Ressource dans le sac\"")
+        assertTrue("Resource rows should detect narrow resource panels", group.contains("val stackedResourceRow = maxWidth < 340.dp"))
+        assertTrue("Narrow resource rows should stack the name and quantity", group.contains("if (stackedResourceRow)") && group.contains("resourceQuantity()"))
+        assertTrue("Wider resource rows should retain the side-by-side layout", group.contains("else {\n                                                Row("))
+        assertTrue("Uncertainty remains tied to the existing record flag", group.contains("if (record.incertain)"))
+    }
+
 }
