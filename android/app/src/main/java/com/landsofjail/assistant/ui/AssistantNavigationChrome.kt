@@ -112,22 +112,31 @@ internal fun AssistantTopBar(
                     }
                 }
             }
-            TextButton(
-                onClick = onAnalyzeScreen,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFD978))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFF173B5C),
+                tonalElevation = 4.dp,
+                border = BorderStroke(1.dp, Brush.horizontalGradient(listOf(Color(0xFFFFD978), Color(0xFF67D8FF))))
             ) {
-                Text(
-                    when (currentLang) {
-                        AppLanguage.FR -> "Analyser l’écran"
-                        AppLanguage.TR -> "Ekranı Tara"
-                        AppLanguage.RU -> "Сканировать"
-                        AppLanguage.ZH -> "扫描屏幕"
-                        AppLanguage.DE -> "Scannen"
-                        AppLanguage.IT -> "Analizza schermata"
-                        AppLanguage.EN -> "Scan screen"
-                    },
-                    maxLines = 1
-                )
+                TextButton(
+                    onClick = onAnalyzeScreen,
+                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFFFE6A3)),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        when (currentLang) {
+                            AppLanguage.FR -> "Analyser l’écran"
+                            AppLanguage.TR -> "Ekranı Tara"
+                            AppLanguage.RU -> "Сканировать"
+                            AppLanguage.ZH -> "扫描屏幕"
+                            AppLanguage.DE -> "Scannen"
+                            AppLanguage.IT -> "Analizza schermata"
+                            AppLanguage.EN -> "Scan screen"
+                        },
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
             }
         }
     )
