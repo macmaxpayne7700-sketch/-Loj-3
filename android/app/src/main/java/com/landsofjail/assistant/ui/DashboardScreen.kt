@@ -1465,16 +1465,12 @@ private data class DashboardStat(
     val icon: ImageVector
 )
 
-internal fun dashboardShortcutAccentArgb(index: Int): Long = when (index) {
-    0 -> 0xFFC4B5FD // Heroes: violet
-    1 -> 0xFF67E8F9 // Robots: cyan
-    2 -> 0xFF86EFAC // Resources: green
-    3 -> 0xFFFCD34D // Events: amber
-    4 -> 0xFF93C5FD // Codes: blue
-    5 -> 0xFFF9A8D4 // Ideas: pink
-    6 -> 0xFFA5B4FC // Alliance: indigo
-    7 -> 0xFFCBD5E1 // Settings: slate
-    else -> throw IllegalArgumentException("Unknown dashboard shortcut index")
+internal fun dashboardShortcutAccentArgb(index: Int): Long = when {
+    // Une seule famille nordique pour les raccourcis : alternance glace/or,
+    // sans arc-en-ciel qui détourne l'identité visuelle bleu nuit du tableau.
+    index < 0 -> throw IllegalArgumentException("Unknown dashboard shortcut index")
+    index % 2 == 0 -> 0xFF67D8FF // ice
+    else -> 0xFFFFC857 // gold
 }
 
 private data class DashboardShortcut(
