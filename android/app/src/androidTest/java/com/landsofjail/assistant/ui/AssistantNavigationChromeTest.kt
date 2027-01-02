@@ -73,6 +73,7 @@ class AssistantNavigationChromeTest {
         composeRule.waitForIdle()
         assertEquals(AssistantTab.HEROS, selectedTab)
 
+        composeRule.onNodeWithTag("assistant-language-selector").fetchSemanticsNode()
         composeRule.onNodeWithText("FR").performClick()
         composeRule.onNodeWithText("IT").performClick()
         composeRule.waitForIdle()
