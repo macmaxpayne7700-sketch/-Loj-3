@@ -444,13 +444,13 @@ internal fun ResourcesScreenExtracted(
 
                 item {
                     val labels = when (currentLang) {
-                        AppLanguage.FR -> listOf("Autres bâtiments · calculateur de pièces", "Bâtiment", "Niveau actuel", "Niveau cible", "Coût total en pièces", "Durée de base cumulée", "Prérequis", "Données exactes publiées uniquement. Les niveaux absents sont exclus ; vérifie les coûts en jeu.", "Cuisine", "Cellule", "Usine", "Salle utilitaire", "Salle de garde", "Salle de douche", "Terrain de jeu", "Buanderie", "Inventaire", "Porte")
-                        AppLanguage.EN -> listOf("Other buildings · cash cost calculator", "Building", "Current level", "Target level", "Total cash cost", "Combined base duration", "Prerequisites", "Only published exact data. Missing levels are excluded; confirm costs in-game.", "Kitchen", "Cell", "Factory", "Utility Room", "Guard Room", "Shower Room", "Playground", "Laundry", "Inventory", "Gate")
-                        AppLanguage.DE -> listOf("Weitere Gebäude · Cash-Kostenrechner", "Gebäude", "Aktuelles Level", "Ziellevel", "Gesamte Cash-Kosten", "Kumulierte Basisdauer", "Voraussetzungen", "Nur exakt veröffentlichte Daten. Fehlende Level ausgeschlossen; im Spiel prüfen.", "Küche", "Zelle", "Fabrik", "Versorgungsraum", "Wachraum", "Duschraum", "Spielplatz", "Wäscherei", "Inventar", "Tor")
-                        AppLanguage.TR -> listOf("Diğer binalar · nakit maliyet hesaplayıcı", "Bina", "Mevcut seviye", "Hedef seviye", "Toplam nakit maliyeti", "Toplam temel süre", "Ön koşullar", "Yalnızca kesin yayımlanmış veriler. Eksik seviyeler hariçtir; oyunda doğrula.", "Mutfak", "Hücre", "Fabrika", "Hizmet odası", "Muhafız odası", "Duş odası", "Oyun alanı", "Çamaşırhane", "Envanter", "Kapı")
-                        AppLanguage.RU -> listOf("Другие здания · калькулятор наличных", "Здание", "Текущий уровень", "Целевой уровень", "Общая стоимость", "Суммарное базовое время", "Требования", "Только точные опубликованные данные. Отсутствующие уровни исключены; проверьте в игре.", "Кухня", "Камера", "Фабрика", "Подсобное помещение", "Караульная", "Душевая", "Игровая площадка", "Прачечная", "Инвентарь", "Ворота")
-                        AppLanguage.ZH -> listOf("其他建筑 · 现金成本计算器", "建筑", "当前等级", "目标等级", "现金总成本", "基础总时长", "前置条件", "仅使用已发布的精确数据。缺失等级不计入，请在游戏中确认。", "厨房", "牢房", "工厂", "杂物间", "警卫室", "淋浴室", "游乐场", "洗衣房", "仓库", "大门")
-                        AppLanguage.IT -> listOf("Altri edifici · calcolatore costi in contanti", "Edificio", "Livello attuale", "Livello obiettivo", "Costo totale", "Durata base cumulativa", "Prerequisiti", "Solo dati esatti pubblicati. Livelli mancanti esclusi; verifica nel gioco.", "Cucina", "Cella", "Fabbrica", "Locale servizi", "Sala guardie", "Doccia", "Parco giochi", "Lavanderia", "Inventario", "Cancello")
+                        AppLanguage.FR -> listOf("Autres bâtiments · calculateur de pièces", "Bâtiment", "Niveau actuel", "Niveau cible", "Coûts de construction", "Durée de base cumulée", "Prérequis", "Données exactes publiées uniquement. Les niveaux absents sont exclus ; vérifie les coûts en jeu.", "Cuisine", "Cellule", "Usine", "Salle utilitaire", "Salle de garde", "Salle de douche", "Terrain de jeu", "Buanderie", "Inventaire", "Porte")
+                        AppLanguage.EN -> listOf("Other buildings · cash cost calculator", "Building", "Current level", "Target level", "Construction costs", "Combined base duration", "Prerequisites", "Only published exact data. Missing levels are excluded; confirm costs in-game.", "Kitchen", "Cell", "Factory", "Utility Room", "Guard Room", "Shower Room", "Playground", "Laundry", "Inventory", "Gate")
+                        AppLanguage.DE -> listOf("Weitere Gebäude · Cash-Kostenrechner", "Gebäude", "Aktuelles Level", "Ziellevel", "Baukosten", "Kumulierte Basisdauer", "Voraussetzungen", "Nur exakt veröffentlichte Daten. Fehlende Level ausgeschlossen; im Spiel prüfen.", "Küche", "Zelle", "Fabrik", "Versorgungsraum", "Wachraum", "Duschraum", "Spielplatz", "Wäscherei", "Inventar", "Tor")
+                        AppLanguage.TR -> listOf("Diğer binalar · nakit maliyet hesaplayıcı", "Bina", "Mevcut seviye", "Hedef seviye", "İnşaat maliyetleri", "Toplam temel süre", "Ön koşullar", "Yalnızca kesin yayımlanmış veriler. Eksik seviyeler hariçtir; oyunda doğrula.", "Mutfak", "Hücre", "Fabrika", "Hizmet odası", "Muhafız odası", "Duş odası", "Oyun alanı", "Çamaşırhane", "Envanter", "Kapı")
+                        AppLanguage.RU -> listOf("Другие здания · калькулятор наличных", "Здание", "Текущий уровень", "Целевой уровень", "Стоимость строительства", "Суммарное базовое время", "Требования", "Только точные опубликованные данные. Отсутствующие уровни исключены; проверьте в игре.", "Кухня", "Камера", "Фабрика", "Подсобное помещение", "Караульная", "Душевая", "Игровая площадка", "Прачечная", "Инвентарь", "Ворота")
+                        AppLanguage.ZH -> listOf("其他建筑 · 现金成本计算器", "建筑", "当前等级", "目标等级", "建造成本", "基础总时长", "前置条件", "仅使用已发布的精确数据。缺失等级不计入，请在游戏中确认。", "厨房", "牢房", "工厂", "杂物间", "警卫室", "淋浴室", "游乐场", "洗衣房", "仓库", "大门")
+                        AppLanguage.IT -> listOf("Altri edifici · calcolatore costi in contanti", "Edificio", "Livello attuale", "Livello obiettivo", "Costi di costruzione", "Durata base cumulativa", "Prerequisiti", "Solo dati esatti pubblicati. Livelli mancanti esclusi; verifica nel gioco.", "Cucina", "Cella", "Fabbrica", "Locale servizi", "Sala guardie", "Doccia", "Parco giochi", "Lavanderia", "Inventario", "Cancello")
                     }
                     val options = listOf(
                         "kitchen" to ProgressionCatalog.kitchenBuilding,
@@ -470,7 +470,7 @@ internal fun ResourcesScreenExtracted(
                     val current = extraBuildingCurrentLevel.coerceIn(1, maxLevel)
                     val target = extraBuildingTargetLevel.coerceIn(current, maxLevel)
                     val rows = records.filter { it.step.fromLevel >= current && it.step.toLevel <= target }
-                    val cash = rows.sumOf { row -> row.step.costs.filter { it.resourceId == "gold" }.sumOf { it.quantity } }
+                    val costsByResource = rows.flatMap { it.step.costs }.groupBy { it.resourceId }.mapValues { (_, costs) -> costs.sumOf { it.quantity } }
                     val seconds = rows.sumOf { it.step.durationSeconds ?: 0L }
                     val duration = listOfNotNull(
                         (seconds / 86400L).takeIf { it > 0L }?.let { it.toString() + " j" },
@@ -513,7 +513,19 @@ internal fun ResourcesScreenExtracted(
                                     }
                                 }
                             }
-                            Text(labels[4] + " : " + formatCompactFr(cash), fontWeight = FontWeight.Bold)
+                            Text(labels[4], fontWeight = FontWeight.Bold)
+                            listOf("food", "wood", "steel", "gasoline", "gold").forEach { resourceId ->
+                                costsByResource[resourceId]?.let { amount ->
+                                    val resourceName = when (resourceId) {
+                                        "food" -> when (currentLang) { AppLanguage.FR -> "Nourriture"; AppLanguage.EN -> "Food"; AppLanguage.DE -> "Nahrung"; AppLanguage.TR -> "Yiyecek"; AppLanguage.RU -> "Еда"; AppLanguage.ZH -> "食物"; AppLanguage.IT -> "Cibo" }
+                                        "wood" -> when (currentLang) { AppLanguage.FR -> "Bois"; AppLanguage.EN -> "Wood"; AppLanguage.DE -> "Holz"; AppLanguage.TR -> "Odun"; AppLanguage.RU -> "Дерево"; AppLanguage.ZH -> "木材"; AppLanguage.IT -> "Legno" }
+                                        "steel" -> when (currentLang) { AppLanguage.FR -> "Acier"; AppLanguage.EN -> "Steel"; AppLanguage.DE -> "Stahl"; AppLanguage.TR -> "Çelik"; AppLanguage.RU -> "Сталь"; AppLanguage.ZH -> "钢材"; AppLanguage.IT -> "Acciaio" }
+                                        "gasoline" -> when (currentLang) { AppLanguage.FR -> "Essence"; AppLanguage.EN -> "Gasoline"; AppLanguage.DE -> "Benzin"; AppLanguage.TR -> "Benzin"; AppLanguage.RU -> "Бензин"; AppLanguage.ZH -> "汽油"; AppLanguage.IT -> "Benzina" }
+                                        else -> when (currentLang) { AppLanguage.FR -> "Pièces"; AppLanguage.EN -> "Cash"; AppLanguage.DE -> "Cash"; AppLanguage.TR -> "Nakit"; AppLanguage.RU -> "Наличные"; AppLanguage.ZH -> "现金"; AppLanguage.IT -> "Contanti" }
+                                    }
+                                    Text(resourceName + " : " + formatCompactFr(amount))
+                                }
+                            }
                             Text(labels[5] + " : " + duration)
                             rows.flatMap { it.prerequisiteNotes }.distinct().takeIf { it.isNotEmpty() }?.let {
                                 Text(labels[6] + " : " + it.joinToString(), style = MaterialTheme.typography.bodySmall)
