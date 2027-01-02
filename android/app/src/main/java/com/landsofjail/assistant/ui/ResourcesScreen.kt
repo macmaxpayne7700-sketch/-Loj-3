@@ -73,6 +73,11 @@ internal fun ResourcesScreenExtracted(
     var svsQuantityInput by remember(profileId) { mutableStateOf("") }
     var svsPointsPerUnitInput by remember(profileId) { mutableStateOf("") }
     var svsTargetPointsInput by remember(profileId) { mutableStateOf("") }
+    var troopTrainingType by remember(profileId) { mutableStateOf(TroopTrainingType.SHIELDBEARER) }
+    var troopTrainingTier by remember(profileId) { mutableIntStateOf(1) }
+    var troopTrainingQuantity by remember(profileId) { mutableStateOf("1000") }
+    var troopTypeMenuExpanded by remember(profileId) { mutableStateOf(false) }
+    var troopTierMenuExpanded by remember(profileId) { mutableStateOf(false) }
 
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
@@ -913,6 +918,94 @@ internal fun ResourcesScreenExtracted(
                                 Text(svsCalculatorLabels[7], style = MaterialTheme.typography.bodySmall)
                             }
                         }
+                    }
+                }
+            }
+
+            item {
+                val troopLabels = when (currentLang) {
+                    AppLanguage.FR -> listOf("Calculateur d’entraînement des troupes", "Type de troupe", "Palier", "Quantité à entraîner", "Porte-boucliers", "Bombardiers", "Tireurs", "Nourriture", "Bois", "Essence", "Acier", "Durée de base", "Déblocage requis", "Calcul basé sur les coûts par unité du catalogue. Hors bonus de vitesse et hors soins.", "Source communautaire LOJ Wiki · valeurs relevées le 26/11/2026.")
+                    AppLanguage.EN -> listOf("Troop training calculator", "Troop type", "Tier", "Training quantity", "Shieldbearers", "Bombers", "Shooters", "Food", "Wood", "Gasoline", "Steel", "Base duration", "Unlock requirement", "Calculated from catalog unit costs. Excludes speed bonuses and healing.", "Community source: LOJ Wiki · values checked 2026-11-26.")
+                    AppLanguage.DE -> listOf("Truppenausbildungsrechner", "Truppentyp", "Stufe", "Ausbildungsmenge", "Schildträger", "Bomber", "Schützen", "Nahrung", "Holz", "Benzin", "Stahl", "Basisdauer", "Freischaltbedingung", "Berechnung mit Stückkosten aus dem Katalog. Ohne Tempoboni und Heilung.", "Community-Quelle: LOJ Wiki · geprüft am 26.11.2026.")
+                    AppLanguage.TR -> listOf("Birlik eğitim hesaplayıcısı", "Birlik türü", "Kademe", "Eğitim miktarı", "Kalkanlılar", "Bombacılar", "Nişancılar", "Yiyecek", "Odun", "Benzin", "Çelik", "Temel süre", "Açılma koşulu", "Katalog birim maliyetleri kullanılır. Hız bonusları ve iyileştirme hariçtir.", "Topluluk kaynağı: LOJ Wiki · 26.11.2026 tarihinde kontrol edildi.")
+                    AppLanguage.RU -> listOf("Калькулятор обучения войск", "Тип войск", "Уровень", "Количество для обучения", "Щитоносцы", "Бомбардировщики", "Стрелки", "Еда", "Дерево", "Бензин", "Сталь", "Базовое время", "Требование для открытия", "Расчёт по каталогу стоимости одной единицы. Без бонусов скорости и лечения.", "Источник сообщества: LOJ Wiki · проверено 26.11.2026.")
+                    AppLanguage.ZH -> listOf("部队训练计算器", "部队类型", "等级", "训练数量", "盾兵", "轰炸兵", "射手", "食物", "木材", "汽油", "钢材", "基础时长", "解锁条件", "按目录中的单兵成本计算，不含速度加成和治疗。", "社区来源：LOJ Wiki · 核对日期 2026-11-26。")
+                    AppLanguage.IT -> listOf("Calcolatore addestramento truppe", "Tipo di truppa", "Livello", "Quantità da addestrare", "Portascudi", "Bombardieri", "Tiratori", "Cibo", "Legno", "Benzina", "Acciaio", "Durata base", "Requisito di sblocco", "Calcolo sui costi unitari del catalogo. Esclude bonus velocità e cure.", "Fonte community: LOJ Wiki · verificato il 26/11/2026.")
+                }
+                val troopPlan = TroopTrainingCatalog.calculate(
+                    troopTrainingType,
+                    troopTrainingTier,
+                    troopTrainingQuantity.toLongOrNull() ?: 0L
+                )
+                val troopTypeName = when (troopTrainingType) {
+                    TroopTrainingType.SHIELDBEARER -> troopLabels[4]
+                    TroopTrainingType.BOMBER -> troopLabels[5]
+                    TroopTrainingType.SHOOTER -> troopLabels[6]
+                }
+                val resourceLabels = listOf(troopLabels[7], troopLabels[8], troopLabels[9], troopLabels[10])
+                val resourceKeys = listOf("food", "wood", "gasoline", "steel")
+                val totalSeconds = troopPlan.totalDurationSeconds
+                val durationText = if (totalSeconds == Long.MAX_VALUE) "—" else {
+                    val days = totalSeconds / 86400L
+                    val hours = (totalSeconds % 86400L) / 3600L
+                    val minutes = (totalSeconds % 3600L) / 60L
+                    val seconds = totalSeconds % 60L
+                    listOfNotNull(
+                        if (days > 0) "${days}j" else null,
+                        if (hours > 0) "${hours}h" else null,
+                        if (minutes > 0) "${minutes}min" else null,
+                        if (seconds > 0 || totalSeconds == 0L) "${seconds}s" else null
+                    ).joinToString(" ")
+                }
+                NordicPanelCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(troopLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(troopLabels[13], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Box {
+                            OutlinedButton(onClick = { troopTypeMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("${troopLabels[1]} : $troopTypeName")
+                            }
+                            DropdownMenu(expanded = troopTypeMenuExpanded, onDismissRequest = { troopTypeMenuExpanded = false }) {
+                                TroopTrainingType.entries.forEach { type ->
+                                    val label = when (type) {
+                                        TroopTrainingType.SHIELDBEARER -> troopLabels[4]
+                                        TroopTrainingType.BOMBER -> troopLabels[5]
+                                        TroopTrainingType.SHOOTER -> troopLabels[6]
+                                    }
+                                    DropdownMenuItem(text = { Text(label) }, onClick = {
+                                        troopTrainingType = type
+                                        troopTypeMenuExpanded = false
+                                    })
+                                }
+                            }
+                        }
+                        Box {
+                            OutlinedButton(onClick = { troopTierMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text("${troopLabels[2]} : T$t​roopTrainingTier".replace("​", ""))
+                            }
+                            DropdownMenu(expanded = troopTierMenuExpanded, onDismissRequest = { troopTierMenuExpanded = false }) {
+                                (1..11).forEach { tier ->
+                                    DropdownMenuItem(text = { Text("T$tier") }, onClick = {
+                                        troopTrainingTier = tier
+                                        troopTierMenuExpanded = false
+                                    })
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = troopTrainingQuantity,
+                            onValueChange = { troopTrainingQuantity = it.filter(Char::isDigit).take(18) },
+                            label = { Text(troopLabels[3]) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Text(troopPlan.troopName, fontWeight = FontWeight.SemiBold)
+                        resourceKeys.forEachIndexed { index, key ->
+                            Text("${resourceLabels[index]} : ${troopPlan.requirements[key] ?: 0L}", fontWeight = FontWeight.Medium)
+                        }
+                        Text("${troopLabels[11]} : $durationText", fontWeight = FontWeight.SemiBold)
+                        Text("${troopLabels[12]} : ${troopPlan.unlockRequirement}", style = MaterialTheme.typography.bodySmall)
+                        Text(troopLabels[14], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
