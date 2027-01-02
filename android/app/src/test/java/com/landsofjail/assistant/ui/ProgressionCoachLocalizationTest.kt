@@ -54,4 +54,17 @@ class ProgressionCoachLocalizationTest {
         assertTrue(progressionPrerequisiteDisclaimer(AppLanguage.EN).contains("profile"))
     }
 
+    @Test
+    fun coachPriorityUsesReviewFirstThenGoalsThenCreateGoalInAllLanguages() {
+        val reviewMessages = AppLanguage.entries.map { progressionCoachPriorityMessage(it, pendingReviews = 2, objectiveCount = 0) }
+        val goalMessages = AppLanguage.entries.map { progressionCoachPriorityMessage(it, pendingReviews = 0, objectiveCount = 3) }
+        val emptyMessages = AppLanguage.entries.map { progressionCoachPriorityMessage(it, pendingReviews = 0, objectiveCount = 0) }
+        assertEquals(7, reviewMessages.distinct().size)
+        assertEquals(7, goalMessages.distinct().size)
+        assertEquals(7, emptyMessages.distinct().size)
+        assertTrue(progressionCoachPriorityMessage(AppLanguage.FR, 2, 3).contains("Confirmer"))
+        assertTrue(progressionCoachPriorityMessage(AppLanguage.FR, 0, 3).contains("objectifs"))
+        assertTrue(progressionCoachPriorityMessage(AppLanguage.FR, 0, 0).contains("premier objectif"))
+    }
+
 }
