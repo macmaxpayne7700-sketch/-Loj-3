@@ -202,7 +202,7 @@ internal fun DashboardScreenExtracted(
                 },
                 icon = when (tab) {
                     ResourceSubTab.BATIMENTS -> Icons.Outlined.Apartment
-                    ResourceSubTab.FORTICLAD -> Icons.Outlined.Fort
+                    ResourceSubTab.FORTICLAD -> Icons.Outlined.Domain
                     ResourceSubTab.FORTICLAD_LAB -> Icons.Outlined.Science
                     ResourceSubTab.HEROS_OBJETS -> Icons.Outlined.AutoAwesome
                     ResourceSubTab.ROUTINE -> Icons.Outlined.Timer
