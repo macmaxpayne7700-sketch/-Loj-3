@@ -70,6 +70,9 @@ internal fun ResourcesScreenExtracted(
     var eventDateInput by remember(profileId) { mutableStateOf("") }
     var eventScoreInput by remember(profileId) { mutableStateOf("") }
     var eventNotesInput by remember(profileId) { mutableStateOf("") }
+    var svsQuantityInput by remember(profileId) { mutableStateOf("") }
+    var svsPointsPerUnitInput by remember(profileId) { mutableStateOf("") }
+    var svsTargetPointsInput by remember(profileId) { mutableStateOf("") }
 
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
@@ -857,6 +860,58 @@ internal fun ResourcesScreenExtracted(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text(when (currentLang) { AppLanguage.FR -> "Réinitialiser la préparation"; AppLanguage.TR -> "Hazırlığı sıfırla"; AppLanguage.RU -> "Сбросить подготовку"; AppLanguage.ZH -> "重置准备进度"; AppLanguage.DE -> "Vorbereitung zurücksetzen"; AppLanguage.EN -> "Reset preparation"; AppLanguage.IT -> "Reimposta preparazione" }) }
+                        }
+                    }
+                }
+
+                item {
+                    val svsCalculatorLabels = when (currentLang) {
+                        AppLanguage.FR -> listOf("Estimateur de points SvS", "Quantité", "Points par unité", "Objectif de points", "Total estimé", "Unités nécessaires pour l’objectif", "Saisis le barème officiel de l’événement : aucun taux n’est prérempli.", "Renseigne les valeurs pour afficher l’estimation.")
+                        AppLanguage.EN -> listOf("SvS points estimator", "Quantity", "Points per unit", "Target points", "Estimated total", "Units needed for target", "Enter the event's official scoring rate; no rate is assumed.", "Enter values to display the estimate.")
+                        AppLanguage.DE -> listOf("SvS-Punkteschätzer", "Menge", "Punkte pro Einheit", "Punkte-Ziel", "Geschätzte Gesamtpunktzahl", "Benötigte Einheiten für das Ziel", "Gib die offizielle Ereigniswertung ein; es wird kein Wert vorausgesetzt.", "Werte eingeben, um die Schätzung anzuzeigen.")
+                        AppLanguage.TR -> listOf("SvS puan tahmin aracı", "Miktar", "Birim başına puan", "Puan hedefi", "Tahmini toplam", "Hedef için gereken birim", "Etkinliğin resmî puan oranını gir; varsayılan oran kullanılmaz.", "Tahmini görmek için değerleri gir.")
+                        AppLanguage.RU -> listOf("Калькулятор очков SvS", "Количество", "Очков за единицу", "Цель по очкам", "Примерная сумма", "Единиц для достижения цели", "Введите официальный коэффициент события; значение не задано заранее.", "Введите значения для расчёта.")
+                        AppLanguage.ZH -> listOf("SvS 积分估算器", "数量", "每单位积分", "目标积分", "预计总积分", "达到目标所需单位数", "请输入活动官方积分规则；不会预设积分倍率。", "输入数值以显示估算结果。")
+                        AppLanguage.IT -> listOf("Stimatore punti SvS", "Quantità", "Punti per unità", "Obiettivo punti", "Totale stimato", "Unità necessarie per l’obiettivo", "Inserisci il punteggio ufficiale dell’evento; non viene presunto alcun valore.", "Inserisci i valori per visualizzare la stima.")
+                    }
+                    val quantity = svsQuantityInput.toLongOrNull() ?: 0L
+                    val pointsPerUnit = svsPointsPerUnitInput.toLongOrNull() ?: 0L
+                    val target = svsTargetPointsInput.toLongOrNull() ?: 0L
+                    val validScoreInputs = quantity > 0L && pointsPerUnit > 0L
+                    val estimatedPoints = SvSScoreCalculator.totalPoints(quantity, pointsPerUnit)
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text(svsCalculatorLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(svsCalculatorLabels[6], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            OutlinedTextField(
+                                value = svsQuantityInput,
+                                onValueChange = { svsQuantityInput = it.filter(Char::isDigit).take(18) },
+                                label = { Text(svsCalculatorLabels[1]) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = svsPointsPerUnitInput,
+                                onValueChange = { svsPointsPerUnitInput = it.filter(Char::isDigit).take(18) },
+                                label = { Text(svsCalculatorLabels[2]) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = svsTargetPointsInput,
+                                onValueChange = { svsTargetPointsInput = it.filter(Char::isDigit).take(18) },
+                                label = { Text(svsCalculatorLabels[3]) },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            if (validScoreInputs) {
+                                Text("\${svsCalculatorLabels[4]} : $estimatedPoints", fontWeight = FontWeight.SemiBold)
+                                if (target > 0L) {
+                                    Text("\${svsCalculatorLabels[5]} : \${SvSScoreCalculator.unitsNeeded(target, pointsPerUnit)}", fontWeight = FontWeight.SemiBold)
+                                }
+                            } else {
+                                Text(svsCalculatorLabels[7], style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
