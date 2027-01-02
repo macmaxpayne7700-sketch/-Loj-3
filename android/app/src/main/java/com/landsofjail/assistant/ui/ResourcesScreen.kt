@@ -981,7 +981,7 @@ internal fun ResourcesScreenExtracted(
                         }
                         Box {
                             OutlinedButton(onClick = { troopTierMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                                Text("${troopLabels[2]} : T$t​roopTrainingTier".replace("​", ""))
+                                Text("${troopLabels[2]} : T$troopTrainingTier")
                             }
                             DropdownMenu(expanded = troopTierMenuExpanded, onDismissRequest = { troopTierMenuExpanded = false }) {
                                 (1..11).forEach { tier ->
