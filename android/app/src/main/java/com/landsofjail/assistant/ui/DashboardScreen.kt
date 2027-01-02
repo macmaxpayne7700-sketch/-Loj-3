@@ -84,7 +84,8 @@ internal fun DashboardScreenExtracted(
     // Injectable to let preview/tests render with fixture data without reading a real profile.
     coachObjectivesLoader: suspend (android.content.Context, String) -> List<ProgressionObjectiveSuggestion> = { appContext, activeProfileId ->
         suggestNextBuildingObjectives(ProgressionProfileMigration.load(appContext, activeProfileId))
-    }
+    },
+    onOpenRechargeStore: () -> Unit = {}
 ) {
     var showCaptureSettings by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -1960,6 +1961,27 @@ internal fun DashboardScreenExtracted(
                         }
                     }
                 }
+            }
+        }
+
+        // Accès direct à la boutique externe facultative : aucune fonction de base n'est conditionnée à un achat.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    dashboardText(currentLang, "Packs & recharge facultatifs", "Optional packs & top-up", "Optionale Pakete & Aufladung", "İsteğe bağlı paketler", "Дополнительные наборы", "可选礼包与充值", "Pacchetti e ricariche facoltativi"),
+                    modifier = Modifier.semantics { heading() },
+                    color = dashboardGold,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                DashboardShortcutCard(
+                    title = dashboardText(currentLang, "Boutique GamerMall", "GamerMall store", "GamerMall-Shop", "GamerMall mağazası", "Магазин GamerMall", "GamerMall 商店", "Negozio GamerMall"),
+                    description = dashboardText(currentLang, "Ouvrir le site externe pour les Gold Cuffs. Paiement et livraison restent gérés par GamerMall.", "Open the external site for Gold Cuffs. Payment and delivery remain managed by GamerMall.", "Externe Website für Gold Cuffs öffnen. Zahlung und Lieferung erfolgen über GamerMall.", "Gold Cuffs için harici siteyi aç. Ödeme ve teslimat GamerMall tarafından yönetilir.", "Открыть внешний сайт Gold Cuffs. Оплата и доставка выполняются GamerMall.", "打开 Gold Cuffs 外部网站。付款和发货由 GamerMall 处理。", "Apri il sito esterno per i Gold Cuffs. Pagamento e consegna restano gestiti da GamerMall."),
+                    icon = Icons.Outlined.ShoppingCart,
+                    accentColor = dashboardGold,
+                    onClick = onOpenRechargeStore,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
 
