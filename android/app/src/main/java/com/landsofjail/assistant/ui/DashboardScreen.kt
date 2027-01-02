@@ -1850,8 +1850,9 @@ internal fun DashboardScreenExtracted(
                             val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
                             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 listOf(
-                                    dashboardText(currentLang, "BÂTIMENTS & AMÉLIORATIONS", "BUILDINGS & UPGRADES", "GEBÄUDE & VERBESSERUNGEN", "BİNALAR & GELİŞTİRMELER", "ЗДАНИЯ И УЛУЧШЕНИЯ", "建筑与升级", "EDIFICI E POTENZIAMENTI") to calculatorShortcuts.take(4),
-                                    dashboardText(currentLang, "PLANIFICATION & SUIVI", "PLANNING & TRACKING", "PLANUNG & VERFOLGUNG", "PLANLAMA & TAKİP", "ПЛАНИРОВАНИЕ И ОТСЛЕЖИВАНИЕ", "规划与跟踪", "PIANIFICAZIONE E MONITORAGGIO") to calculatorShortcuts.drop(4)
+                                    dashboardText(currentLang, "BÂTIMENTS & FORTICLAD", "BUILDINGS & FORTICLAD", "GEBÄUDE & FORTICLAD", "BİNALAR & FORTICLAD", "ЗДАНИЯ И FORTICLAD", "建筑与 Forticlad", "EDIFICI E FORTICLAD") to calculatorShortcuts.take(3),
+                                    dashboardText(currentLang, "HÉROS & PRÉPARATION", "HEROES & PREPARATION", "HELDEN & VORBEREITUNG", "KAHRAMANLAR & HAZIRLIK", "ГЕРОИ И ПОДГОТОВКА", "英雄与备战", "EROI E PREPARAZIONE") to calculatorShortcuts.drop(3).take(3),
+                                    dashboardText(currentLang, "SUIVI & COACH", "TRACKING & COACH", "FORTSCHRITT & COACH", "TAKİP & KOÇ", "ОТСЛЕЖИВАНИЕ И СОВЕТНИК", "跟踪与教练", "MONITORAGGIO E COACH") to calculatorShortcuts.drop(6)
                                 ).forEach { (groupTitle, shortcuts) ->
                                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                         Text(
