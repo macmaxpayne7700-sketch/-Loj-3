@@ -98,10 +98,20 @@ internal fun AssistantTopBar(
                     TextButton(
                         onClick = { showLanguageMenu = true },
                         colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = Color(0xFFBDEEFF)),
-                        modifier = Modifier.heightIn(min = 40.dp),
+                        modifier = Modifier.heightIn(min = 40.dp).testTag("assistant-language-selector"),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                     ) {
-                        Text(currentLang.label, fontWeight = FontWeight.ExtraBold)
+                        Row(
+                            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Language,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(currentLang.label, fontWeight = FontWeight.ExtraBold)
+                        }
                     }
                 }
                 DropdownMenu(
