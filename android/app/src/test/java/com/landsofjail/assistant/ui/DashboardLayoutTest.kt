@@ -1358,9 +1358,10 @@ class DashboardLayoutTest {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
             .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
-        assertTrue("Building and upgrade tools need a clear group heading", screen.contains("BÂTIMENTS & AMÉLIORATIONS") && screen.contains("BUILDINGS & UPGRADES"))
-        assertTrue("Planning and tracking tools need a separate group heading", screen.contains("PLANIFICATION & SUIVI") && screen.contains("PLANNING & TRACKING"))
-        assertTrue("The current nine shortcuts remain partitioned in order", screen.contains("calculatorShortcuts.take(4)") && screen.contains("calculatorShortcuts.drop(4)"))
+        assertTrue("Building and Forticlad tools need a clear group heading", screen.contains("BÂTIMENTS & FORTICLAD") && screen.contains("BUILDINGS & FORTICLAD"))
+        assertTrue("Hero tools and preparation need a separate group heading", screen.contains("HÉROS & PRÉPARATION") && screen.contains("HEROES & PREPARATION"))
+        assertTrue("Tracking and Coach need their own group heading", screen.contains("SUIVI & COACH") && screen.contains("TRACKING & COACH"))
+        assertTrue("The nine shortcuts remain partitioned into three ordered groups", screen.contains("calculatorShortcuts.take(3)") && screen.contains("calculatorShortcuts.drop(3).take(3)") && screen.contains("calculatorShortcuts.drop(6)"))
         assertTrue("Every calculator and preparation destination is retained", listOf("BATIMENTS", "FORTICLAD", "FORTICLAD_LAB", "HEROS_OBJETS", "ROUTINE", "PREPA_SVS", "OBJECTIFS", "EVENEMENTS", "COACH").all { screen.contains("ResourceSubTab.$it") })
     }
 
