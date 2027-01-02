@@ -67,4 +67,14 @@ class ProgressionCoachLocalizationTest {
         assertTrue(progressionCoachPriorityMessage(AppLanguage.FR, 0, 0).contains("premier objectif"))
     }
 
+    @Test
+    fun goalProgressRequiresConfirmedLevelAndClampsToTarget() {
+        assertEquals(null, progressionGoalProgress(null, 10))
+        assertEquals(null, progressionGoalProgress(5, 0))
+        assertEquals(0.5f, progressionGoalProgress(5, 10)!!, 0.0001f)
+        assertEquals(1f, progressionGoalProgress(10, 10)!!, 0.0001f)
+        assertEquals(1f, progressionGoalProgress(15, 10)!!, 0.0001f)
+        assertEquals(0f, progressionGoalProgress(0, 10)!!, 0.0001f)
+    }
+
 }
