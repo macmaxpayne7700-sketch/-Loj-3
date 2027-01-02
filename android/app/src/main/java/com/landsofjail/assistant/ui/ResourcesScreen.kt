@@ -905,9 +905,9 @@ internal fun ResourcesScreenExtracted(
                                 singleLine = true
                             )
                             if (validScoreInputs) {
-                                Text("\${svsCalculatorLabels[4]} : $estimatedPoints", fontWeight = FontWeight.SemiBold)
+                                Text("${svsCalculatorLabels[4]} : $estimatedPoints", fontWeight = FontWeight.SemiBold)
                                 if (target > 0L) {
-                                    Text("\${svsCalculatorLabels[5]} : \${SvSScoreCalculator.unitsNeeded(target, pointsPerUnit)}", fontWeight = FontWeight.SemiBold)
+                                    Text("${svsCalculatorLabels[5]} : ${SvSScoreCalculator.unitsNeeded(target, pointsPerUnit)}", fontWeight = FontWeight.SemiBold)
                                 }
                             } else {
                                 Text(svsCalculatorLabels[7], style = MaterialTheme.typography.bodySmall)
