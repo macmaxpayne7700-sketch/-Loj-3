@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -59,6 +60,10 @@ import kotlinx.coroutines.launch
 
 private const val PROGRESSION_PREFS = "loj_assistant"
 
+internal fun progressionGoalProgress(currentLevel: Int?, targetLevel: Int): Float? {
+    if (currentLevel == null || targetLevel <= 0) return null
+    return (currentLevel.toFloat() / targetLevel.toFloat()).coerceIn(0f, 1f)
+}
 internal fun shouldResetProgressionTargetInputs(
     currentDomain: ProgressionDomain,
     nextDomain: ProgressionDomain
@@ -693,6 +698,7 @@ fun ProgressionCoachScreen(
                         Text("${progressionLabel(goal.domain, language)} · ${goal.targetId}",
                             style = MaterialTheme.typography.titleSmall)
                         val savedCurrentLevel = profile.confirmedLevel(goal.targetId)
+                        val goalProgress = progressionGoalProgress(savedCurrentLevel, goal.targetLevel)
                         Text(text(
                             fr = "Niveau actuel : ${savedCurrentLevel?.toString() ?: "inconnu"} · Cible : ${goal.targetLevel}",
                             en = "Current level: ${savedCurrentLevel?.toString() ?: "unknown"} · Target: ${goal.targetLevel}",
@@ -702,6 +708,27 @@ fun ProgressionCoachScreen(
                             zh = "当前等级：${savedCurrentLevel?.toString() ?: "未知"} · 目标：${goal.targetLevel}",
                             it = "Livello attuale: ${savedCurrentLevel?.toString() ?: "sconosciuto"} · Obiettivo: ${goal.targetLevel}"
                         ))
+                        if (goalProgress != null) {
+                            LinearProgressIndicator(progress = goalProgress, modifier = Modifier.fillMaxWidth())
+                            val progressPercent = (goalProgress * 100).toInt()
+                            Text(text(fr = if (savedCurrentLevel!! >= goal.targetLevel) "Objectif atteint · $progressPercent %" else "Progression · $progressPercent %",
+                                en = if (savedCurrentLevel!! >= goal.targetLevel) "Goal reached · $progressPercent%" else "Progress · $progressPercent%",
+                                de = if (savedCurrentLevel!! >= goal.targetLevel) "Ziel erreicht · $progressPercent %" else "Fortschritt · $progressPercent %",
+                                tr = if (savedCurrentLevel!! >= goal.targetLevel) "Hedef tamamlandı · $progressPercent%" else "İlerleme · $progressPercent%",
+                                ru = if (savedCurrentLevel!! >= goal.targetLevel) "Цель достигнута · $progressPercent%" else "Прогресс · $progressPercent%",
+                                zh = if (savedCurrentLevel!! >= goal.targetLevel) "目标已达成 · $progressPercent%" else "进度 · $progressPercent%",
+                                it = if (savedCurrentLevel!! >= goal.targetLevel) "Obiettivo raggiunto · $progressPercent%" else "Avanzamento · $progressPercent%"),
+                                style = MaterialTheme.typography.labelMedium)
+                        } else {
+                            Text(text(fr = "Progression indisponible : confirme le niveau actuel.",
+                                en = "Progress unavailable: confirm the current level.",
+                                de = "Fortschritt nicht verfügbar: Bestätige das aktuelle Level.",
+                                tr = "İlerleme kullanılamıyor: mevcut seviyeyi doğrula.",
+                                ru = "Прогресс недоступен: подтвердите текущий уровень.",
+                                zh = "进度暂不可用：请确认当前等级。",
+                                it = "Avanzamento non disponibile: conferma il livello attuale."),
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (goal.isPrimary) Text(text(fr = "Objectif principal", en = "Primary goal", de = "Hauptziel",
                             tr = "Ana hedef", ru = "Основная цель", zh = "主要目标", it = "Obiettivo principale"),
                             color = MaterialTheme.colorScheme.primary)
