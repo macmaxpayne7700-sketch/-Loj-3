@@ -1342,6 +1342,22 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun optionalGamerMallStoreIsVisibleOnDashboardAndOpensTheExistingExternalRechargeFlow() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val app = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate LandsOfJailApp.kt")
+        val settings = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/SettingsScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate SettingsScreen.kt")
+        assertTrue("The optional store must have its own visible dashboard section", screen.contains("Packs & recharge facultatifs") && screen.contains("Optional packs & top-up"))
+        assertTrue("The dashboard store shortcut must use its dedicated callback", screen.contains("onClick = onOpenRechargeStore") && app.contains("onOpenRechargeStore = {"))
+        assertTrue("The shortcut must open the exact existing GamerMall recharge URL", app.contains("https://www.gamermall.net/global/loj/recharge"))
+        assertTrue("The settings entry remains available as a second route", settings.contains("Boutique de recharge") && settings.contains("https://www.gamermall.net/global/loj/recharge"))
+        assertTrue("The purchase is explicitly external and optional", screen.contains("Paiement et livraison restent gérés par GamerMall") && screen.contains("Aucune fonction de base"))
+    }
+
+    @Test
     fun quickAccessDestinationsAreGroupedWithoutRemovingAnyNavigationTarget() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
