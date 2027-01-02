@@ -924,6 +924,41 @@ internal fun ResourcesScreenExtracted(
                         }
                     }
                 }
+
+                item {
+                    val researchLabels = when (currentLang) {
+                        AppLanguage.FR -> listOf("Synthèse des quatre arbres de recherche", "Logistique", "Économie", "Militaire", "Forticlad", "Puissance totale", "Coûts globaux publiés", "Durée de base", "Les coûts et durées ci-dessous sont des totaux d’arbre, pas des coûts par niveau. Ils ne permettent pas de calculer une progression partielle.", "Données vérifiées le 27/11/2026.")
+                        AppLanguage.EN -> listOf("Four research trees overview", "Logistics", "Economy", "Military", "Forticlad", "Total power", "Published aggregate costs", "Base duration", "These are whole-tree totals, not per-level costs. They cannot calculate a partial progression plan.", "Data checked 2026-11-27.")
+                        AppLanguage.DE -> listOf("Übersicht der vier Forschungsbäume", "Logistik", "Wirtschaft", "Militär", "Forticlad", "Gesamtmacht", "Veröffentlichte Gesamtkosten", "Basisdauer", "Dies sind Gesamtwerte des Forschungsbaums, keine Kosten pro Stufe. Ein Teilplan kann damit nicht berechnet werden.", "Daten geprüft am 27.11.2026.")
+                        AppLanguage.TR -> listOf("Dört araştırma ağacının özeti", "Lojistik", "Ekonomi", "Askerî", "Forticlad", "Toplam güç", "Yayınlanan toplam maliyet", "Temel süre", "Bunlar ağaç toplamlarıdır, seviye başına maliyet değildir. Kısmi ilerleme planı hesaplanamaz.", "Veriler 27.11.2026 tarihinde kontrol edildi.")
+                        AppLanguage.RU -> listOf("Обзор четырёх веток исследований", "Логистика", "Экономика", "Военная", "Forticlad", "Общая мощь", "Опубликованные общие затраты", "Базовое время", "Это итоговые значения всей ветки, а не стоимость отдельного уровня. Частичный план рассчитать нельзя.", "Данные проверены 27.11.2026.")
+                        AppLanguage.ZH -> listOf("四大研究分支概览", "后勤", "经济", "军事", "Forticlad", "总战力", "已发布的总成本", "基础时间", "以下是整条研究分支的总计，并非单级成本，不能用于计算部分升级计划。", "数据核对日期：2026-11-27。")
+                        AppLanguage.IT -> listOf("Panoramica dei quattro alberi di ricerca", "Logistica", "Economia", "Militare", "Forticlad", "Potenza totale", "Costi aggregati pubblicati", "Durata base", "Sono totali dell’intero albero, non costi per livello. Non consentono di calcolare un piano parziale.", "Dati verificati il 27/11/2026.")
+                    }
+                    val trees = listOf(ResearchTree.LOGISTICS, ResearchTree.ECONOMY, ResearchTree.MILITARY, ResearchTree.FORTICLAD)
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(researchLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            trees.forEachIndexed { index, tree ->
+                                val summary = ResearchCatalog.aggregateSummary(tree)
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(researchLabels[index + 1], fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                    Text("${researchLabels[5]} : ${summary.totalPower}")
+                                    Text("${researchLabels[6]} : ${summary.costSummary}", style = MaterialTheme.typography.bodySmall)
+                                    val days = summary.minimumDurationSeconds / 86400L
+                                    val maxDays = summary.maximumDurationSeconds / 86400L
+                                    Text(
+                                        "${researchLabels[7]} : " + if (days == maxDays) "${days} j" else "${days}–${maxDays} j",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                if (index != trees.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            }
+                            Text(researchLabels[8], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                            Text(researchLabels[9], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
 
             item {
