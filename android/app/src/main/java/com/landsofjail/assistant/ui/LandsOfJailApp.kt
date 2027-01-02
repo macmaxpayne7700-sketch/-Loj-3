@@ -3485,7 +3485,14 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                         onOpenCodes = { currentTab = AssistantTab.CODES },
                         onOpenIdeas = { currentTab = AssistantTab.IDEES },
                         onOpenAlliance = { currentTab = AssistantTab.ALLIANCE },
-                        onOpenSettings = { currentTab = AssistantTab.PARAMETRES }
+                        onOpenSettings = { currentTab = AssistantTab.PARAMETRES },
+                        onOpenRechargeStore = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.gamermall.net/global/loj/recharge")))
+                            }.onFailure {
+                                scope.launch { snackbarHostState.showSnackbar("Impossible d’ouvrir la boutique GamerMall. Vérifie qu’un navigateur est disponible.") }
+                            }
+                        }
                     )
                     AssistantTab.HEROS -> HeroesScreenExtracted(heroes, repository, currentLang) { index, original, updated ->
                         updateHeroAtIndex(heroes, index, original, updated)?.let { heroes = it; adviceResult = null }
