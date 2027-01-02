@@ -1342,6 +1342,18 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun calculatorAndPreparationGroupAppearsBeforeGeneralQuickAccess() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val calculatorIndex = screen.indexOf("Accès direct aux calculateurs et préparations")
+        val quickAccessIndex = screen.indexOf("Les raccourcis restent visibles sur l'accueil")
+        assertTrue("The calculator and preparation group should be encountered before general shortcuts", calculatorIndex >= 0 && quickAccessIndex > calculatorIndex)
+        assertTrue("All existing calculator destinations must remain available", listOf("BATIMENTS", "FORTICLAD", "FORTICLAD_LAB", "HEROS_OBJETS", "ROUTINE", "PREPA_SVS", "OBJECTIFS", "EVENEMENTS", "COACH").all { screen.contains("ResourceSubTab.$it") })
+        assertTrue("General navigation shortcuts must remain present", listOf("onOpenHeroes", "onOpenRobots", "onOpenResources", "onOpenEvents", "onOpenCodes", "onOpenIdeas", "onOpenAlliance", "onOpenSettings").all { screen.contains(it) })
+    }
+
+    @Test
     fun optionalGamerMallStoreIsVisibleOnDashboardAndOpensTheExistingExternalRechargeFlow() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
