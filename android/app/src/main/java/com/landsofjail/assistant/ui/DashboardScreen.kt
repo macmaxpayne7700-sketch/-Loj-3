@@ -72,8 +72,9 @@ internal fun DashboardScreenExtracted(
     onPickImage: () -> Unit,
     onOpenHeroes: () -> Unit,
     onOpenRobots: () -> Unit,
-    onOpenResources: () -> Unit,
+        onOpenResources: () -> Unit,
     onOpenCoachResources: () -> Unit,
+    onOpenResourceSubTab: (ResourceSubTab) -> Unit,
     onOpenEvents: () -> Unit,
     onOpenEventMode: (AdviceMode) -> Unit,
     onOpenCodes: () -> Unit,
@@ -178,6 +179,43 @@ internal fun DashboardScreenExtracted(
             accentColor = Color(dashboardShortcutAccentArgb(7))
         )
     )
+
+
+    // Les outils déjà présents dans l'écran Ressources restent intacts ; cette
+    // seconde entrée les rend directement accessibles depuis l'accueil.
+    val calculatorShortcuts = ResourceSubTab.entries
+        .filter { it != ResourceSubTab.INVENTAIRE }
+        .mapIndexed { index, tab ->
+            DashboardShortcut(
+                title = tab.labelFor(currentLang),
+                description = when (tab) {
+                    ResourceSubTab.BATIMENTS -> dashboardText(currentLang, "Calculer les coûts et prérequis des bâtiments.", "Calculate building costs and prerequisites.", "Gebäudekosten und Voraussetzungen berechnen.", "Bina maliyetlerini ve ön koşulları hesapla.", "Расчёт стоимости и требований зданий.", "计算建筑消耗与前置条件。", "Calcola costi e prerequisiti degli edifici.")
+                    ResourceSubTab.FORTICLAD -> dashboardText(currentLang, "Planifier les paliers Forticlad FC1 à FC10.", "Plan Forticlad levels FC1 to FC10.", "Forticlad-Stufen FC1 bis FC10 planen.", "Forticlad FC1–10 seviyelerini planla.", "Планирование уровней Forticlad FC1–10.", "规划 Forticlad FC1–FC10 等级。", "Pianifica i livelli Forticlad FC1–10.")
+                    ResourceSubTab.FORTICLAD_LAB -> dashboardText(currentLang, "Suivre les améliorations du laboratoire.", "Track laboratory upgrades.", "Labor-Upgrades verfolgen.", "Laboratuvar geliştirmelerini takip et.", "Отслеживание улучшений лаборатории.", "跟踪实验室升级。", "Segui i potenziamenti del laboratorio.")
+                    ResourceSubTab.HEROS_OBJETS -> dashboardText(currentLang, "Calculer les ressources et objets des héros.", "Calculate hero resources and items.", "Heldenressourcen und Gegenstände berechnen.", "Kahraman kaynaklarını ve eşyalarını hesapla.", "Расчёт ресурсов и предметов героев.", "计算英雄资源与道具。", "Calcola risorse e oggetti degli eroi.")
+                    ResourceSubTab.ROUTINE -> dashboardText(currentLang, "Retrouver les routines et minuteurs hors-jeu.", "Open offline routines and timers.", "Offline-Routinen und Timer öffnen.", "Oyun dışı rutinleri ve zamanlayıcıları aç.", "Открыть таймеры и распорядок вне игры.", "打开离线日常与计时器。", "Apri routine e timer fuori dal gioco.")
+                    ResourceSubTab.PREPA_SVS -> dashboardText(currentLang, "Préparer SvS et suivre chaque étape.", "Prepare for SvS and track each step.", "SvS vorbereiten und Schritte verfolgen.", "SvS hazırlığını ve adımları takip et.", "Подготовка к SvS и контроль этапов.", "准备 SvS 并跟踪每一步。", "Prepara SvS e monitora ogni fase.")
+                    ResourceSubTab.OBJECTIFS -> dashboardText(currentLang, "Consulter et suivre les objectifs du profil.", "Review and track profile objectives.", "Profilziele ansehen und verfolgen.", "Profil hedeflerini görüntüle ve takip et.", "Просмотр и отслеживание целей профиля.", "查看并跟踪档案目标。", "Consulta e monitora gli obiettivi del profilo.")
+                    ResourceSubTab.EVENEMENTS -> dashboardText(currentLang, "Retrouver le journal et le suivi des événements.", "Open the event journal and tracking.", "Ereignisprotokoll und Verlauf öffnen.", "Etkinlik günlüğünü ve takibini aç.", "Открыть журнал и отслеживание событий.", "打开活动日志与跟踪。", "Apri il registro e il monitoraggio degli eventi.")
+                    ResourceSubTab.COACH -> dashboardText(currentLang, "Ouvrir le Coach de progression et ses conseils.", "Open progression Coach and its guidance.", "Fortschritts-Coach und Empfehlungen öffnen.", "Gelişim Koçunu ve önerilerini aç.", "Открыть советника развития и рекомендации.", "打开成长教练与建议。", "Apri il Coach progressi e i suggerimenti.")
+                    ResourceSubTab.INVENTAIRE -> dashboardText(currentLang, "Consulter l’inventaire.", "View inventory.", "Inventar ansehen.", "Envanteri görüntüle.", "Просмотр инвентаря.", "查看库存。", "Consulta l'inventario.")
+                },
+                icon = when (tab) {
+                    ResourceSubTab.BATIMENTS -> Icons.Outlined.Apartment
+                    ResourceSubTab.FORTICLAD -> Icons.Outlined.Fort
+                    ResourceSubTab.FORTICLAD_LAB -> Icons.Outlined.Science
+                    ResourceSubTab.HEROS_OBJETS -> Icons.Outlined.AutoAwesome
+                    ResourceSubTab.ROUTINE -> Icons.Outlined.Timer
+                    ResourceSubTab.PREPA_SVS -> Icons.Outlined.Flag
+                    ResourceSubTab.OBJECTIFS -> Icons.Outlined.TrackChanges
+                    ResourceSubTab.EVENEMENTS -> Icons.Outlined.EventNote
+                    ResourceSubTab.COACH -> Icons.Outlined.Psychology
+                    ResourceSubTab.INVENTAIRE -> Icons.Outlined.Inventory2
+                },
+                onClick = { onOpenResourceSubTab(tab) },
+                accentColor = Color(dashboardShortcutAccentArgb(index + 8))
+            )
+        }
 
 
     // Palette bleu nuit plus lumineuse : conserve le contraste tout en donnant
@@ -1862,6 +1900,60 @@ internal fun DashboardScreenExtracted(
                                             }
                                             repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                                         }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+
+        // Accès direct aux calculateurs et préparations : aucune destination existante
+        // n'est déplacée ni supprimée de l'écran Ressources.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF0D3154),
+                    border = androidx.compose.foundation.BorderStroke(1.8.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold))),
+                    tonalElevation = 5.dp
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Icon(Icons.Outlined.Calculate, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(23.dp))
+                            Text(
+                                dashboardText(currentLang, "Calculateurs & préparation", "Calculators & preparation", "Rechner & Vorbereitung", "Hesaplayıcılar ve hazırlık", "Калькуляторы и подготовка", "计算器与备战", "Calcolatori e preparazione"),
+                                modifier = Modifier.weight(1f).semantics { heading() },
+                                color = dashboardGold,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                calculatorShortcuts.chunked(columns).forEach { line ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        line.forEach { shortcut ->
+                                            DashboardShortcutCard(
+                                                title = shortcut.title,
+                                                description = shortcut.description,
+                                                icon = shortcut.icon,
+                                                accentColor = shortcut.accentColor,
+                                                onClick = shortcut.onClick,
+                                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                            )
+                                        }
+                                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
