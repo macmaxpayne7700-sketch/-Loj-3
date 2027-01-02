@@ -62,6 +62,10 @@ internal fun ResourcesScreenExtracted(
     var selectedLabTroop by remember(profileId) { mutableStateOf("shieldbearer") }
     var targetBuildingLvl by remember(profileId) { mutableIntStateOf(16) }
     var labTargetBuildingLvl by remember(profileId) { mutableIntStateOf(16) }
+    var selectedExtraBuilding by remember(profileId) { mutableStateOf("kitchen") }
+    var extraBuildingCurrentLevel by remember(profileId) { mutableIntStateOf(1) }
+    var extraBuildingTargetLevel by remember(profileId) { mutableIntStateOf(6) }
+    var extraBuildingMenuExpanded by remember(profileId) { mutableStateOf(false) }
     var starFrom by remember(profileId) { mutableIntStateOf(0) }
     var starTo by remember(profileId) { mutableIntStateOf(4) }
     var ownedShardsText by remember(profileId) { mutableStateOf("0") }
@@ -436,6 +440,88 @@ internal fun ResourcesScreenExtracted(
                     }
                 }
             }
+
+
+                item {
+                    val labels = when (currentLang) {
+                        AppLanguage.FR -> listOf("Autres bâtiments · calculateur de pièces", "Bâtiment", "Niveau actuel", "Niveau cible", "Coût total en pièces", "Durée de base cumulée", "Prérequis", "Données exactes publiées uniquement. Les niveaux absents sont exclus ; vérifie les coûts en jeu.", "Cuisine", "Cellule", "Usine", "Salle utilitaire", "Salle de garde", "Salle de douche", "Terrain de jeu", "Buanderie", "Inventaire", "Porte")
+                        AppLanguage.EN -> listOf("Other buildings · cash cost calculator", "Building", "Current level", "Target level", "Total cash cost", "Combined base duration", "Prerequisites", "Only published exact data. Missing levels are excluded; confirm costs in-game.", "Kitchen", "Cell", "Factory", "Utility Room", "Guard Room", "Shower Room", "Playground", "Laundry", "Inventory", "Gate")
+                        AppLanguage.DE -> listOf("Weitere Gebäude · Cash-Kostenrechner", "Gebäude", "Aktuelles Level", "Ziellevel", "Gesamte Cash-Kosten", "Kumulierte Basisdauer", "Voraussetzungen", "Nur exakt veröffentlichte Daten. Fehlende Level ausgeschlossen; im Spiel prüfen.", "Küche", "Zelle", "Fabrik", "Versorgungsraum", "Wachraum", "Duschraum", "Spielplatz", "Wäscherei", "Inventar", "Tor")
+                        AppLanguage.TR -> listOf("Diğer binalar · nakit maliyet hesaplayıcı", "Bina", "Mevcut seviye", "Hedef seviye", "Toplam nakit maliyeti", "Toplam temel süre", "Ön koşullar", "Yalnızca kesin yayımlanmış veriler. Eksik seviyeler hariçtir; oyunda doğrula.", "Mutfak", "Hücre", "Fabrika", "Hizmet odası", "Muhafız odası", "Duş odası", "Oyun alanı", "Çamaşırhane", "Envanter", "Kapı")
+                        AppLanguage.RU -> listOf("Другие здания · калькулятор наличных", "Здание", "Текущий уровень", "Целевой уровень", "Общая стоимость", "Суммарное базовое время", "Требования", "Только точные опубликованные данные. Отсутствующие уровни исключены; проверьте в игре.", "Кухня", "Камера", "Фабрика", "Подсобное помещение", "Караульная", "Душевая", "Игровая площадка", "Прачечная", "Инвентарь", "Ворота")
+                        AppLanguage.ZH -> listOf("其他建筑 · 现金成本计算器", "建筑", "当前等级", "目标等级", "现金总成本", "基础总时长", "前置条件", "仅使用已发布的精确数据。缺失等级不计入，请在游戏中确认。", "厨房", "牢房", "工厂", "杂物间", "警卫室", "淋浴室", "游乐场", "洗衣房", "仓库", "大门")
+                        AppLanguage.IT -> listOf("Altri edifici · calcolatore costi in contanti", "Edificio", "Livello attuale", "Livello obiettivo", "Costo totale", "Durata base cumulativa", "Prerequisiti", "Solo dati esatti pubblicati. Livelli mancanti esclusi; verifica nel gioco.", "Cucina", "Cella", "Fabbrica", "Locale servizi", "Sala guardie", "Doccia", "Parco giochi", "Lavanderia", "Inventario", "Cancello")
+                    }
+                    val options = listOf(
+                        "kitchen" to ProgressionCatalog.kitchenBuilding,
+                        "cell" to ProgressionCatalog.cellBuilding,
+                        "factory" to ProgressionCatalog.factoryBuilding,
+                        "utility" to ProgressionCatalog.utilityRoomBuilding,
+                        "guard" to ProgressionCatalog.guardRoomBuilding,
+                        "shower" to ProgressionCatalog.showerRoomBuilding,
+                        "playground" to ProgressionCatalog.playgroundBuilding,
+                        "laundry" to ProgressionCatalog.laundryBuilding,
+                        "inventory" to ProgressionCatalog.inventoryBuilding,
+                        "gate" to ProgressionCatalog.gateBuilding
+                    )
+                    val index = options.indexOfFirst { it.first == selectedExtraBuilding }.coerceAtLeast(0)
+                    val records = options[index].second
+                    val maxLevel = records.maxOfOrNull { it.step.toLevel } ?: 1
+                    val current = extraBuildingCurrentLevel.coerceIn(1, maxLevel)
+                    val target = extraBuildingTargetLevel.coerceIn(current, maxLevel)
+                    val rows = records.filter { it.step.fromLevel >= current && it.step.toLevel <= target }
+                    val cash = rows.sumOf { row -> row.step.costs.filter { it.resourceId == "gold" }.sumOf { it.quantity } }
+                    val seconds = rows.sumOf { it.step.durationSeconds ?: 0L }
+                    val duration = listOfNotNull(
+                        (seconds / 86400L).takeIf { it > 0L }?.let { it.toString() + " j" },
+                        ((seconds % 86400L) / 3600L).takeIf { it > 0L }?.let { it.toString() + " h" },
+                        ((seconds % 3600L) / 60L).takeIf { it > 0L }?.let { it.toString() + " min" }
+                    ).joinToString(" ").ifBlank { "0 min" }
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text(labels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Box {
+                                OutlinedButton(onClick = { extraBuildingMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(labels[1] + " : " + labels[8 + index])
+                                }
+                                DropdownMenu(expanded = extraBuildingMenuExpanded, onDismissRequest = { extraBuildingMenuExpanded = false }) {
+                                    options.forEachIndexed { optionIndex, option ->
+                                        DropdownMenuItem(text = { Text(labels[8 + optionIndex]) }, onClick = {
+                                            selectedExtraBuilding = option.first
+                                            extraBuildingCurrentLevel = 1
+                                            extraBuildingTargetLevel = option.second.maxOfOrNull { it.step.toLevel } ?: 1
+                                            extraBuildingMenuExpanded = false
+                                        })
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(labels[2], style = MaterialTheme.typography.labelSmall)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { extraBuildingCurrentLevel = (current - 1).coerceAtLeast(1); extraBuildingTargetLevel = extraBuildingTargetLevel.coerceAtLeast(extraBuildingCurrentLevel) }, enabled = current > 1) { Text("−") }
+                                        Text(current.toString(), fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = { extraBuildingCurrentLevel = (current + 1).coerceAtMost(maxLevel); extraBuildingTargetLevel = extraBuildingTargetLevel.coerceAtLeast(extraBuildingCurrentLevel) }, enabled = current < maxLevel) { Text("+") }
+                                    }
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(labels[3], style = MaterialTheme.typography.labelSmall)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = { extraBuildingTargetLevel = (target - 1).coerceAtLeast(current) }, enabled = target > current) { Text("−") }
+                                        Text(target.toString(), fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = { extraBuildingTargetLevel = (target + 1).coerceAtMost(maxLevel) }, enabled = target < maxLevel) { Text("+") }
+                                    }
+                                }
+                            }
+                            Text(labels[4] + " : " + formatCompactFr(cash), fontWeight = FontWeight.Bold)
+                            Text(labels[5] + " : " + duration)
+                            rows.flatMap { it.prerequisiteNotes }.distinct().takeIf { it.isNotEmpty() }?.let {
+                                Text(labels[6] + " : " + it.joinToString(), style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text(labels[7], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                        }
+                    }
+                }
 
             ResourceSubTab.FORTICLAD -> {
                 val buildingCosts = ForticladCostCatalog.buildings.mapIndexed { index, building ->
