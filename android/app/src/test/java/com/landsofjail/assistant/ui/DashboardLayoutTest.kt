@@ -1354,6 +1354,17 @@ class DashboardLayoutTest {
     }
 
     @Test
+    fun calculatorShortcutsAreSplitIntoProgressionAndPlanningGroupsWithoutDroppingDestinations() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        assertTrue("Building and upgrade tools need a clear group heading", screen.contains("BÂTIMENTS & AMÉLIORATIONS") && screen.contains("BUILDINGS & UPGRADES"))
+        assertTrue("Planning and tracking tools need a separate group heading", screen.contains("PLANIFICATION & SUIVI") && screen.contains("PLANNING & TRACKING"))
+        assertTrue("The current nine shortcuts remain partitioned in order", screen.contains("calculatorShortcuts.take(4)") && screen.contains("calculatorShortcuts.drop(4)"))
+        assertTrue("Every calculator and preparation destination is retained", listOf("BATIMENTS", "FORTICLAD", "FORTICLAD_LAB", "HEROS_OBJETS", "ROUTINE", "PREPA_SVS", "OBJECTIFS", "EVENEMENTS", "COACH").all { screen.contains("ResourceSubTab.$it") })
+    }
+
+    @Test
     fun optionalGamerMallStoreIsVisibleOnDashboardAndOpensTheExistingExternalRechargeFlow() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
