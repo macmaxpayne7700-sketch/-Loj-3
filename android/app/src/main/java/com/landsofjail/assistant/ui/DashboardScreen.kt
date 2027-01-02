@@ -1821,6 +1821,59 @@ internal fun DashboardScreenExtracted(
             }
         }
 
+        // Accès direct aux calculateurs et préparations : aucune destination existante
+        // n'est déplacée ni supprimée de l'écran Ressources.
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp)),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color(0xFF0D3154),
+                    border = androidx.compose.foundation.BorderStroke(1.8.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold))),
+                    tonalElevation = 5.dp
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(13.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Icon(Icons.Outlined.Calculate, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(23.dp))
+                            Text(
+                                dashboardText(currentLang, "Calculateurs & préparation", "Calculators & preparation", "Rechner & Vorbereitung", "Hesaplayıcılar ve hazırlık", "Калькуляторы и подготовка", "计算器与备战", "Calcolatori e preparazione"),
+                                modifier = Modifier.weight(1f).semantics { heading() },
+                                color = dashboardGold,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        BoxWithConstraints(Modifier.fillMaxWidth()) {
+                            val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                calculatorShortcuts.chunked(columns).forEach { line ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        line.forEach { shortcut ->
+                                            DashboardShortcutCard(
+                                                title = shortcut.title,
+                                                description = shortcut.description,
+                                                icon = shortcut.icon,
+                                                accentColor = shortcut.accentColor,
+                                                onClick = shortcut.onClick,
+                                                modifier = Modifier.weight(1f).fillMaxHeight()
+                                            )
+                                        }
+                                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Les raccourcis restent visibles sur l'accueil ; le menu déroulant
         // compact de navigation constitue un second accès aux mêmes destinations.
         item {
@@ -1910,59 +1963,6 @@ internal fun DashboardScreenExtracted(
             }
         }
 
-
-        // Accès direct aux calculateurs et préparations : aucune destination existante
-        // n'est déplacée ni supprimée de l'écran Ressources.
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(18.dp)),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color(0xFF0D3154),
-                    border = androidx.compose.foundation.BorderStroke(1.8.dp, Brush.horizontalGradient(listOf(dashboardGold, dashboardIce, dashboardGold))),
-                    tonalElevation = 5.dp
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(13.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Icon(Icons.Outlined.Calculate, contentDescription = null, tint = dashboardGold, modifier = Modifier.size(23.dp))
-                            Text(
-                                dashboardText(currentLang, "Calculateurs & préparation", "Calculators & preparation", "Rechner & Vorbereitung", "Hesaplayıcılar ve hazırlık", "Калькуляторы и подготовка", "计算器与备战", "Calcolatori e preparazione"),
-                                modifier = Modifier.weight(1f).semantics { heading() },
-                                color = dashboardGold,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        BoxWithConstraints(Modifier.fillMaxWidth()) {
-                            val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                calculatorShortcuts.chunked(columns).forEach { line ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        line.forEach { shortcut ->
-                                            DashboardShortcutCard(
-                                                title = shortcut.title,
-                                                description = shortcut.description,
-                                                icon = shortcut.icon,
-                                                accentColor = shortcut.accentColor,
-                                                onClick = shortcut.onClick,
-                                                modifier = Modifier.weight(1f).fillMaxHeight()
-                                            )
-                                        }
-                                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
         // Accès direct à la boutique externe facultative : aucune fonction de base n'est conditionnée à un achat.
         item {
