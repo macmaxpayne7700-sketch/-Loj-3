@@ -1848,23 +1848,42 @@ internal fun DashboardScreenExtracted(
                         }
                         BoxWithConstraints(Modifier.fillMaxWidth()) {
                             val columns = dashboardShortcutColumnCount(maxWidth.value.toInt())
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                calculatorShortcuts.chunked(columns).forEach { line ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        line.forEach { shortcut ->
-                                            DashboardShortcutCard(
-                                                title = shortcut.title,
-                                                description = shortcut.description,
-                                                icon = shortcut.icon,
-                                                accentColor = shortcut.accentColor,
-                                                onClick = shortcut.onClick,
-                                                modifier = Modifier.weight(1f).fillMaxHeight()
-                                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                listOf(
+                                    dashboardText(currentLang, "BÂTIMENTS & AMÉLIORATIONS", "BUILDINGS & UPGRADES", "GEBÄUDE & VERBESSERUNGEN", "BİNALAR & GELİŞTİRMELER", "ЗДАНИЯ И УЛУЧШЕНИЯ", "建筑与升级", "EDIFICI E POTENZIAMENTI") to calculatorShortcuts.take(4),
+                                    dashboardText(currentLang, "PLANIFICATION & SUIVI", "PLANNING & TRACKING", "PLANUNG & VERFOLGUNG", "PLANLAMA & TAKİP", "ПЛАНИРОВАНИЕ И ОТСЛЕЖИВАНИЕ", "规划与跟踪", "PIANIFICAZIONE E MONITORAGGIO") to calculatorShortcuts.drop(4)
+                                ).forEach { (groupTitle, shortcuts) ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text(
+                                            groupTitle,
+                                            modifier = Modifier.padding(start = 3.dp).semantics { heading() },
+                                            color = dashboardIce,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 1.05.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            shortcuts.chunked(columns).forEach { line ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    line.forEach { shortcut ->
+                                                        DashboardShortcutCard(
+                                                            title = shortcut.title,
+                                                            description = shortcut.description,
+                                                            icon = shortcut.icon,
+                                                            accentColor = shortcut.accentColor,
+                                                            onClick = shortcut.onClick,
+                                                            modifier = Modifier.weight(1f).fillMaxHeight()
+                                                        )
+                                                    }
+                                                    repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
+                                                }
+                                            }
                                         }
-                                        repeat(columns - line.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
