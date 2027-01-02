@@ -61,6 +61,7 @@ internal fun ResourcesScreenExtracted(
     var showProgressionCoachHelp by remember(profileId) { mutableStateOf(false) }
     var selectedLabTroop by remember(profileId) { mutableStateOf("shieldbearer") }
     var targetBuildingLvl by remember(profileId) { mutableIntStateOf(16) }
+    var labTargetBuildingLvl by remember(profileId) { mutableIntStateOf(16) }
     var starFrom by remember(profileId) { mutableIntStateOf(0) }
     var starTo by remember(profileId) { mutableIntStateOf(4) }
     var ownedShardsText by remember(profileId) { mutableStateOf("0") }
@@ -375,6 +376,62 @@ internal fun ResourcesScreenExtracted(
                                 color = if (req.verified) Color(0xFF34D399) else Color(0xFFFBBF24),
                                 style = MaterialTheme.typography.bodySmall
                             )
+                        }
+                    }
+                }
+                item {
+                    val labLabels = when (currentLang) {
+                        AppLanguage.FR -> listOf("Laboratoire · bâtiment", "Niveau cible", "Prérequis", "Coûts", "Durée de base", "Source communautaire LOJ Wiki · coûts par niveau relevés le 25/11/2026. Vérifie les valeurs en jeu avant de dépenser.", "Nourriture", "Bois", "Acier", "Essence", "Les bonus de vitesse ne sont pas inclus.")
+                        AppLanguage.EN -> listOf("Laboratory building", "Target level", "Prerequisites", "Costs", "Base duration", "Community source: LOJ Wiki · per-level costs checked 2026-11-25. Confirm values in-game before spending.", "Food", "Wood", "Steel", "Gasoline", "Speed bonuses are not included.")
+                        AppLanguage.DE -> listOf("Laborgebäude", "Zielstufe", "Voraussetzungen", "Kosten", "Basisdauer", "Community-Quelle: LOJ Wiki · Kosten je Stufe geprüft am 25.11.2026. Vor dem Ausgeben im Spiel prüfen.", "Nahrung", "Holz", "Stahl", "Benzin", "Tempoboni sind nicht enthalten.")
+                        AppLanguage.TR -> listOf("Laboratuvar binası", "Hedef seviye", "Ön koşullar", "Maliyetler", "Temel süre", "Topluluk kaynağı: LOJ Wiki · seviye başına maliyetler 25.11.2026 tarihinde kontrol edildi. Harcamadan önce oyunda doğrula.", "Yiyecek", "Odun", "Çelik", "Benzin", "Hız bonusları dahil değildir.")
+                        AppLanguage.RU -> listOf("Здание лаборатории", "Целевой уровень", "Требования", "Затраты", "Базовое время", "Источник сообщества: LOJ Wiki · стоимость каждого уровня проверена 25.11.2026. Перед тратой проверьте в игре.", "Еда", "Дерево", "Сталь", "Бензин", "Бонусы скорости не учитываются.")
+                        AppLanguage.ZH -> listOf("实验室建筑", "目标等级", "前置条件", "资源消耗", "基础时间", "社区来源：LOJ Wiki · 单级成本核对日期 2026-11-25。消耗资源前请在游戏中确认。", "食物", "木材", "钢材", "汽油", "不包含速度加成。")
+                        AppLanguage.IT -> listOf("Edificio laboratorio", "Livello obiettivo", "Prerequisiti", "Costi", "Durata base", "Fonte community: LOJ Wiki · costi per livello verificati il 25/11/2026. Conferma nel gioco prima di spendere.", "Cibo", "Legno", "Acciaio", "Benzina", "I bonus velocità non sono inclusi.")
+                    }
+                    val labRecord = ProgressionCatalog.labBuilding.firstOrNull { it.step.toLevel == labTargetBuildingLvl }
+                    val labStep = labRecord?.step
+                    NordicPanelCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Text(labLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedButton(
+                                    onClick = { labTargetBuildingLvl = (labTargetBuildingLvl - 1).coerceAtLeast(2) },
+                                    enabled = labTargetBuildingLvl > 2,
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("−1") }
+                                Text("${labLabels[1]} : $labTargetBuildingLvl", fontWeight = FontWeight.SemiBold)
+                                Button(
+                                    onClick = { labTargetBuildingLvl = (labTargetBuildingLvl + 1).coerceAtMost(30) },
+                                    enabled = labTargetBuildingLvl < 30,
+                                    modifier = Modifier.weight(1f)
+                                ) { Text("+1") }
+                            }
+                            if (labStep != null && labRecord != null) {
+                                Text("${labLabels[2]} : ${labRecord.prerequisiteNotes.joinToString()}", style = MaterialTheme.typography.bodySmall)
+                                Text(labLabels[3], fontWeight = FontWeight.SemiBold)
+                                labStep.costs.forEach { cost ->
+                                    val resourceLabel = when (cost.resourceId) {
+                                        "food" -> labLabels[6]
+                                        "wood" -> labLabels[7]
+                                        "steel" -> labLabels[8]
+                                        "gasoline" -> labLabels[9]
+                                        else -> cost.resourceId
+                                    }
+                                    Text("$resourceLabel : ${formatCompactFr(cost.quantity)}")
+                                }
+                                val seconds = labStep.durationSeconds ?: 0L
+                                val days = seconds / 86400L
+                                val hours = (seconds % 86400L) / 3600L
+                                val minutes = (seconds % 3600L) / 60L
+                                Text("${labLabels[4]} : " + listOfNotNull(
+                                    days.takeIf { it > 0L }?.let { "$it j" },
+                                    hours.takeIf { it > 0L }?.let { "$it h" },
+                                    minutes.takeIf { it > 0L }?.let { "$it min" }
+                                ).joinToString(" "))
+                            }
+                            Text(labLabels[5], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                            Text(labLabels[10], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
