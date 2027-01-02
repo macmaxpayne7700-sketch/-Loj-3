@@ -78,6 +78,10 @@ internal fun ResourcesScreenExtracted(
     var troopTrainingQuantity by remember(profileId) { mutableStateOf("1000") }
     var troopTypeMenuExpanded by remember(profileId) { mutableStateOf(false) }
     var troopTierMenuExpanded by remember(profileId) { mutableStateOf(false) }
+    var rallyCapacityInput by remember(profileId) { mutableStateOf("100000") }
+    var rallyShieldPercent by remember(profileId) { mutableStateOf("20") }
+    var rallyBomberPercent by remember(profileId) { mutableStateOf("30") }
+    var rallyShooterPercent by remember(profileId) { mutableStateOf("50") }
 
     val routineContext = LocalContext.current
     val initialRoutineLoad = remember(routineContext) {
@@ -1006,6 +1010,52 @@ internal fun ResourcesScreenExtracted(
                         Text("${troopLabels[11]} : $durationText", fontWeight = FontWeight.SemiBold)
                         Text("${troopLabels[12]} : ${troopPlan.unlockRequirement}", style = MaterialTheme.typography.bodySmall)
                         Text(troopLabels[14], style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+
+            item {
+                val rallyLabels = when (currentLang) {
+                    AppLanguage.FR -> listOf("Calculateur manuel de ratio de ralliement", "Capacité totale", "Boucliers (%)", "Bombardiers (%)", "Tireurs (%)", "Effectifs calculés", "Total des pourcentages", "Le ratio doit totaliser exactement 100 % et la capacité doit être positive.", "Boucliers", "Bombardiers", "Tireurs")
+                    AppLanguage.EN -> listOf("Manual rally ratio calculator", "Total capacity", "Shieldbearers (%)", "Bombers (%)", "Shooters (%)", "Calculated troop counts", "Percentage total", "The ratio must total exactly 100% and capacity must be positive.", "Shieldbearers", "Bombers", "Shooters")
+                    AppLanguage.DE -> listOf("Manueller Sammelverhältnis-Rechner", "Gesamtkapazität", "Schildträger (%)", "Bomber (%)", "Schützen (%)", "Berechnete Truppenzahlen", "Prozent-Summe", "Das Verhältnis muss genau 100 % ergeben und die Kapazität positiv sein.", "Schildträger", "Bomber", "Schützen")
+                    AppLanguage.TR -> listOf("Manuel toplanma oranı hesaplayıcısı", "Toplam kapasite", "Kalkanlılar (%)", "Bombacılar (%)", "Nişancılar (%)", "Hesaplanan birlik sayıları", "Yüzde toplamı", "Oran tam olarak %100 olmalı ve kapasite pozitif olmalıdır.", "Kalkanlılar", "Bombacılar", "Nişancılar")
+                    AppLanguage.RU -> listOf("Калькулятор состава сбора", "Общая вместимость", "Щитоносцы (%)", "Бомбардировщики (%)", "Стрелки (%)", "Рассчитанная численность", "Сумма процентов", "Сумма должна быть ровно 100 %, вместимость — положительной.", "Щитоносцы", "Бомбардировщики", "Стрелки")
+                    AppLanguage.ZH -> listOf("集结比例计算器", "总容量", "盾兵（%）", "轰炸兵（%）", "射手（%）", "计算后的部队数量", "百分比总和", "比例总和必须正好为 100%，容量必须大于零。", "盾兵", "轰炸兵", "射手")
+                    AppLanguage.IT -> listOf("Calcolatore manuale rapporto raduno", "Capacità totale", "Portascudi (%)", "Bombardieri (%)", "Tiratori (%)", "Quantità di truppe calcolate", "Totale percentuali", "Il rapporto deve essere esattamente 100% e la capacità deve essere positiva.", "Portascudi", "Bombardieri", "Tiratori")
+                }
+                val capacity = rallyCapacityInput.toLongOrNull()?.takeIf { it > 0L }
+                val shield = rallyShieldPercent.toIntOrNull()
+                val bomber = rallyBomberPercent.toIntOrNull()
+                val shooter = rallyShooterPercent.toIntOrNull()
+                val ratio = runCatching {
+                    RallyTroopRatio(requireNotNull(shield), requireNotNull(bomber), requireNotNull(shooter))
+                }.getOrNull()
+                val allocation = if (capacity != null && ratio != null) calculateRallyTroopAllocation(capacity, ratio) else null
+                val percentTotal = (shield ?: 0) + (bomber ?: 0) + (shooter ?: 0)
+                NordicPanelCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text(rallyLabels[0], style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = rallyCapacityInput,
+                            onValueChange = { rallyCapacityInput = it.filter(Char::isDigit).take(18) },
+                            label = { Text(rallyLabels[1]) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        OutlinedTextField(value = rallyShieldPercent, onValueChange = { rallyShieldPercent = it.filter(Char::isDigit).take(3) }, label = { Text(rallyLabels[2]) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = rallyBomberPercent, onValueChange = { rallyBomberPercent = it.filter(Char::isDigit).take(3) }, label = { Text(rallyLabels[3]) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(value = rallyShooterPercent, onValueChange = { rallyShooterPercent = it.filter(Char::isDigit).take(3) }, label = { Text(rallyLabels[4]) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Text("${rallyLabels[6]} : $percentTotal %", fontWeight = FontWeight.SemiBold, color = if (ratio != null && capacity != null) Color(0xFF34D399) else Color(0xFFFBBF24))
+                        if (allocation != null) {
+                            Text(rallyLabels[5], fontWeight = FontWeight.SemiBold)
+                            Text("${rallyLabels[8]} : ${allocation.shield}")
+                            Text("${rallyLabels[9]} : ${allocation.bomber}")
+                            Text("${rallyLabels[10]} : ${allocation.shooter}")
+                            Text("Total : ${allocation.total()}", fontWeight = FontWeight.Bold)
+                        } else {
+                            Text(rallyLabels[7], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
+                        }
                     }
                 }
             }
