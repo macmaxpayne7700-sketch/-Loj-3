@@ -142,6 +142,35 @@ private fun progressionLabel(domain: ProgressionDomain, lang: AppLanguage): Stri
     }
 }
 
+internal fun progressionCoachPriorityMessage(language: AppLanguage, pendingReviews: Int, objectiveCount: Int): String = when {
+    pendingReviews > 0 -> when (language) {
+        AppLanguage.FR -> "Confirmer les niveaux détectés avant de les utiliser dans les calculs."
+        AppLanguage.EN -> "Confirm detected levels before using them in calculations."
+        AppLanguage.DE -> "Erkannte Level bestätigen, bevor sie in Berechnungen verwendet werden."
+        AppLanguage.TR -> "Algılanan seviyeleri hesaplamalarda kullanmadan önce doğrula."
+        AppLanguage.RU -> "Подтвердите распознанные уровни перед использованием в расчётах."
+        AppLanguage.ZH -> "在用于计算前，请先确认识别到的等级。"
+        AppLanguage.IT -> "Conferma i livelli rilevati prima di usarli nei calcoli."
+    }
+    objectiveCount > 0 -> when (language) {
+        AppLanguage.FR -> "Mettre à jour le prochain niveau confirmé de tes objectifs."
+        AppLanguage.EN -> "Update the next confirmed level for your goals."
+        AppLanguage.DE -> "Den nächsten bestätigten Levelstand deiner Ziele aktualisieren."
+        AppLanguage.TR -> "Hedeflerin için sonraki doğrulanmış seviyeyi güncelle."
+        AppLanguage.RU -> "Обновите следующий подтверждённый уровень целей."
+        AppLanguage.ZH -> "更新目标的下一个已确认等级。"
+        AppLanguage.IT -> "Aggiorna il prossimo livello confermato dei tuoi obiettivi."
+    }
+    else -> when (language) {
+        AppLanguage.FR -> "Créer ton premier objectif pour lancer le suivi."
+        AppLanguage.EN -> "Create your first goal to start tracking."
+        AppLanguage.DE -> "Erstelle dein erstes Ziel, um die Verfolgung zu starten."
+        AppLanguage.TR -> "Takibi başlatmak için ilk hedefini oluştur."
+        AppLanguage.RU -> "Создайте первую цель, чтобы начать отслеживание."
+        AppLanguage.ZH -> "创建第一个目标以开始跟踪。"
+        AppLanguage.IT -> "Crea il tuo primo obiettivo per iniziare il monitoraggio."
+    }
+}
 @Composable
 fun ProgressionCoachScreen(
     profileId: String,
@@ -403,6 +432,43 @@ fun ProgressionCoachScreen(
                     it = "Profilo locale: obiettivi e valori confermati restano su questo dispositivo."),
                 style = MaterialTheme.typography.bodySmall
             )
+        }
+        if (profileLoaded) {
+            item {
+                val pendingCoachReviews = automaticSuggestions.count { !it.levelConfirmed }
+                NordicPanelCard(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Text(
+                            text(fr = "Pilotage du Coach", en = "Coach overview", de = "Coach-Übersicht",
+                                tr = "Koç özeti", ru = "Обзор помощника", zh = "助手概览", it = "Panoramica Coach"),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(profile.objectives.size.toString(), style = MaterialTheme.typography.titleLarge)
+                                Text(text(fr = "Objectifs", en = "Goals", de = "Ziele", tr = "Hedefler",
+                                    ru = "Цели", zh = "目标", it = "Obiettivi"), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(automaticSuggestions.size.toString(), style = MaterialTheme.typography.titleLarge)
+                                Text(text(fr = "Suggestions", en = "Suggestions", de = "Vorschläge", tr = "Öneriler",
+                                    ru = "Предложения", zh = "建议", it = "Suggerimenti"), style = MaterialTheme.typography.labelSmall)
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(pendingCoachReviews.toString(), style = MaterialTheme.typography.titleLarge)
+                                Text(text(fr = "À confirmer", en = "To confirm", de = "Zu bestätigen", tr = "Onaylanacak",
+                                    ru = "На проверку", zh = "待确认", it = "Da confermare"), style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Text(
+                            text(fr = "Priorité maintenant : ", en = "Current priority: ", de = "Aktuelle Priorität: ",
+                                tr = "Şu anki öncelik: ", ru = "Текущий приоритет: ", zh = "当前优先事项：", it = "Priorità attuale: ") +
+                                progressionCoachPriorityMessage(language, pendingCoachReviews, profile.objectives.size),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
         }
         if (automaticSuggestions.isNotEmpty()) {
             item {
