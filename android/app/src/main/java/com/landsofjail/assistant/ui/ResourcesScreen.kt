@@ -761,8 +761,17 @@ internal fun ResourcesScreenExtracted(
                             Text(when (currentLang) { AppLanguage.FR -> "Seal of Wisdom : $totalWisdom"; AppLanguage.EN -> "Seal of Wisdom: $totalWisdom"; AppLanguage.IT -> "Sigillo della saggezza: $totalWisdom"; AppLanguage.DE -> "Siegel der Weisheit: $totalWisdom"; AppLanguage.RU -> "Печать мудрости: $totalWisdom"; AppLanguage.TR -> "Bilgelik Mührü: $totalWisdom"; AppLanguage.ZH -> "智慧印记：$totalWisdom" })
                             Text(when (currentLang) { AppLanguage.FR -> "Seal of Knowledge : $totalKnowledge"; AppLanguage.EN -> "Seal of Knowledge: $totalKnowledge"; AppLanguage.IT -> "Sigillo della conoscenza: $totalKnowledge"; AppLanguage.DE -> "Siegel des Wissens: $totalKnowledge"; AppLanguage.RU -> "Печать знаний: $totalKnowledge"; AppLanguage.TR -> "Bilgi Mührü: $totalKnowledge"; AppLanguage.ZH -> "知识印记：$totalKnowledge" })
                             Text(
-                                "Note : Mystery Tomes requis à partir du palier 12→13. Pour les compétences héros : Arrest & War Skill Books selon rareté.",
-                                style = MaterialTheme.typography.bodySmall
+                                when (currentLang) {
+                                    AppLanguage.FR -> "À prévoir séparément : Mystery Tomes à partir du palier 12→13. Les livres de compétences héros (Arrest & War Skill Books) dépendent de la rareté et ne sont pas inclus dans ce calcul."
+                                    AppLanguage.EN -> "Plan separately: Mystery Tomes are required from tier 12→13. Hero skill books (Arrest & War Skill Books) depend on rarity and are not included in this calculation."
+                                    AppLanguage.DE -> "Separat einplanen: Mystery Tomes werden ab Stufe 12→13 benötigt. Helden-Fähigkeitsbücher (Arrest & War Skill Books) hängen von der Seltenheit ab und sind in dieser Berechnung nicht enthalten."
+                                    AppLanguage.IT -> "Da pianificare separatamente: i Mystery Tomes servono dal livello 12→13. I libri abilità eroe (Arrest & War Skill Books) dipendono dalla rarità e non sono inclusi in questo calcolo."
+                                    AppLanguage.RU -> "Учитывайте отдельно: Mystery Tomes требуются начиная с уровня 12→13. Книги навыков героев (Arrest & War Skill Books) зависят от редкости и не входят в этот расчёт."
+                                    AppLanguage.TR -> "Ayrı planlayın: Mystery Tomes, 12→13. seviyeden itibaren gerekir. Kahraman yetenek kitapları (Arrest & War Skill Books) nadirliğe bağlıdır ve bu hesaba dahil değildir."
+                                    AppLanguage.ZH -> "需另行准备：从12→13级开始需要 Mystery Tomes。英雄技能书（Arrest & War Skill Books）取决于稀有度，不包含在此计算中。"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
