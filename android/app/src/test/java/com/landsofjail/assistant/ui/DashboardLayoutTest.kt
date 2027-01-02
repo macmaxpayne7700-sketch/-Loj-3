@@ -1274,6 +1274,20 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun playerNameIsExposedAsAnAccessibleHeading() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val identity = screen.substringAfter("if (displayedPlayerName.isNotBlank() || server.isNotBlank()")
+            .substringBefore("// Vue d'ensemble")
+        assertTrue(
+            "The active player's displayed name should be an accessibility heading",
+            identity.contains("displayedPlayerName,\n                                        modifier = Modifier.semantics { heading() }")
+        )
+    }
+
+
+    @Test
     fun quickAccessTilesShareTheTallestHeightWithinEachRow() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
