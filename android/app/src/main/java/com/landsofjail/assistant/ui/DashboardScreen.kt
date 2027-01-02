@@ -500,6 +500,7 @@ internal fun DashboardScreenExtracted(
                                 if (displayedPlayerName.isNotBlank()) {
                                     Text(
                                         displayedPlayerName,
+                                        modifier = Modifier.semantics { heading() },
                                         style = MaterialTheme.typography.headlineSmall,
                                         fontWeight = FontWeight.Black,
                                         color = Color.White,
