@@ -3479,6 +3479,7 @@ private fun AuthenticatedLandsOfJailAssistantAppContent(
                         onOpenRobots = { currentTab = AssistantTab.ROBOTS },
                         onOpenResources = { resourceInitialSubTab = ResourceSubTab.INVENTAIRE; currentTab = AssistantTab.RESSOURCES },
                         onOpenCoachResources = { resourceInitialSubTab = ResourceSubTab.COACH; currentTab = AssistantTab.RESSOURCES },
+                        onOpenResourceSubTab = { subTab -> resourceInitialSubTab = subTab; currentTab = AssistantTab.RESSOURCES },
                         onOpenEvents = { currentTab = AssistantTab.CONSEILS },
                         onOpenEventMode = { mode -> selectedAdviceMode = mode; currentTab = AssistantTab.CONSEILS },
                         onOpenCodes = { currentTab = AssistantTab.CODES },
