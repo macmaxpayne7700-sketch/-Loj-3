@@ -470,8 +470,14 @@ internal fun ResourcesScreenExtracted(
                     val current = extraBuildingCurrentLevel.coerceIn(1, maxLevel)
                     val target = extraBuildingTargetLevel.coerceIn(current, maxLevel)
                     val rows = records.filter { it.step.fromLevel >= current && it.step.toLevel <= target }
-                    val costsByResource = rows.flatMap { it.step.costs }.groupBy { it.resourceId }.mapValues { (_, costs) -> costs.sumOf { it.quantity } }
-                    val seconds = rows.sumOf { it.step.durationSeconds ?: 0L }
+                    val rowsByTarget = rows.associateBy { it.step.toLevel }
+                    val missingLevels = ((current + 1)..target).filter { level ->
+                        val row = rowsByTarget[level]
+                        row == null || row.step.fromLevel != level - 1 || !row.step.dataComplete
+                    }
+                    val planComplete = missingLevels.isEmpty()
+                    val costsByResource = if (planComplete) rows.flatMap { it.step.costs }.groupBy { it.resourceId }.mapValues { (_, costs) -> costs.sumOf { it.quantity } } else emptyMap()
+                    val seconds = if (planComplete) rows.sumOf { it.step.durationSeconds ?: 0L } else 0L
                     val duration = listOfNotNull(
                         (seconds / 86400L).takeIf { it > 0L }?.let { it.toString() + " j" },
                         ((seconds % 86400L) / 3600L).takeIf { it > 0L }?.let { it.toString() + " h" },
@@ -513,8 +519,21 @@ internal fun ResourcesScreenExtracted(
                                     }
                                 }
                             }
-                            Text(labels[4], fontWeight = FontWeight.Bold)
-                            listOf("food", "wood", "steel", "gasoline", "gold").forEach { resourceId ->
+                            if (planComplete) {
+                                Text(labels[4], fontWeight = FontWeight.Bold)
+                            } else {
+                                val missingLabel = when (currentLang) {
+                                    AppLanguage.FR -> "Calcul bloqué : données manquantes pour les niveaux"
+                                    AppLanguage.EN -> "Calculation blocked: missing data for levels"
+                                    AppLanguage.DE -> "Berechnung blockiert: fehlende Daten für Level"
+                                    AppLanguage.TR -> "Hesaplama durduruldu: eksik seviyeler"
+                                    AppLanguage.RU -> "Расчёт остановлен: нет данных для уровней"
+                                    AppLanguage.ZH -> "计算已暂停：以下等级缺少数据"
+                                    AppLanguage.IT -> "Calcolo bloccato: dati mancanti per i livelli"
+                                }
+                                Text(missingLabel + " " + missingLevels.joinToString(), color = Color(0xFFFBBF24), fontWeight = FontWeight.SemiBold)
+                            }
+                            if (planComplete) listOf("food", "wood", "steel", "gasoline", "gold").forEach { resourceId ->
                                 costsByResource[resourceId]?.let { amount ->
                                     val resourceName = when (resourceId) {
                                         "food" -> when (currentLang) { AppLanguage.FR -> "Nourriture"; AppLanguage.EN -> "Food"; AppLanguage.DE -> "Nahrung"; AppLanguage.TR -> "Yiyecek"; AppLanguage.RU -> "Еда"; AppLanguage.ZH -> "食物"; AppLanguage.IT -> "Cibo" }
@@ -526,8 +545,8 @@ internal fun ResourcesScreenExtracted(
                                     Text(resourceName + " : " + formatCompactFr(amount))
                                 }
                             }
-                            Text(labels[5] + " : " + duration)
-                            rows.flatMap { it.prerequisiteNotes }.distinct().takeIf { it.isNotEmpty() }?.let {
+                            if (planComplete) Text(labels[5] + " : " + duration)
+                            if (planComplete) rows.flatMap { it.prerequisiteNotes }.distinct().takeIf { it.isNotEmpty() }?.let {
                                 Text(labels[6] + " : " + it.joinToString(), style = MaterialTheme.typography.bodySmall)
                             }
                             Text(labels[7], style = MaterialTheme.typography.bodySmall, color = Color(0xFFFBBF24))
