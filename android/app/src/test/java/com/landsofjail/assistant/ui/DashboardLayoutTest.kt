@@ -1328,6 +1328,20 @@ class DashboardLayoutTest {
 
 
     @Test
+    fun dashboardExposesEveryExistingCalculatorAndPreparationSubTabWithoutRemovingQuickAccess() {
+        val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
+        val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate DashboardScreen.kt")
+        val app = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/LandsOfJailApp.kt") }
+            .firstOrNull { it.isFile }?.readText() ?: error("Cannot locate LandsOfJailApp.kt")
+        val destinations = listOf("BATIMENTS", "FORTICLAD", "FORTICLAD_LAB", "HEROS_OBJETS", "ROUTINE", "PREPA_SVS", "OBJECTIFS", "EVENEMENTS", "COACH")
+        assertTrue("The dashboard must expose the separate calculator/preparation group", screen.contains("Calculateurs & préparation") && screen.contains("Calculators & preparation"))
+        assertTrue("Every existing Resources sub-tab except the already visible inventory must get a direct shortcut", destinations.all { screen.contains("ResourceSubTab.$it") })
+        assertTrue("Shortcuts must navigate to the existing Resources screen and select the chosen sub-tab", screen.contains("onOpenResourceSubTab(tab)") && app.contains("onOpenResourceSubTab = { subTab -> resourceInitialSubTab = subTab; currentTab = AssistantTab.RESSOURCES }"))
+        assertTrue("The original eight dashboard destinations remain available", listOf("onOpenHeroes", "onOpenRobots", "onOpenResources", "onOpenEvents", "onOpenCodes", "onOpenIdeas", "onOpenAlliance", "onOpenSettings").all { screen.contains(it) })
+    }
+
+    @Test
     fun quickAccessDestinationsAreGroupedWithoutRemovingAnyNavigationTarget() {
         val roots = generateSequence(java.io.File(System.getProperty("user.dir"))) { it.parentFile }.take(6)
         val screen = roots.map { java.io.File(it, "android/app/src/main/java/com/landsofjail/assistant/ui/DashboardScreen.kt") }
